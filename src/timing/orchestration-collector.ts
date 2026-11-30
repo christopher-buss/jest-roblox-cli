@@ -20,26 +20,17 @@ export interface TimedPhase<T> {
 	value: T;
 }
 
-/** Receives the name of each span as it opens and closes. */
 export interface SpanListener {
-	/** Called as the span named `name` closes. */
 	close: (name: string) => void;
-	/** Called as the span named `name` opens. */
 	open: (name: string) => void;
 }
 
-/** Overrides for {@link createTimingCollector}. */
 export interface CreateTimingCollectorOptions {
-	/** Time source; defaults to `performance.now`. */
 	clock?: {
-		/** Current time in milliseconds. */
 		now: () => number;
 	};
-	/** Turn the report on; the run's `TIMING` setting. Defaults to off. */
 	enabled?: boolean;
-	/** Told of every span as it opens and closes, even with the report off. */
 	listener?: SpanListener;
-	/** Receives each report line; defaults to stderr. */
 	sink?: (line: string) => void;
 }
 
@@ -64,12 +55,6 @@ export interface TimingCollector {
 	record: (name: string, elapsedMs: number) => void;
 }
 
-/**
- * A span-tree profiler for one sequential host run. Spans share one stack:
- * never run two `profile*` calls concurrently on one collector.
- * @param options - Overrides for the clock, enablement, listener and sink.
- * @returns The collector; a no-op one when disabled with no listener.
- */
 export function createTimingCollector(options: CreateTimingCollectorOptions = {}): TimingCollector {
 	const isEnabled = options.enabled ?? false;
 	const { listener } = options;
@@ -141,7 +126,7 @@ function createFlusher({
 }
 
 function noOp(): void {
-	// Deliberately empty.
+	// Disabled profiling uses an inert completion callback.
 }
 
 function passthroughProfile<T>(
@@ -238,5 +223,4 @@ function createProfilers(
 	return { profile, profileAsync, ...createTimedProfilers(spans.open) };
 }
 
-/** Shared disabled collector for callers outside a profiled run. */
 export const NOOP_TIMING_COLLECTOR: TimingCollector = createTimingCollector({ enabled: false });

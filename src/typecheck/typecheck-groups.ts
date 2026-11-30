@@ -9,25 +9,17 @@ import { isSeaBuild } from "../utils/sea.ts";
 import { isLuauTypeTestFile } from "../utils/test-file-kind.ts";
 import type { RunTypecheck, TypecheckOptions } from "./runner.ts";
 
-/** Type Test files and the `(tsconfig, cwd)` they are checked against. */
 export interface TypecheckGroupEntry {
-	/** The working directory the files are checked from. */
 	cwd: string;
-	/** The Type Test files. */
 	files: Array<string>;
-	/** The tsconfig the TypeScript files are checked against. */
 	tsconfig?: string | undefined;
 }
 
-/** Outcome of one timed Type Test pass. */
 export interface TypecheckPassOutcome {
-	/** Wall-clock duration of the pass, in milliseconds. */
 	elapsedMs: number;
-	/** The merged result of every group. */
 	result?: JestResult | undefined;
 }
 
-/** Run-wide or per-package checker policy one group runs under. */
 export type TypecheckGroupPolicy = Pick<
 	TypecheckOptions,
 	"ignoreSourceErrors" | "spawnTimeout" | "timeout"
@@ -41,12 +33,6 @@ interface GroupAccumulator {
 	tsconfig?: string | undefined;
 }
 
-/**
- * Reject TypeScript Type Tests under the standalone binary, which cannot run
- * tsgo.
- * @param entries - The planned Type Test entries.
- * @throws {ConfigError} When running standalone with a TypeScript Type Test.
- */
 export function assertTypecheckAvailable(entries: ReadonlyArray<TypecheckGroupEntry>): void {
 	if (!isSeaBuild()) {
 		return;
@@ -62,18 +48,6 @@ export function assertTypecheckAvailable(entries: ReadonlyArray<TypecheckGroupEn
 	}
 }
 
-/**
- * Run one grouped Type Test pass, each group under the policy of its cwd.
- * @template P - Policy record of the run's mode.
- * @param options - Entries, the policy per Type Test cwd, the checker and a
- *   per-group finisher.
- * @param options.entries - Type Test entries to group.
- * @param options.finishGroup - Rewrites one group's result before the merge.
- * @param options.policyByDirectory - Checker policy per Type Test cwd.
- * @param options.runTypecheck - Runs one tsgo pass.
- * @returns The merged result and the elapsed wall-clock.
- * @rejects When the checker fails.
- */
 export async function runPolicyTypecheckPassAsync<P extends TypecheckGroupPolicy>({
 	entries,
 	finishGroup = (result) => result,
@@ -92,11 +66,6 @@ export async function runPolicyTypecheckPassAsync<P extends TypecheckGroupPolicy
 	});
 }
 
-/**
- * Record a finished Type Test pass as a root span.
- * @param timing - Profiler of the run.
- * @param outcome - The finished pass; its `elapsedMs` is the span length.
- */
 export function recordTypecheckPass(timing: TimingCollector, outcome: TypecheckPassOutcome): void {
 	if (outcome.elapsedMs > 0) {
 		timing.record("runTypecheck", outcome.elapsedMs);

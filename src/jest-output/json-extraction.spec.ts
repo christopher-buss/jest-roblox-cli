@@ -65,7 +65,6 @@ log line
 	it("should ignore a line that parses as JSON but opens no object", ({ expect }) => {
 		expect.assertions(1);
 
-		// Valid json, and balanced, so only the `{` gate rejects it.
 		const output = ['"hello"', '{"a":1}'].join("\n");
 
 		expect(findJestJsonCandidate(output)).toBe('{"a":1}');
@@ -76,8 +75,6 @@ log line
 	}) => {
 		expect.assertions(1);
 
-		// The gate applies only while the scan is idle, or the nested object
-		// becomes the candidate and the envelope around it is lost.
 		const envelope = ['{"a":', '{"b":1}', "}"].join("\n");
 
 		expect(findJestJsonCandidate(`log line\n${envelope}`)).toBe(envelope);

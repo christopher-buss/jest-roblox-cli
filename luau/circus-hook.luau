@@ -6,10 +6,8 @@ export type Report = {
 }
 
 export type ArmOptions = {
-	-- `circus/state`, not the package root: the root omits addEventHandler.
 	circusState: ModuleScript,
 	install: Installer,
-	-- Yielding observers must follow attribution and other synchronous readers.
 	installLast: boolean?,
 	report: Report,
 	runtimeClass: any,
@@ -25,7 +23,6 @@ local module = {}
 local armedEntries: { [Report]: ArmedEntry } = {}
 local patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
--- Through the runtime: only its own registry's list is dispatched.
 local function serve(report: Report, entry: ArmedEntry, runtime: any)
 	if entry.installed[runtime] then
 		return

@@ -46,7 +46,6 @@ export function handleCreateTask({
 		const answer = state.bootProbes.shift() ?? "complete";
 		acceptTask({
 			queuedTask: {
-				// A stalled task never reaches a terminal state.
 				pollsBeforeComplete: answer === "stall" ? Number.MAX_SAFE_INTEGER : 0,
 				rawOutput: String(state.counters.uploadCount),
 			},
@@ -64,12 +63,6 @@ export function handleCreateTask({
 	acceptQueuedTask({ response, script: parsed.script, state });
 }
 
-/**
- * Serve a task's structured log page. Live Open Cloud writes these only once a
- * task is terminal, so a task the fake never completes has nothing to return,
- * the same empty page the live endpoint gives while a task is still running.
- * @param options - Response, fake state and request URL.
- */
 export function handleListLogs({ response, state, url }: TaskRequest): void {
 	const taskPath = url.pathname.replace("/cloud/v2/", "").replace(LOGS_SUFFIX_PATTERN, "");
 	const queuedTask = state.taskResults.get(taskPath);

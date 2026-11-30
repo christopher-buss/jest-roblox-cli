@@ -3,11 +3,6 @@ import { extractLuauTimingFromOutput } from "../jest-output/parser.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TestFileResult } from "../types/jest-result-types.ts";
 
-/**
- * Record the backend's upload and execution spans.
- * @param timing - Collector to record into.
- * @param backendTiming - Timing the backend reported.
- */
 export function recordBackendTimingSpans(
 	timing: TimingCollector,
 	backendTiming: BackendTiming,
@@ -19,11 +14,6 @@ export function recordBackendTimingSpans(
 	timing.record("executionMs", backendTiming.executionMs);
 }
 
-/**
- * Record each project's Luau phase breakdown as `luau.*` spans.
- * @param timing - Collector to record into.
- * @param rawResults - Raw backend entries whose Jest output holds the timing.
- */
 export function recordLuauTimingSpans(
 	timing: TimingCollector,
 	rawResults: Array<RawBackendEntry>,
@@ -40,11 +30,6 @@ export function recordLuauTimingSpans(
 	}
 }
 
-/**
- * Sum the durations of all tests.
- * @param testResults - Test file results to sum.
- * @returns Total test duration in milliseconds; tests with no duration count as zero.
- */
 export function calculateTestsMs(testResults: Array<TestFileResult>): number {
 	let total = 0;
 	for (const file of testResults) {

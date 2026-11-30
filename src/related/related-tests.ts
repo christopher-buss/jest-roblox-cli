@@ -14,39 +14,22 @@ import { createLuauOutputResolver } from "./luau-output.ts";
 import type { DependencyReader } from "./module-dependencies.ts";
 import { createReaderCache } from "./module-dependencies.ts";
 
-/** Inputs of {@link createRelatedFileFilter}. */
 export interface RelatedFileFilterOptions {
-	/** File system the Luau modules are read from. */
 	fileSystem: FileSystem;
-	/** Parser that reads each module's requires. */
 	parser: LuauParser;
-	/** Absolute paths of the source files the run is related to. */
 	relatedFiles: ReadonlyArray<string>;
-	/**
-	 * Roots and triggers the related files are classified against. Without
-	 * one, every related file starts the walk and the run never widens.
-	 */
 	scope?: ChangeScope | undefined;
-	/** Profiler the graph build reports its phase to. */
 	timing: TimingCollector;
-	/** Reader of the tsconfig that maps a `.ts` file to its Luau module. */
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * Keeps the test files that reach a related file. Each file is absolute or
- * relative to the project root, and comes back in the form it was given.
- */
 export type RelatedFileFilter = (
 	testFiles: Array<string>,
 	project: RelatedProject,
 ) => Array<string>;
 
-/** The project whose test files one filter call selects from. */
 interface RelatedProject {
-	/** Absolute path of the project's Rojo project file, if it has one. */
 	rojoProjectPath: string | undefined;
-	/** Project root the test files are relative to. */
 	rootDirectory: string;
 }
 
@@ -69,28 +52,6 @@ interface ChangeContext {
 
 const EVERY_TEST = "every";
 
-/**
- * Build the test filter of a Partial Run over `related <files...>`. Each call
- * builds the dependency graph from the given test files through their string,
- * instance-path and `TS.import` requires, then walks it in reverse from each
- * related file and keeps every test file the walk reaches. A test file that is
- * itself related reaches itself. A `.ts` file stands for its compiled Luau
- * module, and modules are keyed by real path. A related Luau module that is
- * gone from disk still resolves through a string require, so a deleted module
- * selects every test that required it, unless the require now finds another
- * form of it on disk, as after `x.lua` moves to `x.luau`. A module read in one
- * call is not read again in the next.
- *
- * The filter keeps every test file when it cannot be sure: a related file
- * matches `forceRerunTriggers`, or is an Opaque Change, or the graph holds a
- * module it cannot read or a require it cannot follow while any related file
- * is in scope. A related `.ts` file with no Luau module is classified as
- * itself. A related file outside the scope and the graph is ignored.
- *
- * @param options - File system, parser, related files, scope, profiler and
- *   tsconfig reader.
- * @returns A function from test files to the ones that reach a related file.
- */
 export function createRelatedFileFilter({
 	fileSystem,
 	parser,

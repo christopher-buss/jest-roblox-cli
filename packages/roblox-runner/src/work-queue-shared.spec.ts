@@ -8,7 +8,7 @@ import {
 
 import { assert, describe, it } from "vitest";
 
-import { dequeueOrEmptyAsync } from "./work-queue-shared.ts";
+import { dequeueOrEmptyAsync, msToSecondsCeil } from "./work-queue-shared.ts";
 
 const EMPTY = { items: [], readId: undefined };
 const PARAMETERS = {
@@ -32,9 +32,6 @@ describe(dequeueOrEmptyAsync, () => {
 		expect.assertions(1);
 
 		const http = createFakeHttpClient();
-		// The 404 `items:read` answers when no item is visible, and the one a
-		// queue that was never created answers are byte-identical, and to a
-		// caller the same thing.
 		http.mockApiError({
 			code: "NOT_FOUND",
 			message: "HTTP 404: Queue items not found.",
@@ -52,9 +49,6 @@ describe(dequeueOrEmptyAsync, () => {
 		expect.assertions(1);
 
 		const http = createFakeHttpClient();
-		// What a moved or retired route answers: the legacy
-		// `{"errors":[{"code":0}]}` envelope. Swallowing this one would report
-		// an empty queue forever, silently.
 		http.mockApiError({ code: "0", message: "HTTP 404:  (code 0)", statusCode: 404 });
 
 		const read = await dequeueAsync(http);
@@ -109,7 +103,6 @@ describe(dequeueOrEmptyAsync, () => {
 			...PARAMETERS,
 			// @ts-expect-error -- the flag turns a 404 into "fewer than count
 			// available", which this helper would misread as an empty queue.
-			// Typecheck fails here the day that guard is dropped.
 			allOrNothing: true,
 		});
 
@@ -135,5 +128,14 @@ describe(dequeueOrEmptyAsync, () => {
 
 		expect(read.data.readId).toBe("read-1");
 		expect(read.data.items).toHaveLength(1);
+	});
+});
+
+describe(msToSecondsCeil, () => {
+	it("should round a sub-second remainder up to the next whole second", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(msToSecondsCeil(1001)).toBe(2);
+		expect(msToSecondsCeil(1)).toBe(1);
 	});
 });

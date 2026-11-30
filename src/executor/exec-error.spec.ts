@@ -176,10 +176,6 @@ describe(buildExecutionErrorResult, () => {
 	);
 });
 
-// What the reader is left with when Jest exits without writing a cause
-// anywhere the runner captured. The exit code alone names none of the several
-// failures that exit this way, so the report says what the host knows for
-// certain and stops there.
 describe("an exit-code-only failure with nothing captured", () => {
 	it("should report every fact the host holds about the entry", ({ expect }) => {
 		expect.assertions(1);

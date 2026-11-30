@@ -164,7 +164,9 @@ export interface TerminalTaskEvidence {
 	 * Original task reference; recovery never submits another task.
 	 */
 	ref: {
+		/** The session that ran the task, when Roblox reported one. */
 		sessionId: string | undefined;
+		/** Identifies the task within its session. */
 		taskId: string;
 	};
 	/**

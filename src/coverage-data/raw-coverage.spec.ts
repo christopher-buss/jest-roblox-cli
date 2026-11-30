@@ -63,8 +63,6 @@ describe(normalizeRawCoverage, () => {
 	it("should return undefined for a table that serialized as a JSON array", ({ expect }) => {
 		expect.assertions(2);
 
-		// An empty Luau table encodes as `[]`; anything array-shaped is keyed by
-		// position, so it cannot be the fileKey-keyed coverage table.
 		expect(normalizeRawCoverage([])).toBeUndefined();
 		expect(normalizeRawCoverage([{ s: [1] }])).toBeUndefined();
 	});
@@ -80,7 +78,6 @@ describe(normalizeRawCoverage, () => {
 	}) => {
 		expect.assertions(1);
 
-		// `s` arrives as a keyed object (a re-read table), not a Luau array.
 		const result = normalizeRawCoverage({ "out/a.luau": { s: { "1": 3, "2": "bad" } } });
 
 		expect(result).toStrictEqual({ "out/a.luau": { s: { "1": 3, "2": 0 } } });
@@ -128,8 +125,6 @@ describe(parseCoverageEnvelope, () => {
 	it("should treat a bare hit table (the _G global) as the coverage itself", ({ expect }) => {
 		expect.assertions(1);
 
-		// Machine B reading `_G.__jest_roblox_cov` directly has no
-		// `runner.coverage` wrapper; the object IS the table.
 		expect(parseCoverageEnvelope({ "out/init.luau": { s: [1] } })).toStrictEqual({
 			"out/init.luau": { s: { "1": 1 } },
 		});
@@ -144,15 +139,12 @@ describe(parseCoverageEnvelope, () => {
 	it("should return undefined for a JSON string that decodes to a non-object", ({ expect }) => {
 		expect.assertions(1);
 
-		// Valid JSON, but a scalar, not a coverage table.
 		expect(parseCoverageEnvelope("42")).toBeUndefined();
 	});
 
 	it("should return undefined for a non-string, non-object input", ({ expect }) => {
 		expect.assertions(1);
 
-		// The signature accepts any `JSONValue` (callers often hold raw run
-		// output); a bare scalar is neither an envelope nor a hit table.
 		expect(parseCoverageEnvelope(42)).toBeUndefined();
 	});
 

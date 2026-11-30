@@ -140,10 +140,6 @@ describe(readPnpmWorkspaceProjects, () => {
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toBeUndefined();
 	});
 
-	// A `node_modules` carried between platforms records paths this host reads
-	// as relative. Rooted at cwd so the relative path resolves *inside* the
-	// workspace: the containment check would pass it, and only the
-	// absoluteness check stands between the run and a directory nobody named.
 	it("should return undefined when a recorded project path is not absolute here", ({
 		expect,
 	}) => {

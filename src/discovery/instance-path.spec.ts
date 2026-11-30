@@ -41,8 +41,6 @@ describe(createInstancePathResolver, () => {
 		);
 	});
 
-	// Without the mount name on the front the path below the mount is a bare
-	// suffix, so naming `a/index.test.ts` would also select the nested namesake.
 	it("should not let a named file's path be a suffix of a deeper namesake", ({ expect }) => {
 		expect.assertions(2);
 
@@ -54,15 +52,12 @@ describe(createInstancePathResolver, () => {
 		});
 
 		const named = resolve("src/server/a/index.test.ts");
-		// Matched the way Jest-on-Roblox does: unanchored and case-insensitive.
 		const pattern = new RegExp(String(named), "i");
 
 		expect(named).toBe("PkgServer/a/init.test");
 		expect(pattern.test("ServerScriptService/PkgServer/nested/a/init.test")).toBeFalse();
 	});
 
-	// `rootDir` is not a project-only key, so discovery can be based at a
-	// subdirectory while the mounts stay relative to the Rojo root.
 	it("should resolve when the file base and the mount base differ", ({ expect }) => {
 		expect.assertions(1);
 
@@ -85,8 +80,6 @@ describe(createInstancePathResolver, () => {
 			mountBase: "/repo",
 			mounts: [SERVER_MOUNT],
 			rootDirectory: "/repo",
-			// A type-check-only tsconfig emitting to `out-tsc` sits alongside the
-			// real one; only `out` is mounted, so only `out` can win.
 			tsconfigMappings: [{ outDir: "out-tsc", rootDir: "src" }, TS_MAPPING],
 		});
 
@@ -110,9 +103,6 @@ describe(createInstancePathResolver, () => {
 		);
 	});
 
-	// A Luau source is already in the output namespace. A `rootDirs` tsconfig
-	// collapses to a rootDir owning every path under the base, so rebasing one
-	// would prepend the outDir a second time and match nothing.
 	it("should not rebase a pure-Luau source that already sits under the outDir", ({ expect }) => {
 		expect.assertions(1);
 
@@ -153,8 +143,6 @@ describe(createInstancePathResolver, () => {
 		expect(resolve("out/shared/lib/index.spec.luau")).toBe("PkgShared/lib/index.spec");
 	});
 
-	// `path.resolve` on Windows stamps the cwd's drive onto a drive-less root, so
-	// a discovered file can carry a letter its root never had.
 	it("should ignore a drive letter the root directory does not carry", ({ expect }) => {
 		expect.assertions(1);
 

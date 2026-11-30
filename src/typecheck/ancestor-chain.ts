@@ -1,10 +1,5 @@
 import type { RawTestDefinition, TestDefinition } from "./typecheck-types.ts";
 
-/**
- * Attach to each definition the names of the suites that enclose it.
- * @param sorted - Definitions in source order.
- * @returns The definitions with their ancestor names.
- */
 export function buildAncestorChain(sorted: Array<RawTestDefinition>): Array<TestDefinition> {
 	const result: Array<TestDefinition> = [];
 	const suiteStack: Array<{

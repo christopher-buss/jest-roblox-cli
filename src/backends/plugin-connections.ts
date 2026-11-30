@@ -5,47 +5,32 @@ import type { WebSocket, WebSocketServer } from "ws";
 import { type HelloFrame, helloFrameSchema } from "../protocol/studio.ts";
 import { VERSION } from "../version.ts";
 
-// Must exceed `RECONNECT_DELAY` in `plugin/src/init.server.luau`.
 const PLUGIN_HELLO_GRACE_MS = 750;
 
-/** A connected plugin, and what it said about itself (nothing, if stale). */
 export interface PluginCandidate {
-	/** Announcement of the plugin, or `undefined` before or without one. */
 	hello: HelloFrame | undefined;
-	/** Socket of the connection. */
 	socket: WebSocket;
 }
 
-/** Input to {@link PluginConnectionPool.selectAsync}. */
 export interface PluginSelectionRequest {
-	/** How long to wait for the first connection before giving up entirely. */
 	connectTimeoutMs: number;
-	/** Protocol version a connection must announce to be selected. */
 	expectedVersion: number;
-	/** How long to keep collecting announcements after the first connection. */
 	graceMs?: number | undefined;
 }
 
-/** Outcome of a plugin selection. */
 export type PluginSelection =
 	| {
-			/** A connection announced the expected protocol. */
-			kind: "selected";
-			/** Socket of the selected connection. */
-			socket: WebSocket;
-	  }
-	| {
-			/** Connections open when the window closed; none is compatible. */
 			candidates: Array<PluginCandidate>;
-			/** No connection announced the expected protocol. */
 			kind: "incompatible";
 	  }
 	| {
-			/** Nothing connected before the window closed. */
 			kind: "no-connection";
+	  }
+	| {
+			kind: "selected";
+			socket: WebSocket;
 	  };
 
-/** Every plugin socket on one port, and which of them can serve this CLI. */
 export class PluginConnectionPool {
 	private readonly candidates = new Map<WebSocket, PluginCandidate>();
 
@@ -54,30 +39,17 @@ export class PluginConnectionPool {
 	private graceTimer: NodeJS.Timeout | undefined;
 	private notify: (() => void) | undefined;
 
-	/**
-	 * Build the pool before anything connects: a socket announces only once.
-	 * @param wss - Plugin server whose connections the pool tracks.
-	 */
 	constructor(wss: WebSocketServer) {
+		// Build the pool before anything connects: a socket announces only once.
 		wss.on("connection", (socket) => {
 			this.track(socket);
 		});
 	}
 
-	/** End an in-flight selection now, as though nothing had connected. */
 	public abortSelection(): void {
 		this.abort?.();
 	}
 
-	/**
-	 * Resolve once a connection announces the expected protocol, or once the
-	 * grace window closes over connections that cannot serve it.
-	 * @param root0 - Selection request.
-	 * @param root0.connectTimeoutMs - How long to wait for the first connection.
-	 * @param root0.expectedVersion - Protocol version a connection must announce.
-	 * @param root0.graceMs - How long to collect announcements after the first connection.
-	 * @returns The selected socket, the incompatible connections, or no connection.
-	 */
 	public async selectAsync({
 		connectTimeoutMs,
 		expectedVersion,
@@ -114,11 +86,8 @@ export class PluginConnectionPool {
 		graceMs,
 		settle,
 	}: {
-		/** Protocol version a connection must announce. */
 		expectedVersion: number;
-		/** Length of the grace window. */
 		graceMs: number;
-		/** Ends the selection with an outcome. */
 		settle: (selection: PluginSelection) => void;
 	}): void {
 		const matched = this.findMatch(expectedVersion);
@@ -190,10 +159,6 @@ export class PluginConnectionPool {
 	}
 }
 
-/**
- * Close the plugin server and every socket on it.
- * @param wss - Plugin server to close.
- */
 export function closePluginServer(wss: WebSocketServer): void {
 	for (const client of wss.clients) {
 		client.terminate();
@@ -202,12 +167,6 @@ export function closePluginServer(wss: WebSocketServer): void {
 	wss.close();
 }
 
-/**
- * The error text for a Studio whose plugins cannot serve this CLI.
- * @param candidates - Connections that cannot serve the run.
- * @param expectedVersion - Protocol version this CLI speaks.
- * @returns The multi-line error message.
- */
 export function describePluginMismatch(
 	candidates: Array<PluginCandidate>,
 	expectedVersion: number,

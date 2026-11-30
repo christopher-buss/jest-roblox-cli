@@ -8,12 +8,10 @@ const MAX_CONCURRENCY = 12;
 
 const config: PartialStrykerOptions = {
 	...sharedConfig,
-	// Higher concurrency causes false timeouts that inflate the mutation score.
 	concurrency: Math.max(
 		1,
 		Math.min(MAX_CONCURRENCY, Math.floor(availableParallelism() * CPU_SHARE)),
 	),
-	// Preserve type checking and deliberate errors in typecheck fixtures.
 	disableTypeChecks: false,
 	ignorePatterns: [
 		...(sharedConfig.ignorePatterns ?? []),

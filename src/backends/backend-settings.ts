@@ -16,7 +16,6 @@ const ENV_PREFIX = "JEST_";
 /** Reports whether Roblox Studio is installed on this machine. */
 export type StudioInstalledCheck = () => boolean;
 
-/** Everything the factory needs to build one backend. */
 export type BackendSettings =
 	| OpenCloudBackendSettings
 	| StudioBackendSettings
@@ -26,53 +25,30 @@ export type BackendSettings =
 export type BackendConfigSource = Partial<ResolvedConfig> &
 	Pick<ResolvedConfig, "backend" | "port">;
 
-/** Inputs of {@link resolveBackendSettings}. */
 export interface BackendSettingsRequest {
-	/** Parsed command-line options. */
 	readonly cli: CliOptions;
-	/** The config of the run's mode. */
 	readonly config: BackendConfigSource;
-	/** Reports whether Studio is installed, for the `auto` backend. */
 	readonly isStudioInstalled: StudioInstalledCheck;
 }
 
-/** What the factory needs to build an `open-cloud` backend. */
 interface OpenCloudBackendSettings {
-	/** API key and the universe and place to run against. */
 	readonly credentials: RunnerCredentials;
-	/** Which backend these settings build. */
 	readonly kind: "open-cloud";
 }
 
-/** Settings of the attached `studio` backend. */
 interface StudioBackendSettings {
-	/** Which backend these settings build. */
 	readonly kind: "studio";
-	/** WebSocket port the plugin connects to. */
 	readonly port: number;
 }
 
-/** Settings of the self-launched `studio-cli` backend. */
 interface StudioCliBackendSettings {
-	/** Show the Studio window; CLI-only. */
 	readonly headed: boolean | undefined;
-	/** Run Studio hidden. */
 	readonly hiddenDesktop: boolean | undefined;
-	/** Which backend these settings build. */
 	readonly kind: "studio-cli";
-	/** Studio plugins folder. */
 	readonly pluginsDirectory: string | undefined;
-	/** Studio executable override. */
 	readonly studioPath: string | undefined;
 }
 
-/**
- * Reports whether Studio discovery finds a Studio install.
- *
- * @param discover - Finds the Studio path, or throws when there is none.
- * @param isDiscoveryOn - Reads the discovery switch; throws on an invalid value.
- * @returns True when discovery is on and `discover` does not throw.
- */
 export function isStudioDiscoverable(
 	discover: () => string = discoverStudioPath,
 	isDiscoveryOn: () => boolean = isStudioDiscoveryOn,
@@ -89,13 +65,6 @@ export function isStudioDiscoverable(
 	}
 }
 
-/**
- * Resolves the backend kind and the settings that kind needs.
- *
- * @param request - CLI options, config and the Studio check.
- * @returns The settings of the run's backend.
- * @throws Error when Open Cloud credentials are missing.
- */
 export function resolveBackendSettings({
 	cli,
 	config,

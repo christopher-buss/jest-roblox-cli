@@ -4,11 +4,15 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+/** Import targets a shared rule allows for one project. */
 export interface AllowedImports {
+	/** Why the project needs the exemption; shown when the rule reports. */
 	comment: string;
+	/** Path patterns the rule lets this project import. */
 	targets: ReadonlyArray<string>;
 }
 
+/** Settings of one project's dependency-cruiser config. */
 export interface CruiserProjectOptions {
 	/** Targets a shared rule lets this project import; each is an exemption. */
 	allowedImports?: Partial<Record<ExemptibleRuleName, AllowedImports>>;
@@ -18,16 +22,25 @@ export interface CruiserProjectOptions {
 	ambientModules?: ReadonlyArray<string>;
 	/** Shared rules this project opts out of; each is a recorded retrofit. */
 	disabledRules?: ReadonlyArray<SharedRuleName>;
+	/** Extra path patterns the cruise skips. */
 	exclude?: ReadonlyArray<string>;
 	/** The production files allowed to import `node:fs`. */
 	fileSystemSeam?: ReadonlyArray<string> | string;
 	/** Unit helpers that run production code; each is a recorded exemption. */
 	productionUnitHelpers?: ReadonlyArray<string>;
+	/** Project directory, relative to the workspace root. */
 	projectRoot: string;
+	/** Project-specific rules added after the shared rules. */
 	rules: ReadonlyArray<IForbiddenRuleType>;
+	/** Directories that hold production source. */
 	sourceRoots: ReadonlyArray<string>;
+	/** Directory that holds the test tiers. */
 	testRoot: string;
+	/** Tsconfig file dependency-cruiser resolves imports with. */
 	tsConfig: string;
+	/**
+	 * Directories of unit-test helpers; defaults to `<testRoot>/helpers/unit`.
+	 */
 	unitHelperRoots?: ReadonlyArray<string>;
 }
 
@@ -36,6 +49,7 @@ type SharedRuleOptions = Pick<
 	"ambientModules" | "projectRoot" | "sourceRoots" | "testRoot"
 >;
 
+/** Names of the shared rules a project can opt out of. */
 export type SharedRuleName =
 	| "integration-does-not-import-other-suite-helpers"
 	| "integration-imports-only-package-interface"
@@ -48,10 +62,12 @@ export type SharedRuleName =
 	| "unit-tier-does-not-import-workspace-helpers"
 	| "unit-tier-does-not-touch-real-disk";
 
+/** Names of the rules that check spec file structure. */
 type StructureRuleName = "no-cross-spec-imports" | "unit-spec-imports-only-sibling";
 
 const GENERATED_DIRECTORIES = ["coverage", "dist", "out-tsc", "reports"];
 
+/** Names of the rules that accept per-project allowed imports. */
 export type ExemptibleRuleName = SharedRuleName | StructureRuleName;
 
 const exportSourcesSchema = type({
@@ -354,11 +370,15 @@ function generatedOutput(projectRoot: string): string {
 }
 
 function assertTypeScriptResolves(): void {
-	// Without typescript it cruises 0 modules and passes; pnpm-workspace.yaml
-	// packageExtensions gives dependency-cruiser its typescript peer.
 	createRequire(import.meta.resolve("dependency-cruiser")).resolve("typescript");
 }
 
+/**
+ * Builds a project's dependency-cruiser config from the shared rules.
+ *
+ * @param options - The project's layout, exemptions and extra rules.
+ * @returns The config to export from `.dependency-cruiser.ts`.
+ */
 export function createDependencyCruiserConfig({
 	allowedImports = {},
 	ambientModules = [],

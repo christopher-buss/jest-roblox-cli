@@ -4,12 +4,6 @@ import type { LuauSpan } from "@isentinel/luau-ast/ast";
 
 import type { CollectorResult } from "./coverage-accumulator.ts";
 
-/**
- * Restates every column in `result` as a 1-based UTF-16 offset.
- * @param result - Collector result with byte columns.
- * @param source - The Luau source the result came from.
- * @returns The result with UTF-16 columns.
- */
 export function toUtf16Columns(result: CollectorResult<LuauSpan>, source: string): CollectorResult {
 	const bytes = indexSourceBytes(source);
 

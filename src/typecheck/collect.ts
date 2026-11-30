@@ -16,11 +16,6 @@ const TEST_FUNCTIONS = new Set(["it", "test"]);
 const SUITE_FUNCTIONS = new Set(["describe", "suite"]);
 const ALL_FUNCTIONS = new Set([...SUITE_FUNCTIONS, ...TEST_FUNCTIONS]);
 
-/**
- * Find every `describe`, `suite`, `it` and `test` call in a TypeScript source.
- * @param source - The TypeScript type-test source.
- * @returns The definitions, in source order, with their ancestor names.
- */
 export function collectTestDefinitions(source: string): Array<TestDefinition> {
 	const result = parseSync("test.ts", source);
 	const raw: Array<RawTestDefinition> = [];
@@ -36,7 +31,6 @@ export function collectTestDefinitions(source: string): Array<TestDefinition> {
 
 	visitor.visit(result.program);
 
-	// The visitor enters calls in source order, before their nested calls.
 	return buildAncestorChain(raw);
 }
 

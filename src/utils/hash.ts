@@ -4,20 +4,10 @@ import { createHash } from "node:crypto";
 import type { FileSystem } from "./file-system.ts";
 import { nodeFileSystem } from "./file-system.ts";
 
-/**
- * SHA-256 of raw bytes.
- * @param data - The bytes to digest.
- * @returns The hex digest.
- */
 export function hashBuffer(data: buffer.Buffer): string {
 	return createHash("sha256").update(data).digest("hex");
 }
 
-/**
- * SHA-256 of a string.
- * @param text - The text to digest.
- * @returns The hex digest.
- */
 export function hashString(text: string): string {
 	return createHash("sha256").update(text).digest("hex");
 }
@@ -32,12 +22,6 @@ export function hashFile(filePath: string, fileSystem: FileSystem = nodeFileSyst
 	return hashBuffer(fileSystem.readFileSync(filePath));
 }
 
-/**
- * SHA-256 of a file's raw bytes, read without blocking the event loop.
- * @param filePath - The file to digest.
- * @param fileSystem - Where to read it from.
- * @returns The hex digest.
- */
 export async function hashFileAsync(
 	filePath: string,
 	fileSystem: FileSystem = nodeFileSystem,

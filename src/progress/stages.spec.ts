@@ -10,8 +10,6 @@ describe("the stage the block settles on", () => {
 	it("should be the last stage a run passes through", ({ expect }) => {
 		expect.assertions(1);
 
-		// The block settles here, so a stage listed after it would open onto a
-		// terminal the reporter has already handed back and render nothing.
 		expect(STAGE_IDS.at(-1)).toBe(LAST_STAGE);
 	});
 });

@@ -73,7 +73,6 @@ describe("cli / jest.config.ts credential precedence", () => {
 		const cli = { apiKey: "cli-key", placeId: undefined, universeId: undefined };
 		const credentials = await resolveFromSandboxAsync(sandbox, cli);
 
-		// CLI supplies apiKey; config supplies universeId/placeId.
 		expect(credentials.apiKey).toBe("cli-key");
 		expect(credentials.universeId).toBe("555");
 		expect(credentials.placeId).toBe("777");
@@ -95,7 +94,6 @@ describe("cli / jest.config.ts credential precedence", () => {
 		};
 		const credentials = await resolveFromSandboxAsync(sandbox, cli);
 
-		// CLI overrides win over config defaults.
 		expect(credentials.apiKey).toBe("cli-key");
 		expect(credentials.universeId).toBe("override-universe");
 		expect(credentials.placeId).toBe("override-place");

@@ -11,15 +11,11 @@ const LEADING_DOT_SLASH = /^\.\//;
 const LUA_EXTENSION = /\.luau?$/;
 const TS_EXTENSION = /\.ts$/;
 
-/** Maps DataModel paths to the files on disk that produced them. */
 export interface PathResolver {
-	/** Probes disk (`.luau` then `.lua`) for paths with no tsconfig mapping. */
 	resolve(dataModelPath: string): ResolvedPath | undefined;
-	/** Where a slash-separated snapshot path lands on disk. */
 	resolveSnapshot(virtualPath: string): ResolvedSnapshotPath | undefined;
 }
 
-/** Disk locations of one snapshot file. */
 interface ResolvedSnapshotPath {
 	filePath: string;
 	outPath?: string | undefined;
@@ -52,24 +48,10 @@ interface PathResolverConfig {
 	rootDirectory?: string | undefined;
 }
 
-/**
- * The roblox-ts compiler turns index.ts into init.luau; reverse the rename.
- * @param filePath - A resolved file path.
- * @returns The path with an `init` segment renamed to `index`.
- */
 export function luauInitToIndex(filePath: string): string {
 	return filePath.replace(INIT_SEGMENT, "$1index$3");
 }
 
-/**
- * Build a resolver from a Rojo project and tsconfig mappings.
- * @param rojoProject - The Rojo project whose tree places files.
- * @param config - The mappings and the filesystem to probe.
- * @param config.fileSystem - Where unmapped paths are probed.
- * @param config.mappings - The tsconfig roots to map through.
- * @param config.rootDirectory - Directory relative mounts resolve in.
- * @returns A resolver over the Rojo tree and tsconfig roots.
- */
 export function createPathResolver(
 	rojoProject: RojoProject,
 	{ fileSystem, mappings = [], rootDirectory }: PathResolverConfig,

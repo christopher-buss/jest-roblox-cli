@@ -26,19 +26,12 @@ import type { RunDiscovery, TestPlan } from "./run-plan.ts";
 import type { RunSeams } from "./seams.ts";
 import type { StagedRun } from "./staging.ts";
 
-/** Inputs of {@link buildMultiRunResult}. */
 export interface MultiRunResultInput {
-	/** Parsed command-line options. */
 	cli: CliOptions;
-	/** Discovered projects and root config. */
 	discovery: RunDiscovery;
-	/** Outcome of the executed run. */
 	outcome: ExecutionOutcome;
-	/** Planned test files of the run. */
 	plan: TestPlan;
-	/** Reads and maps the coverage. */
 	seams: CoverageSeams;
-	/** Staging products and timings. */
 	staged: StagedRun;
 }
 
@@ -50,11 +43,6 @@ interface ExecutionOutcome {
 
 type CoverageSeams = Pick<RunSeams, "mapCoverage">;
 
-/**
- * Project a finished run onto the `RunResult` the output layer consumes.
- * @param options - CLI options, discovery, outcome, plan, seams and staging.
- * @returns The result the output layer reports.
- */
 export function buildMultiRunResult({
 	cli,
 	discovery,

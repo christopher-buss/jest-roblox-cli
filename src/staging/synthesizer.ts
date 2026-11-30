@@ -50,12 +50,6 @@ interface StagingTarget {
 	stage: RojoTreeNode;
 }
 
-/**
- * Synthesize one rojo project for the packages, staged or emitted unwrapped.
- * @param input - Packages, layout, content id and file system.
- * @returns The project text with sorted keys.
- * @throws {ConfigError} When packages conflict or a stub cannot mount.
- */
 export function synthesize(input: SynthesizeInput): string {
 	if (input.wrap === false) {
 		return synthesizeNoWrap(input);

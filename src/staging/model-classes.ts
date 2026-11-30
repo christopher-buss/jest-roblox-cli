@@ -17,9 +17,7 @@ const descriptorSchema = type({
 	"className?": "string",
 });
 
-/** The name rojo gives a mounted file is its basename, less one of these. */
 export const MODEL_EXTENSIONS: ReadonlyArray<string> = [MODEL_JSON_SUFFIX, ".rbxmx", ".rbxm"];
-/** A directory declares its own class here rather than in a sibling file. */
 export const META_JSON_FILE = "init.meta.json";
 
 interface Cursor {
@@ -41,21 +39,10 @@ interface ChunkHeader {
 	storedBytes: number;
 }
 
-/**
- * Whether the path has a format that can declare a class.
- * @param filePath - Path to test by extension.
- * @returns True for `.rbxm`, `.rbxmx`, `.model.json` or `init.meta.json`.
- */
 export function isModelFile(filePath: string): boolean {
 	return readerFor(filePath) !== undefined;
 }
 
-/**
- * Every class the file declares; none for an unreadable or malformed file.
- * @param filePath - Path of the model or descriptor file.
- * @param fileSystem - Reads the file.
- * @returns The declared class names.
- */
 export function readDeclaredClasses(
 	filePath: string,
 	fileSystem: FileSystem = nodeFileSystem,

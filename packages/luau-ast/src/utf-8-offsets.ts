@@ -36,19 +36,15 @@ export function createUtf8OffsetMap(text: string): Utf8OffsetMap {
 
 	let byteOffset = 0;
 	let utf16Offset = 0;
-	// Iterating a string yields whole code points, so an astral character is
-	// one step of four bytes and two UTF-16 units.
 	for (const character of text) {
 		const codePoint = character.codePointAt(0);
 		assert(codePoint !== undefined);
 		const width = utf8Width(codePoint);
-		// Every byte of the character maps back to where the character starts.
 		utf16Offsets.fill(utf16Offset, byteOffset, byteOffset + width);
 		byteOffset += width;
 		utf16Offset += character.length;
 	}
 
-	// One entry past the last byte, so an exclusive end offset converts too.
 	utf16Offsets[byteLength] = utf16Offset;
 
 	return {

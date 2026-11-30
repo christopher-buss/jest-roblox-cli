@@ -670,11 +670,6 @@ describe(createWorkspaceRunStages, () => {
 		});
 	});
 
-	// Workspace mode builds the materializer payload from the pending entries
-	// rather than from the executor's jobs, so `printBasicPrototype` has to be
-	// resolved before dispatch. Left unresolved, Jest-Roblox falls back to its
-	// own default and a roblox-ts package's snapshots come back in `Table {`
-	// form while multi mode writes `{`.
 	it("should resolve printBasicPrototype for a typescript package before dispatch", async ({
 		expect,
 	}) => {
@@ -726,9 +721,6 @@ describe(createWorkspaceRunStages, () => {
 		expect(dispatchedScript(captured)).not.toContain('"testPathPattern":"src/foo.spec"');
 	});
 
-	// Regression: two specs sharing a basename collapse to the same pattern, so
-	// the namesake in `src/b` would run too. The pattern carries the path below
-	// the package's Rojo mount instead.
 	it("should forward the instance sub-path so a namesake spec is left out", async ({
 		expect,
 	}) => {
@@ -743,9 +735,6 @@ describe(createWorkspaceRunStages, () => {
 		expect(dispatchedScript(captured)).not.toContain('"testPathPattern":"(index\\\\.spec)"');
 	});
 
-	// Parity with multi: both modes narrow against `project.rojoMounts`, so an
-	// `outDir`-pinned project resolves the file under its pinned mount rather
-	// than under the widest mount the package's Rojo tree declares.
 	it("should narrow against the project's pinned mount, not the package tree", async ({
 		expect,
 	}) => {
@@ -792,9 +781,6 @@ describe(createWorkspaceRunStages, () => {
 		expect(stderr).toHaveBeenCalledWith("No test files found in any project\n");
 	});
 
-	// Regression: a positional file was discarded in workspace mode, so
-	// `--workspace path/to/one.spec.ts` staged every package and ran the whole
-	// workspace while reporting nothing about the argument it dropped.
 	it("should dispatch only the package a positional file names", async ({ expect }) => {
 		expect.assertions(3);
 
@@ -810,16 +796,10 @@ describe(createWorkspaceRunStages, () => {
 
 		expect(captured.options!.jobs.map((job) => job.pkg)).toStrictEqual(["@halcyon/foo"]);
 
-		// The place carries only the named package, so the build shrinks with
-		// the selection rather than staging the whole workspace anyway.
 		expect(stagedPackages(fileSystem)).toStrictEqual(["@halcyon/foo"]);
 		expect(dispatchedScript(captured)).not.toContain("@halcyon/bar");
 	});
 
-	// A positional is typed relative to the directory the CLI was invoked from,
-	// which is a package subdirectory as often as it is the workspace root. The
-	// run takes that directory as an argument rather than reading it, so this
-	// resolves a bare `src/foo.spec.luau` from inside `@halcyon/foo`.
 	it("should resolve a relative positional against the invocation directory", async ({
 		expect,
 	}) => {
@@ -839,9 +819,6 @@ describe(createWorkspaceRunStages, () => {
 		expect(captured.options!.jobs.map((job) => job.pkg)).toStrictEqual(["@halcyon/foo"]);
 	});
 
-	// The Luau side matches Instance paths, so a positional narrows through the
-	// same translation `--testPathPattern` does. A namesake in a sibling
-	// directory must not ride along.
 	it("should narrow to the positional file's instance sub-path", async ({ expect }) => {
 		expect.assertions(2);
 
@@ -854,9 +831,6 @@ describe(createWorkspaceRunStages, () => {
 		expect(dispatchedScript(captured)).not.toContain("b/index");
 	});
 
-	// A positional beats a `--testPathPattern` given alongside it, as in multi:
-	// the file set is already resolved, so the raw pattern is dropped rather
-	// than intersected.
 	it("should let a positional file override a testPathPattern given with it", async ({
 		expect,
 	}) => {
@@ -874,8 +848,6 @@ describe(createWorkspaceRunStages, () => {
 		expect(dispatchedScript(captured)).not.toContain('"testPathPattern":"src/b.spec"');
 	});
 
-	// A file no package owns is a mistake in the argument, not an empty run:
-	// reporting it as green would hide the typo behind a passing exit.
 	it("should reject a positional file no package owns, naming the roots searched", async ({
 		expect,
 	}) => {
@@ -1035,8 +1007,6 @@ describe(createWorkspaceRunStages, () => {
 	}) => {
 		expect.assertions(1);
 
-		// No `projects:`, so the package's global `test.exclude` must flow into
-		// the synthesized virtual project, mirroring single-mode `test.exclude`.
 		const { captured } = await runScenarioAsync({
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, {
@@ -1356,10 +1326,6 @@ describe(createWorkspaceRunStages, () => {
 			setupFilesAfterEnv: SETUP,
 		});
 
-		// The resolver replaces the filesystem string with the DataModel
-		// path so the materializer payload carries the resolved setup
-		// location, not the raw source path. Both setupFiles and
-		// setupFilesAfterEnv are resolved.
 		expect(dispatchedScript(captured)).toContain(
 			'"setupFiles":["ReplicatedStorage/Pkg/Shared/setup"]',
 		);
@@ -1386,9 +1352,6 @@ describe(createWorkspaceRunStages, () => {
 			packageInfos: [FOO_INFO],
 		});
 
-		// No project declares setupFiles/setupFilesAfterEnv, so the costly
-		// RojoResolver tree walk must be skipped entirely; it is the dominant
-		// resolveContexts cost and resolves nothing here.
 		expect(createSetupResolver).not.toHaveBeenCalled();
 	});
 
@@ -1421,18 +1384,12 @@ describe(createWorkspaceRunStages, () => {
 
 		const { fileSystem } = stageWorkspace(
 			{
-				// Bar has ONLY custom.project.json; no test.project.json on
-				// disk. Bar's per-package config sets rojoProject:
-				// "custom.project.json". If the per-package value is ignored,
-				// preflight fails because the default test.project.json does not
-				// exist at Bar.
 				...customProjectBarFiles(),
 				[path.join(FOO_DIR, "jest.config.ts")]: "export default {}",
 				[path.join(FOO_DIR, "package.json")]: packageJson({
 					name: "@halcyon/foo",
 				}),
 				[path.join(FOO_DIR, "src/foo.spec.luau")]: "",
-				// Foo has only test.project.json (default).
 				[path.join(FOO_DIR, "test.project.json")]: packageJson({
 					name: "foo-test",
 					tree: {
@@ -1460,9 +1417,6 @@ describe(createWorkspaceRunStages, () => {
 			packageInfos: [FOO_INFO, BAR_INFO],
 		});
 
-		// Both packages produce jobs because each package's own rojoProject
-		// resolves correctly. Without the fix, Bar's preflight fails on the
-		// non-existent test.project.json (the parent default).
 		expect(captured.options!.jobs).toHaveLength(2);
 		expect(results!.map((entry) => entry.pkg)).toStrictEqual(["@halcyon/foo", "@halcyon/bar"]);
 	});
@@ -1484,8 +1438,6 @@ describe(createWorkspaceRunStages, () => {
 			},
 			entries: [passingProjectEntry("@halcyon/foo", "@halcyon/foo")],
 			files: {
-				// Package manifest maps src to the tree root (standard Wally
-				// layout).
 				[path.join(FOO_DIR, "default.project.json")]: packageJson({
 					name: "foo",
 					tree: { $path: "src" },
@@ -1495,9 +1447,6 @@ describe(createWorkspaceRunStages, () => {
 					name: "@halcyon/foo",
 				}),
 				[path.join(FOO_DIR, "src/foo.spec.lua")]: "",
-				// Test harness lives in a subdirectory and mounts the package via
-				// "..", which Rojo resolves through the package
-				// default.project.json.
 				[path.join(FOO_DIR, "test/default.project.json")]: packageJson({
 					name: "foo-test",
 					tree: {
@@ -1511,29 +1460,15 @@ describe(createWorkspaceRunStages, () => {
 			},
 		});
 
-		// The "src" include root (package-relative) resolves through the
-		// package's default.project.json into the ServerScriptService/Pkg mount
-		// declared by the subdirectory test project.
 		expect(dispatchedScript(captured)).toContain('"projects":["ServerScriptService/Pkg"]');
 		expect(results![0]!.displayName).toBe("@halcyon/foo");
 	});
 
-	// Workspace-root `config.rojoProject` no longer falls back into
-	// per-package descriptor resolution. Each package must declare its own
-	// rojoProject (directly or via extends); the workspace-root config
-	// silently dropping a custom value into per-pkg lookups was the same
-	// "workspace-root vs per-pkg" leak as the other A2 sites.
 	it("should NOT fall back to workspace-root config.rojoProject when the package config omits it", async ({
 		expect,
 	}) => {
 		expect.assertions(1);
 
-		// Bar's per-pkg config has no rojoProject. Previously the middle
-		// arm of `pkg ?? config ?? DEFAULT` would pick up the workspace-root
-		// value below and resolve "custom.project.json". After the collapse,
-		// resolution falls straight to `ROJO_PROJECT_DEFAULT`
-		// ("test.project.json"), which does not exist at BAR_DIR, so preflight
-		// fails.
 		const { fileSystem } = stageWorkspace(
 			{
 				...customProjectBarFiles(),
@@ -1583,8 +1518,6 @@ describe(createWorkspaceRunStages, () => {
 			},
 		});
 
-		// The empty bar package must NOT produce a job; only foo's job is
-		// enqueued because foo is the only package with discovered specs.
 		expect(captured.options!.jobs).toHaveLength(1);
 		expect(results!.map((entry) => entry.pkg)).toStrictEqual(["@halcyon/foo"]);
 	});
@@ -1625,10 +1558,6 @@ describe(createWorkspaceRunStages, () => {
 	}) => {
 		expect.assertions(1);
 
-		// Package opts in to passWithNoTests via its OWN jest.config; the
-		// workspace-level config has no real global. Workspace mode must
-		// consult the per-package value, not aggregate over the workspace
-		// root.
 		const { results } = await runScenarioAsync({
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, {
@@ -1744,9 +1673,6 @@ describe(createWorkspaceRunStages, () => {
 				[path.join(FOO_DIR, "package.json")]: packageJson({
 					name: "@halcyon/foo",
 				}),
-				// Pre-existing leaf-file mount lets ensure-paths see a $path with
-				// extension and no children; should NOT be created as a
-				// directory.
 				[path.join(FOO_DIR, "src/init.luau")]: "return {}",
 				[path.join(FOO_DIR, "test.project.json")]: packageJson({
 					name: "foo-test",
@@ -1768,7 +1694,6 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(volume.existsSync(path.join(FOO_DIR, "src/has.dot"))).toBeTrue();
-		// init.luau wasn't directory-created (would clobber the existing file).
 		expect(volume.statSync(path.join(FOO_DIR, "src/init.luau")).isFile()).toBeTrue();
 	});
 
@@ -1799,9 +1724,6 @@ describe(createWorkspaceRunStages, () => {
 			},
 		});
 
-		// The virtual-wrap project must include the dotted-name directory
-		// mount; without the fix the directory is mis-classified as a file
-		// and produces zero jobs.
 		expect(captured.options!.jobs).toHaveLength(1);
 	});
 
@@ -1930,9 +1852,6 @@ describe(createWorkspaceRunStages, () => {
 				prepareCoverage,
 			});
 
-			// `coverageDirectory` resolves against the package's own rootDir, so
-			// the report lands beside the package rather than at the directory
-			// the CLI happened to run from.
 			expect(results![0]!.coverageSettings).toStrictEqual({
 				collectCoverageFrom: ["src/**/*.ts"],
 				coverageDirectory: path.resolve(FOO_DIR, "reports/cov"),
@@ -1948,8 +1867,6 @@ describe(createWorkspaceRunStages, () => {
 		}) => {
 			expect.assertions(2);
 
-			// foo's threshold can never be enforced (no instrumentation without
-			// collectCoverage); bar opted in properly and must not be flagged.
 			const { fileSystem } = stageWorkspace(fooBarFiles(), {
 				[BAR_DIR]: rooted(BAR_DIR, {
 					collectCoverage: true,
@@ -2076,9 +1993,6 @@ describe(createWorkspaceRunStages, () => {
 			[FOO_DIR]: rooted(FOO_DIR),
 		});
 
-		// Staging is synchronous, so the clock moves from inside the rojo build.
-		// Two counters: a phase duration comes off the collector's clock, while
-		// `startTime` stamps the wall clock the "Start at" line renders.
 		const clock = movableClockCollector(0);
 		let wallMs = 1_000;
 		vi.spyOn(Date, "now").mockImplementation(() => wallMs);
@@ -2097,10 +2011,7 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(output!.stagingMs).toBe(250);
-		// No package collected coverage, so nothing is reported under it.
 		expect(output!.coverageMs).toBe(0);
-		// The dispatch window must start after staging, or the reported total
-		// would count the build twice.
 		expect(output!.results[0]!.result.timing.startTime).toBe(1_900);
 	});
 
@@ -2222,9 +2133,6 @@ describe(createWorkspaceRunStages, () => {
 			expect(seen).toStrictEqual(["@halcyon/foo"]);
 		});
 
-		// A bailed run comes back short by design. The packages it never reached
-		// must drop out of the results rather than pair with a sibling's entry,
-		// and they must be named so the report can say the run stopped early.
 		it("should drop the packages a bailed run never reached", async ({ expect }) => {
 			expect.assertions(3);
 
@@ -2251,9 +2159,6 @@ describe(createWorkspaceRunStages, () => {
 			expect(output!.bailedPackages).toStrictEqual(["@halcyon/foo"]);
 		});
 
-		// A package with several projects is one package. When a bail stops it
-		// part-way, the package RAN. Naming it as not-run too would report the
-		// same package on both sides of the count.
 		it("should not report a partly-run package as one the bail skipped", async ({ expect }) => {
 			expect.assertions(2);
 
@@ -2382,8 +2287,6 @@ describe(createWorkspaceRunStages, () => {
 			expect(volume.readFileSync(fooSnap, "utf8")).toBe("foo-snap-content");
 			expect(volume.readFileSync(barSnap, "utf8")).toBe("bar-snap-content");
 
-			// No cross-package leak: foo's snapshot path does not appear under
-			// bar's tree, and vice versa.
 			expect(
 				volume.existsSync(path.join(BAR_DIR, "src/__snapshots__/foo.spec.snap.luau")),
 			).toBeFalse();
@@ -2428,7 +2331,6 @@ describe(createWorkspaceRunStages, () => {
 				runOptions: makeRunOptions({ silent: true }),
 			});
 
-			// bar's snapshot lands even though foo's envelope failed.
 			expect(
 				volume.readFileSync(
 					path.join(BAR_DIR, "src/__snapshots__/bar.spec.snap.luau"),
@@ -2436,8 +2338,6 @@ describe(createWorkspaceRunStages, () => {
 				),
 			).toBe("bar-snap-content");
 
-			// Both results reach the output layer: foo's documents the
-			// failure, bar's the pass.
 			expect(
 				output!.results.find((entry) => entry.pkg === "@halcyon/foo")!.result.result,
 			).toMatchObject({ success: false });
@@ -2562,8 +2462,6 @@ describe("workspace type tests", () => {
 		expect(result.typecheckResult).toBeUndefined();
 	});
 
-	// The positional selects the type pass as well, so naming one type test
-	// checks that file rather than every `-d` file in the package it lives in.
 	it("should check only the type test a positional file names", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -2593,15 +2491,9 @@ describe("workspace type tests", () => {
 
 		const { files } = runTypecheck.mock.calls[0]![0];
 
-		// Absolute and platform-native, the same shape the glob half produces:
-		// the two feed one tsgo group, and the ownership match that selected
-		// this file hands back a posix path.
 		expect(files).toStrictEqual([path.join(FOO_DIR, "src/wanted.spec-d.ts")]);
 	});
 
-	// The mirror of the case above: a runtime positional leaves the package's
-	// type tests out entirely, rather than checking them alongside the one file
-	// the user named.
 	it("should skip the type pass when a positional file names a runtime spec", async ({
 		expect,
 	}) => {
@@ -2790,8 +2682,6 @@ describe("workspace type tests", () => {
 			},
 		);
 
-		// Each group's tsgo returns the SAME package-relative file path; identity
-		// composition must keep the two packages' results distinguishable.
 		runTypecheck.mockResolvedValue(
 			makeTypeResult({
 				testResults: [
@@ -2839,9 +2729,6 @@ describe("workspace type tests", () => {
 			},
 		);
 
-		// A rendezvous: each side proceeds only once the other has started, so
-		// the run completes only when the two overlap. A strictly-sequential pass
-		// would deadlock (one side awaits a signal that never fires).
 		let signalRuntimeStarted!: () => void;
 		let signalTypecheckStarted!: () => void;
 		const runtimeStarted = new Promise<void>((resolve) => {
@@ -2973,9 +2860,6 @@ describe("workspace type tests", () => {
 
 		const runTypecheck = vi.fn<typeof runTypecheckAsync>();
 
-		// passWithNoTests defaults false; only a `.spec-d.ts` exists, so runtime
-		// discovery finds nothing. The package must not error; its type tests
-		// run.
 		const { fileSystem } = stageWorkspace(
 			{
 				...seedSpec(FOO_INFO, "src/foo.spec-d.ts"),

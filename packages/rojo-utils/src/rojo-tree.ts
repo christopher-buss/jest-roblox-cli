@@ -38,7 +38,15 @@ interface OptionalMount {
  * @returns A copied tree and every project file consumed during expansion.
  */
 export function resolveNestedProjectSources(
-	{ rootDirectory, tree }: { rootDirectory: string; tree: RojoTreeNode },
+	{
+		rootDirectory,
+		tree,
+	}: {
+		/** The directory the root project is written against. */
+		rootDirectory: string;
+		/** The root project tree. */
+		tree: RojoTreeNode;
+	},
 	fileSystem: FileSystem = nodeFileSystem,
 ): ResolvedNestedProjectSources {
 	const context: ResolveContext = {
@@ -62,7 +70,15 @@ export function resolveNestedProjectSources(
  * @returns A copied tree with nested project mounts expanded against the root directory.
  */
 export function resolveNestedProjects(
-	{ rootDirectory, tree }: { rootDirectory: string; tree: RojoTreeNode },
+	{
+		rootDirectory,
+		tree,
+	}: {
+		/** The directory the root project is written against. */
+		rootDirectory: string;
+		/** The root project tree. */
+		tree: RojoTreeNode;
+	},
 	fileSystem: FileSystem = nodeFileSystem,
 ): RojoTreeNode {
 	return resolveNestedProjectSources({ rootDirectory, tree }, fileSystem).tree;
@@ -77,8 +93,6 @@ function nestedProjectPath({
 	fileSystem: FileSystem;
 	value: string;
 }): string | undefined {
-	// Rojo treats a `$path` to a directory holding `default.project.json` as a
-	// nested project. Native separators: this path is reported in `projectFiles`.
 	const mountPath = resolveNativeMountPath(currentDirectory, value);
 	if (value.endsWith(".project.json")) {
 		return mountPath;
@@ -148,10 +162,6 @@ function resolveRootRelativePath({
 	originalRoot: string;
 	value: string;
 }): string {
-	// An absolute `$path` already names the location Rojo mounts, at any depth of
-	// nesting. Rebasing it onto `originalRoot` would name a directory that does
-	// not exist, and every caller that walks the mounts would then miss the
-	// files under it.
 	const mountPath = resolveMountPath(currentDirectory, value);
 	if (isAbsoluteMount(value)) {
 		return mountPath;

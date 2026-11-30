@@ -1,14 +1,4 @@
 --!nocheck
--- Lute-driven test for the workspace materializer. The module under test is
--- inlined into the placeholder below by materializer.spec.ts, so the fake
--- `game` / `Enum` declared here are the upvalues it closes over. Any failed
--- assertion calls error(), failing the wrapper spec.
---
--- The fake DataModel counts GetDescendants calls, which is what pins the
--- run-context restore to a linear walk: the staged tree is one deep chain, so
--- a walk that recurses into each descendant of each descendant costs
--- 2^depth calls and blows the engine's non-yielding script timeout on a real
--- game-sized package.
 
 local function fail(message: string)
 	error(message, 0)
@@ -27,8 +17,6 @@ local Enum = {
 	},
 }
 
--- LocalScript deliberately does NOT inherit Script. That is the real class
--- hierarchy, and the materializer relies on it to skip client scripts.
 local SUPERCLASS: { [string]: string } = {
 	BaseScript = "LuaSourceContainer",
 	Folder = "Instance",
@@ -41,14 +29,8 @@ local SUPERCLASS: { [string]: string } = {
 
 local getDescendantsCalls = 0
 
--- How many times each Instance has been cloned, counting the copy a clone of
--- an ancestor brings. A pooled entry is a whole dependency tree, and cloning
--- one twice for a single marker is the cost the pool exists to avoid.
 local cloneCounts: { [any]: number } = {}
 
--- What each Instance held the moment it entered a live service. A script
--- starts running as soon as it is parented, so a clone that lands half built
--- runs against a tree its own package has not finished handing it.
 local liveArrivals: { { children: { string }, name: string } } = {}
 
 local state: { [any]: any } = {}
@@ -73,8 +55,6 @@ end
 
 local function setParent(instance, parent)
 	local entry = state[instance]
-	-- Destroy locks the Parent property. A plan that parents something it
-	-- already destroyed throws on a real DataModel, so it throws here.
 	check(entry.destroyed ~= true, "Parent is locked: " .. entry.fields.Name .. " was destroyed")
 
 	local previous = entry.fields.Parent
@@ -177,8 +157,6 @@ function methods.Clone(instance)
 	return copy
 end
 
--- Destroys the whole subtree, which is what the real one does: an instance
--- moved out of a doomed tree survives, and one left in it does not.
 function methods.Destroy(instance)
 	setParent(instance, nil)
 	state[instance].destroyed = true
@@ -244,8 +222,6 @@ for _, serviceName in
 	}
 do
 	local service = newInstance(serviceName, serviceName)
-	-- Anything parented under one of these is running. `liveArrivals` records
-	-- what each arrival held at that moment.
 	state[service].live = true
 	setParent(service, game)
 end
@@ -265,12 +241,8 @@ local Lighting = methods.FindFirstChild(game, "Lighting")
 local stage = newInstance("Folder", StagedPlace.stageKey)
 setParent(stage, ServerStorage)
 
--- One deep chain. `restoreRunContext` recursing into every descendant of every
--- descendant costs 2^(DEPTH-1) calls here; a single pass costs one.
 local DEPTH = 14
 
--- A package stages as `__pkg_stage/<pkg>/<live service name>/…`, which is the
--- layout `materialize` walks. Returns the staged ReplicatedStorage to fill.
 type StageOptions = { runContextScripts: boolean?, service: string? }
 
 local function stagePackage(pkgName: string, options: StageOptions?)
@@ -318,8 +290,6 @@ local function stageDeepPackage(pkgName: string, runContextScripts: boolean)
 	return nodeCount
 end
 
--- T1: restoring run context walks the staged tree once per instance. A
--- superlinear walk is the workspace-mode script timeout on a large package.
 local function testRestoreRunContextIsLinear()
 	local nodeCount = stageDeepPackage("deep", true)
 
@@ -336,9 +306,6 @@ local function testRestoreRunContextIsLinear()
 	)
 end
 
--- T2: the walk still restores every Script at any depth, leaves LocalScripts
--- alone (a LocalScript cannot hold RunContext = Server), and leaves
--- ModuleScripts alone.
 local function testRestoreRunContextReachesEveryDepth()
 	local cursor = methods.FindFirstChild(ReplicatedStorage, "chain")
 	check(cursor ~= nil, "T2: chain materialized into ReplicatedStorage")
@@ -364,8 +331,6 @@ local function testRestoreRunContextReachesEveryDepth()
 	check(moduleScript.RunContext == Enum.RunContext.Legacy, "T2: deep ModuleScript left legacy")
 end
 
--- T3: reset removes everything the run materialized, leaving the live service
--- as it was before.
 local function testResetClearsMaterialized()
 	Materializer.reset()
 
@@ -376,8 +341,6 @@ local function testResetClearsMaterialized()
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T3: live service left empty")
 end
 
--- T4: a package that did not ask for run-context scripts leaves its Scripts
--- legacy, and still walks linearly.
 local function testWithoutRunContextAttribute()
 	local nodeCount = stageDeepPackage("legacy", false)
 
@@ -407,9 +370,6 @@ local function testWithoutRunContextAttribute()
 	Materializer.reset()
 end
 
--- T5: a collision the Folder/Model merge does not cover is found before
--- anything is parented, so a failed materialize leaves nothing live behind it,
--- not even the siblings staged ahead of the collision.
 local function testCollisionMaterializesNothing()
 	local liveModule = newInstance("ModuleScript", "Shared")
 	setParent(liveModule, ReplicatedStorage)
@@ -440,9 +400,6 @@ local function testCollisionMaterializesNothing()
 	setParent(liveModule, nil)
 end
 
--- T6: a container on one side only is still a collision, not a merge: a
--- Folder cannot absorb a ModuleScript's children, and a ModuleScript has none
--- to absorb.
 local function testMixedContainerCollisionErrors(liveClass: string, stagedClass: string)
 	local live = newInstance(liveClass, "Mixed")
 	setParent(live, ReplicatedStorage)
@@ -464,9 +421,6 @@ local function testMixedContainerCollisionErrors(liveClass: string, stagedClass:
 	setParent(live, nil)
 end
 
--- T7: every collision is reported together. A retry costs a place upload and
--- the cold boot behind it, so a package with two collisions must not cost two
--- round trips to find out.
 local function testAllCollisionsReportedTogether()
 	local first = newInstance("ModuleScript", "First")
 	local second = newInstance("Script", "Second")
@@ -482,9 +436,6 @@ local function testAllCollisionsReportedTogether()
 	end)
 
 	check(not ok, "T7: two collisions must error")
-	-- Both class names, and each on the side it belongs to: a message that
-	-- reads "staged ModuleScript over live Folder" sends the reader to fix the
-	-- wrong tree.
 	check(
 		string.find(
 			tostring(message),
@@ -508,13 +459,6 @@ local function testAllCollisionsReportedTogether()
 	setParent(second, nil)
 end
 
--- T10: two containers of one name merge, which is the whole reason the
--- collision rule has an exception. The live container keeps what it held, gains
--- what the package staged, and reset takes back only what the package added.
---
--- Run for each half of `isContainer`, which tests Folder and Model
--- independently: a rule that lost the Model half turns every package staging a
--- model over a live one into a collision that fails the whole run.
 local function testContainersMerge(containerClass: string, childClass: string)
 	local liveShared = newInstance(containerClass, "Shared")
 	setParent(liveShared, ReplicatedStorage)
@@ -560,8 +504,6 @@ local function testContainersMerge(containerClass: string, childClass: string)
 	setParent(liveShared, nil)
 end
 
--- T29: staging demotes the pinned `Workspace.Terrain` to a Folder, so its
--- children land in the live Terrain rather than colliding with it.
 local function testStagedTerrainLandsInLiveTerrain()
 	local stagedService = stagePackage("terrain", { service = "Workspace" })
 	local stagedTerrain = newInstance("Folder", "Terrain")
@@ -584,10 +526,6 @@ local function testStagedTerrainLandsInLiveTerrain()
 	check(methods.FindFirstChild(Terrain, "TerrainChild") == nil, "T29: reset takes the child back")
 end
 
--- T9: a name under one destination belongs to one instance, so two staged
--- children of that name collide with each other. Deciding every landing site
--- up front is what makes this reachable: both see a free name in the live
--- service, because neither has been parented yet.
 local function testStagedSiblingsCollide()
 	local stagedService = stagePackage("staged-twins")
 	setParent(newInstance("ModuleScript", "Twin"), stagedService)
@@ -610,8 +548,6 @@ local function testStagedSiblingsCollide()
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T9: neither staged child lands")
 end
 
--- T8: a package whose whole stage is one ModuleScript goes to
--- ReplicatedStorage under the same collision rule as any other staged child.
 local function testModuleScriptStageRoot()
 	local staged = newInstance("ModuleScript", "solo")
 	setParent(staged, stage)
@@ -642,15 +578,6 @@ local function testModuleScriptStageRoot()
 	setParent(staged, nil)
 end
 
--- T16: a package's plain assets reach the live service as they were staged.
--- Nothing here reads a staged child's class except the merge rule, so what this
--- catches is a walk that skips what it does not recognize. A class filter over
--- the plan leaves a model on the stage and the live service short a subtree.
---
--- The class checks ride along rather than carry the case: the materializer
--- builds every instance through `:Clone()`, so the fake cannot represent a walk
--- that rebuilt the subtree out of Folders. That failure is the e2e read's to
--- catch, against a place a real rojo built.
 local function testPlainModelClonesWithItsClass()
 	local stagedService = stagePackage("plain-model")
 	local model = newInstance("Model", "Prop")
@@ -678,19 +605,11 @@ local function testPlainModelClonesWithItsClass()
 	check(methods.FindFirstChild(model, "Base") ~= nil, "T16: reset left the stage alone")
 end
 
--- The shared pool: one entry every package's marker stands for, staged beside
--- the packages rather than inside any one of them.
 local SHARED_POOL_ATTRIBUTE = StagedPlace.sharedPoolAttribute
 local POOL_KEY = "0123456789abcdef"
--- A second entry, for the shape every `@rbxts/*` package has: a directory
--- holding an `init.luau`, which rojo mounts as a ModuleScript.
 local MODULE_POOL_KEY = "fedcba9876543210"
--- A third entry, holding a container under a name a marker also declares. The
--- two halves of that marker have to merge on it.
 local MERGE_POOL_KEY = "abcdef0123456789"
 
--- Staged only once the pool cases run, so every case above them exercises the
--- no-pool path a place built before this pass takes.
 local pooledEntry
 local pooledModuleEntry
 
@@ -714,7 +633,6 @@ local function stagePool()
 	setParent(newInstance("ModuleScript", "entryModule"), entryModules)
 end
 
--- What the pool pass leaves where a mount was: a Folder naming the entry.
 local function newMarker(name: string, key: string, parent)
 	local marker = newInstance("Folder", name)
 	methods.SetAttribute(marker, SHARED_POOL_ATTRIBUTE, key)
@@ -722,8 +640,6 @@ local function newMarker(name: string, key: string, parent)
 	return marker
 end
 
--- A package whose only mount is a marker for the pooled entry. `rbxts_include`
--- is what the real one is: the dependency tree every package mounts.
 local function stagePooledPackage(pkgName: string, runContextScripts: boolean)
 	return newMarker(
 		"rbxts_include",
@@ -732,9 +648,6 @@ local function stagePooledPackage(pkgName: string, runContextScripts: boolean)
 	)
 end
 
--- T11: a marker resolves to a clone of the pooled entry carrying the marker's
--- name. The marker Folder itself is never cloned: a pooled entry can be a
--- ModuleScript, and a Folder standing in for it would shadow the require.
 local function testPooledMarkerResolves()
 	stagePooledPackage("pooled", true)
 	Materializer.materialize("pooled")
@@ -762,8 +675,6 @@ local function testPooledMarkerResolves()
 	)
 end
 
--- T12: reset unwinds a pooled clone like any other, leaving the pool itself for
--- the next package.
 local function testResetDestroysPooledClone()
 	Materializer.reset()
 
@@ -775,8 +686,6 @@ local function testResetDestroysPooledClone()
 	check(state[pooledEntry].destroyed ~= true, "T12: the pooled entry survives the reset")
 end
 
--- T13: a package that did not ask for run-context scripts gets the pooled entry
--- with its Scripts left legacy, exactly as its own staged copies would be.
 local function testPooledMarkerWithoutRunContext()
 	stagePooledPackage("pooledLegacy", false)
 	Materializer.materialize("pooledLegacy")
@@ -791,9 +700,6 @@ local function testPooledMarkerWithoutRunContext()
 	Materializer.reset()
 end
 
--- T14: a marker whose name the live service already holds merges into it, the
--- same way the mount it stands for would have. Force-cloning instead would
--- leave two same-named siblings and decide a require by resolution order.
 local function testPooledMarkerMergesIntoLiveFolder()
 	local live = newInstance("Folder", "rbxts_include")
 	setParent(live, ReplicatedStorage)
@@ -822,11 +728,6 @@ local function testPooledMarkerMergesIntoLiveFolder()
 	live:Destroy()
 end
 
--- T15: a marker below the top of a staged subtree resolves too. The pass pools
--- at any depth: `rbxts_include.node_modules.@rbxts.services` is a bare mount
--- two levels down, and every package shares it, while the live service has no
--- `rbxts_include` to merge into, so the whole subtree is cloned in one go and
--- the marker rides along inside it.
 local function testNestedPooledMarkerResolves()
 	local stagedService = stagePackage("nested", { runContextScripts = true })
 
@@ -864,10 +765,6 @@ local function testNestedPooledMarkerResolves()
 	)
 end
 
--- T16: a marker's own explicit children are merged into the clone it resolves
--- rather than parented beside it. `rbxts_include` mounts the shared include
--- tree and declares `node_modules` as a child of its own, and the package
--- requires both through one instance.
 local function testMarkerChildrenMergeIntoClone()
 	local marker = stagePooledPackage("markerChildren", true)
 
@@ -909,19 +806,12 @@ local function testMarkerChildrenMergeIntoClone()
 	)
 end
 
--- A staged subtree the live service has no name for is cloned whole, so a
--- marker inside it resolves in place rather than through the plan. Both
--- resolutions answer to one rule: a name under one destination belongs to one
--- instance, two containers merge, and anything else is reported.
 local function stageNestedMarker(pkgName: string, key: string)
 	local vendor = newInstance("Folder", "Vendor")
 	setParent(vendor, stagePackage(pkgName))
 	return newMarker("rbxts_include", key, vendor)
 end
 
--- T17: a nested marker keeps its own children too. It rode into the live
--- service inside a cloned subtree, so the children are already clones and move
--- into the resolution rather than being cloned a second time.
 local function testNestedMarkerKeepsItsChildren()
 	local marker = stageNestedMarker("nestedChildren", POOL_KEY)
 
@@ -953,10 +843,6 @@ local function testNestedMarkerKeepsItsChildren()
 	Materializer.reset()
 end
 
--- T20: a marker merging into a live container merges its two halves the way a
--- fresh clone of it would. What the pooled mount built and what the marker
--- declared beside it are planned into one destination, so a container both
--- halves hold has to merge rather than read as a staged-sibling collision.
 local function testMarkerHalvesMergeIntoLiveFolder()
 	local live = newInstance("Folder", "rbxts_include")
 	setParent(live, ReplicatedStorage)
@@ -990,8 +876,6 @@ local function testMarkerHalvesMergeIntoLiveFolder()
 	live:Destroy()
 end
 
--- What a compiled `TS.getModule` does: climb from the requiring module until
--- an ancestor holds `node_modules`, then index the scope and the package.
 local function getModule(from: any, scope: string, packageName: string)
 	local cursor = from.Parent
 	while cursor ~= nil do
@@ -1006,11 +890,6 @@ local function getModule(from: any, scope: string, packageName: string)
 	return nil
 end
 
--- T18: a pooled entry rojo built as a ModuleScript resolves as one, under the
--- marker's name. The marker Folder is dropped rather than cloned: compiled
--- output requires `rbxts_include.node_modules.@rbxts.services` by absolute
--- path and walks to the same instance through `TS.getModule`, and a Folder in
--- that position answers both without being requireable.
 local function testPooledModuleScriptResolves()
 	local stagedService = stagePackage("pooledModuleScript")
 
@@ -1028,7 +907,6 @@ local function testPooledModuleScriptResolves()
 
 	Materializer.materialize("pooledModuleScript")
 
-	-- The absolute path compiled test output writes.
 	local liveInclude = methods.FindFirstChild(ReplicatedStorage, "rbxts_include")
 	local liveModules = methods.FindFirstChild(liveInclude, "node_modules")
 	local services =
@@ -1048,7 +926,6 @@ local function testPooledModuleScriptResolves()
 		"T18: the marker's own child merged into the ModuleScript"
 	)
 
-	-- And the ancestor walk the same output uses for its own dependencies.
 	local liveRuntimeLib = methods.FindFirstChild(liveInclude, "RuntimeLib")
 	check(
 		getModule(liveRuntimeLib, "@rbxts", "services") == services,
@@ -1062,10 +939,6 @@ local function testPooledModuleScriptResolves()
 	)
 end
 
--- T19: a pooled clone goes live whole. A script inside a pooled entry starts
--- running the moment the clone is parented, so the marker's own children have
--- to be inside it by then. One `require` of `node_modules` at the top of a
--- module is enough to fail against a clone that arrives without it.
 local function testPooledCloneGoesLiveWhole()
 	local marker = stagePooledPackage("wholeOnArrival", true)
 	setParent(newInstance("Folder", "node_modules"), marker)
@@ -1089,9 +962,6 @@ local function testPooledCloneGoesLiveWhole()
 	Materializer.reset()
 end
 
--- T21: a nested marker declaring a child of a name the pooled entry also holds
--- is a collision, reported like any other. Parenting both leaves two same-name
--- siblings, and every later FindFirstChild picks whichever was parented first.
 local function testNestedMarkerChildCollides()
 	local marker = stageNestedMarker("nestedCollide", POOL_KEY)
 	setParent(newInstance("Folder", "pooledModule"), marker)
@@ -1113,8 +983,6 @@ local function testNestedMarkerChildCollides()
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T21: nothing materialized")
 end
 
--- T22: and a nested marker declaring a container of a name the entry also
--- holds merges, exactly as the same pair does at the top of a stage (T20).
 local function testNestedMarkerChildMerges()
 	local marker = stageNestedMarker("nestedMerge", MERGE_POOL_KEY)
 	local modules = newInstance("Folder", "node_modules")
@@ -1141,9 +1009,6 @@ local function testNestedMarkerChildMerges()
 	Materializer.reset()
 end
 
--- T23: a marker a nested marker declares beside its own mount resolves once.
--- The sweep reads a snapshot taken before the marker's children moved, so a
--- marker that move already swapped out is still in the list it walks.
 local function testMarkerInsideNestedMarkerChildren()
 	local marker = stageNestedMarker("nestedTwice", POOL_KEY)
 	newMarker("services", MODULE_POOL_KEY, marker)
@@ -1168,7 +1033,6 @@ local function testMarkerInsideNestedMarkerChildren()
 	Materializer.reset()
 end
 
--- What Studio adds to a Lighting that lacks the class when it opens a place.
 local function addStudioLightingDefaults()
 	local bloom = newInstance("BloomEffect", "Bloom")
 	setParent(bloom, Lighting)
@@ -1176,8 +1040,6 @@ local function addStudioLightingDefaults()
 	return bloom
 end
 
--- T24: a staged Lighting effect lands over the default Studio put there, rather
--- than colliding with an instance the place never declared.
 local function testStagedEffectReplacesStudioDefault()
 	local studioBloom = addStudioLightingDefaults()
 
@@ -1195,8 +1057,6 @@ local function testStagedEffectReplacesStudioDefault()
 	Materializer.reset()
 end
 
--- T25: live Lighting is cleared even when no package stages it. The place
--- declares none of it, whatever its class.
 local function testUndeclaredLightingCleared()
 	testStagedTerrainLandsInLiveTerrain()
 	addStudioLightingDefaults()

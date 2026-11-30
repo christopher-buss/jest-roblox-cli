@@ -144,7 +144,6 @@ describe(formatProjectBadge, () => {
 	it("should use all hash-based badge colors", ({ expect }) => {
 		expect.assertions(1);
 
-		// d→0 (bgYellow), a→1 (bgCyan), b→2 (bgGreen), c→3 (bgMagenta)
 		const names = ["d", "a", "b", "c"];
 
 		const badges = names.map((name) => {

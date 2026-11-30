@@ -1,9 +1,4 @@
 --!nocheck
--- Lute-driven test for the per-test coverage attribution diff. The module under
--- test is inlined into the placeholder below by coverage-attribution.spec.ts
--- (the same wrap mutation-kernel.spec.ts uses). The functions are pure over a
--- hand-built `_G.__jest_roblox_cov`-shaped hit table: no Roblox, no jest. Any
--- failed assertion calls error(), so a non-zero lute exit fails the wrapper spec.
 
 local attribution = __MODULE__
 
@@ -36,7 +31,6 @@ local function count(list: { number }): number
 	return total
 end
 
--- S1: a statement hit for the first time during a test is attributed to it.
 local function testSingleStatement()
 	local before = attribution.snapshot({})
 	local after = { ["out/a.luau"] = { s = { 1 } } }
@@ -47,8 +41,6 @@ local function testSingleStatement()
 	check(contains(delta["out/a.luau"].s, 1), "S1: statement 1 attributed")
 end
 
--- S2: only statements whose count rose are attributed; an unhit statement (count
--- still 0) is excluded even when its neighbours were covered.
 local function testExcludesUnhitStatements()
 	local before = attribution.snapshot({})
 	local after = { ["out/a.luau"] = { s = { 1, 0, 2 } } }
@@ -61,8 +53,6 @@ local function testExcludesUnhitStatements()
 	check(not contains(delta["out/a.luau"].s, 2), "S2: unhit statement 2 excluded")
 end
 
--- S3: against a non-zero baseline, a statement is attributed when its count rises
--- further (a later test re-hits it) but not when it holds steady.
 local function testCumulativeBaseline()
 	local before = attribution.snapshot({ ["out/a.luau"] = { s = { 1, 5 } } })
 	local after = { ["out/a.luau"] = { s = { 2, 5 } } }
@@ -74,8 +64,6 @@ local function testCumulativeBaseline()
 	check(not contains(delta["out/a.luau"].s, 2), "S3: steady statement 2 excluded")
 end
 
--- S4: a test that covers nothing new produces an empty delta (the file is omitted
--- entirely, not recorded with an empty statement list).
 local function testEmptyDelta()
 	local before = attribution.snapshot({ ["out/a.luau"] = { s = { 1 } } })
 	local after = { ["out/a.luau"] = { s = { 1 } } }
@@ -85,9 +73,6 @@ local function testEmptyDelta()
 	check(next(delta) == nil, "S4: no file recorded when nothing new is covered")
 end
 
--- S5: the snapshot is an independent copy. Mutating the live table after
--- snapshotting must not change the captured baseline, or the diff would alias
--- `after` and attribute nothing.
 local function testSnapshotIsolation()
 	local live = { ["out/a.luau"] = { s = { 1 } } }
 	local before = attribution.snapshot(live)

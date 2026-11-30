@@ -1,11 +1,8 @@
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
 import type { RawErrorsMap, TestDefinition, TypeTestDiagnostic } from "./typecheck-types.ts";
 
-/** The definitions and position index of one type-test file. */
 export interface FileInfo {
-	/** The file's suites and tests. */
 	definitions: Array<TestDefinition>;
-	/** Source offset of each `line:column` position. */
 	locations: Map<string, number>;
 }
 
@@ -14,28 +11,15 @@ interface PartitionedErrors {
 	fileErrors: Array<string>;
 }
 
-/**
- * Turn type-checker errors into a Jest result, one case per Type Test.
- * @param options - The errors, the files they belong to and the start time.
- * @param options.errors - The diagnostics by file path.
- * @param options.files - The type-test files and their definitions.
- * @param options.ignoreSourceErrors - Drop errors in non-test files.
- * @param options.startTime - The run's start, as epoch milliseconds.
- * @returns The aggregated Jest result.
- */
 export function mapErrorsToTests({
 	errors,
 	files,
 	ignoreSourceErrors = false,
 	startTime,
 }: {
-	/** The diagnostics by file path. */
 	errors: RawErrorsMap;
-	/** The type-test files and their definitions. */
 	files: Map<string, FileInfo>;
-	/** Drop errors in non-test files. */
 	ignoreSourceErrors?: boolean | undefined;
-	/** The run's start, as epoch milliseconds. */
 	startTime: number;
 }): JestResult {
 	const testResults: Array<TestFileResult> = [];
@@ -68,11 +52,6 @@ export function mapErrorsToTests({
 	};
 }
 
-/**
- * Index every `line:column` position of a source, counted in code points.
- * @param source - The source text.
- * @returns The code-point index of each 1-indexed `line:column` key.
- */
 export function createLocationsIndexMap(source: string): Map<string, number> {
 	const map = new Map<string, number>();
 	let index = 0;

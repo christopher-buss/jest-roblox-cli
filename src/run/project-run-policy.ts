@@ -4,13 +4,6 @@ import { resolveTypecheckConfig } from "../config/resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { TypecheckGroupPolicy } from "../typecheck/typecheck-groups.ts";
 
-/**
- * Derive the run-wide dispatch and checker policies.
- * @param input - Root configuration and CLI checker overrides.
- * @param input.cliTypecheck - CLI checker overrides.
- * @param input.rootConfig - Effective root configuration.
- * @returns Policies shared by all selected projects.
- */
 export function buildProjectRunPolicy({
 	cliTypecheck,
 	rootConfig,

@@ -51,10 +51,6 @@ function formatLuauErrorBanner(err: LuauScriptError): string {
 
 const BODY_PREVIEW_LIMIT = 160;
 
-/**
- * Write a formatted error banner to stderr.
- * @param err - The thrown value.
- */
 export function printError(err: unknown): void {
 	if (err instanceof ConfigError) {
 		const body = [color.red(err.message)];
@@ -162,7 +158,6 @@ const RUNNER_ERROR_HINTS: Record<RunnerErrorCode, string | undefined> = {
 	"timeout": undefined,
 };
 
-// Matches the mismatch wording of every plugin version, old ones included.
 const PLUGIN_MISMATCH = /protocol version mismatch/i;
 
 const PLUGIN_MISMATCH_HINT =

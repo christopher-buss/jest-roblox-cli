@@ -45,10 +45,6 @@ function setupFilesystem({
 }
 
 describe(nodeInstrumenter, () => {
-	// The manifest key MUST be byte-identical to the `__cov_file_key` literal in
-	// the instrumented preamble: the runtime bumps
-	// `_G.__jest_roblox_cov[__cov_file_key]` with it. If the two writers diverge,
-	// coverage maps to the wrong lines across machines with no type error.
 	describe("cross-machine join key", () => {
 		it("should bake the manifest file key verbatim into the instrumented preamble", ({
 			expect,
@@ -66,9 +62,6 @@ describe(nodeInstrumenter, () => {
 			});
 			const keys = Object.keys(files);
 
-			// The manifest record keys on `key`; the preamble embeds the same
-			// literal (JSON string encoding matches the preamble's escape rules
-			// for these path keys).
 			expect(Object.values(files).map((record) => record.key)).toStrictEqual(keys);
 			expect(keys.map((key) => readEmbeddedFileKey(volume, key))).toStrictEqual(
 				keys.map((key) => JSON.stringify(key)),
@@ -76,10 +69,6 @@ describe(nodeInstrumenter, () => {
 		});
 	});
 
-	// The shadow tree carries no `.luau.map`: `coverageCopyIgnorePatterns`
-	// leaves them behind because every reader opens the one in `outDir`. This
-	// pins the coverage half of that; the stack mapper's half holds because a
-	// coverage run swaps only `placeFile`, never `rojoProject`.
 	it("should record each source map against the source root, not the shadow", ({ expect }) => {
 		expect.assertions(1);
 
@@ -92,10 +81,19 @@ describe(nodeInstrumenter, () => {
 		]);
 	});
 
-	// The walk writes each file name relative to the root, then this function
-	// reads those names back from the disk. If the root keeps a leading `./`,
-	// each name loses two characters and the read fails with an ENOENT for a
-	// file that does not exist.
+	it("should read the shadow root once when its path has a trailing separator", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = setupFilesystem();
+		const stat = vi.spyOn(fileSystem, "statSync");
+
+		nodeInstrumenter({ fileSystem, luauRoot: LUAU_ROOT, shadowDir: "/shadow/" });
+
+		expect(stat.mock.calls.filter(([file]) => /^\/shadow\/?$/.test(String(file)))).toHaveLength(
+			1,
+		);
+	});
+
 	it("should instrument a root written with a ./ prefix", ({ expect }) => {
 		expect.assertions(1);
 
@@ -156,8 +154,6 @@ describe(nodeInstrumenter, () => {
 		it("should not parse a skipped file at all", ({ expect }) => {
 			expect.assertions(1);
 
-			// The skipped file does not even parse, proven by it being
-			// syntactically invalid without failing the run.
 			const { fileSystem } = setupFilesystem({
 				files: { "broken.luau": "local = = =\n", "init.luau": "local x = 1\n" },
 			});
@@ -217,9 +213,6 @@ describe(nodeInstrumenter, () => {
 		});
 	});
 
-	// A root holds far more files than directories, so creating the output
-	// directory per file spends a recursive stat/mkdir chain to make something
-	// the previous sibling already made, thousands of them over a real root.
 	describe("when several files share a shadow directory", () => {
 		it("should create each directory once for the twin, not once per file", ({ expect }) => {
 			expect.assertions(3);
@@ -242,11 +235,6 @@ describe(nodeInstrumenter, () => {
 				shadowDir: "/shadow",
 			});
 
-			// One call per twin directory, plus one per file from the
-			// `atomicWrite` under `writeCoverageMap`; only the first is this
-			// cache's to elide. So `/shadow/shared` appears three times, not
-			// four. Sorted and normalized so the claim is the counts, on any
-			// host.
 			const directories = mkdirSpy.mock.calls.map(([directory]) => {
 				return posixPath(String(directory));
 			});
@@ -271,7 +259,6 @@ describe(nodeInstrumenter, () => {
 				"/shadow/shared",
 				"/shadow/shared/deep",
 			]);
-			// Every file still landed, so the skipped calls really were repeats.
 			expect(
 				["init", "shared/a", "shared/b", "shared/deep/c"].map((name) => {
 					return volume.existsSync(`/shadow/${name}.luau`);
@@ -333,9 +320,6 @@ describe(nodeInstrumenter, () => {
 	});
 
 	describe("when the shadow holds an entry of the wrong type", () => {
-		// Neither clash reaches the mirror walk's `createShadowDirectory`:
-		// `prepareShadowRoot` instruments before it mirrors, so the
-		// instrumenter is the pass that has to survive both.
 		it("should replace a directory sitting on a twin's own path", ({ expect }) => {
 			expect.assertions(1);
 
@@ -435,11 +419,6 @@ describe("nodeInstrumenter output", () => {
 			expect(volume.existsSync("/shadow/shared/player.cov-map.json")).toBeTrue();
 		});
 
-		// Regression: roblox-ts emits `.lua` (not `.luau`) for its vendor
-		// runtime (`include/RuntimeLib.lua`). A regex that only stripped
-		// `.luau$` left the cov-map path identical to the instrumented source
-		// path, so the JSON write clobbered the Lua text. Every `require`
-		// through RuntimeLib then failed at load.
 		it("should write covmap sidecar without clobbering .lua source", ({ expect }) => {
 			expect.assertions(2);
 
@@ -628,8 +607,6 @@ describe("instrumented luau syntax", () => {
 		expect(result.instrumented).toContain(
 			'__cov_b[1][2] += 1; __cov_s[4] += 1; print("other")',
 		);
-		// The synthesized arm belongs to an `if` with no `else` at all; emitting
-		// it beside a real `else` is what produced two `else` keywords.
 		expect(result.instrumented).not.toContain("else __cov_b");
 	});
 });

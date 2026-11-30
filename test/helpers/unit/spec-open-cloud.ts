@@ -12,7 +12,6 @@ export interface EnvelopeEntry {
 	elapsedMs?: number;
 	gameOutput?: string;
 	jestOutput: string;
-	/** Defaults to the entry's position. */
 	jobIndex?: number;
 	pkg?: string;
 	project?: string;
@@ -62,13 +61,6 @@ const PACKAGE_JOB_INDEX: Readonly<Record<string, number>> = {
 	zeta: 5,
 };
 
-/**
- * The job index of a fixture package: its position in alpha, beta, gamma,
- * delta, epsilon, zeta.
- * @param packageName - One of the fixture package names.
- * @returns Where the package sits in that list.
- * @throws {@link Error} When the name is not a fixture package.
- */
 export function packageJobIndex(packageName: string): number {
 	const jobIndex = PACKAGE_JOB_INDEX[packageName];
 	if (jobIndex === undefined) {

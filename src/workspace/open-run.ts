@@ -11,7 +11,6 @@ import { selectWorkspaceTests, type WorkspaceTestSelection } from "./test-select
 
 const WORKSPACE_CACHE_DIRECTORY = path.join(WORK_DIRECTORY, "workspace");
 
-/** Inputs to open a workspace run. */
 export type OpenWorkspaceRunOptions = Pick<
 	RunWorkspaceOptions,
 	| "childProcess"
@@ -25,17 +24,10 @@ export type OpenWorkspaceRunOptions = Pick<
 	| "workspaceRoot"
 >;
 
-/** An opened workspace with its selected tests. */
 export interface OpenedWorkspaceRun extends OpenedWorkspace {
-	/** Tests selected for the run. */
 	selection: WorkspaceTestSelection;
 }
 
-/**
- * Load, validate and select tests for every package.
- * @param options - Run inputs.
- * @returns The opened run, or `undefined` when preflight failed.
- */
 export async function openWorkspaceRunAsync(
 	options: OpenWorkspaceRunOptions,
 ): Promise<OpenedWorkspaceRun | undefined> {

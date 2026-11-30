@@ -251,8 +251,6 @@ describe(mapErrorsToTests, () => {
 
 		const result = mapErrorsToTests({ errors, files, startTime: 123 });
 
-		// The result crosses the Jest reporter boundary. Pin its complete shape
-		// alongside the aggregate counts below.
 		expect(result).toMatchSnapshot();
 
 		expect(result.numFailedTests).toBe(1);

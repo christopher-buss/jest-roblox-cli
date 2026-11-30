@@ -89,7 +89,6 @@ describe("parse", () => {
 
 		assert(result.ok);
 
-		// "local x = 1" spans columns 1-11, so the exclusive end is 12.
 		expect(result.root.body[0]!.location).toStrictEqual({
 			beginColumn: 1,
 			beginLine: 1,
@@ -111,7 +110,6 @@ describe("parse", () => {
 		const [expression] = statement.list;
 		assert(expression!.type === "AstExprIndexName");
 
-		// ".field" places "field" at columns 10-14, exclusive end 15.
 		expect(expression.indexLocation).toStrictEqual({
 			beginColumn: 10,
 			beginLine: 1,
@@ -175,8 +173,6 @@ describe("parse", () => {
 
 		const parser = loadLuauParser();
 
-		// ~2 MB of statements produce >20 MB of AST JSON, past the default
-		// 16 MB initial heap, exercising ALLOW_MEMORY_GROWTH end to end.
 		const lines = Array.from(
 			{ length: 60_000 },
 			(_unused, index) => `local variable${index} = ${index} + ${index}`,

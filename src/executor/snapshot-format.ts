@@ -3,11 +3,8 @@ import type { TsconfigMappingCache, TsconfigReader } from "../tsconfig/tsconfig-
 import { isLuauProject, resolveAllTsconfigMappings } from "../tsconfig/tsconfig-mappings.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 
-/** Inputs for `resolveSnapshotFormat`. */
 export interface SnapshotFormatRequest extends TsconfigLookup {
-	/** Project config to resolve. */
 	readonly config: ResolvedConfig;
-	/** Project test files, used to detect a Luau project. */
 	readonly testFiles: ReadonlyArray<string>;
 }
 
@@ -17,11 +14,6 @@ interface TsconfigLookup {
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * Resolve `printBasicPrototype` from the project's language.
- * @param options - Config, test files and tsconfig lookup.
- * @returns The config with `snapshotFormat.printBasicPrototype` set.
- */
 export function resolveSnapshotFormat({
 	cache,
 	config,

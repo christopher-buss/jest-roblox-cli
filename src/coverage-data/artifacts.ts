@@ -1,5 +1,3 @@
-// The package root entry re-exports this barrel, so it must not reach a `.luau`
-// module.
 export { atomicWrite } from "../utils/atomic-write.ts";
 export type { AtomicWriteOptions } from "../utils/atomic-write.ts";
 export { hashFile } from "../utils/hash.ts";

@@ -8,8 +8,6 @@ import {
 	stubbedModules,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the coordinator's slice planner and gather under lute.  Requires `lute`
-// on PATH (mise, in dev and CI).
 const HARNESS = readHarness("vm-parallel");
 const STUBBED = stubbedModules(HARNESS);
 const MODULE_SOURCE = readLuauTree("vm-parallel.luau", STUBBED);

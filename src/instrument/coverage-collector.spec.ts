@@ -164,16 +164,12 @@ describe(collectCoverage, () => {
 			const result = collect("if a then\n\tf()\nend");
 
 			expect(result.branches).toHaveLength(1);
-			// then arm + implicit else arm
 			expect(result.branches[0]!.arms).toHaveLength(2);
 			expect(result.implicitElseProbes).toHaveLength(1);
 			expect(result.implicitElseProbes[0]!.endLine).toBe(3);
 			expect(result.implicitElseProbes[0]!.endColumn).toBe(1);
 		});
 
-		// The parser extends the if statement's location past a trailing `;`
-		// (endColumn 5, past `end;`), but `end` starts at column 1. The
-		// then-block's end reliably marks the start of `end`.
 		it("should place implicit else probe at start of `end` when source has trailing semicolon", ({
 			expect,
 		}) => {
@@ -235,9 +231,7 @@ describe(collectCoverage, () => {
 
 			expect(result.branches).toHaveLength(1);
 			expect(result.branches[0]!.branchType).toBe("expr-if");
-			// 3 arms: then + elseif-then + else
 			expect(result.branches[0]!.arms).toHaveLength(3);
-			// 3 wrap probes: one per arm
 			expect(result.wrapProbes).toHaveLength(3);
 			expect(result.wrapProbes.map((probe) => probe.armIndex)).toStrictEqual([1, 2, 3]);
 		});
@@ -301,9 +295,6 @@ describe(collectCoverage, () => {
 		it("should collect a left-associative and chain as two nested branches", ({ expect }) => {
 			expect.assertions(3);
 
-			// `a and b and c` parses as `(a and b) and c`. The outer node is
-			// visited first (branch 1, arms = `a and b` and `c`), then the
-			// inner (branch 2, arms = `a` and `b`).
 			const result = collect("local c = a and b and c");
 
 			expect(result.branches.map((branch) => branch.index)).toStrictEqual([1, 2]);

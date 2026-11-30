@@ -25,14 +25,10 @@ interface SetupResolverOptions {
 
 const PROBE_EXTENSIONS = [".ts", ".tsx", ".lua", ".luau"];
 
-/** Signature of {@link createSetupResolver}, for injection. */
 export type SetupResolverFactory = typeof createSetupResolver;
 
-/** Where one config's setup files resolve from. */
 export interface SetupFileSource {
-	/** Directory relative setup paths and package specifiers resolve from. */
 	configDirectory: string;
-	/** Rojo project file that maps setup paths to Instances. */
 	rojoConfigPath: string;
 }
 
@@ -80,21 +76,13 @@ export function createSetupResolver({
 	};
 }
 
-/**
- * Rewrite every config's setup file paths in place to Instance paths, one
- * resolver per source.
- * @param options - Configs, Rojo resolver factory and each config's source.
- */
 export function resolveAllSetupFilePaths({
 	configs,
 	createSetupResolver: createResolver,
 	sourceOf,
 }: {
-	/** Configs whose setup file paths resolve in place. */
 	configs: ReadonlyArray<ResolvedConfig>;
-	/** Builds the resolver of one source. */
 	createSetupResolver: SetupResolverFactory;
-	/** Where a config's setup files resolve from. */
 	sourceOf: (config: ResolvedConfig) => SetupFileSource;
 }): void {
 	const resolvers = new Map<string, (input: string) => string>();

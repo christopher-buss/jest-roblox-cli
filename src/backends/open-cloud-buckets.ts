@@ -4,35 +4,17 @@ import type { ParallelOption, ProjectJob } from "./interface.ts";
 
 const PARALLEL_AUTO_CAP = 3;
 
-/** Jobs one task runs, in request order. */
 export type JobBucket = Array<BucketJob>;
 
-/** One job of a bucket, with its index in the request. */
 interface BucketJob {
-	/** The job. */
 	job: ProjectJob;
-	/** Index of the job in the request. */
 	jobIndex: number;
 }
 
-/**
- * The script one bucket of jobs runs.
- *
- * @param bucket - Jobs the script runs, in order.
- * @returns Luau source that runs the jobs.
- */
 export function bucketScript(bucket: JobBucket): string {
 	return generateTestScript(bucket.map(({ job, jobIndex }) => indexArgv(job.argv, jobIndex)));
 }
 
-/**
- * Resolve how many buckets a run splits into.
- *
- * @param parallel - Requested shard count, `"auto"`, or unset for one.
- * @param jobCount - Number of jobs in the run.
- * @returns The bucket count, never more than the job count.
- * @throws {@link Error} When `parallel` is a number below 1.
- */
 export function resolveBucketCount(parallel: ParallelOption, jobCount: number): number {
 	if (parallel === undefined) {
 		return 1;
@@ -49,14 +31,6 @@ export function resolveBucketCount(parallel: ParallelOption, jobCount: number): 
 	return Math.min(Math.floor(parallel), jobCount);
 }
 
-/**
- * Split jobs round-robin into buckets, keeping request order in each.
- *
- * @param jobs - Jobs of the run.
- * @param parallel - Requested shard count, `"auto"`, or unset for one.
- * @returns One bucket per shard.
- * @throws {@link Error} When `parallel` is a number below 1.
- */
 export function bucketJobs(jobs: Array<ProjectJob>, parallel: ParallelOption): Array<JobBucket> {
 	const bucketCount = resolveBucketCount(parallel, jobs.length);
 	const buckets = Array.from({ length: bucketCount }, (): JobBucket => []);

@@ -6,12 +6,6 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { ensurePackageDirectories } from "./ensure-paths.ts";
 import { type PackageDescriptor, validatePackages } from "./validation.ts";
 
-/**
- * Create mounted directories before validating the paths Rojo needs to build.
- * @param descriptors - Projects to prepare and validate.
- * @param fileSystem - File system to prepare.
- * @returns Whether every project is ready to build.
- */
 export function runPreflight(
 	descriptors: Array<PackageDescriptor>,
 	fileSystem: FileSystem,
@@ -30,12 +24,6 @@ export function runPreflight(
 	return false;
 }
 
-/**
- * Validate a single package using its resolved project path.
- * @param config - Package configuration.
- * @param fileSystem - File system to prepare.
- * @returns Whether the project is ready to build.
- */
 export function runProjectPreflight(config: ResolvedConfig, fileSystem: FileSystem): boolean {
 	return runPreflight(
 		[

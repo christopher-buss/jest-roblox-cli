@@ -25,8 +25,11 @@ export interface OutputRunOptions {
 	result: RunResult;
 }
 
+/** Collaborators the output step uses. */
 interface OutputDependencies {
+	/** Writes the coverage reports. */
 	coveragePipeline?: CoveragePipeline;
+	/** File system the reports are written through. */
 	fileSystem?: FileSystem;
 }
 

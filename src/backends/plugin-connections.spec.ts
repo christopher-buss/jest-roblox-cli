@@ -95,7 +95,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// The probe's own connection: recorded on arrival, matched on request.
 		expect.assertions(1);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -137,7 +136,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// What every plugin predating the handshake looks like on the wire.
 		expect.assertions(2);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -169,9 +167,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// The point of the grace window. `--backend studio` gives the connect
-		// timeout the whole run budget (300s by default), so without this a
-		// Studio full of stale plugins would hang rather than fail.
 		expect.assertions(1);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -211,16 +206,12 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Auto-detection probes for 500ms against a 750ms grace, so the two
-		// windows overlap. A stale socket arriving late in the probe must not
-		// close selection while a compatible one still has window left.
 		expect.assertions(1);
 
 		const { pool, wss } = makePool(onTestFinished);
 		const selecting = pool.selectAsync({ ...REQUEST, connectTimeoutMs: 20, graceMs: 200 });
 		connectPlugin(wss, { protocolVersion: EXPECTED_VERSION - 1 });
 
-		// Lands after the connect timeout would have fired, inside the grace.
 		await waitAsync();
 		const current = connectPlugin(wss);
 
@@ -236,9 +227,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// The grace window is for deciding between connections. Opening it with
-		// none would cut the connect timeout down to it, and a Studio that is
-		// still starting would read as absent.
 		expect.assertions(1);
 
 		const { pool } = makePool(onTestFinished);
@@ -256,9 +244,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// A backend runs more than once against the same server. A spent grace
-		// window left in place would make the second run wait out the connect
-		// timeout instead: 300s on `--backend studio`.
 		expect.assertions(2);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -273,7 +258,6 @@ describe(PluginConnectionPool, () => {
 	});
 
 	it("should ignore a frame that is not an announcement", async ({ expect, onTestFinished }) => {
-		// Results and version_mismatch frames reach this listener too.
 		expect.assertions(1);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -298,8 +282,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// A second claim from an already-identified socket is not something to
-		// act on: identity is established once, at open.
 		expect.assertions(1);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -334,8 +316,6 @@ describe(PluginConnectionPool, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Re-tracking would reset the candidate, losing the announcement made at
-		// open. The plugin never sends a second one, so it would read as stale.
 		expect.assertions(2);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -352,8 +332,6 @@ describe(PluginConnectionPool, () => {
 	});
 
 	it("should end an in-flight selection on abort", async ({ expect, onTestFinished }) => {
-		// The server failed to bind: no plugin will ever arrive, and the
-		// connect timer would otherwise hold the event loop open.
 		expect.assertions(1);
 
 		const { pool, wss } = makePool(onTestFinished);
@@ -425,8 +403,6 @@ describe(describePluginMismatch, () => {
 
 describe(closePluginServer, () => {
 	it("should terminate every socket before closing the server", ({ expect }) => {
-		// A live socket keeps the Node event loop running, so closing the
-		// server alone hangs the CLI's exit.
 		expect.assertions(2);
 
 		const wss = new MockWebSocketServer({ port: 0 });

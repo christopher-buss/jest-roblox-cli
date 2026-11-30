@@ -23,13 +23,14 @@ export type FileSystem = Pick<
 	| "writeSync"
 > &
 	RojoFileSystem & {
+		/** Promise-based calls the async paths use. */
 		readonly promises: FileSystemPromises;
 	};
 
+/** The subset of `fs.promises` a {@link FileSystem} must provide. */
 type FileSystemPromises = Pick<
 	typeof nodeFs.promises,
 	"mkdir" | "readdir" | "readFile" | "realpath" | "stat" | "writeFile"
 >;
 
-/** The real filesystem. */
 export const nodeFileSystem: FileSystem = nodeFs;

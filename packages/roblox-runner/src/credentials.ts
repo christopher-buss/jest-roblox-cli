@@ -75,8 +75,6 @@ export function resolveCredentials(input?: ResolveCredentialsInput): RunnerCrede
 		throw new Error(formatMissingError(missing, environmentPrefix));
 	}
 
-	// The throw above proves every field resolved, which the `Partial` cannot
-	// express.
 	const { apiKey, placeId, universeId } = resolved;
 	assert(apiKey !== undefined && placeId !== undefined && universeId !== undefined);
 	return { apiKey, placeId, universeId };

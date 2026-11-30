@@ -20,15 +20,6 @@ interface BannerOptions extends BannerBarOptions {
 
 const COLOR_STYLES = createStyles(true);
 
-/**
- * Render a separator bar with a colored title badge centered in it.
- * @param options - The level, title and terminal width.
- * @param options.level - Picks the colors.
- * @param options.styles - Palette to paint with; defaults to colour.
- * @param options.termWidth - Bar width; defaults to stderr's columns or 80.
- * @param options.title - The badge text.
- * @returns The colored bar.
- */
 export function formatBannerBar({
 	level,
 	styles = COLOR_STYLES,
@@ -46,15 +37,6 @@ export function formatBannerBar({
 	return `${separator(SEPARATOR.repeat(leftWidth))}${badge}${separator(SEPARATOR.repeat(rightWidth))}`;
 }
 
-/**
- * Render a titled bar, the body lines and a closing separator.
- * @param options - The level, title, body and terminal width.
- * @param options.body - The lines between the bars.
- * @param options.level - Picks the colors.
- * @param options.termWidth - Bar width; defaults to stderr's columns or 80.
- * @param options.title - The badge text.
- * @returns The banner, with surrounding blank lines.
- */
 export function formatBanner({ body, level, termWidth, title }: BannerOptions): string {
 	const width = termWidth ?? getTerminalWidth(process.stderr);
 	const header = formatBannerBar({ level, termWidth: width, title });

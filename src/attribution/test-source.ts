@@ -6,7 +6,6 @@ import type { JestResult, TestFileResult } from "../types/jest-result-types.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashFile, hashString } from "../utils/hash.ts";
 
-/** Answers what the harvester records about one test's source. */
 export type TestSourceResolver = (testFilePath: string, testCaseId: string) => TestSource;
 
 type TestSource = Pick<TestRecord, "location" | "testFileSourceHash" | "testSourceHash">;
@@ -18,11 +17,6 @@ interface FileSources {
 	fileOnly: TestSource;
 }
 
-/**
- * Build the test source resolver from the run's Jest result.
- * @param options - File system, Jest result and source mapper.
- * @returns Resolver that caches its work per test file.
- */
 export function createTestSourceResolver({
 	fileSystem,
 	result,

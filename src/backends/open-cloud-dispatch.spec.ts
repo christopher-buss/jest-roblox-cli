@@ -253,9 +253,6 @@ describe(dispatchJobsAsync, () => {
 	it("should re-send a deferring bucket's leftovers to that bucket alone", async ({ expect }) => {
 		expect.assertions(2);
 
-		// Each bucket owns its own deferral chain: the one that filled its
-		// envelope re-sends only what it left behind, and its sibling is
-		// untouched by the extra round.
 		const stub = createExecuteStub(deferOnceExecute("alpha"));
 
 		const results = await dispatchAsync(stub, {
@@ -280,10 +277,6 @@ describe(dispatchJobsAsync, () => {
 	it("should keep a sibling bucket's results when one bucket bails", async ({ expect }) => {
 		expect.assertions(2);
 
-		// A bail is task-local on this path (there is no signal map to
-		// broadcast it), so it stops the bucket that hit it and no other.
-		// The sibling still runs its whole share, and the only jobs
-		// reported skipped are the tail the bailing bucket never reached.
 		const stub = createExecuteStub(bailingBucketExecute("alpha"));
 
 		const results = await dispatchAsync(stub, {
@@ -297,8 +290,6 @@ describe(dispatchJobsAsync, () => {
 			workspace: true,
 		});
 
-		// gamma alone: it shared alpha's bucket and never ran, while beta
-		// and delta came back from the sibling that carried on.
 		expect(results.bailed).toBeTrue();
 		expect(
 			results.rawResults.map(({ jobIndex }) => jobIndex).sort((left, right) => left - right),
@@ -322,7 +313,6 @@ describe(dispatchJobsAsync, () => {
 
 		expect(results.rawResults).toHaveLength(3);
 		expect(stub.executeCalls).toHaveLength(2);
-		// Only the two that did not come back the first time.
 		expect(requestedNames(stub.executeCalls[1]!)).toStrictEqual(["beta", "gamma"]);
 	});
 

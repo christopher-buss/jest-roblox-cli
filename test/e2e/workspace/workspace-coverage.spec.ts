@@ -14,15 +14,8 @@ import {
 	runCliAsync,
 } from "#test/helpers/integration/helpers.ts";
 
-// Regression: a rojo `$path` mount holding both `*.spec.luau` and helpers
-// left the shadow with only the instrumented helper, so testMatch found
-// nothing. The only other coverage e2e (`test/e2e/live/pipeline.spec.ts`)
-// is `JEST_ROBLOX_LIVE`-gated.
-
 const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace");
 
-// Only the field these regressions read. The manifest's full schema lives in
-// `src/coverage-pipeline/manifest.ts` and is validated by the CLI itself.
 const manifestFilesSchema = type({ files: "object" });
 
 interface VendoredMountOverrides {
@@ -42,9 +35,6 @@ function writeVendoredMountConfig(sandbox: string, overrides: VendoredMountOverr
 	const config = {
 		...(overrides.luauRoots === undefined ? {} : { luauRoots: overrides.luauRoots }),
 		rojoProject: "test.project.json",
-		// The idiomatic Jest spelling, so the globs below are anchored the way
-		// a real package's are: on the package, not on the workspace root the
-		// run was invoked from.
 		rootDir: ".",
 		test: {
 			passWithNoTests: true,
@@ -129,9 +119,6 @@ describe("workspace coverage: $path mounts specs alongside helpers", () => {
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 
-			// Direct evidence the fix is in place: the cpSync into the shadow
-			// dir copied the spec through. Pre-fix the shadow held only the
-			// instrumented helper (`init.luau`), no `.spec.luau`.
 			const shadowSpecPath = path.join(
 				sandbox,
 				".jest-roblox/workspace/@e2e-nested/coverage/out-test/src/nested.spec.luau",
@@ -139,9 +126,6 @@ describe("workspace coverage: $path mounts specs alongside helpers", () => {
 
 			expect(fs.existsSync(shadowSpecPath)).toBeTrue();
 
-			// Guard against silent short-circuits: `passWithNoTests` on the
-			// nested fixture would let zero-discovery pass even with the bug,
-			// so we pin that the place was actually built and dispatched.
 			expect(server.uploadCount).toBe(1);
 			expect(server.requests).toHaveLength(1);
 		},
@@ -149,9 +133,6 @@ describe("workspace coverage: $path mounts specs alongside helpers", () => {
 	);
 });
 
-// `collectCoverageFrom` decides what gets probes, since probe counts ride
-// home in the task's 4 MiB return envelope. A file outside the globs must
-// reach the shadow verbatim: dropping it breaks the place.
 describe("workspace coverage: collectCoverageFrom scopes instrumentation", () => {
 	it.skipIf(!rojoOnPath())(
 		"should mirror an out-of-universe file verbatim and leave it out of the manifest",
@@ -177,8 +158,6 @@ describe("workspace coverage: collectCoverageFrom scopes instrumentation", () =>
 			const shadowExtra = path.join(shadowRoot, "src/extra.luau");
 
 			expect(fs.existsSync(shadowExtra)).toBeTrue();
-			// Byte-identical is the evidence: an instrumented copy carries a
-			// probe preamble, so equality means no probes were inserted.
 			expect(fs.readFileSync(shadowExtra, "utf-8")).toBe(extraSource);
 
 			const manifestFileKeys = readManifestFileKeys(
@@ -192,11 +171,6 @@ describe("workspace coverage: collectCoverageFrom scopes instrumentation", () =>
 	);
 });
 
-// A package whose rojo mounts `src/` plus a vendored `Packages/` dir must
-// honor per-pkg `luauRoots` and `coveragePathIgnorePatterns` in workspace
-// mode. The cases below assert the per-package shadow: the source root is
-// instrumented and the vendored mount is absent.
-
 describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", () => {
 	it.skipIf(!rojoOnPath()).for([
 		{
@@ -204,12 +178,6 @@ describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", (
 			configure: (_sandbox: string) => {},
 		},
 		{
-			// Swap the fixture's luauRoots config for a
-			// coveragePathIgnorePatterns config so this case exercises the OTHER
-			// half of the per-pkg config plumbing. Both paths (luauRoots
-			// short-circuit vs. the matchesIgnored filter) flow through
-			// `prepareWorkspaceCoverage` independently; a regression in either is
-			// silent without coverage on both axes.
 			name: "should respect per-package coveragePathIgnorePatterns over workspace defaults",
 			configure: (sandbox: string) => {
 				writeVendoredMountConfig(sandbox, {

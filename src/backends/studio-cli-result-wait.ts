@@ -51,13 +51,6 @@ interface StudioCliResultWait extends ResultDeadline {
 
 type ResultChannel = Pick<StudioCliResultWait, "child" | "fileSystem" | "server">;
 
-/**
- * The port the result server bound.
- *
- * @param server - The result WebSocket server.
- * @returns The bound port.
- * @rejects Error when the server binds no port.
- */
 export async function serverPortAsync(server: WebSocketServer): Promise<number> {
 	const address = server.address();
 	if (address !== null && typeof address === "object") {
@@ -73,13 +66,6 @@ export async function serverPortAsync(server: WebSocketServer): Promise<number> 
 	return bound.port;
 }
 
-/**
- * Resolve with the first `results` frame for this `requestId`.
- *
- * @param options - Result channel, deadlines, plugin key, and request ID.
- * @returns The result frame for this run.
- * @rejects Error when a deadline expires, Studio fails, or the server fails.
- */
 export async function waitForResultAsync({
 	child,
 	deadline,
@@ -106,14 +92,6 @@ export async function waitForResultAsync({
 	});
 }
 
-/**
- * Decode the run-mode result frame into the backend result.
- *
- * @param message - The result frame.
- * @param options - Execution time, jobs, and manually installed plugins.
- * @returns Results paired with the jobs, plus execution timing.
- * @throws Error when the plugin protocol version does not match the CLI.
- */
 export function buildBackendResult(
 	message: ResultsFrame,
 	{

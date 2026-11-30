@@ -21,7 +21,6 @@ export interface StreamingResultEntry {
 	success: boolean;
 }
 
-/** Decodes one {@link StreamingResultEntry}. */
 export const streamingResultSchema: Type<StreamingResultEntry> = type({
 	elapsedMs: "number",
 	numFailedTests: "number",

@@ -104,8 +104,6 @@ describe(resolveSpineDirectories, () => {
 	it("should stop at the deepest mount above the root", ({ expect }) => {
 		expect.assertions(1);
 
-		// The shallower mount still loads the deeper one’s own $path, so
-		// demoting it would rewrite a tree the place never reads through.
 		expect(
 			resolveSpineDirectories([at("server/modules/ecs")], new Set(NESTED_MOUNTS)),
 		).toStrictEqual([at("server/modules")]);
@@ -182,10 +180,6 @@ describe(prepareSpine, () => {
 			levels: ["out/server", "out/server/modules"].map(posixRoot),
 		}).directories;
 
-		// Rojo mounts a directory whole. A mount that physically held the level
-		// below it would serve that level twice (once through this `$path`,
-		// once through the explicit child the demote hangs beside it), and the
-		// place would carry two Instances of the same name.
 		expect(below!.shadowDir.startsWith(`${above!.shadowDir}/`)).toBeFalse();
 		expect(volume.readdirSync(above!.shadowDir)).toStrictEqual(["loose.luau"]);
 		expect(volume.existsSync(`${below!.shadowDir}/net.luau`)).toBeTrue();
@@ -219,9 +213,6 @@ describe(prepareSpine, () => {
 			[at("server/skip.luau.map")]: "{}",
 		});
 
-		// Anchored at the mount, so only a path sliced at exactly that boundary
-		// matches: an absolute one does not, nor one that keeps its leading
-		// separator.
 		const result = spineOf(fileSystem, {
 			levels: ["out/server"].map(posixRoot),
 			options: {
@@ -259,8 +250,6 @@ describe(prepareSpine, () => {
 		volume.unlinkSync(at("server/loose.luau"));
 		vi.spyOn(fileSystem, "rmSync").mockThrow(new Error("EPERM"));
 
-		// Reporting a file as gone when it is still there would have the caller
-		// rebuild the place over a lie.
 		expect(spineOf(fileSystem, { levels: ["out/server"].map(posixRoot) }).changed).toBeFalse();
 	});
 
@@ -295,10 +284,6 @@ describe(prepareSpine, () => {
 			});
 			const bakedPath = bake(volume);
 
-			// Nothing in the source tree produces this file (the bake writes
-			// it after the mirror), so clearing it would only be undone
-			// moments later, with both halves reporting a change and the place
-			// rebuilding on every run.
 			const second = spineOf(fileSystem, {
 				levels: ["out/server"].map(posixRoot),
 				options: {
@@ -317,8 +302,6 @@ describe(prepareSpine, () => {
 			const { fileSystem, volume } = seed({ [at("server/loose.luau")]: "return nil" });
 			const bakedPath = bake(volume);
 
-			// A run with no bake wants its place free of what an earlier
-			// baking run left in the shared shadow.
 			spineOf(fileSystem, { levels: ["out/server"].map(posixRoot) });
 
 			expect(volume.existsSync(bakedPath)).toBeFalse();

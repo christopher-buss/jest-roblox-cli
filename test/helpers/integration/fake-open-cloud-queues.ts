@@ -10,7 +10,6 @@ import {
 const QUEUE_PATH_PATTERN = /\/memory-store\/queues\/([^/]+)(\/items(?::read|:discard)?)?$/;
 
 export function parseQueuePath(pathname: string): undefined | { queue: string; suffix: string } {
-	// /cloud/v2/universes/{universe}/memory-store/queues/{queue}{suffix}
 	const match = QUEUE_PATH_PATTERN.exec(pathname);
 	if (match === null) {
 		return undefined;

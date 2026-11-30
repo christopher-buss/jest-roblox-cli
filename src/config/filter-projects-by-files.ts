@@ -4,29 +4,19 @@ import { isAbsolutePath, normalizeWindowsPath } from "../utils/normalize-windows
 import type { ResolvedProjectConfig } from "./projects.ts";
 import { extractStaticRoot } from "./projects.ts";
 
-/** A project with the directory its include patterns resolve against. */
 export interface ProjectScope {
-	/** Project in scope. */
 	project: ResolvedProjectConfig;
-	/** Directory the project's include patterns resolve against. */
 	rootDirectory: string;
 }
 
-/** A scope with the cli files its include roots own. */
 export interface ProjectScopeMatch {
-	/** Owned files. */
 	files: Array<MatchedFile>;
-	/** Scope that owns them. */
 	scope: ProjectScope;
 }
 
-/** Input to `matchFilesToProjects`. */
 export interface ProjectFileMatching {
-	/** Base a relative cli file resolves against. */
 	fileBase: string;
-	/** Cli files as typed. */
 	files: ReadonlyArray<string>;
-	/** Scopes to match the files against. */
 	scopes: ReadonlyArray<ProjectScope>;
 }
 
@@ -35,13 +25,6 @@ interface MatchedFile {
 	original: string;
 }
 
-/**
- * Resolve a project's static include roots against a root directory.
- *
- * @param project - Project whose include patterns to read.
- * @param posixRootDirectory - Posix root the include roots resolve against.
- * @returns Absolute posix roots; patterns with no static prefix are skipped.
- */
 export function collectProjectRoots(
 	project: ResolvedProjectConfig,
 	posixRootDirectory: string,
@@ -59,13 +42,6 @@ export function collectProjectRoots(
 	return roots;
 }
 
-/**
- * Pair each scope with the cli files its include roots own.
- *
- * @param matching - File base, cli files and scopes.
- * @returns Each scope that owns at least one file, with its files.
- * @throws If no scope owns any of the files.
- */
 export function matchFilesToProjects({
 	fileBase,
 	files,

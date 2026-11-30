@@ -65,7 +65,6 @@ interface PluginSocketAttachment {
 	timer: NodeJS.Timeout;
 }
 
-/** Runs tests through the Studio plugin over a local WebSocket server. */
 export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 	private readonly port: number;
 	private readonly webSocketServerFactory: WebSocketServerFactory;
@@ -75,16 +74,11 @@ export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 
 	public readonly kind = "studio" as const;
 
-	/**
-	 * Stores the options; the server opens on the first run.
-	 * @param options - Port and server factory.
-	 */
 	constructor(options: StudioOptions) {
 		this.port = options.port;
 		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
 	}
 
-	/** Ends any in-flight plugin selection and closes the server. */
 	public closeAsync(): void {
 		const server = this.wss;
 		// Abort first: closing the server leaves the pool's connect timer live.
@@ -98,12 +92,6 @@ export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 		closePluginServer(server);
 	}
 
-	/**
-	 * Opens the server if needed, dispatches the jobs to a compatible plugin, and waits for its results.
-	 * @param options - Jobs and run options.
-	 * @returns The per-job results and execution timing.
-	 * @rejects {Error} When no compatible plugin connects, the plugin fails, or the run times out.
-	 */
 	public async runTestsAsync(options: StudioDispatch): Promise<BackendResult> {
 		this.wss ??= this.webSocketServerFactory({ port: this.port });
 

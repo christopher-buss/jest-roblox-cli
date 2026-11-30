@@ -38,10 +38,6 @@ async function runOpenCloudWorkspaceAsync(
 	return { result, server };
 }
 
-// Workspace + --parallel drives the work-stealing path through the fake
-// Open Cloud server. `--updateSnapshot` rides along: workspace mode runs
-// from the workspace root, so a CWD-relative `config.rojoProject` dropped
-// every snapshot. The assertion is the file on disk, not the envelope.
 describe("workspace --parallel work-stealing", () => {
 	it.skipIf(!rojoOnPath())(
 		"should fan results across N parallel tasks and write each package's snapshots",
@@ -87,12 +83,10 @@ describe("workspace --parallel work-stealing", () => {
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(result.stderr).not.toContain("Cannot write snapshots - no rojo project found");
-			// Both packages get pushed onto the per-run queue.
 			expect(server.queueAdds.map((entry) => entry.value)).toIncludeAllMembers([
 				{ pkg: "@e2e/foo", project: "foo" },
 				{ pkg: "@e2e/bar", project: "bar" },
 			]);
-			// Two parallel tasks fired against the same shared queueId.
 			expect(server.requests).toHaveLength(2);
 
 			const queueIds = server.requests.map(
@@ -102,12 +96,8 @@ describe("workspace --parallel work-stealing", () => {
 			const uniqueQueueIds = new Set(queueIds);
 
 			expect(uniqueQueueIds.size).toBe(1);
-			// Single place upload regardless of --parallel.
 			expect(server.uploadCount).toBe(1);
 
-			// Cross-contamination guard: each package's body lives only under
-			// its own __snapshots__ tree. readFileSync throws ENOENT if a
-			// snapshot is missing entirely.
 			expect({
 				bar: fs.readFileSync(
 					path.join(sandbox, "packages/bar/src/__snapshots__/hal-165.spec.snap.luau"),
@@ -123,9 +113,6 @@ describe("workspace --parallel work-stealing", () => {
 	);
 });
 
-// Regression: a `$path`-mounted parent (`Tests: { $path: "out-test" }`)
-// with no child for `outDir: "out-test/src"`. The synthesizer must
-// virtualize the missing `Tests/src` child from disk.
 describe("workspace synthesizer $path-mounted parent virtualization", () => {
 	it.skipIf(!rojoOnPath())(
 		"should reach backend dispatch when stubMount targets a sub-directory of a $path-mounted parent",
@@ -142,8 +129,6 @@ describe("workspace synthesizer $path-mounted parent virtualization", () => {
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(result.stderr).not.toContain("does not resolve in synthesized tree");
-			// Guard against silent short-circuits (e.g. zero-discovery passes
-			// without ever reaching backend dispatch).
 			expect(server.requests).toHaveLength(1);
 			expect(server.uploadCount).toBe(1);
 		},
@@ -151,9 +136,6 @@ describe("workspace synthesizer $path-mounted parent virtualization", () => {
 	);
 });
 
-// Regression: a package whose `outDir` does not exist on disk crashed the
-// synthesizer, but only when another package had pending tests. The mixed
-// `@e2e/foo` + `@e2e/empty-tests` invocation surfaces it.
 describe("workspace synthesizer zero-test project tolerance", () => {
 	it.skipIf(!rojoOnPath())(
 		"should not emit stubMounts for projects with no discovered tests",
@@ -170,8 +152,6 @@ describe("workspace synthesizer zero-test project tolerance", () => {
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(result.stderr).not.toContain("does not resolve in synthesized tree");
-			// Populated package still dispatches; empty-tests contributes
-			// nothing to the backend queue.
 			expect(server.requests).toHaveLength(1);
 			expect(server.uploadCount).toBe(1);
 		},
@@ -179,11 +159,6 @@ describe("workspace synthesizer zero-test project tolerance", () => {
 	);
 });
 
-// Regression: stub-injection refactor (PR #464). A pre-refactor multi-project
-// run leaves a marker-bearing `jest.config.luau` in the user's source tree
-// (multi-project mode used to write stubs there directly). The workspace runner's
-// pre-flight `cleanLeftoverStubs` walks each live project's mount paths,
-// deletes only marker-bearing files, and surfaces a stderr notice.
 describe("workspace pre-flight cleanup of leftover own-stubs", () => {
 	it.skipIf(!rojoOnPath())(
 		"should delete marker-bearing source-tree stubs left by a prior multi-project run",
@@ -191,11 +166,6 @@ describe("workspace pre-flight cleanup of leftover own-stubs", () => {
 			expect.assertions(4);
 
 			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
-			// `@e2e/foo`'s rojo project mounts `ReplicatedStorage/Foo` from
-			// `src` (see fixtures/workspace/packages/foo/test.project.json),
-			// so a pre-refactor multi-project run would have written its
-			// generated stub at `packages/foo/src/jest.config.luau`. Seed
-			// that exact path with the marker prefix.
 			const leftoverPath = path.join(sandbox, "packages/foo/src/jest.config.luau");
 			fs.writeFileSync(
 				leftoverPath,
@@ -218,19 +188,12 @@ describe("workspace pre-flight cleanup of leftover own-stubs", () => {
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(fs.existsSync(leftoverPath)).toBeFalse();
 			expect(result.stderr).toContain("cleaned 1 leftover stub(s) from @e2e/foo");
-			// Server-side: the run actually reached backend dispatch (guards
-			// against a CLI short-circuit that would let the cleanup-only
-			// assertions pass without exercising the pipeline).
 			expect(server.requests).toHaveLength(1);
 		},
 		60_000,
 	);
 });
 
-// A bare `--workspace` reaches the pnpm source's `jest.config.*` gate and
-// `workspace.exclude`. The exclude keeps only `@e2e/nested`, and
-// `packages/no-tests` has no jest config, so reaching it would dispatch a
-// second time.
 describe("workspace bare enumeration", () => {
 	it.skipIf(!rojoOnPath())(
 		"should select every package the exclude leaves and skip one with no jest.config",
@@ -275,23 +238,14 @@ describe("workspace bare enumeration", () => {
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(server.requests).toHaveLength(1);
-			// The dispatched script carries the selected package set, so a
-			// package the exclude or the jest.config gate should have dropped
-			// shows up here rather than as a silent extra elsewhere.
 			expect(server.requests[0]!.script).toContain('"pkg":"@e2e/nested"');
 			expect(server.requests[0]!.script).not.toContain("@e2e/foo");
-			// The package's own budget rides on the same script, under the
-			// name the runtime reads it by.
 			expect(server.requests[0]!.script).toContain('"runnerTimeoutMs":12000');
 		},
 		60_000,
 	);
 });
 
-// `parseArgs` turns `--workspace <path>` into a boolean plus a positional
-// typed relative to the invocation directory, and the positional must
-// survive enumeration and place synthesis. The unit seam reaches none of
-// that.
 describe("workspace positional file scoping", () => {
 	it.skipIf(!rojoOnPath())(
 		"should dispatch only the package that owns a relative positional file",

@@ -13,8 +13,11 @@ export function matchNodePath({
 	childNode,
 	targetPath,
 }: {
+	/** The slash-separated instance path of `childNode`. */
 	childDataModelPath: string;
+	/** The child whose mount to match. */
 	childNode: RojoTreeNode;
+	/** The normalized source path to look up. */
 	targetPath: string;
 }): string | undefined {
 	const nodePath = unwrapPath(childNode.$path);
@@ -45,8 +48,11 @@ export function findInTree({
 	node,
 	targetPath,
 }: {
+	/** The slash-separated instance path of `node`. */
 	currentDataModelPath: string;
+	/** The subtree to search. */
 	node: RojoTreeNode;
+	/** The normalized source path to look up. */
 	targetPath: string;
 }): string | undefined {
 	for (const [key, value] of Object.entries(node)) {

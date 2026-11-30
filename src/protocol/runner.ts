@@ -23,5 +23,4 @@ const RUNNER_KEY_SET = {
 	runnerTiming: true,
 } satisfies Record<keyof RunnerArgv, true>;
 
-/** Every {@link RunnerArgv} key, sorted. */
 export const RUNNER_KEYS: ReadonlyArray<string> = Object.keys(RUNNER_KEY_SET).sort();

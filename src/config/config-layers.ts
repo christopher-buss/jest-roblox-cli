@@ -11,16 +11,12 @@ import { validateConfigLayer } from "./config-validation.ts";
 import type { ConfigLoader, ConfigLoadOptions } from "./loader.ts";
 import { loadLuauConfig } from "./luau-config-loader.ts";
 
-/** Load options with every field supplied. */
 export type ConfigLoadContext = Required<
 	Pick<ConfigLoadOptions, "childProcess" | "configLoader" | "fileSystem">
 >;
 
-/** `configFile` may name a missing file when a c12 search matched nothing. */
 export interface ConfigLayer {
-	/** Config the layer declares. */
 	config: Config;
-	/** Path c12 resolved for the layer. */
 	configFile?: string | undefined;
 }
 
@@ -35,26 +31,15 @@ interface ExtendsLayerRequest {
 	visited: Set<string>;
 }
 
-/**
- * Load one config file through c12 with its own `extends` handling off.
- *
- * @param options - Config file, loader, search directory and file system.
- * @returns The c12 load result.
- * @rejects If c12 fails to load the config.
- */
 export async function invokeC12({
 	configFile,
 	configLoader,
 	cwd,
 	fileSystem,
 }: {
-	/** Explicit config path; `undefined` makes c12 search `cwd`. */
 	readonly configFile: string | undefined;
-	/** C12 load function. */
 	readonly configLoader: ConfigLoader;
-	/** Directory c12 searches and resolves from. */
 	readonly cwd: string;
-	/** File system for JSON reads in SEA mode. */
 	readonly fileSystem: FileSystem;
 }): Promise<ResolvedConfig<Config>> {
 	let options: LoadConfigOptions<Config> = {
@@ -73,39 +58,22 @@ export async function invokeC12({
 		options = { ...options, configFile };
 	}
 
-	// SEA: jiti's babel.cjs can't resolve from the single-executable archive.
 	return isSeaBuild()
 		? configLoader<Config>({ ...options, import: async (id) => seaImport(id, fileSystem) })
 		: configLoader<Config>(options);
 }
 
-/**
- * Check whether a config path names a Luau Config.
- *
- * @param filePath - Config path to test.
- * @returns Whether the path names a Luau Config.
- */
 export function isLuauConfigPath(filePath: string): boolean {
 	return filePath.endsWith(".luau");
 }
 
-/**
- * Load one Luau Config as a layer.
- *
- * @param options - Config file, load context and the path as written.
- * @returns The validated layer.
- * @rejects If the file is missing, fails to evaluate or fails validation.
- */
 export async function loadLuauLayer({
 	configFile,
 	context,
 	requested,
 }: {
-	/** Absolute path of the Luau Config. */
 	readonly configFile: string;
-	/** Load context; its child process runs lute. */
 	readonly context: ConfigLoadContext;
-	/** Path as the user wrote it, for the not-found error. */
 	readonly requested: string;
 }): Promise<ConfigLayer> {
 	const { childProcess, fileSystem } = context;
@@ -119,27 +87,17 @@ export async function loadLuauLayer({
 	return { config, configFile };
 }
 
-/**
- * Resolve a layer's `extends` chain and merge it under the layer. Done here,
- * not by c12: c12 issue #57 doubles the dirname of relative `extends` paths.
- *
- * @param options - Load context, loaded layer and the files on the current
- *   extends stack.
- * @returns The layer merged over its extended configs.
- * @rejects If the chain has a cycle or an entry fails to load.
- */
 export async function processExtends({
 	context,
 	result,
 	visited,
 }: {
-	/** Load context for nested c12 calls. */
 	readonly context: ConfigLoadContext;
-	/** Layer whose `extends` to resolve. */
 	readonly result: ConfigLayer;
-	/** Canonical files on the current extends stack. */
 	readonly visited: Set<string>;
 }): Promise<Config> {
+	// Resolve `extends` here, not in c12: c12 issue #57 doubles the dirname of
+	// relative paths.
 	const { fileSystem } = context;
 	const loadedConfig = result.config;
 	const loadedFile = result.configFile;

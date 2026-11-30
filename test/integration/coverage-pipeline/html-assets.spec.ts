@@ -59,8 +59,6 @@ describe("bundled istanbul html assets", () => {
 		(group, { expect }) => {
 			expect.assertions(1);
 
-			// Names as well as bytes: an istanbul upgrade that adds an asset
-			// has to reach the bundle, and nothing else here would notice.
 			expect(digestBundledAssets(group)).toStrictEqual(digestSourceAssets(group));
 		},
 	);

@@ -115,8 +115,6 @@ describe(resolveLuauRoots, () => {
 			]);
 		});
 
-		// Canonical is not the same as unique: left as two entries, one
-		// directory is instrumented and mirrored into the same shadow twice.
 		it("should reduce two spellings of one root to one entry", async ({ expect }) => {
 			expect.assertions(1);
 
@@ -189,9 +187,6 @@ describe(resolveLuauRoots, () => {
 				JSON.stringify(project),
 			);
 
-			// An empty array names no roots, which is not the same as choosing
-			// them: the run walks the rojo project rather than instrumenting
-			// nothing.
 			const config = makeConfig({ luauRoots: [] });
 
 			expect(rootsOf(fileSystem, { config })).toStrictEqual(["packages/core/out"]);
@@ -431,9 +426,6 @@ describe("rojo mount detection", () => {
 		});
 	}
 
-	// Every case here sites the project at `rootDir`, which is the common
-	// shape: the frame a root is written in and the frame a `$path` resolves
-	// in are then the same directory.
 	const rojoDirectory = PROJECT_DIR;
 
 	describe("when collecting paths from nested tree nodes", () => {
@@ -532,8 +524,6 @@ describe("rojo mount detection", () => {
 				path.join(PROJECT_DIR, "packages/core/out/nested/module.luau"),
 				"",
 			);
-			// A loose non-luau file beside the tree: one entry that is not luau
-			// does not cost the mount its coverage.
 			volume.writeFileSync(path.join(PROJECT_DIR, "packages/core/out/readme.txt"), "");
 
 			const config = makeConfig();
@@ -578,10 +568,6 @@ describe("rojo mount detection", () => {
 		});
 	});
 
-	// The mount is judged on where it lands, not on how it is spelled: the
-	// shadow mirrors a tree under `rootDir` and the manifest keys the report
-	// reads are written from there, so a mount elsewhere in the rojo tree has
-	// no root to be, however it is written.
 	describe("when a $path is resolved against rootDir", () => {
 		it.for([
 			{
@@ -618,8 +604,6 @@ describe("rojo mount detection", () => {
 				},
 			};
 
-			// Seeded wherever the mount lands, so each row turns on where the
-			// directory is rather than on whether it is there at all.
 			for (const directory of [
 				path.join(PROJECT_DIR, "packages/core/out"),
 				path.resolve(rojoDirectory, mount),
@@ -648,16 +632,9 @@ describe("rojo mount detection", () => {
 				},
 			};
 
-			// Rooted at the invocation directory, which is what `rootDir` is in a
-			// real single-mode run.
 			volume.mkdirSync(path.join(process.cwd(), "out"), { recursive: true });
 			volume.writeFileSync(path.join(process.cwd(), "out/init.luau"), "");
 
-			// `path.dirname("default.project.json")` is `"."`, which is what a
-			// project named relative to the cwd hands down. A mount joined onto
-			// that is relative too, and nothing relative is ever inside the
-			// absolute frame, so the project would report no roots at all and
-			// fall back to the tsconfig `outDir`.
 			const config = makeConfig({ rootDir: process.cwd() });
 
 			expect(
@@ -683,10 +660,6 @@ describe("rojo mount detection", () => {
 			volume.mkdirSync("/out", { recursive: true });
 			volume.writeFileSync("/out/init.luau", "");
 
-			// The one frame with a trailing separator: a containment test
-			// reading it verbatim weighs every child against `//` and keeps none.
-			// Only a host-dependent read of "absolute" could make `/` and `C:/`
-			// meet.
 			const config = makeConfig({ rootDir: "/" });
 
 			expect(
@@ -716,9 +689,6 @@ describe("rojo mount detection", () => {
 
 			const config = makeConfig();
 
-			// The only layout where the two frames are different directories:
-			// rojo reads `out` against the project beside it, and the root is
-			// written from `rootDir`, so the same mount is `sub/out` there.
 			expect(
 				rootsFromRojo({
 					config,

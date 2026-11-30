@@ -27,13 +27,6 @@ export interface Token {
 	trailing: Array<Trivia>;
 }
 
-/**
- * A token with no trivia yet; materialization attaches it.
- *
- * @param text - Source spelling emitted by the printer.
- * @param origin - Where the token sat in the source.
- * @returns A printable source element with empty trivia lists.
- */
 export function createToken(text: string, origin: LuauSpan): Token {
 	return { leading: [], origin, text, trailing: [] };
 }

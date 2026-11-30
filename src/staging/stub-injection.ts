@@ -11,16 +11,6 @@ import { isTreeNode } from "./tree-node-guards.ts";
 
 const STUB_INJECTION_KEY = "jest.config";
 
-/**
- * Mount each stub as a `jest.config` child at its DataModel path.
- * @param options - The tree and the stubs to mount in it.
- * @param options.fileSystem - Reads directories demoted on the way down.
- * @param options.root - Synthesized tree; mutated.
- * @param options.stubMounts - Stubs to mount, if any.
- * @returns The user config files the stubs replace, as POSIX paths.
- * @throws {ConfigError} When a path does not resolve or a `jest.config`
- *   already exists there.
- */
 export function injectStubMounts({
 	fileSystem,
 	root,

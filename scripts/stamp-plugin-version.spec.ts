@@ -25,8 +25,6 @@ describe(stampPluginVersion, () => {
 	});
 
 	it("should overwrite a stamp left by an earlier build", ({ expect }) => {
-		// The file is generated, never merged: a rebuild after a version bump
-		// has to replace it, or the plugin reports the release before last.
 		expect.assertions(1);
 
 		const { fileSystem, volume } = seed("2.0.0");

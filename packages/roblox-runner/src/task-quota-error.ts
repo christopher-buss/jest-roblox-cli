@@ -8,21 +8,21 @@ import { TaskSubmitError } from "./task-submit-error.ts";
  * not a Jest result.
  */
 export class TaskQuotaError extends TaskSubmitError {
+	/** Redacted quota evidence from the refused create. */
 	public readonly evidence: CreateQuotaEvidence;
 
 	public override name = "TaskQuotaError";
 
-	/**
-	 * Classify a refused create with redacted quota evidence.
-	 * @param options - Original refusal, message and redacted quota evidence.
-	 */
 	constructor({
 		cause,
 		evidence,
 		message,
 	}: {
+		/** The refusal the transport returned. */
 		cause: OpenCloudError;
+		/** Redacted quota evidence from the refused create. */
 		evidence: CreateQuotaEvidence;
+		/** The diagnostic text to throw with. */
 		message: string;
 	}) {
 		super(cause, message);

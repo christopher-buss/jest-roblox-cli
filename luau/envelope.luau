@@ -1,6 +1,4 @@
 --!strict
--- The wire shapes `src/protocol/envelope.ts` reads: a task's return envelope,
--- and the failure payload.
 local Protocol = require("./protocol")
 
 export type Entry = {

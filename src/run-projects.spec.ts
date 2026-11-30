@@ -471,7 +471,6 @@ describe("execute single-project helper", () => {
 
 		const result = await executeSingleAsync(options);
 
-		// Verbose output includes the human timing summary.
 		expect(result.output).toContain("Duration");
 		expect(result.output).toContain("Test Files");
 	});
@@ -632,9 +631,6 @@ describe("execute single-project helper", () => {
 
 		const timing = fakeTimingCollector();
 
-		// Studio backend never uploads, so uploadMs is omitted from
-		// BackendTiming. The orchestrator must skip the span instead of recording
-		// a 0ms or emitting an "undefined ms" line.
 		const studioBackend = fakeStudioBackend(() => {
 			return singleEntryResult({ result: createPassingResult() }, { executionMs: 100 });
 		});
@@ -730,8 +726,6 @@ describe("execute single-project helper", () => {
 
 		timing.flushTimingReport();
 
-		// 100.25ms + 200.35ms = 300.6ms. Sub-ms fractions must survive until
-		// the emit-time round, not be rounded away per project.
 		expect(
 			vi
 				.mocked(timing.record)
@@ -808,8 +802,6 @@ describe("execute single-project helper", () => {
 
 		const result = await executeSingleAsync(options);
 
-		// coverageData is still returned (backend always provides it), but
-		// coverage processing is now handled by cli.ts
 		expect(result.coverageData).toStrictEqual({
 			"shared/player.luau": { s: { "0": 3, "1": 0, "2": 1 } },
 		});
@@ -887,7 +879,6 @@ describe("execute single-project helper", () => {
 				testFilePath: "out/m.spec.luau",
 			},
 		];
-		// Statement 0 is hit cumulatively but credited to no test → static.
 		const coverageData: RawCoverageData = {
 			"out/m.luau": { s: { "0": 1, "1": 2 } },
 		};
@@ -918,8 +909,6 @@ describe("execute single-project helper", () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		// No test covered anything new, so the runner emits no per-test entries
-		// (parser returns undefined). Every cumulative hit ran outside a window.
 		const coverageData: RawCoverageData = {
 			"out/m.luau": { s: { "0": 1, "1": 1 } },
 		};
@@ -966,7 +955,6 @@ describe("execute single-project helper", () => {
 
 		const result = await executeSingleAsync(options);
 
-		// exit code is based only on test success, not coverage thresholds
 		expect(result.exitCode).toBe(0);
 	});
 
@@ -1007,7 +995,6 @@ describe("execute single-project helper", () => {
 
 		const result = await executeSingleAsync(options);
 
-		// Agent output omits the human timing summary.
 		expect(result.output).toContain("FAIL");
 		expect(result.output).not.toContain("Duration");
 	});
@@ -1058,7 +1045,6 @@ describe("execute single-project helper", () => {
 			version: "0.0.0-test",
 		};
 
-		// Should not throw when luauTiming is present
 		const result = await executeSingleAsync(options);
 
 		expect(result.exitCode).toBe(0);
@@ -1287,9 +1273,6 @@ describe("execute single-project helper", () => {
 	it("should resolve relative config.rojoProject against rootDir, not CWD", async ({
 		expect,
 	}) => {
-		// In workspace mode a relative `rojoProject` must resolve under each
-		// package's `rootDir`, not the CWD. The CWD sentinel is NOT a parent of
-		// rootDir, so a CWD-relative resolve misses every package.
 		expect.assertions(3);
 
 		const { fileSystem, volume } = memoryFileSystem();
@@ -1330,7 +1313,6 @@ describe("execute single-project helper", () => {
 		const output = writtenText(stderrSpy);
 		cwdSpy.mockRestore();
 
-		// CWD-relative misresolution would land here and falsely "exist".
 		expect(fileSystem.existsSync(path.join(workspaceRoot, "test.project.json"))).toBeFalse();
 		expect(output).not.toMatch(/Cannot write snapshots - no rojo project found/);
 
@@ -1397,9 +1379,6 @@ describe("execute single-project helper", () => {
 
 		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-read-");
 
-		// Create a directory where the rojo project file is expected;
-		// fs.existsSync returns true, but fs.readFileSync throws EISDIR. The read
-		// path should produce a "Cannot read" message, not "Failed to parse".
 		fileSystem.mkdirSync(path.join(temporaryDirectory, "default.project.json"));
 
 		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
@@ -1426,9 +1405,6 @@ describe("execute single-project helper", () => {
 
 		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-nested-");
 
-		// A nested $path pointing at a non-existent file makes
-		// resolveNestedProjects throw. This must surface as a write failure, not
-		// abort the run.
 		writeRojoProject(
 			{ fileSystem, rootDirectory: temporaryDirectory },
 			{
@@ -1461,7 +1437,6 @@ describe("execute single-project helper", () => {
 
 		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
 
-		// Valid file path but invalid JSON triggers SyntaxError catch branch
 		fileSystem.writeFileSync(
 			path.join(temporaryDirectory, "default.project.json"),
 			"not valid json {{{",
@@ -1497,8 +1472,6 @@ describe("execute single-project helper", () => {
 			},
 		);
 
-		// Create a file where mkdirSync expects a directory, causing a
-		// non-SyntaxError when writing the snapshot
 		const snapshotsPath = path.join(temporaryDirectory, "out/shared/__snapshots__");
 		fileSystem.mkdirSync(path.join(temporaryDirectory, "out/shared"), { recursive: true });
 		fileSystem.writeFileSync(snapshotsPath, "blocker");
@@ -1615,10 +1588,6 @@ describe("execute single-project helper", () => {
 
 		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-rootdirs-");
 
-		// Mirrors tsconfig.spec.json with `rootDirs: ["src", "test"]`, which
-		// collapses to rootDir "." in parseTsconfigMappings. Without the fix,
-		// the dual-write computes "out-test" + "src/...".slice(1) =
-		// "out-testrc/..." instead of "out-test/src/...".
 		fileSystem.writeFileSync(
 			path.join(temporaryDirectory, "tsconfig.spec.json"),
 			JSON.stringify({
@@ -1680,7 +1649,6 @@ describe("execute single-project helper", () => {
 
 		await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
 
-		// No tsconfig → no outDir/rootDir rewriting → lands at rojo-resolved path
 		const outSnapshot = path.join(
 			temporaryDirectory,
 			"out-tsc/test/__snapshots__/test.spec.snap.luau",
@@ -1725,8 +1693,6 @@ describe("execute single-project helper", () => {
 
 		const result = await executeSingleAsync(options);
 
-		// Source mapper was built (failure messages won't contain rojo paths
-		// though)
 		expect(result.exitCode).toBe(1);
 	});
 
@@ -1739,7 +1705,6 @@ describe("execute single-project helper", () => {
 
 		writeNestedPackageProject(fileSystem, temporaryDirectory);
 
-		// Backend returns DataModel path as Jest would
 		const result = createPassingResult();
 		result.testResults[0]!.testFilePath = "/ReplicatedStorage/uuid-generator/init.spec";
 		const backend = createMockBackend(result);
@@ -2140,9 +2105,6 @@ describe(runProjectsAsync, () => {
 		expect(results.map(({ jobIndex }) => jobIndex)).toStrictEqual([0, 1]);
 	});
 
-	// A bailing backend returns fewer entries than jobs on purpose; each
-	// result names its job so the caller can line it up with its own
-	// per-package state.
 	it("should process only the jobs a bailing backend ran", async ({ expect }) => {
 		expect.assertions(3);
 
@@ -2186,9 +2148,6 @@ describe(runProjectsAsync, () => {
 
 		expect(results).toHaveLength(1);
 		expect(results[0]!.jobIndex).toBe(2);
-		// Only the last project's rootDir holds a rojo project, so a source
-		// mapper here proves the one entry was paired with that project's
-		// config rather than with the job sitting at the entry's own index.
 		expect(results[0]!.sourceMapper).toBeDefined();
 	});
 
@@ -2328,12 +2287,6 @@ describe(runProjectsAsync, () => {
 		expect(captured!.jobs[1]!.argv.snapshotFormat!.printBasicPrototype).toBeFalse();
 	});
 
-	// Parse failures on one entry must not halt sibling processing.
-	// The Luau-side runEntry's per-entry pcall encodes deferred Promise
-	// rejections (Jest's exit(1)) as `{success:false, err:...}` envelopes;
-	// the CLI must convert that into a synthetic failed ExecuteResult so
-	// the surrounding workspace pipeline (snapshot writes, per-package
-	// output files) still runs for sibling entries.
 	describe("per-entry parse failure recovery", () => {
 		const failureEnvelope = JSON.stringify({
 			err: "Exited with code: 1",

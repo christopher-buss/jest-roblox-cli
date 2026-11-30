@@ -1,15 +1,10 @@
 import { Buffer } from "node:buffer";
 
-/** The allocation surface shared by the parser and compiler wrappers. */
 export interface WasmHeap {
-	/** Release a source allocation. */
 	free: (pointer: number) => void;
-	/** Release a wrapper-owned result allocation. */
 	// eslint-disable-next-line flawless/naming-convention -- C ABI symbol shared by both wrappers.
 	free_result: (pointer: number) => void;
-	/** Allocate the requested number of bytes. */
 	malloc: (size: number) => number;
-	/** The memory whose buffer may change after allocation. */
 	memory: WebAssembly.Memory;
 }
 
@@ -26,11 +21,6 @@ interface WasmCall {
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
-/**
- * Instantiate a standalone module with Emscripten's memory-growth import.
- * @param base64 - The embedded module bytes encoded as base64.
- * @returns The module's exports before its explicit initialization.
- */
 export function instantiateWasm(base64: string): Record<string, unknown> {
 	const module = new WebAssembly.Module(Buffer.from(base64, "base64"));
 	const instance = new WebAssembly.Instance(module, {
@@ -43,12 +33,6 @@ export function instantiateWasm(base64: string): Record<string, unknown> {
 	return instance.exports;
 }
 
-/**
- * Transfer source through a wrapper export and release both allocations.
- * @param heap - The wrapper's allocation functions and memory.
- * @param options - The source and export to invoke with its byte coordinates.
- * @returns The decoded null-terminated wrapper payload.
- */
 export function callWasm(heap: WasmHeap, { run, source }: WasmCall): string {
 	const bytes = encoder.encode(source);
 	const sourcePointer = heap.malloc(bytes.length + 1);

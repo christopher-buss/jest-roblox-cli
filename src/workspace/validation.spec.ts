@@ -127,8 +127,6 @@ describe(validateBasicWorkspaceFlags, () => {
 		expect(result).toStrictEqual({ ok: true });
 	});
 
-	// A bare --workspace runs everything, so an empty --packages must not read
-	// as one: the user narrowed the run and then named nothing.
 	it("should reject --workspace with empty --packages string", ({ expect }) => {
 		expect.assertions(1);
 
@@ -193,8 +191,6 @@ describe(resolveWorkspacePackages, () => {
 			workspaceRoot: ROOT,
 		});
 
-		// The affected branch carries name + directory from turbo/nx, so it
-		// must NOT round-trip through enumeration.
 		expect(result).toStrictEqual([packageInfoFor("@org/a"), packageInfoFor("@org/b")]);
 		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledExactlyOnceWith(
 			"turbo",

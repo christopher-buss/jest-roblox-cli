@@ -483,9 +483,6 @@ describe(replacePrefix, () => {
 	it("should prepend target when replacing the '.' root prefix", ({ expect }) => {
 		expect.assertions(1);
 
-		// A `rootDirs` tsconfig collapses rootDir to ".". The resolver strips the
-		// leading "./" from filePaths, so the inverse "." → outDir mapping must
-		// still match a bare relative path and prepend the outDir.
 		expect(replacePrefix({ filePath: "src/server/foo.luau", from: ".", to: "out-test" })).toBe(
 			"out-test/src/server/foo.luau",
 		);

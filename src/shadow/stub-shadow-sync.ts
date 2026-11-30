@@ -23,11 +23,6 @@ interface SyncTarget {
 	shadow: ShadowLayout;
 }
 
-/**
- * Mirrors this run's cache stubs into the shadow and declares them as owned.
- * @param options - Cache root, projects and file system.
- * @returns The bake to run against the shadow.
- */
 export function createStubBake({
 	cacheRoot,
 	fileSystem,

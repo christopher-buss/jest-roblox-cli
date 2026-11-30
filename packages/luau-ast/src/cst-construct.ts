@@ -7,18 +7,7 @@ import type { CstParseOptions } from "./parser.ts";
 
 type ParseCst = (options: CstParseOptions) => CstParseResult;
 
-/**
- * Parse an expression snippet into a subtree ready to splice. The tokens
- * carry no origin: printed in a replaced node's place they map to that
- * node's first token.
- *
- * @param parse - The parser's CST entry.
- * @param snippet - One Luau expression.
- * @returns The expression node.
- */
 export function constructExpression(parse: ParseCst, snippet: string): CstExpr {
-	// A `return` must end its block, so anything that parses is one Return
-	// statement; only its value count can be off.
 	const [statement] = parseSnippet(parse, `return ${snippet}`).body.body;
 	assert(statement?.type === "Return", "a return snippet parsed to something else");
 	const [value, extra] = statement.values;
@@ -29,15 +18,6 @@ export function constructExpression(parse: ParseCst, snippet: string): CstExpr {
 	return detach(value.node);
 }
 
-/**
- * Parse a statement-list snippet into a block ready to splice over a
- * statement. Trivia after the last statement's line goes with the
- * end-of-file token and is dropped.
- *
- * @param parse - The parser's CST entry.
- * @param snippet - Zero or more Luau statements.
- * @returns The block.
- */
 export function constructStatements(parse: ParseCst, snippet: string): CstBlock {
 	return detach(parseSnippet(parse, snippet).body);
 }

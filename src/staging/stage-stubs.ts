@@ -7,35 +7,17 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 import { cleanLeftoverStubs, generateProjectStubs } from "./stubs.ts";
 
-/** One package root whose live projects get stubs. */
 export interface StubPackage {
-	/** Directory the package's stubs are generated into. */
 	cacheRoot: string;
-	/** Package name the cleanup notice names. */
 	label?: string | undefined;
-	/** Live projects of the package. */
 	projects: Array<ResolvedProjectConfig>;
-	/** Package root the projects resolve against. */
 	rootDirectory: string;
 }
 
-/**
- * Where a run under `rootDirectory` writes its generated `jest.config` stubs.
- * @param rootDirectory - Root directory of the run.
- * @returns The absolute stub cache directory.
- */
 export function stubCacheRoot(rootDirectory: string): string {
 	return path.resolve(rootDirectory, WORK_DIRECTORY, "cache");
 }
 
-/**
- * Clear leftover stubs, then generate each live project's stub.
- * @param options - Packages, file system and profiler.
- * @param options.fileSystem - File system to write through.
- * @param options.packages - Packages to stage.
- * @param options.timing - Collector for the two spans.
- * @returns Time the two phases took; the cleanup notice is not charged.
- */
 export function stageProjectStubs({
 	fileSystem,
 	packages,

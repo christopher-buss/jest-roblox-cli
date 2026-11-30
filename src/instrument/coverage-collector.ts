@@ -10,12 +10,6 @@ import { createCoverageAccumulator } from "./coverage-accumulator.ts";
 import { resolveCoverageIgnores } from "./coverage-ignore.ts";
 import { toUtf16Columns } from "./utf-16-columns.ts";
 
-/**
- * Collect statement, function and branch coverage records in one AST walk.
- * @param parsed - The AST and comment spans parsed from `source`.
- * @param source - The Luau `parsed` came from, for UTF-16 column conversion.
- * @returns Coverage records with UTF-16 columns.
- */
 export function collectCoverage(
 	parsed: Pick<ParseSuccess, "comments" | "root">,
 	source: string,

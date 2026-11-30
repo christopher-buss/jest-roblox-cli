@@ -119,7 +119,6 @@ describe(demotePinnedMountsAsync, () => {
 		expect.assertions(1);
 
 		const rojo = seed();
-		// A no-wrap project keeps every service where the engine wants it.
 		const projectJson = JSON.stringify({ name: "p", tree: { $className: "DataModel" } });
 
 		await expect(runAsync(rojo, projectJson)).resolves.toBe(projectJson);
@@ -173,7 +172,6 @@ describe(demotePinnedMountsAsync, () => {
 		expect(mountOf(project, "pkg", "StarterPlayer", "StarterPlayerScripts")).toContain(
 			"pinned-shadow",
 		);
-		// The node already names the instance, so nothing has to be ignored.
 		expect(project.globIgnorePaths).toStrictEqual([]);
 	});
 
@@ -229,7 +227,6 @@ describe(demotePinnedMountsAsync, () => {
 
 		const project = await demoteAsync(rojo, starterPlayerMount());
 
-		// The auto-mount stays, less the one entry the stand-in replaces.
 		expect(mountOf(project, "pkg", "StarterPlayer")).toBe(path.join(ASSETS, "StarterPlayer"));
 		expect(mountOf(project, "pkg", "StarterPlayer", "StarterPlayerScripts")).toContain(
 			"pinned-shadow",
@@ -279,9 +276,6 @@ describe(demotePinnedMountsAsync, () => {
 			}),
 		);
 
-		// The meta file classes the instance rojo builds for the whole mount, so
-		// the mount is the offender. Treating it as a child entry instead would
-		// mount a lone descriptor, which rojo cannot turn into an Instance.
 		expect(mountOf(project, "pkg", "StarterPlayer", "StarterPlayerScripts")).toContain(
 			"pinned-shadow",
 		);
@@ -297,15 +291,11 @@ describe(demotePinnedMountsAsync, () => {
 
 		const shadow = await demotedScriptsShadowAsync();
 
-		// This XML is the stand-in Rojo consumes. The digest guards its complete
-		// rewrite while the assertions below explain the semantics.
 		expect(shadow).toMatchSnapshot();
 
 		expect(shadow).toContain('<Item class="Folder" referent="0">');
 		expect(shadow).toContain('<string name="Name">StarterPlayerScripts</string>');
-		// `Anchored` belonged to the class that was rewritten away.
 		expect(shadow).not.toContain("Anchored");
-		// A child that is not pinned keeps its class and its properties.
 		expect(shadow).toContain('<Item class="ModuleScript" referent="2">');
 	});
 
@@ -316,8 +306,6 @@ describe(demotePinnedMountsAsync, () => {
 
 		const shadow = await demotedScriptsShadowAsync();
 
-		// Stripping after the class fold would reach this one too: by then the
-		// rewritten root also reads `Folder`, and nothing tells them apart.
 		expect(shadow).toContain('<int64 name="SourceAssetId">99</int64>');
 	});
 

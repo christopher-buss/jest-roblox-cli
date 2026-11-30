@@ -234,8 +234,6 @@ describe("formatAgent separator", () => {
 	});
 });
 
-// --- Failure details ---
-
 describe("formatAgent failure details", () => {
 	it("should show FAIL with ancestor chain using > separator", ({ expect }) => {
 		expect.assertions(1);
@@ -868,8 +866,6 @@ describe(formatAgentMultiProject, () => {
 		`);
 	});
 
-	// A bailed run shows only the packages it reached, so without this the
-	// report reads as a complete run that happened to be short.
 	it("should report how far a bailed run got", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1022,8 +1018,6 @@ describe(formatAgentMultiProject, () => {
 		);
 
 		expect(output).toContain("Failed Tests 3");
-		// Preserve the exact machine-facing report while keeping the semantic
-		// assertion above useful when this contract changes intentionally.
 		expect(output).toMatchSnapshot();
 	});
 });

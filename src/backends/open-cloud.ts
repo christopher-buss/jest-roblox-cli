@@ -39,13 +39,9 @@ export class OpenCloudBackend implements BackendOf<"open-cloud", OpenCloudDispat
 	private readonly prepareWorkStealingQueue: typeof prepareWorkStealingQueueAsync;
 	private readonly runner: RemoteRunner;
 
+	/** Names this backend. */
 	public readonly kind = "open-cloud" as const;
 
-	/**
-	 * Create a backend for the given place.
-	 * @param credentials - API key and the universe and place to run against.
-	 * @param options - Overrides and test seams.
-	 */
 	constructor(credentials: RunnerCredentials, options?: OpenCloudOptions) {
 		this.credentials = credentials;
 		this.generateUuid = options?.generateUuid ?? randomUUID;
@@ -101,13 +97,9 @@ export class OpenCloudBackend implements BackendOf<"open-cloud", OpenCloudDispat
 		target,
 		upload,
 	}: {
-		/** Sink for the boot and tests stages. */
 		progress: RunProgress;
-		/** Dispatch request of the run. */
 		request: OpenCloudDispatch;
-		/** Upload-cache target of the place. */
 		target: UploadCacheTarget;
-		/** Upload outcome of this attempt. */
 		upload: UploadOutcome;
 	}): Promise<DispatchOutcome> {
 		const isBootProven = await this.placeVersion.verifyBootAsync({

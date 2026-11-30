@@ -115,8 +115,6 @@ describe(filterProjectsByFiles, () => {
 			rootDirectory: "/repo",
 		});
 
-		// Wide root `src` contains both files; narrow root `src/client` contains
-		// only `a`.
 		expect(result[0]!.matchingFiles).toStrictEqual([
 			"src/client/a.spec.ts",
 			"src/server/b.spec.ts",
@@ -253,8 +251,6 @@ describe(filterProjectsByFiles, () => {
 			include: ["src/client/**/*.spec.ts"],
 		});
 
-		// Relative path: must be resolved under `/repo` to match the project
-		// root.
 		const result = filterProjectsByFiles({
 			files: ["src/client/foo.spec.ts"],
 			projects: [client],

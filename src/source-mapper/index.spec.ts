@@ -62,9 +62,6 @@ describe(createSourceMapper, () => {
 	}) => {
 		expect.assertions(1);
 
-		// `rootDirs: ["src", "test"]` collapses rootDir to ".". The frame must
-		// resolve its sourcemap from the outDir-anchored Luau path, not a bare
-		// `src/...` path, so the map is seeded there and nowhere else.
 		const generated = "out-test/src/server/modules/ecs/context.spec.luau";
 		const source = "../../../../../src/server/modules/ecs/context.spec.ts";
 		const sourcePath = posixPath(path.resolve(path.dirname(generated), source));
@@ -136,7 +133,6 @@ Received: "world"
 			rojoProject: SHARED_PROJECT,
 		});
 
-		// Path resolver maps DataModel → filesystem relative path
 		expect(mapper.resolveTestFilePath("/ReplicatedStorage/test.spec")).toBe(
 			"src/shared/test.spec.ts",
 		);
@@ -457,9 +453,6 @@ describe(combineSourceMappers, () => {
 
 		const composite = combineSourceMappers([robloxTs, luauOnly]);
 
-		// Path belongs to the pure-Luau project (`lib/init.spec.luau` is the real
-		// on-disk file). The roblox-ts mapper cannot resolve it, so the combiner
-		// must NOT apply init→index just because the rewrite changes the string.
 		expect(composite!.resolveDisplayPath("/ServerStorage/lib/init.spec")).toBe(
 			"lib/init.spec.luau",
 		);
@@ -592,7 +585,6 @@ describe("math", () => {
 		const snippet = getSourceSnippet({ context: 1, filePath: "test.ts", fileSystem, line: 2 });
 
 		expect(snippet).toBeDefined();
-		// '  expect(2 + 2).toBe' -> 'toBe' starts at col 17 (1-indexed)
 		expect(snippet!.column).toBe(17);
 	});
 });

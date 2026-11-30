@@ -62,9 +62,6 @@ describe.skipIf(!rojoOnPath())("staged pinned classes", () => {
 		const stagedClasses = new Set(staged.map((node) => node.instanceClass));
 
 		expect([...stagedClasses].filter((entry) => PINNED_CLASSES.has(entry))).toStrictEqual([]);
-		// The stand-in is not an empty one: the materializer clones these
-		// children into the live service, so losing them would be the same
-		// failure by a quieter route.
 		expect(stagedClasses).toContain("ModuleScript");
 	});
 
@@ -84,11 +81,6 @@ describe.skipIf(!rojoOnPath())("staged pinned classes", () => {
 			"StarterPlayerScripts",
 		]);
 
-		// The materializer matches the live sub-service by name, and exactly one
-		// node may carry it. A duplicate would mean the ignored original came
-		// back alongside the stand-in. The one that survives is the stand-in,
-		// where the materializer walks for it; anywhere else it never reaches
-		// the live service.
 		expect(
 			descendants(tree).filter((node) => node.name === "StarterPlayerScripts"),
 		).toStrictEqual([standIn]);

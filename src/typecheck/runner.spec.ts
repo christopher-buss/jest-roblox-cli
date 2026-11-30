@@ -332,9 +332,6 @@ describe(runTypecheckAsync, () => {
 	}) => {
 		expect.assertions(3);
 
-		// Capture but never invoke the callback, and never emit `spawn`: the
-		// process is stuck before launch, so only the launch timer can settle
-		// the promise.
 		let captured: TsgoCallback | undefined;
 		const { childProcess, kill } = stubTsgo((callback) => {
 			captured = callback;
@@ -356,8 +353,6 @@ describe(runTypecheckAsync, () => {
 
 		expect(kill).toHaveBeenCalledExactlyOnceWith();
 
-		// The kill's late `killed` callback arrives after the launch timer
-		// already settled the promise; it must be a silent no-op.
 		expect(() => {
 			captured!(Object.assign(new Error("killed"), { killed: true }), "", "");
 		}).not.toThrow();
@@ -366,8 +361,6 @@ describe(runTypecheckAsync, () => {
 	it("should clear the launch timer once tsgo spawns", async ({ expect }) => {
 		expect.assertions(2);
 
-		// Defer the exit callback past the synchronous setup so the launch timer
-		// is armed, then `emitSpawn` exercises the clear-on-spawn path.
 		const { childProcess, emitSpawn, kill } = stubTsgo((callback) => {
 			queueMicrotask(() => {
 				callback(null, "", "");
@@ -526,7 +519,6 @@ describe(runTypecheckAsync, () => {
 		expect(error).toMatchObject({ cause: spawnFailure });
 	});
 
-	// The guard throws before `executeTsgo`, so this test needs no spawn stub.
 	it("should name the optional peer dependency when tsgo is not installed", async ({
 		expect,
 	}) => {
@@ -678,9 +670,6 @@ describe(runTypecheckAsync, () => {
 		);
 	});
 
-	// Only a missing module means "not installed". Relabelling every failure
-	// would tell someone whose install is present but unreadable to install it
-	// again.
 	it("should rethrow a resolution failure that is not a missing module", async ({ expect }) => {
 		expect.assertions(1);
 

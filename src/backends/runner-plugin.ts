@@ -14,27 +14,17 @@ import { VERSION } from "../version.ts";
 import type { UserDirectoryOptions } from "./studio-discovery.ts";
 import { discoverUserDirectories } from "./studio-discovery.ts";
 
-/** What the CLI installed, and the jest-roblox plugins it found beside it. */
 export interface ManagedPluginInstall {
-	/** The Plugin Key the run must ask for. */
 	readonly key: string;
-	/** File names of the jest-roblox plugins the CLI does not manage. */
 	readonly manualPlugins: ReadonlyArray<string>;
 }
 
-/** What a run needs to install the runner plugin. */
 export interface RunnerPluginInstallOptions extends UserDirectoryOptions {
-	/** Runs rojo. */
 	readonly childProcess: ChildProcessRunner;
-	/** File system the plugin is written to. */
 	readonly fileSystem: FileSystem;
-	/** Wall clock in milliseconds. Defaults to `Date.now()`. */
 	readonly now?: number | undefined;
-	/** Plugin source files the build reads. Defaults to the bundled sources. */
 	readonly sources?: ReadonlyArray<RunnerPluginSource> | undefined;
-	/** The CLI's release version. Defaults to the package version. */
 	readonly version?: string | undefined;
-	/** The run's scratch directory; the plugin is built beneath it. */
 	readonly workDirectory: string;
 }
 
@@ -61,19 +51,11 @@ const KEY_HASH_LENGTH = 8;
 const MANAGED_PREFIX = "JestRobloxRunner.cli-";
 const MANAGED_SUFFIX = ".rbxm";
 const JEST_PLUGIN_PATTERN = /jest.*\.rbxmx?$/i;
-// Bump when a copy built by an older CLI would break this CLI's runs.
 const MANAGED_GENERATION = 2;
 const GENERATION_PATTERN = /^g(\d+)-/;
 
 const IDLE_SWEEP_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Install this CLI's Managed Plugin with rojo, or nothing where the OS has no
- * known plugins folder.
- *
- * @param options - The run's seams and scratch directory.
- * @returns The install, or undefined when the OS has no known plugins folder.
- */
 export async function installRunnerPluginAsync({
 	childProcess,
 	fileSystem,

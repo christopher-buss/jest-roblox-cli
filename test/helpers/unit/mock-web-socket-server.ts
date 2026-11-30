@@ -12,9 +12,6 @@ import type { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
 const instances: Array<MockWebSocketServer> = [];
 
 export class MockWebSocketServer extends EventEmitter {
-	/**
-	 * Mirrors ws.WebSocketServer client tracking.
-	 */
 	public readonly clients = new Set<MockWebSocket>();
 	public readonly close: Mock<() => void> = vi.fn();
 	public readonly port: number;

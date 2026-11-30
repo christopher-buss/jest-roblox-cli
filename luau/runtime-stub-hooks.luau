@@ -1,6 +1,4 @@
 --!strict
--- `_G` is per-VM: inject in the VM that runs the configs, or the stub
--- reads an empty `_G`.
 local HttpService = game:GetService("HttpService")
 
 local module = {}
@@ -25,12 +23,10 @@ end
 -- `runtimeStubMounts` is parallel to the configs; iterate it, not
 -- `cfg.projects`, or stubs land over user-authored configs.
 function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
-	-- Unique key per run: the assert below catches a persisted session.
 	local sessionKey = "__JEST_ROBLOX_RT_" .. HttpService:GenerateGUID(false):gsub("-", "")
 	assert(_G[sessionKey] == nil, "Session key collision: re-entrant run detected")
 	_G[sessionKey] = { configs = {} }
 
-	-- Per config: nested mounts with stubs present at once mislead Jest.
 	local injectedPerConfig: { [number]: { Instance } } = {}
 
 	local function injectStubsForConfig(cfg: any, configIndex: number, injectionPaths: { string })

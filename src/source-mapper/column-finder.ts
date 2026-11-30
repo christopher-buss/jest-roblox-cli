@@ -1,10 +1,5 @@
 const EXPECT_CALL = /\bexpect\s*[.(]/;
 
-/**
- * Find the column of the failing matcher in an expect() call.
- * @param lineText - The source line of the failure.
- * @returns The 1-indexed matcher column, or `undefined`.
- */
 export function findExpectationColumn(lineText: string | undefined): number | undefined {
 	if (lineText === undefined) {
 		return undefined;

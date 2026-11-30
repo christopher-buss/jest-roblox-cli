@@ -4,15 +4,10 @@ import { toInstanceStem } from "./instance-path.ts";
 
 const REGEX_METACHARACTERS = /[.*+?^${}()|[\]\\]/g;
 
-/** Inputs for `narrowForLuauRun`. */
 export interface LuauRunNarrowing {
-	/** Config to narrow. */
 	config: ResolvedConfig;
-	/** Whether a positional or `testPathPattern` asked for a narrow. */
 	filterActive: boolean;
-	/** Test files Node-side discovery resolved. */
 	runtimeFiles: ReadonlyArray<string>;
-	/** Maps a test file to its Jest Instance path. */
 	toInstancePath: InstancePathResolver;
 }
 
@@ -22,12 +17,6 @@ interface FileNarrowing {
 	toInstancePath: InstancePathResolver;
 }
 
-/**
- * Forward an Instance-namespace `testPathPattern` to the Luau runner.
- *
- * @param options - Config, filter state, discovered files and resolver.
- * @returns The config to send to the Luau runner.
- */
 export function narrowForLuauRun({
 	config,
 	filterActive,

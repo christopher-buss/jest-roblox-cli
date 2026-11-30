@@ -1,5 +1,4 @@
 --!strict
--- Shared by staging/entry.luau and plugin/src/test-in-run-mode.server.luau.
 local HttpService = game:GetService("HttpService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 
@@ -15,7 +14,6 @@ local Protocol = require("../protocol")
 local DEFAULT_QUEUE_TTL_SECONDS = Protocol.limits.queueTtlSeconds
 local ENTRY_KEY_SEPARATOR = Protocol.envelope.entryKeySeparator
 
--- Above the 0 the CLI seeds queue items with.
 local REQUEUE_PRIORITY = 1
 
 local REQUEUE_ATTEMPTS = 3
@@ -280,7 +278,6 @@ end
 
 export type FanOut = (entries: { EntryPayload }) -> { ResultEntry }
 
--- The CLI sends entries grouped by package.
 local function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
 	local batches: { { EntryPayload } } = {}
 	local current: { EntryPayload }? = nil

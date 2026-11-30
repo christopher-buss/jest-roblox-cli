@@ -6,48 +6,17 @@ import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-r
 import { countFileBuckets } from "./failure-model.ts";
 import { type FormatOptions, resolveDisplayPath } from "./shared.ts";
 
-/**
- * Totals for one project's header line.
- */
 export interface ProjectStats {
-	/**
-	 * Summed duration of the files: each file's host time when it carries one,
-	 * else its timed tests' durations.
-	 */
 	durationMs: number;
-	/**
-	 * Files counted as failed.
-	 */
 	failedFiles: number;
-	/**
-	 * Files counted as passed.
-	 */
 	passedFiles: number;
-	/**
-	 * Files counted as skipped.
-	 */
 	skippedFiles: number;
-	/**
-	 * Tests in the run.
-	 */
 	totalTests: number;
 }
 
-/**
- * Inputs of `formatFileSummary`.
- */
 export interface FormatFileSummaryOptions {
-	/**
-	 * File to report.
-	 */
 	file: TestFileResult;
-	/**
-	 * Format options.
-	 */
 	options: FormatOptions;
-	/**
-	 * Palette to render with.
-	 */
 	styles: Styles;
 }
 
@@ -58,11 +27,6 @@ interface FormatFailedFileSummaryOptions {
 	testCount: number;
 }
 
-/**
- * The one-or-more lines that report a single test file's outcome.
- * @param options - File, format options and palette.
- * @returns The file's summary lines joined by newlines.
- */
 export function formatFileSummary({ file, options, styles }: FormatFileSummaryOptions): string {
 	const displayPath = resolveDisplayPath(file.testFilePath, options);
 	const formattedPath = formatFilePath(displayPath, styles);
@@ -90,11 +54,6 @@ export function formatFileSummary({ file, options, styles }: FormatFileSummaryOp
 	}).join("\n");
 }
 
-/**
- * Total a project's files by outcome and its test durations.
- * @param result - Jest result of one project.
- * @returns The project's totals.
- */
 export function computeProjectStats(result: JestResult): ProjectStats {
 	const buckets = countFileBuckets(result);
 

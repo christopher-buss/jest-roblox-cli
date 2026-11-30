@@ -63,17 +63,12 @@ describe.skipIf(!rojoOnPath())("an ordinary Open Cloud run on a Shared Place", (
 		expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 		expect(server.uploadCount).toBe(1);
 
-		// The run's code went inside the place. Addressed by tree rather than
-		// by a byte scan: the place's own services serialize after the mount
-		// does, so a substring search would read anything in them as staged.
 		const placeNames = descendants(readPlaceTree(path.join(sandbox, PLACE_FILE))).map(
 			(node) => node.name,
 		);
 
 		expect(placeNames).toContain("example.spec");
 
-		// The probe and the one test task, in that order, both against the
-		// version the upload returned, never head.
 		const taskPosts = server.calls.filter(isTaskCreatePost);
 
 		expect(taskPosts.map((call) => call.url)).toStrictEqual([
@@ -84,7 +79,6 @@ describe.skipIf(!rojoOnPath())("an ordinary Open Cloud run on a Shared Place", (
 		const submit = server.requests[0];
 		assert(submit !== undefined, "expected the run to submit a test task");
 
-		// A task pinned to its version has no other version to refuse.
 		expect(submit.script).not.toContain(PLACE_MISMATCH);
 	});
 

@@ -4,25 +4,10 @@ import type { JestResult } from "../types/jest-result-types.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { makeRelative } from "./shared.ts";
 
-/**
- * Inputs of `writeJsonFileAsync`.
- */
 export interface WriteJsonFileOptions {
-	/**
-	 * Destination, resolved against the working directory.
-	 */
 	filePath: string;
-	/**
-	 * File system to write through.
-	 */
 	fileSystem: FileSystem;
-	/**
-	 * Result to serialize.
-	 */
 	result: JestResult;
-	/**
-	 * Root that test file paths are written relative to.
-	 */
 	rootDir: string;
 }
 
@@ -44,11 +29,6 @@ export function formatJson(result: JestResult, rootDirectory?: string): string {
 	return JSON.stringify({ ...result, testResults }, null, 2);
 }
 
-/**
- * Write a result as indented JSON, creating parent directories.
- * @param options - Destination, file system and result.
- * @rejects When a directory or the file cannot be written.
- */
 export async function writeJsonFileAsync({
 	filePath,
 	fileSystem,

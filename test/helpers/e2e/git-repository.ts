@@ -4,26 +4,14 @@ import * as path from "node:path";
 import nodeProcess from "node:process";
 
 export interface GitRepository {
-	/** Stage every file and commit it. */
 	commit: (message: string) => void;
-	/** Run git in the repository. */
 	git: (...args: Array<string>) => void;
-	/** Delete a file of the working tree. */
 	remove: (relativePath: string) => void;
-	/** Write a file of the working tree. */
 	write: (relativePath: string, source: string) => void;
 }
 
 const GIT_IDENTITY = ["-c", "user.name=jest-roblox", "-c", "user.email=jest-roblox@example.com"];
 
-/**
- * Make `root` a git repository on branch `main` that reads no host git config
- * and no `GIT_*` variable, so no host hook, signing rule or template reaches
- * it, and a git hook running the tests cannot point it at the outer repo.
- *
- * @param root - Folder to initialize.
- * @returns Commands that change the repository.
- */
 export function initGitRepository(root: string): GitRepository {
 	const environment = isolatedGitEnvironment(root);
 	function git(...args: Array<string>): void {

@@ -40,7 +40,7 @@ local function waitForHeartbeat()
 	assert(phase == "finished", "yielded before test and afterEach completed")
 	assert(observed, "yielded before the completed-test observer")
 	yields += 1
-	now += 5 -- Scheduling time must not consume the next CPU slice.
+	now += 5
 	resumedAt = now
 end
 local function arm()
@@ -93,8 +93,6 @@ for _, boundary in { "run_finish", "test_skip", "test_todo" } do
 	assert(yields == before + 1, "async completion boundary did not yield: " .. boundary)
 end
 
--- A deterministic engine budget: a long synchronous sequence may run many
--- cases, but no resumption may accumulate more than one scheduling slice.
 for file = 1, 3 do
 	local emit = openFile()
 	for _ = 1, 1000 do
@@ -118,7 +116,6 @@ assert(yields == beforeStop, "stopped run yielded from an old or new file")
 assert(#newHandlers == 1, "stopped consumer remained installed")
 CircusHook.disarm(observer)
 
--- A new run starts a fresh slice rather than inheriting elapsed idle time.
 local stopNext = arm()
 local nextDispatch = openFile()
 nextDispatch("test_done")
@@ -148,8 +145,6 @@ assert(clockReads == 2, "canceled yield resumption continued reading or writing 
 canceledDispatch("test_done")
 assert(clockReads == 2, "stopped handler read the clock again")
 
--- Promise:expect does not make its caller own the awaited executor. A stopped
--- run must close every parked dispatch before it can launch another test.
 local cancellations = 0
 local stopParked = Scheduler.arm({
 	circusState = STATE,
@@ -187,7 +182,6 @@ assert(not coroutine.resume(firstParked), "first dispatch continued after stop")
 assert(not coroutine.resume(secondParked), "second dispatch continued after stop")
 assert(continued == 0, "a stopped dispatch could launch the next test")
 
--- Once a yield resumes, its coroutine belongs to Jest again.
 local stopResumed = Scheduler.arm({
 	circusState = STATE,
 	runtimeClass = Runtime,
@@ -210,7 +204,6 @@ assert(coroutine.resume(resumedThread))
 stopResumed()
 assert(coroutine.resume(resumedThread))
 
--- Installation failures remain observable without breaking an unrelated run.
 local brokenRuntime = {}
 function brokenRuntime.setGlobalsForRuntime() end
 local stopBroken = Scheduler.arm({

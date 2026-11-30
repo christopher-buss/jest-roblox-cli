@@ -220,8 +220,6 @@ describe(serializeToLuau, () => {
 	it("should serialize null values via String fallback", ({ expect }) => {
 		expect.assertions(1);
 
-		// serializeLuauValue falls through to String(null) → "null" for
-		// unrecognized types. This is intentional fallback behavior.
 		const config: ProjectTestConfig = fromAny({
 			displayName: "test",
 			include: ["src/**"],

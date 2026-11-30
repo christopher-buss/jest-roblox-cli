@@ -7,21 +7,14 @@ import type { PathResolver } from "./path-resolver.ts";
 import type { StackFrame } from "./source-mapper-types.ts";
 import type { V3Mapper } from "./v-3-mapper.ts";
 
-/** A stack frame resolved to its Luau file and any TypeScript origin. */
 export interface MappedFrame {
-	/** The resolved Luau file path. */
 	luauPath: string;
-	/** Absent when the frame has no TypeScript origin. */
 	source?: MappedSource | undefined;
 }
 
-/** What the mappers need to walk a DataModel path back to its source. */
 export interface FrameMapperContext {
-	/** Where a TypeScript source is read from when the map embeds none. */
 	fileSystem: FileSystem;
-	/** Resolves a DataModel path to a file path and mapping. */
 	pathResolver: PathResolver;
-	/** Reads the source maps beside the generated Luau. */
 	v3Mapper: V3Mapper;
 }
 
@@ -32,11 +25,6 @@ interface MappedSource {
 	sourceContent?: string | undefined;
 }
 
-/**
- * Build the function that maps a Luau stack frame to the file it came from.
- * @param context - The resolver, source-map reader and filesystem to walk.
- * @returns A mapper returning `undefined` for frames it cannot resolve at all.
- */
 export function createFrameMapper(
 	context: FrameMapperContext,
 ): (frame: StackFrame) => MappedFrame | undefined {
@@ -55,11 +43,6 @@ export function createFrameMapper(
 	};
 }
 
-/**
- * Build the function that maps a Luau line of a test file to its source line.
- * @param context - The resolver, source-map reader and filesystem to walk.
- * @returns A mapper giving the source line, or `undefined` when unresolved.
- */
 export function createLineMapper(
 	context: FrameMapperContext,
 ): (dataModelPath: string, luauLine: number) => number | undefined {

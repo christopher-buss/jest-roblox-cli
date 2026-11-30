@@ -67,6 +67,10 @@ export interface WorkQueueHost<T> extends WorkQueueWriter<T> {
 	acknowledgeAsync(receipt: string): Promise<void>;
 }
 
+/**
+ * `T` when it survives a JSON round trip unchanged, otherwise `never`.
+ * @template T - The value type to check.
+ */
 type JsonCompatible<T> = T extends boolean | null | number | string
 	? T
 	: T extends (...arguments_: Array<never>) => void
@@ -75,6 +79,10 @@ type JsonCompatible<T> = T extends boolean | null | number | string
 			? { [Key in keyof T]: JsonCompatible<T[Key]> }
 			: never;
 
+/**
+ * {@link JsonCompatible}, without `null` and `undefined`.
+ * @template T - The value type to check.
+ */
 type NonNullJsonCompatible<T> = Exclude<JsonCompatible<T>, null | undefined>;
 
 class OpenCloudWorkQueueWriter<T> implements WorkQueueHost<T> {

@@ -12,12 +12,6 @@ interface TransformEntry {
 	value: RojoTreeNode[string];
 }
 
-/**
- * Demote a project root to a Folder, lifting its services' `$properties` out.
- * @param node - Root node of a package's tree.
- * @param hoisted - Receives the lifted service properties; mutated.
- * @returns A Folder-rooted copy with every service node demoted.
- */
 export function transformToFolder(
 	node: RojoTreeNode,
 	hoisted: Array<HoistedService>,

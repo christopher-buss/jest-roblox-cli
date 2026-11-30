@@ -24,12 +24,6 @@ type CodeStep =
 	  }
 	| { hasEnded: true };
 
-/**
- * Count the leading lines injected code must stay below, so every `--!`
- * directive the file opens with keeps its meaning.
- * @param lines - The file's lines, split on `\n`.
- * @returns The number of leading lines injected code must stay below.
- */
 export function countLinesThroughLastDirective(lines: ReadonlyArray<string>): number {
 	let closer: string | undefined;
 	let throughLine = 0;

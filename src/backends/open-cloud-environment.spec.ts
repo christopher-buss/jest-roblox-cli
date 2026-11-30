@@ -54,7 +54,6 @@ describe("the retry override", () => {
 	it("should return undefined for a partial-numeric value (parseInt trap)", ({ expect }) => {
 		expect.assertions(1);
 
-		// Number.parseInt("8abc") would truncate to 8; Number() rejects it.
 		vi.stubEnv("JEST_ROBLOX_OCALE_MAX_RETRIES", "8abc");
 
 		expect(resolveRunnerOptions().maxRetries).toBeUndefined();

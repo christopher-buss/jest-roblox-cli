@@ -28,8 +28,6 @@ describe("single --typecheckOnly e2e", () => {
 	}) => {
 		expect.assertions(3);
 
-		// This fixture's config does NOT enable Type Tests. The CLI flag is the
-		// entry point that turns them on (`only` implies `enabled`).
 		const sandbox = createFixtureSandbox(SINGLE_BROKEN_FIXTURE);
 
 		const result = await runCliAsync(["--typecheckOnly"], { cwd: sandbox });
@@ -55,9 +53,6 @@ describe("multi --typecheckOnly e2e", () => {
 			cwd: sandbox,
 		});
 
-		// `beta` carries a deliberate type error checked against its own
-		// tsconfig, so the run fails overall, but both projects' Type Tests
-		// are reported.
 		const output = result.stdout + result.stderr;
 
 		expect(result.exitCode).toBe(1);

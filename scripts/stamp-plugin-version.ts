@@ -7,20 +7,6 @@ import { nodeFileSystem } from "../src/utils/file-system.ts";
 
 const manifestSchema = type({ version: "string" });
 
-/**
- * Write the package's release version into the plugin source tree, so a
- * connected plugin can name itself in the CLI's handshake.
- *
- * The `.rbxm` carries no metadata of its own, and a user running several
- * installed copies has no way to tell them apart otherwise. A protocol number
- * says a copy is stale, not which file to delete. Generated rather than
- * committed because the release tool writes the version to `package.json`
- * alone, so a checked-in copy would be stale for the length of every release
- * commit.
- * @param packageRoot - Directory holding `package.json` and `plugin/`.
- * @param fileSystem - File system to read and write through.
- * @returns The stamped version.
- */
 export function stampPluginVersion(
 	packageRoot: string,
 	fileSystem: FileSystem = nodeFileSystem,

@@ -95,9 +95,6 @@ describe(prepareWorkStealingQueueAsync, () => {
 		expect(prepared.invisibilityWindowSeconds).toBe(90);
 	});
 
-	// The runner re-queues an item it dropped over budget, and the put-back has
-	// to name a TTL. Reporting the one the items were seeded with is what keeps
-	// an override from stopping at this function.
 	it("should report the TTL it seeded the items with", async ({ expect }) => {
 		expect.assertions(2);
 
@@ -208,8 +205,6 @@ describe(prepareWorkStealingQueueAsync, () => {
 	it("should construct a real queue writer when no factory is provided", ({ expect }) => {
 		expect.assertions(1);
 
-		// Just confirming construction succeeds. Actual HTTP would fail without
-		// mocks; this exercises the default factory branch.
 		const promise = prepareWorkStealingQueueAsync({
 			credentials: CREDENTIALS,
 			packages: [],
@@ -223,7 +218,6 @@ describe(prepareWorkStealingQueueAsync, () => {
 	it("should construct a real queue writer with a custom baseUrl when provided", ({ expect }) => {
 		expect.assertions(1);
 
-		// Exercises the baseUrl-defined branch of the default factory path.
 		const promise = prepareWorkStealingQueueAsync({
 			baseUrl: "http://127.0.0.1:4010",
 			credentials: CREDENTIALS,

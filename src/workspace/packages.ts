@@ -9,25 +9,18 @@ import type { PackageInfo } from "./package-resolver.ts";
 import { resolveWorkspacePackages } from "./validation.ts";
 import { discoverWorkspaceRoot } from "./workspace-root.ts";
 
-/** Outcome of {@link resolvePackages}. */
 export type ResolvedPackages =
 	| {
-			/** `--affected-since` selected no package. */
+			kind: "error";
+			message: string;
+	  }
+	| {
 			kind: "none-affected";
 	  }
 	| {
-			/** Packages were selected. */
 			kind: "selected";
-			/** The selected packages. */
 			packageInfos: Array<PackageInfo>;
-			/** Absolute workspace root directory. */
 			workspaceRoot: string;
-	  }
-	| {
-			/** Resolution failed; the run exits `2` with `message`. */
-			kind: "error";
-			/** Message for stderr. */
-			message: string;
 	  };
 
 interface EnumerationRoot {
@@ -36,32 +29,16 @@ interface EnumerationRoot {
 	workspaceRoot: string;
 }
 
-/**
- * Resolve the workspace root and the packages a workspace run selects.
- * @param options - CLI options, dependencies and workspace config.
- * @param options.cli - Parsed command-line options.
- * @param options.dependencies - Child process runner and file system.
- * @param options.dependencies.childProcess - Runs the change detector.
- * @param options.dependencies.fileSystem - File system to enumerate.
- * @param options.workspace - The `workspace` config block, if any.
- * @returns The packages and root, `noAffected`, or an error.
- * @throws {Error} When the root or a named package cannot be found.
- */
 export function resolvePackages({
 	cli,
 	dependencies: { childProcess, fileSystem },
 	workspace,
 }: {
-	/** Parsed command-line options. */
 	cli: CliOptions;
-	/** Child process runner and file system. */
 	dependencies: {
-		/** Runs the change detector. */
 		childProcess: ChildProcessRunner;
-		/** File system to enumerate. */
 		fileSystem: FileSystem;
 	};
-	/** The `workspace` config block, if any. */
 	workspace: undefined | WorkspaceConfig;
 }): ResolvedPackages {
 	const { exclude, patterns, workspaceRoot } = resolveEnumerationRoot(fileSystem, workspace);
@@ -88,7 +65,6 @@ function resolveEnumerationRoot(
 	workspace?: WorkspaceConfig,
 ): EnumerationRoot {
 	if (workspace?.packages !== undefined) {
-		// The config schema requires `root` with `packages`.
 		assert(workspace.root !== undefined);
 		return {
 			exclude: workspace.exclude,

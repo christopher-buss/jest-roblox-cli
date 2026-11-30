@@ -1,3 +1,6 @@
+/**
+ * Specifier of the virtual module that lists the Managed Plugin's Luau files.
+ */
 export const RUNNER_PLUGIN_SOURCES_ID: "virtual:runner-plugin-sources";
 
 /**

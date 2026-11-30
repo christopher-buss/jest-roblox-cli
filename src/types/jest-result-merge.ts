@@ -10,12 +10,6 @@ type JestTotals = Except<JestResult, "numTodoTests" | "snapshot"> & {
 type OptionalCountKey = "filesRemoved" | "unchecked";
 type RequiredCountKey = "added" | "matched" | "total" | "unmatched" | "updated";
 
-/**
- * Merge Jest results into one: summed counters and snapshots, the earliest
- * `startTime`, joint `success` and every test result.
- * @param results - Jest results to merge.
- * @returns The merged result.
- */
 export function mergeJestResults(results: Array<JestResult>): JestResult {
 	const snapshots = results
 		.map((result) => result.snapshot)
@@ -24,13 +18,6 @@ export function mergeJestResults(results: Array<JestResult>): JestResult {
 	return { ...mergeJestTotals(results), snapshot: mergeSnapshotSummaries(snapshots) };
 }
 
-/**
- * Combine a Type Test result with the runtime result.
- * @param typecheck - Type Test result, if any.
- * @param runtime - Runtime result, if any.
- * @returns The combined result, or the one that is present.
- * @throws When both results are absent.
- */
 export function mergeResults(
 	typecheck: JestResult | undefined,
 	runtime: JestResult | undefined,

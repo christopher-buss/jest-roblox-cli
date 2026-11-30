@@ -22,7 +22,6 @@ interface ParseResult {
 	snapshotWrites?: SnapshotWrites | undefined;
 }
 
-// Arktype has no keyword for the recursive JSON union, hence the brand.
 const jsonValueSchema = type("unknown").as<JSONValue>();
 
 const jestEnvelopeSchema = type({
@@ -63,13 +62,6 @@ const snapshotSummaryInputSchema = type({
 	"updated?": "number",
 });
 
-/**
- * Parse the Jest result envelope out of raw runner output.
- *
- * @param output - Raw runner output.
- * @returns The Jest result with coverage, timing and snapshot extras.
- * @throws {Error} When the output holds no Jest result JSON.
- */
 export function parseJestOutput(output: string): ParseResult {
 	const candidate = findJestJsonCandidate(output);
 	if (candidate === undefined) {
@@ -81,11 +73,6 @@ export function parseJestOutput(output: string): ParseResult {
 
 const PROMISE_TRACE_CAUSE_LINE = /:\d+:\s*(\S.*)$/;
 
-/**
- * Extract only the `runner.timing` field from an envelope entry.
- * @param jestOutput - Raw `jestOutput` of an envelope entry.
- * @returns Luau phase durations, or `undefined` when absent.
- */
 export function extractLuauTimingFromOutput(
 	jestOutput: string,
 ): Record<string, number> | undefined {
@@ -186,7 +173,6 @@ function extractSnapshotWrites(runner: RunnerFields): SnapshotWrites | undefined
 	return Object.keys(record).length > 0 ? record : undefined;
 }
 
-// Mirrors the Luau-side strip in promise-error.luau.
 const PATH_LINE_PREFIX = /^[\w.@/-]+:\d+:\s*/;
 
 function stripPathLinePrefix(message: string): string {

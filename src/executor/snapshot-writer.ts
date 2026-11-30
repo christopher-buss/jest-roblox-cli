@@ -13,15 +13,10 @@ import { errorMessage } from "../utils/error-message.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { readProjectRojo } from "./project-rojo.ts";
 
-/** Inputs for `writeSnapshots`. */
 export interface WriteSnapshotsOptions {
-	/** Resolved config of the project. */
 	config: ResolvedConfig;
-	/** File system to write to; defaults to Node's. */
 	fileSystem: FileSystem;
-	/** Snapshot contents keyed by virtual path. */
 	snapshotWrites: SnapshotWrites;
-	/** Mappings that translate output paths back to source paths. */
 	tsconfigMappings: ReadonlyArray<TsconfigMapping>;
 }
 
@@ -30,11 +25,6 @@ interface SnapshotDestination {
 	resolver: PathResolver;
 }
 
-/**
- * Write each snapshot the Luau run asked for back to its TypeScript source.
- * @param options - Config, snapshots and tsconfig mappings.
- * @returns How many snapshots could not be written.
- */
 export function writeSnapshots({
 	config,
 	fileSystem,

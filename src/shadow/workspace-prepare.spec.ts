@@ -368,8 +368,6 @@ describe(prepareWorkspaceCoverage, () => {
 			instrumenter,
 		});
 
-		// Only `out` earns a redirect; `vendor` keeps its original mount, which
-		// serves exactly the bytes a shadow of it would have.
 		expect(result!.coverageRoots.map((entry): string => entry.luauRoot)).toStrictEqual(["out"]);
 	});
 
@@ -508,10 +506,6 @@ describe(prepareWorkspaceCoverage, () => {
 		expect(Object.keys(manifest.files)).toContain(expectedKey);
 	});
 
-	// A cold run only adds to the package shadow; the reconcile that deletes
-	// runs warm. Stale files from a prior run would survive into the redirected
-	// $path mount, so workspace must clear its per-package shadow root, as
-	// single-package prepares clear COVERAGE_DIR.
 	it("should name the workspace manifest when it discards a malformed one", async ({
 		expect,
 	}) => {
@@ -547,17 +541,13 @@ describe(prepareWorkspaceCoverage, () => {
 			}),
 			[path.join(FOO_DIR, "out/init.luau")]: "local x = 1",
 			[path.join(FOO_DIR, "out/live.spec.luau")]: "return {}",
-			// Stale spec from a prior run; source has no matching file.
 			[staleSpecPath]: "return {}",
 		});
 		const instrumenter = createInstrumenter();
 
 		prepareFoo({ fileSystem, instrumenter });
 
-		// Stale shadow file gone: rmSync of the package shadow before the run
-		// writes anything into it.
 		expect(volume.existsSync(staleSpecPath)).toBeFalse();
-		// Current source still landed, through the mirror sync.
 		expect(volume.existsSync(path.join(packageShadow, "out/live.spec.luau"))).toBeTrue();
 	});
 
@@ -685,7 +675,6 @@ describe(prepareWorkspaceCoverage, () => {
 		expect(volume.readFileSync(`${FOO_SHADOW}/out/init.luau`, "utf8")).toBe("instrumented");
 	});
 
-	// Validate by re-copying when the shadow file is missing.
 	it("should re-copy non-instrumented file when its shadow is missing", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -727,8 +716,6 @@ describe(prepareWorkspaceCoverage, () => {
 
 		volume.fromJSON({
 			[`${packageShadow}/out-test/test/fixtures.cov-map.json`]: "{}",
-			// Cached helper shadow files exist (so instrumentation is skipped
-			// for the helper), but the spec's shadow file does NOT exist.
 			[`${packageShadow}/out-test/test/fixtures.luau`]: "instrumented",
 			...fooProject({
 				$className: "DataModel",
@@ -742,16 +729,9 @@ describe(prepareWorkspaceCoverage, () => {
 
 		prepareFoo({ fileSystem, instrumenter });
 
-		// previousRecord matched the source hash but pointed at a missing
-		// shadow file. Re-copy via copyFileSync so the shadow stays
-		// consistent with the manifest.
 		expect(volume.existsSync(shadowSpecPath)).toBeTrue();
 	});
 
-	// Symmetry with prepareCoverageAsync: each non-instrumented file the
-	// shadow mirrors verbatim (spec/test/snap luau) needs a record in
-	// the manifest so a future incremental run can detect stale shadow
-	// entries and prune them.
 	it("should track non-instrumented files (spec/test/snap) in the per-package manifest", async ({
 		expect,
 	}) => {
@@ -773,7 +753,6 @@ describe(prepareWorkspaceCoverage, () => {
 		expect.assertions(1);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
-		// $path: "../bar" resolves to the SIBLING package, outside FOO_DIR.
 		volume.fromJSON({
 			...fooProject({
 				$className: "DataModel",
@@ -929,9 +908,6 @@ describe(prepareWorkspaceCoverage, () => {
 		expect(volume.existsSync(specInShadow)).toBeTrue();
 	});
 
-	// roblox-ts ships `RuntimeLib.lua` and `Promise.lua` into rbxts `include/`.
-	// Instrumenting that vendor code adds probe overhead to every `TS.import`, so
-	// any `$path` whose root holds a `RuntimeLib` file is skipped.
 	it("should skip directories containing RuntimeLib (rbxts include)", async ({ expect }) => {
 		expect.assertions(2);
 
@@ -1153,10 +1129,6 @@ describe(prepareWorkspaceCoverage, () => {
 		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
 	});
 
-	// Workspace coverage must honor per-pkg `luauRoots` and
-	// `coveragePathIgnorePatterns` through `WorkspacePackageDescriptor`, as
-	// single mode does. These cases seed a user-owned `src/` plus a vendored
-	// `vendored-packages/` mount.
 	describe("multi-$path rojo tree with per-pkg descriptor fields", () => {
 		const multiMountTree = {
 			$className: "DataModel",
@@ -1481,9 +1453,6 @@ describe(prepareWorkspaceCoverage, () => {
 			expect.assertions(2);
 
 			const { fileSystem, volume } = createMemoryFileSystem();
-			// Spelled with no leading `..`, so only resolving it reveals that it
-			// lands outside the package, on a directory the rojo tree really
-			// does mount, so reachability alone would wave it through.
 			volume.fromJSON({
 				...fooProject({
 					$className: "DataModel",
@@ -1707,8 +1676,6 @@ describe(prepareWorkspaceCoverage, () => {
 			const staleVendoredShadow = path.join(packageShadow, "vendored-packages/dep/init.luau");
 			const sourceFileKey = `${path.join(FOO_DIR, "src").replaceAll("\\", "/")}/init.luau`;
 			const vendoredShadowDirectory = path.join(packageShadow, "vendored-packages");
-			// Prior run instrumented BOTH mounts; the new run only lists
-			// `src`.
 			const previousManifest = priorRootsManifest({
 				content: "local x = 1",
 				fileKey: sourceFileKey,
@@ -1718,7 +1685,6 @@ describe(prepareWorkspaceCoverage, () => {
 				],
 			});
 
-			// Stale shadow file from the prior mount that the new run drops.
 			rebuildOverPriorManifest({
 				fileSystem,
 				manifest: previousManifest,
@@ -1736,9 +1702,6 @@ describe(prepareWorkspaceCoverage, () => {
 			expect.assertions(1);
 
 			const { fileSystem, volume } = createMemoryFileSystem();
-			// Same cardinality, different members: prior manifest tracked
-			// `vendored-packages` but the new luauRoot is `src`. Exercises the
-			// `setsEqual` value-mismatch branch (size equal, content differs).
 			const packageShadow = FOO_SHADOW;
 			const staleVendoredShadow = path.join(packageShadow, "vendored-packages/dep/init.luau");
 			const previousFileKey = `${path.join(FOO_DIR, "vendored-packages").replaceAll("\\", "/")}/dep/init.luau`;
@@ -1764,9 +1727,6 @@ describe(prepareWorkspaceCoverage, () => {
 			expect.assertions(1);
 
 			const { fileSystem, volume } = createMemoryFileSystem();
-			// Cache hit with matching luauRoots set: prior shadow survives and
-			// `useIncremental` stays `true`. Exercises the
-			// `setsEqual === true` branch.
 			const packageShadow = FOO_SHADOW;
 			const fileKey = `${path.join(FOO_DIR, "out").replaceAll("\\", "/")}/init.luau`;
 			const previousManifest = priorRootsManifest({
@@ -1779,17 +1739,12 @@ describe(prepareWorkspaceCoverage, () => {
 			volume.fromJSON({
 				[path.join(packageShadow, "coverage-manifest.json")]:
 					JSON.stringify(previousManifest),
-				// A sidecar marker: reconciliation keeps it (its base
-				// `init.luau` source exists), but a cold rmSync would wipe it and
-				// no mirror pass can restore it (sidecars aren't in source). So
-				// its survival proves the shadow was preserved, not rebuilt.
 				[path.join(packageShadow, "out/init.cov-map.json")]: "{}",
 			});
 			const instrumenter = createInstrumenter();
 
 			prepareFoo({ fileSystem, instrumenter });
 
-			// Cache preserved → rmSync did not fire, the sidecar is still there.
 			expect(volume.existsSync(path.join(packageShadow, "out/init.cov-map.json"))).toBeTrue();
 		});
 
@@ -1799,10 +1754,6 @@ describe(prepareWorkspaceCoverage, () => {
 			expect.assertions(2);
 
 			const { fileSystem, volume } = createMemoryFileSystem();
-			// `..` path escapes the package: the relative path starts with
-			// "..", which `buildRojoMountSet` drops. Combined with a per-pkg
-			// `luauRoots` that lists the absolute-equivalent root, this
-			// confirms the off-tree filter and the warning fire.
 			volume.fromJSON({
 				...fooProject({
 					$className: "DataModel",
@@ -2043,8 +1994,6 @@ describe("narrowing a workspace package to its coverage universe", () => {
 				),
 			),
 		).toBeTrue();
-		// Recorded, not just copied: the hash is what lets a warm run leave the
-		// copy alone rather than write it again.
 		expect(Object.keys(result!.manifest.nonInstrumentedFiles)).toContain(
 			posixPath(path.join(FOO_DIR, "out/loose.luau")),
 		);

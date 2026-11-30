@@ -297,9 +297,6 @@ describe("runInner orchestration", () => {
 	it("should document no option value as variadic", async ({ expect }) => {
 		expect.assertions(1);
 
-		// parseArgs collects a repeated flag; it never takes several values
-		// after one flag. A `<name...>` entry invited `--project a b`, which
-		// silently turned `b` into a positional file filter.
 		const help = await captureHelpAsync();
 
 		expect(help).not.toMatch(/<[^>]*\.\.\.>/);

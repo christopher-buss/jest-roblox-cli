@@ -2,11 +2,6 @@ import type { ParsedStack } from "./source-mapper-types.ts";
 
 const FRAME_REGEX = /\[string "([^"]+)"\]:(\d+)(?::(\d+))?/g;
 
-/**
- * Split a failure message into its text and `[string "..."]` frames.
- * @param input - The failure message.
- * @returns The text before the first frame and every frame.
- */
 export function parseStack(input: string): ParsedStack {
 	const frames: ParsedStack["frames"] = [];
 	let firstMatchIndex = input.length;

@@ -70,11 +70,6 @@ export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
 	private readonly submission: TaskSubmission;
 	private readonly uploads: CloudUploads;
 
-	/**
-	 * Bind SDK clients and upload adapters to one universe and place.
-	 * @param credentials - Universe/place identity and authorized API key.
-	 * @param options - Injectable request, upload and retry adapters.
-	 */
 	constructor(credentials: RunnerCredentials, options?: OcaleRunnerOptions) {
 		const clientOptions = createClientOptions(credentials.apiKey, options);
 		const luau = new LuauExecutionClient(clientOptions);
@@ -116,7 +111,6 @@ export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
 			timeoutSeconds: budgets.timeoutSeconds,
 		});
 		options.onSubmitted?.();
-		// A budgeted submit's poll starts its own clock.
 		const pollDeadlineMs =
 			options.submitBudget === undefined ? deadlineMs : Date.now() + budgets.pollBudgetMs;
 		return this.observeTaskAsync({

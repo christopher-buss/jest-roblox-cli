@@ -19,53 +19,28 @@ import type { WorkspaceTestSelection } from "./test-selection.ts";
 
 const SYNTHESIZED_PLACE_FILE = "synthesized.rbxl";
 
-/** The staged place and what its staging cost. */
 export interface StagedWorkspacePlace {
-	/** Coverage per instrumented package, for the report layer. */
 	coverageByPackage: Map<string, WorkspacePackageCoverage>;
-	/** Host time spent instrumenting coverage packages. */
 	coverageMs: number;
-	/** Path of the synthesized place file. */
 	placeFile: string;
-	/** Host time spent on the stubs and the rojo build. */
 	stagingMs: number;
 }
 
-/** What one workspace run's staging reads, and where it writes. */
 export interface StageWorkspacePlaceOptions {
-	/** Directory the place and its caches are written to. */
 	cacheDirectory: string;
-	/** Runner that spawns the rojo build. */
 	childProcess: ChildProcessRunner;
-	/** File system to read and write through. */
 	fileSystem: FileSystem;
-	/** Loaded packages that supply the descriptors. */
 	loaded: Array<LoadedPackage>;
-	/** Coverage prepare pass. */
 	prepareCoverage: PrepareCoverage;
-	/** Stage reporter the place build describes the place to. */
 	progress: RunProgress;
-	/** Selected contexts and pending entries. */
 	selection: WorkspaceTestSelection;
-	/** Collector for the staging spans. */
 	timing: TimingCollector;
 }
 
-/**
- * The synthesized place a workspace run builds under its cache.
- * @param cacheDirectory - Workspace cache directory.
- * @returns The place file path.
- */
 export function synthesizedPlaceFile(cacheDirectory: string): string {
 	return path.join(cacheDirectory, SYNTHESIZED_PLACE_FILE);
 }
 
-/**
- * Instrument coverage, stage the stubs and build the shared place.
- * @param options - Cache directory, packages, selection and seams.
- * @returns The place, its coverage map and the staging times.
- * @rejects When the rojo build fails.
- */
 export async function stageWorkspacePlaceAsync(
 	options: StageWorkspacePlaceOptions,
 ): Promise<StagedInputs & StagedWorkspacePlace> {

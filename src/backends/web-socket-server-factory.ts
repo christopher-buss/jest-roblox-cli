@@ -11,12 +11,6 @@ export interface WebSocketServerOptions {
 /** Creates a WebSocket server; a seam for tests. */
 export type WebSocketServerFactory = (options: WebSocketServerOptions) => WebSocketServer;
 
-/**
- * Create a `ws` server.
- *
- * @param options - Host and port to listen on.
- * @returns The listening server.
- */
 export function nodeWebSocketServerFactory(options: WebSocketServerOptions): WebSocketServer {
 	return new WebSocketServer(options);
 }

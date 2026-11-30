@@ -22,12 +22,6 @@ interface NarrowPackageOptions {
 	universe: InstrumentUniverse | undefined;
 }
 
-/**
- * Narrows the package's roots to its coverage universe, package-relative.
- * @param options - Package descriptor, file system, ignore matchers and
- * universe.
- * @returns Narrowed mounts with package-relative paths.
- */
 export function narrowPackageRoots({
 	descriptor,
 	fileSystem,

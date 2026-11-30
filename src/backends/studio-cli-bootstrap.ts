@@ -105,7 +105,6 @@ const BOOTSTRAP_SEND_LINES = [
 	"end",
 ];
 
-// Read by the play session when `ExecuteRunModeAsync` returns nil.
 const BOOTSTRAP_SIDE_CHANNEL_LINES = [
 	"local sideChannelSet, sideChannelError = pcall(function()",
 	`\tReplicatedStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))`,
@@ -121,43 +120,22 @@ const BOOTSTRAP_STARTED_LINES = [
 	"end",
 ];
 
-/** The place a run opens, plus where its scratch files are written. */
 export interface RunPlace {
-	/** Absolute path of the place Studio opens. */
 	placeFile: string;
-	/** `.jest-roblox/studio-cli` scratch directory for this run. */
 	workDirectory: string;
 }
 
 interface StudioArgsOptions extends Except<RunPayloadRequest, "runtimeStubs">, RunPlace {
-	/** File system the bootstrap script is written to. */
 	fileSystem: FileSystem;
-	/** Managed Plugin that must serve the run; undefined when none. */
 	pluginKey: string | undefined;
-	/** Localhost port of the result WebSocket. */
 	port: number;
-	/** Id that ties the result frame to this run. */
 	requestId: string;
 }
 
-/**
- * Where Studio is told to write its engine log for a run.
- *
- * @param workDirectory - The run's scratch directory.
- * @returns The log file path.
- */
 export function studioOutputFile(workDirectory: string): string {
 	return path.join(workDirectory, OUTPUT_FILE);
 }
 
-/**
- * Write the run's bootstrap script and return the Studio argument vector.
- *
- * @param options - Jobs, place, work directory, socket port, request id, and
- *   plugin key.
- * @returns The Studio argument vector, without the executable.
- * @throws {@link Error} When a workspace job has no package name.
- */
 export function buildStudioArgs({
 	bail,
 	fileSystem,

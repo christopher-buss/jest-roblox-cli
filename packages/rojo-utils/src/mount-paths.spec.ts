@@ -133,9 +133,6 @@ describe(resolveMountPath, () => {
 		expect(resolveMountPath("/repo/place", "../shared/out")).toBe("/repo/shared/out");
 	});
 
-	// Against a drive base, so the first row is the case `path.resolve` gets
-	// wrong: it reads a drive-less absolute mount as drive-relative on Windows
-	// and answers with the base's drive, naming a directory that does not exist.
 	it.for([
 		{ expected: "/external/out", mount: "/external/out" },
 		{ expected: "D:/external/out", mount: "D:/external/out" },
@@ -153,9 +150,6 @@ describe(resolveMountPath, () => {
 		expect(resolveMountPath("D:\\repo\\place", "out/client")).toBe("D:/repo/place/out/client");
 	});
 
-	// `join` keeps a trailing separator where `resolve` ate it. Containment
-	// tests downstream append their own `/`, so a mount ending in one sits
-	// inside nothing and holds nothing.
 	it.for([
 		{ expected: "/repo/place/out", mount: "out/" },
 		{ expected: "/repo/place", mount: "./" },
@@ -174,7 +168,6 @@ describe(resolveMountPath, () => {
 	])("should keep a bare $label root whole", ({ mount }, { expect }) => {
 		expect.assertions(1);
 
-		// Nothing left to name if the separator goes.
 		expect(resolveMountPath("/repo/place", mount)).toBe(mount);
 	});
 
@@ -183,8 +176,6 @@ describe(resolveMountPath, () => {
 	}) => {
 		expect.assertions(1);
 
-		// The shape every coverage containment test needs: `${mount}/` has to be
-		// the prefix of a root below it, which a trailing separator would break.
 		const mount = resolveMountPath("/repo/place", "out/");
 		const root = resolveMountPath("/repo/place", "out/client");
 

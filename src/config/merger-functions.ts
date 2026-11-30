@@ -16,14 +16,6 @@ type MergerDefault = NonNullable<ResolvedConfig[MergerKey]>;
 
 const MERGER_KEYS = keys(MERGER_KINDS);
 
-/**
- * Replace each merger function on a mergeable key, top level and under
- * `test`, with its result against a copy of the default.
- *
- * @param config - Config that may hold merger functions.
- * @param root1 - Root directory and readers for auto-detected defaults.
- * @returns The config with merger functions resolved to values.
- */
 export function resolveFunctionValues(
 	{ luauRoots, test, ...rest }: ConfigInput,
 	{

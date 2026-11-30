@@ -125,10 +125,6 @@ describe("memory store janitor", () => {
 
 			const http = createFakeHttpClient();
 			mockLeftoverSweep(http, "read-1");
-			// The response the false alarm was reported against, rather than
-			// the shape `mockEmptyQueue` stands in with. What makes it an empty
-			// read is `dequeueOrEmptyAsync`'s business; that the janitor is
-			// wired through it is this test's.
 			http.mockApiError({
 				code: "NOT_FOUND",
 				message: "HTTP 404: Queue items not found.",
@@ -215,7 +211,6 @@ describe("memory store janitor", () => {
 
 			const log = await cleanupWithLogAsync(http);
 
-			// 50 sweeps × (dequeue + discard), then one progress-list request.
 			expect(http.requests).toHaveLength(101);
 			expect(log).toHaveBeenCalledWith(expect.stringContaining("sweep cap"));
 		});
@@ -422,8 +417,6 @@ describe("memory store janitor", () => {
 			mockEmptyQueue(http);
 			mockEmptyProgress(http);
 
-			// A sub-millisecond window keeps the real timer this proves is
-			// installed from costing the suite anything.
 			await expect(
 				makeJanitor(http, { claimWindowSeconds: 0.001 }).reclaimClaimedAsync(),
 			).resolves.toBeUndefined();

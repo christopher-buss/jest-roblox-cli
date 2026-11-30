@@ -19,12 +19,6 @@ const workspaceStateSchema = type({
 	}).narrow((projects) => !Array.isArray(projects)),
 });
 
-/**
- * The workspace projects pnpm recorded during its last install.
- * @param workspaceRoot - Workspace root directory.
- * @param fileSystem - File system to read through.
- * @returns The recorded packages, or `undefined` when not trusted.
- */
 export function readPnpmWorkspaceProjects(
 	workspaceRoot: string,
 	fileSystem: FileSystem,

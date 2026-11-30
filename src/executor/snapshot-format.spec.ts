@@ -7,10 +7,6 @@ import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { resolveSnapshotFormat } from "./snapshot-format.ts";
 
-// A directory that does not exist, so the tsconfig scan finds nothing and each
-// case turns on its test files alone. The tsconfig half of the decision is
-// `resolveAllTsconfigMappings`, covered against a seeded filesystem in
-// `executor.spec.ts`.
 const ROOT = path.resolve("/jest-roblox-no-such-package");
 
 function configWithRoot(overrides: Partial<ResolvedConfig> = {}) {

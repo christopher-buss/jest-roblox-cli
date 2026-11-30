@@ -10,30 +10,16 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { buildPlaceAsync, type PlaceReuseOptions } from "./place-builder.ts";
 import type { PackageSynthesisInput } from "./synthesizer-types.ts";
 
-/** Inputs of {@link buildStagedPlaceAsync}. */
 export type StagedPlaceOptions = PackageSynthesisInput & {
-	/** Directory the synthesized project and the reuse caches live in. */
 	cacheDirectory: string;
-	/** Runner that spawns the rojo build. */
 	childProcess: ChildProcessRunner;
-	/** File system to read and write through. */
 	fileSystem: FileSystem;
-	/** Path to write the place to. */
 	placeFile: string;
-	/** Stage reporter the build describes the place to. */
 	progress: RunProgress;
-	/** Coverage inputs the reuse key may take instead of walking the trees. */
 	reuse?: Pick<PlaceReuseOptions, "forceRebuild" | "manifests" | "shadowRoots"> | undefined;
-	/** Collector for the `rojoBuild` span. */
 	timing: TimingCollector;
 };
 
-/**
- * Build the synthesized place, or reuse it when its inputs are unchanged.
- * @param options - Packages, place path, cache directory and seams.
- * @returns The built place and the build time.
- * @rejects When the rojo build fails.
- */
 export async function buildStagedPlaceAsync({
 	cacheDirectory,
 	childProcess,

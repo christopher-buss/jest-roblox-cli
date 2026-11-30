@@ -46,23 +46,10 @@ while (!app.isTerminated) {
 }
 `;
 
-/**
- * Find the `.app` bundle that holds a Studio executable.
- *
- * @param studioPath - Path to the Studio executable.
- * @returns The bundle path, or undefined when the path is not inside a bundle.
- */
 export function findAppBundle(studioPath: string): string | undefined {
 	return APP_EXECUTABLE_PATTERN.exec(studioPath)?.groups?.["bundle"];
 }
 
-/**
- * Launch Studio hidden on macOS.
- *
- * @param request - Studio path, arguments, place file, and process runner.
- * @param bundle - The `.app` bundle to launch.
- * @returns A handle that kills Studio and reports launch failures.
- */
 export function launchHiddenOnMacos(
 	request: HiddenLaunchRequest,
 	bundle: string,

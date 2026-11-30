@@ -14,33 +14,20 @@ import type { TypecheckGroupEntry } from "../typecheck/typecheck-groups.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { RunSeams } from "./seams.ts";
 
-/** The work a run does, before any place is bound. */
 export interface TestPlan {
-	/** Totals precede selection; absent for a full run. */
 	affected?: import("../formatters/shared.ts").AffectedSummary | undefined;
-	/** Present when nothing is selected; the run stops before a backend. */
 	emptiness?: EmptyRunPolicy | undefined;
-	/** Runtime test jobs, one per project with runtime files. */
 	jobs: Array<ConfiguredJob>;
-	/** Every runtime file across every job. */
 	matchedRuntimeFiles: Array<string>;
-	/** Stubs: the Clean Place reads `snapshotFormat` only from them. */
 	projects: Array<ResolvedProjectConfig>;
-	/** Tsconfig mappings the jobs were built against. */
 	tsconfigCache: TsconfigMappingCache;
-	/** Type Test entries, one per project with Type Tests. */
 	typeTestEntries: Array<TypecheckGroupEntry>;
 }
 
-/** The project set and filters every discovery pass in one run shares. */
 export interface RunDiscovery extends DiscoveryFilters {
-	/** File system to discover on. */
 	fileSystem: FileSystem;
-	/** Stage reporter of the run. */
 	progress: RunProgress;
-	/** Seams the place build and discovery reach outside the run through. */
 	seams: Pick<RunSeams, "childProcess" | "tsconfigReader">;
-	/** Profiler of the run. */
 	timing: TimingCollector;
 }
 
@@ -53,12 +40,6 @@ interface DiscoveryFilters {
 	rootConfig: ResolvedConfig;
 }
 
-/**
- * Turn a selected project set into runtime jobs and Type Test entries.
- * Setup paths must already be resolved.
- * @param input - Projects, filters, seams and profiler.
- * @returns The jobs, Type Test entries and the empty-run policy.
- */
 export function buildTestPlan(input: RunDiscovery): TestPlan {
 	return input.timing.profile("collectPendingJobs", () => {
 		const planned = planTests({

@@ -18,8 +18,6 @@ describe("source mapping", { timeout: 30_000 }, () => {
 			const fixtureRoot = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
 			const mapper = await buildProjectSourceMapperAsync(fixtureRoot);
 
-			// example.luau line 3 = `return \`hello {name}\``
-			// maps to example.ts line 2 = `return \`hello ${name}\``
 			const message = 'Error\n[string "ReplicatedStorage.shared.example"]:3';
 			const result = mapper.mapFailureWithLocations(message);
 
@@ -34,8 +32,6 @@ describe("source mapping", { timeout: 30_000 }, () => {
 			const fixtureRoot = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
 			const mapper = await buildProjectSourceMapperAsync(fixtureRoot);
 
-			// example.spec.luau line 6 = `local result = greet("Alice")`
-			// maps to example.spec.ts line 3 = `const result = greet("Alice");`
 			const message = 'Error\n[string "ReplicatedStorage.shared.example.spec"]:6';
 			const result = mapper.mapFailureWithLocations(message);
 
@@ -65,7 +61,6 @@ describe("source mapping", { timeout: 30_000 }, () => {
 			const message = 'Error\n[string "ReplicatedStorage.src.example.spec"]:5';
 			const result = mapper.mapFailureWithLocations(message);
 
-			// Luau project: no TS mapping, path resolves to luau file
 			expect(result.locations).toHaveLength(1);
 			expect(result.locations[0]!.tsPath).toBeUndefined();
 		});

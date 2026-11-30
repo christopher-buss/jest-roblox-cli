@@ -23,12 +23,6 @@ export interface InstrumentUniverse {
 	includes: (luauPath: string) => boolean;
 }
 
-/**
- * Build the gate for a set of coverage globs.
- * @param filter - Include globs, ignore patterns and their anchor.
- * @param fileSystem - File system that source-map sidecars are read through.
- * @returns The gate, or `undefined` when `include` is empty.
- */
 export function createInstrumentUniverse(
 	filter: CoverageUniverseFilter,
 	fileSystem: FileSystem,

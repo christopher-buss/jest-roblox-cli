@@ -30,10 +30,6 @@ describe(sweepStaleSandboxes, () => {
 		expect(fileSystem.existsSync(`${ROOT}/${leaked}`)).toBeFalse();
 	});
 
-	// The root sits in the repo so a sandbox can be read after the test that
-	// built it failed. Renaming one out of the `mkdtemp` prefix is how you keep
-	// it past the next run, so the sweep matches on that prefix rather than
-	// emptying the directory.
 	it("should leave a renamed sandbox kept for inspection alone", ({ expect }) => {
 		expect.assertions(1);
 
@@ -44,10 +40,6 @@ describe(sweepStaleSandboxes, () => {
 		expect(fileSystem.existsSync(`${ROOT}/keep-the-failing-one`)).toBeTrue();
 	});
 
-	// The root is shared: the `live` and `integration` projects build sandboxes
-	// in it too, and CI runs `nx affected --parallel=2 -t e2e e2e-live`. A sweep
-	// that deleted whatever it found would take a concurrent run's live sandbox
-	// with it, mid-test.
 	it("should leave a sandbox young enough to belong to a running suite", ({ expect }) => {
 		expect.assertions(1);
 
@@ -59,9 +51,6 @@ describe(sweepStaleSandboxes, () => {
 		expect(fileSystem.existsSync(`${ROOT}/${inFlight}`)).toBeTrue();
 	});
 
-	// A live run's `onTestFinished` can remove its sandbox between listing and
-	// measuring; a dangling link reproduces that as ENOENT. Throwing would fail
-	// the whole run from `globalSetup`.
 	it("should skip an entry that disappears before it is measured", ({ expect }) => {
 		expect.assertions(1);
 

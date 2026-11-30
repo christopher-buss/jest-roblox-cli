@@ -6,18 +6,11 @@ import * as path from "node:path";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 
-/** A project's Rojo project, as the best-effort executor readers see it. */
 export type ProjectRojoRead =
 	| { error: unknown; kind: "failed"; projectPath: string }
 	| { kind: "loaded"; project: LoadedRojoProject; rojoDirectory: string }
 	| { kind: "missing" };
 
-/**
- * Load the project's settled Rojo project.
- * @param config - Supplies the settled `rojoProject`.
- * @param fileSystem - File system to read.
- * @returns The loaded project, `missing` when there is no file, or the failure.
- */
 export function readProjectRojo(config: ResolvedConfig, fileSystem: FileSystem): ProjectRojoRead {
 	const projectPath = config.rojoProject;
 	if (projectPath === undefined) {

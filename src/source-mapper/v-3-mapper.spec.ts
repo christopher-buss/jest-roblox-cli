@@ -70,8 +70,6 @@ describe(createV3Mapper, () => {
 		expect(exists).toHaveBeenCalledExactlyOnceWith("/cached.luau.map");
 	});
 
-	// Two mappers must not share a parse cache: one spec file's reads would
-	// otherwise answer the next file's lookups under a shared worker.
 	it("should keep each mapper's parse cache to itself", ({ expect }) => {
 		expect.assertions(1);
 
@@ -128,8 +126,6 @@ describe(createV3Mapper, () => {
 		expect.assertions(2);
 
 		// cspell:ignore IAAA
-		// One segment on line 1 at generated column 4 (`IAAA`), as a
-		// tab-indented `it(` call compiles to.
 		const { fileSystem } = createMemoryFileSystem({
 			"/output.luau.map": JSON.stringify({
 				file: "output.luau",

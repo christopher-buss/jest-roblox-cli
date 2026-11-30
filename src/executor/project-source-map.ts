@@ -9,19 +9,11 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { resolveFromDirectory } from "../utils/normalize-windows-path.ts";
 import { readProjectRojo } from "./project-rojo.ts";
 
-/** A project's source mapper and the frame its Rojo mounts resolve in. */
 export interface ProjectSourceMap {
-	/** Directory relative Rojo mounts resolve in. */
 	rojoDirectory: string;
-	/** Maps DataModel paths and frames back to source. */
 	sourceMapper: SourceMapper;
 }
 
-/**
- * Build the source mapper for a project's Rojo project file.
- * @param options - The project config, file system and tsconfig mappings.
- * @returns The source map, or undefined when the Rojo project is unusable.
- */
 export function buildProjectSourceMap({
 	config,
 	fileSystem,
@@ -55,11 +47,6 @@ export function buildProjectSourceMap({
 	};
 }
 
-/**
- * Rewrite each resolvable `testFilePath` to an absolute disk path.
- * @param result - The project's result, rewritten in place.
- * @param sourceMap - The project's source map; nothing is rewritten without one.
- */
 export function resolveTestFilePaths(
 	result: JestResult,
 	sourceMap: ProjectSourceMap | undefined,

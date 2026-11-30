@@ -23,55 +23,35 @@ import {
 	type WorkspaceTypecheckPass,
 } from "./typecheck-pass.ts";
 
-/** The tests a workspace run selected, with the opened workspace. */
 export interface WorkspaceSelection extends OpenedWorkspaceRun, TestSelection {}
 
-/** What the backend ran. */
 export interface DispatchedWorkspace {
-	/** Results of the pending entries that ran, each naming its entry. */
 	results: Array<JobResult>;
 }
 
-/** The workspace answers to the stages after the units are resolved. */
 export interface WorkspaceRunStages {
-	/** Collects the runner output. */
 	collectOutput(run: FinishedWorkspaceRun): WorkspaceRunnerOutput;
-	/** Dispatches the runtime jobs. */
 	dispatchAsync(input: {
 		backend: Backend;
 		selection: WorkspaceSelection;
 		staged: StagedWorkspacePlace;
 	}): Promise<DispatchedWorkspace>;
-	/** What a run with no runtime job dispatched and staged. */
 	noRuntime(selection: WorkspaceSelection): {
 		dispatched: DispatchedWorkspace;
 		staged: StagedWorkspacePlace;
 	};
-	/** Loads, validates and selects the tests of every package. */
 	selectTestsAsync(): Promise<RunRefusal | WorkspaceSelection>;
-	/** Stages the stubs, coverage and the synthesized place. */
 	stageAsync(selection: WorkspaceSelection): Promise<StagedInputs & StagedWorkspacePlace>;
-	/** Runs the per-package Type Test pass. */
 	typecheckAsync(selection: WorkspaceSelection): Promise<WorkspaceTypecheckPass>;
 }
 
-/** What a workspace run did, for its output to be collected from. */
 interface FinishedWorkspaceRun {
-	/** What the backend ran. */
 	dispatched: DispatchedWorkspace;
-	/** Tests the run selected. */
 	selection: WorkspaceSelection;
-	/** The staged place. */
 	staged: StagedWorkspacePlace;
-	/** The per-package Type Test pass. */
 	typecheck: WorkspaceTypecheckPass;
 }
 
-/**
- * The stages of a workspace run over packages already loaded.
- * @param context - Run inputs and seams.
- * @returns One answer per pipeline stage, each reading the same context.
- */
 export function createWorkspaceRunStages(context: RunWorkspaceOptions): WorkspaceRunStages {
 	return {
 		collectOutput,

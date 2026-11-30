@@ -9,15 +9,10 @@ import type { Dirent, FileSystem } from "../utils/file-system.ts";
 import { nodeFileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 
-/** Inputs for finding the Studio executable. */
 export interface StudioDiscoveryOptions {
-	/** Environment to read discovery hints from. */
 	environment?: NodeJS.ProcessEnv | undefined;
-	/** Where the executable is probed. */
 	fileSystem?: FileSystem;
-	/** Explicit Studio executable path; wins over per-OS discovery. */
 	override?: string | undefined;
-	/** OS to discover for. */
 	platform?: NodeJS.Platform | undefined;
 }
 
@@ -35,33 +30,18 @@ const NOT_FOUND_HINT =
 	"Install Roblox Studio, or set studioPath (config key, --studioPath, or " +
 	"JEST_ROBLOX_STUDIO_PATH).";
 
-/** Inputs for finding the per-user Studio folders. */
 export interface UserDirectoryOptions {
-	/** Environment to read the plugins folder from. */
 	environment?: NodeJS.ProcessEnv | undefined;
-	/** The user's home folder. */
 	homeDirectory?: string | undefined;
-	/** OS to discover for. */
 	platform?: NodeJS.Platform | undefined;
-	/** Configured plugins folder; overrides the environment and the default. */
 	pluginsDirectory?: string | undefined;
 }
 
-/** Per-user folders the CLI uses. */
 export interface UserDirectories {
-	/** The folder Studio loads local plugins from. */
 	readonly plugins: string;
-	/** The CLI's own per-user state, outside anything Studio watches. */
 	readonly state: string;
 }
 
-/**
- * The Studio path the user named: the setting, else the environment variable.
- *
- * @param studioPath - The `studioPath` setting.
- * @param environment - Environment to read the variable from.
- * @returns The named path, or undefined when none is named.
- */
 export function configuredStudioPath(
 	studioPath: string | undefined,
 	environment: NodeJS.ProcessEnv = process.env,
@@ -69,13 +49,6 @@ export function configuredStudioPath(
 	return studioPath ?? fromEnvironment(environment, STUDIO_PATH_ENV);
 }
 
-/**
- * Reads whether Studio discovery is on from `JEST_ROBLOX_STUDIO_DISCOVERY`.
- *
- * @param environment - Environment to read the variable from.
- * @returns False only when the variable is `off`.
- * @throws Error when the variable is set to a value other than `on` or `off`.
- */
 export function isStudioDiscoveryOn(environment: NodeJS.ProcessEnv = process.env): boolean {
 	const value = fromEnvironment(environment, DISCOVERY_ENV);
 	if (value === undefined || value === "on") {
@@ -89,13 +62,6 @@ export function isStudioDiscoveryOn(environment: NodeJS.ProcessEnv = process.env
 	throw new Error(`${DISCOVERY_ENV} must be "on" or "off"`);
 }
 
-/**
- * Resolve the Roblox Studio executable studio-cli should launch.
- *
- * @param options - Override, environment, file system, and platform.
- * @returns The normalized Studio executable path.
- * @throws Error when no Studio executable is found or discovery is off.
- */
 export function discoverStudioPath({
 	environment = process.env,
 	fileSystem = nodeFileSystem,
@@ -136,12 +102,6 @@ export function discoverStudioPath({
 	);
 }
 
-/**
- * The per-user folders the Managed Plugin lives in and is tracked from.
- *
- * @param options - Environment, home folder, platform, and plugins folder.
- * @returns The plugins and state folders, or undefined.
- */
 export function discoverUserDirectories({
 	environment = process.env,
 	homeDirectory = os.homedir(),

@@ -43,11 +43,6 @@ export const defaultCoveragePipeline: CoveragePipeline = {
 	generateReports,
 };
 
-/**
- * Write the coverage reports and judge each unit against its threshold.
- * @param options - Mapped coverage, settings and pipeline.
- * @returns False when any unit fails its threshold.
- */
 export function processCoverage({
 	agentTextFilter,
 	coverage,
@@ -81,10 +76,6 @@ export function processCoverage({
 	return isPassed;
 }
 
-/**
- * Write the closing PASS or FAIL badge to stdout.
- * @param passed - Whether the run passed.
- */
 export function printFinalStatus(passed: boolean): void {
 	const badge = passed
 		? color.bgGreen(color.black(color.bold(" PASS ")))

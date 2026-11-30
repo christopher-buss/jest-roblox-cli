@@ -14,12 +14,6 @@ const SIGTERM_GRACE_MS = 5000;
 const UNBUNDLED_WARNING =
 	"Warning: Studio is not inside an .app bundle, so it cannot launch hidden.\n";
 
-/**
- * Decide whether Studio launches hidden.
- *
- * @param options - Headed flag, hidden-desktop setting, and platform.
- * @returns True on Windows and macOS unless headed or turned off.
- */
 export function resolveHiddenDesktop({
 	headed = false,
 	hiddenDesktop,
@@ -44,26 +38,13 @@ export function resolveHiddenDesktop({
 	return false;
 }
 
-/**
- * Kill Studio and close the result server. Never call it after
- * `startGracefulTeardown`: the watch then owns the kill and the close.
- *
- * @param child - The Studio process, absent when the launch never happened.
- * @param server - The loopback result server for this run.
- */
 export function hardTeardown(child: StudioCliProcess | undefined, server: WebSocketServer): void {
+	// Never call after `startGracefulTeardown`: the watch then owns the kill and
+	// the close.
 	child?.kill();
 	closePluginServer(server);
 }
 
-/**
- * Close the result server, then kill Studio once it releases the place lock.
- *
- * @param options - Teardown inputs.
- * @param options.child - The Studio process that answered.
- * @param options.graceCapMs - Backstop before the watch hard-kills anyway.
- * @param options.server - The loopback result server for this run.
- */
 export function startGracefulTeardown({
 	child,
 	graceCapMs,
@@ -77,12 +58,6 @@ export function startGracefulTeardown({
 	child.killOnLockRelease(graceCapMs);
 }
 
-/**
- * Launch Studio for a run: hidden when asked and supported, else visible.
- *
- * @param request - Studio path, arguments, place file, and launch mode.
- * @returns A handle that kills Studio and reports launch failures.
- */
 export function launchStudioProcess(request: StudioCliLaunchRequest): StudioCliProcess {
 	if (!request.hiddenDesktop) {
 		return spawnStudio(request);
@@ -130,8 +105,6 @@ function spawnStudio(request: StudioCliLaunchRequest): StudioCliProcess {
 	const { childProcess, fileSystem } = request;
 	const lockFile = clearStaleLock(fileSystem, request.placeFile);
 
-	// headed mode intentionally shows the Studio window; `!request.headed` is
-	// the deliberate lever, not an accidental terminal popup.
 	const child = childProcess.spawn(request.studioPath, request.args, {
 		stdio: "ignore",
 		windowsHide: !request.headed,

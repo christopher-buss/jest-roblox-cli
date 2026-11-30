@@ -13,33 +13,19 @@ import {
 
 // cspell:ignore nonegate
 
-/** Include globs and ignore patterns that decide the coverage universe. */
 export interface CoverageUniverseFilter {
-	/** `coveragePathIgnorePatterns`; must match the matcher in `prepare.ts`. */
 	ignore?: Array<string> | undefined;
-	/** `collectCoverageFrom`-style globs; a leading `!` negates. */
 	include?: Array<string> | undefined;
-	/** The directory `include` is relative to; defaults to cwd. */
 	rootDir?: string | undefined;
 }
 
-/**
- * The directory a universe's globs are anchored to. The instrument-time digest
- * must use this; do not copy it. Not `path.resolve`: off Linux it reads
- * `D:/...` as relative.
- * @param rootDirectory - The config's `rootDir`; defaults to cwd.
- * @returns Canonical POSIX anchor directory.
- */
 export function resolveUniverseAnchor(rootDirectory?: string): PosixRoot {
+	// The instrument-time digest must call this; do not copy it. Not
+	// `path.resolve`: off Linux it reads `D:/...` as relative.
 	const cwd = normalizeWindowsPath(process.cwd());
 	return toPosixRoot(toAnchorNamespace(rootDirectory ?? cwd, cwd));
 }
 
-/**
- * Creates the universe predicate for one source path.
- * @param filter - Include globs, ignore patterns and their anchor.
- * @returns Predicate that is true for a source path in the universe.
- */
 export function createCoverageUniverseMatcher(
 	filter: CoverageUniverseFilter,
 ): (filePath: string) => boolean {
@@ -71,13 +57,6 @@ export function createCoverageUniverseMatcher(
 	};
 }
 
-/**
- * Keeps the mapped source files that are in the coverage universe.
- * @template T - Per-file coverage record.
- * @param mapped - Mapped coverage keyed by source path.
- * @param filter - Include globs, ignore patterns and their anchor.
- * @returns `mapped` itself when the filter is empty, else the surviving files.
- */
 export function filterCoverageUniverse<T>(
 	mapped: { files: Record<string, T> },
 	filter: CoverageUniverseFilter,
@@ -94,28 +73,17 @@ export function filterCoverageUniverse<T>(
 	return { files: filtered };
 }
 
-/**
- * Match source paths by their real location, including Windows junctions.
- * @template T - Mapped source entry.
- * @param root0 - Files, universe and real-path reader.
- * @returns Coverage entries whose real paths match the selection.
- */
 export function narrowCoverageToFiles<T>({
 	files,
 	mapped,
 	realpath = nodeFileSystem.realpathSync.native,
 }: {
-	/** Deleted source paths may appear and match no coverage entries. */
 	files: ReadonlyArray<string>;
-	/** Source paths have passed the configured coverage filters. */
 	mapped: {
-		/** Deleted source paths may appear and match no coverage entries. */
 		files: Record<string, T>;
 	};
-	/** Canonicalizes case and junctions before matching changed sources. */
 	realpath?: (file: string) => string;
 }): {
-	/** Deleted source paths may appear and match no coverage entries. */
 	files: Record<string, T>;
 } {
 	const cwd = normalizeWindowsPath(process.cwd());

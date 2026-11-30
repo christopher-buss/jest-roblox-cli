@@ -20,10 +20,6 @@ export class ProgressMap<T> {
 	private readonly inbox: SortedMapInbox<T>;
 	private readonly mapId: string;
 
-	/**
-	 * Bind progress reads to the configured SortedMap.
-	 * @param options - SortedMap transport and progress-event decoder.
-	 */
 	constructor(options: ProgressMapOptions<T>) {
 		this.inbox = new SortedMapInbox(options);
 		this.mapId = options.mapId;

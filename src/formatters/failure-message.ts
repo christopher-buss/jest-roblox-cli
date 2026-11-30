@@ -12,33 +12,13 @@ const EXEC_ERROR_HINTS: Array<[pattern: RegExp, hint: string]> = [
 	],
 ];
 
-/**
- * A failure message split into its first line and any diff.
- */
 export interface ParsedError {
-	/**
-	 * Expected value of an expected/received pair.
-	 */
 	expected?: string | undefined;
-	/**
-	 * First line of the message.
-	 */
 	message: string;
-	/**
-	 * Received value of an expected/received pair.
-	 */
 	received?: string | undefined;
-	/**
-	 * Snapshot diff lines.
-	 */
 	snapshotDiff?: string | undefined;
 }
 
-/**
- * Find a setup hint for a known suite-level error.
- * @param message - Cleaned exec error message.
- * @returns The hint, or undefined when no known pattern matches.
- */
 export function getExecErrorHint(message: string): string | undefined {
 	for (const [pattern, hint] of EXEC_ERROR_HINTS) {
 		if (pattern.test(message)) {
@@ -49,11 +29,6 @@ export function getExecErrorHint(message: string): string | undefined {
 	return undefined;
 }
 
-/**
- * Split a failure message into its first line and any diff.
- * @param message - Raw failure message.
- * @returns The parsed parts; diff fields are absent when not found.
- */
 export function parseErrorMessage(message: string): ParsedError {
 	const lines = message.split("\n");
 	const firstLine = lines[0];
@@ -87,11 +62,6 @@ export function parseErrorMessage(message: string): ParsedError {
 	};
 }
 
-/**
- * Extract the error line from a Jest suite `failureMessage`.
- * @param raw - Jest `failureMessage` of a file whose suite threw.
- * @returns The first content line without path prefixes, else the input.
- */
 export function cleanExecErrorMessage(raw: string): string {
 	const lines = raw.split("\n");
 

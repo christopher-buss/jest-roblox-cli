@@ -32,27 +32,18 @@ interface PruneContext {
 
 export const COV_MAP_SUFFIX = ".cov-map.json";
 
-/**
- * Best-effort deletion.
- * @param deleteEntry - Performs the deletion; may throw.
- * @returns `true` when `deleteEntry` did not throw.
- */
 export function tryRemove(deleteEntry: () => void): boolean {
 	let wasRemoved = false;
 	try {
 		deleteEntry();
 		wasRemoved = true;
-	} catch {}
+	} catch {
+		// The return value reports the failure.
+	}
 
 	return wasRemoved;
 }
 
-/**
- * Drops every shadow entry whose source counterpart no longer exists.
- * Callers must run the mirror sync first, which creates the shadow root.
- * @param options - Root, shadow dir, filesystem and ignore and bake matchers.
- * @returns `true` when anything was removed, so the caller forces a place rebuild.
- */
 export function reconcileShadowToSource({
 	fileSystem,
 	isBakeOwned,

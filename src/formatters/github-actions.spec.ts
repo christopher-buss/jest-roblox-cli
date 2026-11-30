@@ -334,7 +334,6 @@ describe("formatAnnotations annotations", () => {
 		const annotations = collectAnnotations(result, { sourceMapper });
 
 		expect(annotations).toHaveLength(1);
-		// Falls back to testFilePath since no failure message to map
 		expect(annotations[0]).toMatchObject({ file: "src/test.spec.ts", message: "" });
 	});
 
@@ -407,9 +406,6 @@ describe("formatAnnotations annotations", () => {
 		expect(annotations[0]!.file).toBe("src/test.spec.ts");
 	});
 
-	// The workspace is canonicalized where the options are resolved, so a
-	// trailing slash is answered once for every annotation rather than per
-	// call.
 	it("should normalize a trailing slash in GITHUB_WORKSPACE", ({ expect }) => {
 		expect.assertions(1);
 

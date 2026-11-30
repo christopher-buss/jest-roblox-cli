@@ -2,25 +2,12 @@ import { PermissionError } from "@bedrock-rbx/ocale";
 
 import { formatMissingScopes, walkErrorChain } from "../utils/error-chain.ts";
 
-/**
- * A 404 makes the cached target suspect; it does not prove execution absent.
- *
- * @param err - The error to inspect.
- * @returns True when any error in the cause chain has status 404.
- */
 export function isNotFoundError(err: unknown): boolean {
 	return walkErrorChain(err).some((entry) => entry.statusCode === 404);
 }
 
-// Must match Open Cloud's error text for a return value over its 4 MiB cap.
 const OVERSIZED_RESULT_PATTERN = /Return results too large/i;
 
-/**
- * Rethrow an oversized-return failure with the remedy attached.
- *
- * @param err - The task failure.
- * @throws {@link Error} Always: `err` itself, or a new error with the remedy.
- */
 export function rethrowOversizedResult(err: unknown): never {
 	if (!(err instanceof Error) || !OVERSIZED_RESULT_PATTERN.test(err.message)) {
 		throw err;
@@ -39,12 +26,6 @@ export function rethrowOversizedResult(err: unknown): never {
 	);
 }
 
-/**
- * Describe an error for a user message.
- *
- * @param err - The error to describe.
- * @returns The missing scopes for a permission cause, else the message.
- */
 export function describeError(err: unknown): string {
 	const cause = err instanceof Error ? err.cause : undefined;
 	if (cause instanceof PermissionError) {

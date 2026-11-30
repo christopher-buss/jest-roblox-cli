@@ -1,20 +1,3 @@
-// Replaces `jest-extended`'s bundled `types/index.d.ts` wholesale, via the
-// `paths` entry in `tsconfig.node.json`. Node still loads the real package at
-// runtime; only type resolution is redirected.
-//
-// The package declares `namespace jest { interface Matchers<R> }` with one type
-// parameter and permissive generic signatures. This replacement adds the
-// asserted value as `T`, which keeps matcher arguments subject-aware, and
-// connects it directly to Vitest's `Matchers<R, T>` extension point. Importing
-// the package's declarations would add overloads that silently accept invalid
-// arguments through `any`/`unknown` fallbacks.
-//
-// Matchers vitest implements itself (`toHaveBeenCalledBefore`, `-After`,
-// `-Once`, `-ExactlyOnceWith`, `toBeNaN`) are omitted: they are declared on
-// vitest's own `Assertion`, which shadows anything declared here. Matchers not
-// declared here fail loudly at the call site with TS2339 rather than going
-// silently untyped.
-
 import "vitest";
 
 /**
@@ -24,12 +7,29 @@ import "vitest";
  */
 type Subject<T> = T extends Promise<unknown> ? unknown : T;
 
+/**
+ * Element type of an array subject, else `unknown`.
+ * @template T - Type of the value under assertion.
+ */
 type ArrayElement<T> = Subject<T> extends ReadonlyArray<infer E> ? E : unknown;
 
+/**
+ * Key type of an object subject.
+ * @template T - Type of the value under assertion.
+ */
 type ObjectKey<T> = keyof Subject<T>;
 
+/**
+ * Value type of an object subject.
+ * @template T - Type of the value under assertion.
+ */
 type ObjectValue<T> = Subject<T>[keyof Subject<T>];
 
+/**
+ * The jest-extended matchers that `expect` gains in every Vitest spec.
+ * @template R - Return type of each matcher.
+ * @template T - Type of the value under assertion.
+ */
 interface JestExtendedMatchers<R, T = unknown> {
 	/** Use `.toBeAfter` when checking if a date occurs after `date`. */
 	toBeAfter(date: Date): R;
@@ -382,16 +382,29 @@ interface JestExtendedMatchers<R, T = unknown> {
 	 */
 	toThrowWithMessage(
 		type:
-			| ((...args: Array<any>) => { message: string })
-			| (new (...args: Array<any>) => { message: string }),
+			| ((...args: Array<any>) => {
+					/** Message of the thrown error. */
+					message: string;
+			  })
+			| (new (...args: Array<any>) => {
+					/** Message of the thrown error. */
+					message: string;
+			  }),
 		message: RegExp | string,
 	): R;
 }
 
+/** Adds the jest-extended matchers to Vitest's `expect`. */
 declare module "vitest" {
+	/**
+	 * Vitest matchers with the jest-extended ones added.
+	 * @template R - Return type of each matcher.
+	 * @template T - Type of the value under assertion.
+	 */
 	interface Matchers<R, T> extends JestExtendedMatchers<R, T> {}
 }
 
+/** The jest-extended matchers, for `expect.extend`. */
 declare const matchers: Parameters<typeof import("vitest").expect.extend>[0];
 
 export = matchers;

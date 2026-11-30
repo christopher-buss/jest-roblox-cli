@@ -9,11 +9,6 @@ interface WorkspaceDispatchInput {
 	vmParallel?: ParallelOption;
 }
 
-/**
- * The dispatch options of a workspace run.
- * @param input - Bail, parallelism and streaming consumer.
- * @returns The dispatch options of the run.
- */
 export function prepareWorkspaceDispatch({
 	bail = false,
 	onStreamingResult,

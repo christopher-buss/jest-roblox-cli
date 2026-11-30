@@ -16,36 +16,34 @@ import { unwrapPath } from "./tree-node.ts";
 /** Resolver tree metadata and children, including legacy property arrays. */
 export type RojoTree = RojoTreeMembers & RojoTreeMetadata;
 
-/**
- * Everything a walk of a Rojo project discovers. The resolver owns these
- * collections once the walk returns; the walker keeps no reference.
- */
 export interface RojoWalk {
-	/** Exact file mappings, which take precedence over directory partitions. */
 	filePathToRbxPathMap: Map<string, RbxPath>;
-	/** Whether a DataModel root enables game-container visibility rules. */
 	isGame: boolean;
-	/** Mounts in lookup precedence order; the first containing prefix wins. */
 	partitions: Array<PartitionInfo>;
-	/** Project paths whose changes invalidate the captured walk. */
 	walkedConfigFiles: Set<string>;
-	/** Canonical directories visited while discovering nested projects. */
 	walkedDirectories: Set<string>;
-	/** Recoverable discovery and parse diagnostics, in encounter order. */
 	warnings: Array<string>;
 }
 
+/** The `$`-prefixed keys of a Rojo tree node. */
 interface RojoTreeMetadata {
+	/** The class of the instance the node builds. */
 	$className?: string;
+	/** Whether Rojo keeps instances it did not create. */
 	$ignoreUnknownInstances?: boolean;
-	$path?: string | { optional: string };
+	/** The file or directory the node mounts. */
+	$path?:
+		| string
+		| {
+				/** A mount Rojo skips when the path is missing. */
+				optional: string;
+		  };
+	/** Property values for the instance, in the current or legacy form. */
 	$properties?: Array<JSONValue> | JSONObject;
 }
 
+/** The child nodes of a Rojo tree node, by instance name. */
 interface RojoTreeMembers {
-	// Members are trees, but the metadata keys above live in the same object, so
-	// the index signature has to admit their value types too. Walkers narrow
-	// with `isRojoTree` after filtering out the `$`-prefixed keys.
 	[name: string]:
 		| Array<JSONValue>
 		| boolean
@@ -53,7 +51,10 @@ interface RojoTreeMembers {
 		| RojoTree
 		| string
 		| undefined
-		| { optional: string };
+		| {
+				/** A mount Rojo skips when the path is missing. */
+				optional: string;
+		  };
 }
 
 interface RojoFile {
@@ -65,9 +66,6 @@ interface RojoFile {
 const rojoFileSchema = type({
 	"name": "string",
 	"servePort?": "number",
-	// `parseTree` reads `$path` and `$className` off this value unchecked.
-	// Members stay with `isRojoTree`: arktype would reject `$` keys this fork
-	// does not model.
 	"tree": treeSchema,
 }).as<RojoFile>();
 
@@ -185,8 +183,6 @@ class RojoWalker {
 			return { isDirectory, isFile };
 		}
 
-		// Symlinks, NTFS junctions, and entries on network or FUSE mounts can
-		// report neither type. A broken symlink has no target: warn and skip it.
 		const childPath = path.join(directory, entry.name);
 		try {
 			const stat = this.fileSystem.statSync(childPath, { throwIfNoEntry: false });
@@ -195,7 +191,6 @@ class RojoWalker {
 				return undefined;
 			}
 
-			// searchDirectory and parseConfig read this cache outside any try.
 			this.cachedRealpath(childPath);
 			isFile = stat.isFile();
 			isDirectory = stat.isDirectory();
@@ -229,8 +224,6 @@ class RojoWalker {
 	private parsePath(itemPath: string): void {
 		const luauPath = convertToLuau(itemPath);
 
-		// Must precede the extension check: `.json` is a module extension, so a
-		// nested project would map as a leaf and its mounts would go unread.
 		if (isRojoProjectFileName(path.basename(luauPath))) {
 			this.parseConfig(luauPath, true);
 			return;
@@ -248,11 +241,6 @@ class RojoWalker {
 	}
 
 	private searchChildren(directory: string, directoryEntries: Array<DirectoryEntry>): void {
-		// Two-phase: parse every sibling *.project.json before recursing into
-		// sibling directories. parsePath / parseConfig insert partitions via
-		// unshift, and getRbxPathFromFilePath returns the first match, so
-		// interleaving in raw entry order would shuffle partition precedence
-		// for overlapping mounts.
 		const projectFiles = new Array<string>();
 		const subDirectories = new Array<{ name: string; path: string }>();
 
@@ -282,8 +270,6 @@ class RojoWalker {
 	private searchDirectory(directory: string, item?: string): void {
 		const realPath = this.cachedRealpath(directory);
 		this.walkedDirectories.add(realPath);
-		// readdirSync transparently follows a symlink on the argument; the
-		// result is equivalent to readdirSync(realpathSync(directory)).
 		const directoryEntries = this.fileSystem.readdirSync(directory, { withFileTypes: true });
 
 		if (directoryEntries.some((entry) => entry.name === ROJO_DEFAULT_NAME)) {
@@ -307,13 +293,6 @@ class RojoWalker {
 	}
 }
 
-/**
- * Walk a Rojo project file, following every nested project and `$path` mount it
- * references.
- * @param rojoConfigFilePath - Path to the `*.project.json` file to walk.
- * @param fileSystem - Host for all reads and directory discovery.
- * @returns Everything the walk discovered.
- */
 export function walkRojoConfig(
 	rojoConfigFilePath: string,
 	fileSystem: FileSystem = nodeFileSystem,
@@ -323,12 +302,6 @@ export function walkRojoConfig(
 	return walker.result();
 }
 
-/**
- * Walk an in-memory Rojo tree rather than a project file on disk.
- * @param options - Tree and directory its mounts are written against.
- * @param fileSystem - Host for all reads and directory discovery.
- * @returns Everything the walk discovered.
- */
 export function walkRojoTree(
 	{ basePath, tree }: { basePath: string; tree: RojoTree },
 	fileSystem: FileSystem = nodeFileSystem,

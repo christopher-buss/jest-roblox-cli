@@ -7,12 +7,6 @@ import type { MappedCoverageResult } from "./mapper-types.ts";
 /** Decides whether a source file shows in the agent text table. */
 export type CoverageDisplayPredicate = (normalizedAbsolutePath: string) => boolean;
 
-/**
- * Keep files that are the source twin of one of `testFiles`.
- * @param testFiles - Test file paths, absolute or relative to `rootDirectory`.
- * @param rootDirectory - Base for resolving relative test paths.
- * @returns A predicate over normalized-absolute source paths.
- */
 export function sourceTwinFilter(
 	testFiles: ReadonlyArray<string>,
 	rootDirectory: string,
@@ -27,11 +21,6 @@ export function sourceTwinFilter(
 	return (candidate) => twins.has(candidate);
 }
 
-/**
- * Keep files under one of `roots`.
- * @param roots - Static include roots of the selected projects.
- * @returns A predicate over normalized-absolute source paths.
- */
 export function projectRootFilter(roots: ReadonlyArray<string>): CoverageDisplayPredicate {
 	const normalizedRoots = roots.map((root) => normalizeWindowsPath(root));
 
@@ -42,19 +31,13 @@ export function projectRootFilter(roots: ReadonlyArray<string>): CoverageDisplay
 	};
 }
 
-/**
- * Narrow mapped coverage to the files `predicate` keeps.
- * Path resolution must match `filterCoverageUniverse`.
- * @param mapped - Mapped coverage of the full universe.
- * @param predicate - Decides which files the table shows.
- * @returns A new result holding only the kept files.
- */
 export function narrowMappedForAgentTable(
 	mapped: MappedCoverageResult,
 	predicate: CoverageDisplayPredicate,
 ): MappedCoverageResult {
 	const files = Object.fromEntries(
 		Object.entries(mapped.files).filter(([filePath]) => {
+			// Path resolution must match `filterCoverageUniverse`.
 			return predicate(normalizeWindowsPath(path.resolve(filePath)));
 		}),
 	);

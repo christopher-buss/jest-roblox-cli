@@ -33,13 +33,6 @@ interface StealingPoolOutcome {
 	results: Array<ScriptResult>;
 }
 
-/**
- * Run one bucket's materializer entries, re-sending a script for whatever its
- * task deferred.
- *
- * @param options - The bucket's entries, the bail flag, and the task runner.
- * @returns Collected entries by job index, and whether any task bailed.
- */
 export async function drainDeferralsAsync({
 	bail,
 	entries,
@@ -73,13 +66,6 @@ export async function drainDeferralsAsync({
 	return { bailed: hasBailed, collected };
 }
 
-/**
- * Run the work-stealing task wave and poll the streaming map alongside it.
- *
- * @param options - Task runner, task count, key count, and streaming hooks.
- * @returns Every task's result.
- * @rejects The first task failure.
- */
 export async function drainStealingPoolAsync({
 	requiredKeyCount,
 	runTask,

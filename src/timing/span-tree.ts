@@ -1,45 +1,22 @@
-/** One accumulated span; repeated names accumulate into one node. */
 export interface SpanNode {
-	/** The span name, unique among its siblings. */
 	name: string;
-	/** Child spans by name, in first-seen order. */
 	children: Map<string, SpanNode>;
-	/** Whether an `open` on this node has ever closed. */
 	closed: boolean;
-	/** How many opens, closes or records landed on this node. */
 	count: number;
-	/** Summed duration of every landing, in milliseconds. */
 	elapsedMs: number;
 }
 
-/** Callbacks a span tree reports opens and closes through. */
 export interface CreateSpanTreeOptions {
-	/** Called as any span closes, with `isRoot` true for a top-level one. */
 	onSpanClose: (node: SpanNode, isRoot: boolean) => void;
-	/** Called as any span opens, with `isRoot` true for a top-level one. */
 	onSpanOpen: (node: SpanNode, isRoot: boolean) => void;
 }
 
-/** A tree of named spans timed against one shared stack. */
 export interface SpanTree {
-	/**
-	 * Opens a span; the closer returns this frame's elapsed time. LIFO only.
-	 */
 	open: (name: string) => () => number;
-	/** Adds `elapsedMs` to a leaf span under the current frame. */
 	record: (name: string, elapsedMs: number) => void;
-	/** Top-level spans in first-seen order. */
 	readonly roots: Map<string, SpanNode>;
 }
 
-/**
- * The span bookkeeping behind the timing collector.
- * @param clock - The time source for span durations.
- * @param options - The open and close callbacks.
- * @param options.onSpanClose - Called as any span closes.
- * @param options.onSpanOpen - Called as any span opens.
- * @returns The `open` and `record` entry points over a fresh root map.
- */
 export function createSpanTree(
 	clock: { now: () => number },
 	{ onSpanClose, onSpanOpen }: CreateSpanTreeOptions,
@@ -67,20 +44,10 @@ export function createSpanTree(
 	return { open, record, roots };
 }
 
-/**
- * Writes `node` and its descendants through `sink`, one line per name.
- * @param node - The span to write.
- * @param sink - Receives each line.
- */
 export function emitSpanNode(node: SpanNode, sink: (line: string) => void): void {
 	emitIndented(node, { depth: 0, sink });
 }
 
-/**
- * Writes each never-closed root, then the host total.
- * @param roots - The tree's top-level spans.
- * @param sink - Receives each line.
- */
 export function emitFinalReport(roots: Map<string, SpanNode>, sink: (line: string) => void): void {
 	let total = 0;
 	for (const root of roots.values()) {
@@ -94,11 +61,6 @@ export function emitFinalReport(roots: Map<string, SpanNode>, sink: (line: strin
 	sink(formatSpanLine("TOTAL (host)", total));
 }
 
-/**
- * The line that announces a phase.
- * @param name - The span that just opened.
- * @returns The `[TIMING]` start line.
- */
 export function formatPhaseStart(name: string): string {
 	return `[TIMING] ${name}: start`;
 }
@@ -140,7 +102,6 @@ function pushSpan({
 	try {
 		onSpanOpen(node, stack.length === 1);
 	} catch (err) {
-		// The caller has no closer yet, so nothing else can pop this frame.
 		stack.pop();
 		throw err;
 	}

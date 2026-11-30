@@ -9,34 +9,18 @@ import {
 } from "../protocol/envelope.ts";
 import type { ProjectBackendResult } from "./interface.ts";
 
-/** One task's return envelope: what it ran, and why it stopped. */
 export interface DecodedEnvelope {
-	/** A package failed under `--bail`, so the rest were never started. */
 	bailed: boolean;
-	/** The return envelope filled up; another task collects the rest. */
 	deferred: boolean;
-	/** Entries the task returned, one per package or project it ran. */
 	entries: Array<WireEnvelopeEntry>;
-	/** `"batch"` when the game output belongs to the whole run. */
 	gameOutputScope?: "batch" | undefined;
 }
 
-/** One envelope entry plus the run-wide game output. */
 export interface ProjectResultInput extends EnvelopeEntry {
-	/** Game output to use when the entry has none of its own. */
 	readonly fallbackGameOutput: string | undefined;
-	/** `"batch"` when the game output belongs to the whole run. */
 	readonly gameOutputScope?: "batch" | undefined;
 }
 
-/**
- * Decode a task's return envelope in one pass.
- *
- * @param jestOutput - Raw task output.
- * @returns The stop flags, entries, and game output scope.
- * @throws {@link LuauScriptError} When the output is a whole-run error.
- * @throws {@link Error} When the output is no task envelope.
- */
 export function decodeEnvelope(jestOutput: string): DecodedEnvelope {
 	const raw = JSON.parse(jestOutput);
 	const envelope = taskEnvelopeSchema(raw);
@@ -54,12 +38,6 @@ export function decodeEnvelope(jestOutput: string): DecodedEnvelope {
 	};
 }
 
-/**
- * Whether a task stopped with queued work still outstanding.
- *
- * @param jestOutput - Raw task output.
- * @returns True when the task deferred queued work.
- */
 export function isEnvelopeDeferred(jestOutput: string): boolean {
 	try {
 		return decodeEnvelope(jestOutput).deferred;
@@ -68,14 +46,6 @@ export function isEnvelopeDeferred(jestOutput: string): boolean {
 	}
 }
 
-/**
- * Parse one envelope entry into a project result.
- *
- * @param options - The entry and the run-wide game output.
- * @returns The parsed project result.
- * @throws {@link LuauScriptError} When the Jest output is a script error; the
- *   error carries the entry's banner and game output.
- */
 export function buildProjectResult({
 	bannerOutput,
 	fallbackGameOutput,

@@ -29,10 +29,6 @@ describe("workspace --typecheckOnly e2e", () => {
 		expect(hasTypedResult).toBeTrue();
 	});
 
-	// The mixed run carries the failure reporting too. A broken package on its
-	// own used to have a test of its own, but it drives the same tsgo spawn and
-	// prints the same diagnostics; nothing about the failure path is specific
-	// to running the broken package alone.
 	it("should group type tests per package and name the failing one with its TS code", async ({
 		expect,
 	}) => {
@@ -54,8 +50,6 @@ describe("workspace --typecheckOnly e2e", () => {
 
 		const output = result.stdout + result.stderr;
 
-		// typed passes, typed-broken fails. The run fails overall, but BOTH
-		// packages' type tests are reported under their own package identity.
 		expect(result.exitCode).toBe(1);
 		expect(output).toContain("should reject a string assigned to number");
 		expect(output).toMatch(/TS\d+/);

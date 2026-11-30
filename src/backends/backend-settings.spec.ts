@@ -102,8 +102,6 @@ describe("auto backend", () => {
 	);
 
 	it("should select studio-cli when a Studio path is configured", ({ expect }) => {
-		// A configured path is a request for Studio: a wrong one fails at
-		// launch rather than quietly running on Open Cloud.
 		expect.assertions(1);
 
 		vi.spyOn(process.stderr, "write").mockReturnValue(true);

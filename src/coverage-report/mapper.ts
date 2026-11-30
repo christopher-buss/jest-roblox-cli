@@ -27,11 +27,9 @@ export interface CoverageMappingOptions {
 	traceMapFactory?: TraceMapFactory;
 }
 
-/**
- * Signature of {@link mapCoverageToTypeScript}, for injection.
- */
 export type CoverageMapper = typeof mapCoverageToTypeScript;
 
+/** Builds a position resolver from a raw source map. */
 type TraceMapFactory = (rawSourceMap: string) => PositionResolver;
 
 class CoverageMapMalformedError extends Error {

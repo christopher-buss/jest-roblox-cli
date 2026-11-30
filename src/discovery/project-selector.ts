@@ -2,24 +2,13 @@ import type { ProjectScope } from "../config/filter-projects-by-files.ts";
 import { matchFilesToProjects } from "../config/filter-projects-by-files.ts";
 import { assertKnownProjectNames } from "../config/projects.ts";
 
-/** Project and file filters shared by both run layouts. */
 export interface ProjectSelectorInput {
-	/** Invocation directory for positional files. */
 	fileBase: string;
-	/** Positional files, when supplied. */
 	files: ReadonlyArray<string> | undefined;
-	/** Requested project display names. */
 	names: ReadonlyArray<string> | undefined;
-	/** Projects and their include-pattern bases. */
 	scopes: ReadonlyArray<ProjectScope>;
 }
 
-/**
- * Select names before matching files, preserving scope order.
- * @param input - Project scopes and CLI filters.
- * @returns Selected scopes with absolute positional files, if filtered.
- * @throws {Error} When a name is unknown or no selected scope owns any file.
- */
 export function selectProjectScopes({
 	fileBase,
 	files,

@@ -43,14 +43,16 @@ const PLACE_CONTENT_ID_CLASS = "StringValue";
  */
 export type ExpectedPlaceIdentity =
 	| {
-			/** The Place Content Id the place build stamped into the place. */
-			contentId: string;
-			placeVersion?: undefined;
-	  }
-	| {
+			/** Absent: this alternative checks the place version. */
 			contentId?: undefined;
 			/** The version the publish minted for this run's upload. */
 			placeVersion: number;
+	  }
+	| {
+			/** The Place Content Id the place build stamped into the place. */
+			contentId: string;
+			/** Absent: this alternative checks the content id. */
+			placeVersion?: undefined;
 	  };
 
 const UNSAFE_IN_LITERAL_PATTERN = /["\\\n\r]/u;
@@ -111,10 +113,6 @@ export function placeIdentityGuardSource({
 		);
 	}
 
-	// Refused rather than escaped. Every id this repo mints is a hex digest, so
-	// a value that needs escaping is a caller fault rather than a string to
-	// repair, and emitting a guard from it would put whatever it carries into a
-	// script that runs on the operator's universe.
 	if (UNSAFE_IN_LITERAL_PATTERN.test(contentId)) {
 		throw new Error(
 			`Place Content Id cannot be embedded in the guard: ${JSON.stringify(contentId)} carries a quote, a backslash, or a line break.`,

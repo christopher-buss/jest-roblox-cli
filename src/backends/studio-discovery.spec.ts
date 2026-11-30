@@ -62,9 +62,6 @@ describe(discoverStudioPath, () => {
 	it("should pick the newest Studio executable by mtime across versions", ({ expect }) => {
 		expect.assertions(1);
 
-		// readdir returns entries alphabetically. The mtimes are arranged so the
-		// scan first sets a baseline (version-1), then updates to a newer one
-		// (version-2), then sees an older one it must reject (version-3).
 		const { fileSystem, volume } = seed({
 			[versionExe("version-1")]: "mid",
 			[versionExe("version-2")]: "new",

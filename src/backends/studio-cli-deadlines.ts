@@ -5,10 +5,8 @@ import { encodeNilRelayFrame, NIL_RETURN_PLUGIN_WAIT_MS } from "../protocol/stud
 import type { FileSystem } from "../utils/file-system.ts";
 import type { StudioCliProcess } from "./studio-cli-types.ts";
 
-/** Overrides how long Studio may take to start the run, in milliseconds. */
 export const BOOT_TIMEOUT_ENV = "JEST_ROBLOX_STUDIO_BOOT_TIMEOUT";
 
-/** Default milliseconds Studio may take to start the run. */
 export const DEFAULT_BOOT_WATCH_MS = 45_000;
 
 const LOG_LINE_SPLIT_PATTERN = /\r?\n/u;
@@ -23,23 +21,15 @@ const NIL_RETURN_HEADLINE =
 	"studio-cli: ExecuteRunModeAsync ended the test session early (it returned nil), " +
 	`and no run-mode plugin took the run over within ${NIL_RETURN_PLUGIN_WAIT_MS.toString()}ms.`;
 
-/** How long a run may go unanswered, and where to look when it does. */
 export interface ResultDeadline {
-	/** Wall clock in milliseconds from launch to the run starting. */
 	bootTimeout: number;
-	/** Studio's engine log, quoted back when the run never answers. */
 	outputFile: string;
-	/** Wall clock in milliseconds from the run starting to its result. */
 	timeout: number;
 }
 
-/** Answers a nil run return by asking the plugin to relay the result. */
 export interface NilReturnRelay {
-	/** Stops the pending expiry timer. */
 	clear: () => void;
-	/** Asks each ready plugin to relay, and starts the expiry timer. */
 	onNilReturn: () => void;
-	/** Records a ready plugin; relays to it when a nil return is pending. */
 	onPluginReady: (socket: WebSocket) => void;
 }
 
@@ -50,12 +40,6 @@ interface NilReturnRelayOptions extends Pick<ResultDeadline, "outputFile"> {
 	requestId: string;
 }
 
-/**
- * Start the boot deadline, then the run deadline once the run starts.
- *
- * @param options - Both timeouts, the log path, and the expiry callback.
- * @returns Controls that stop the deadlines or mark the run as started.
- */
 export function startRunDeadlines({
 	bootTimeout,
 	fileSystem,
@@ -66,9 +50,7 @@ export function startRunDeadlines({
 	fileSystem: FileSystem;
 	onExpired: (error: Error) => void;
 }): {
-	/** Stops the active deadline. */
 	clear: () => void;
-	/** Ends the boot deadline and starts the run deadline. */
 	markStarted: () => void;
 } {
 	function arm(ms: number, headline: string): NodeJS.Timeout {
@@ -100,12 +82,6 @@ export function startRunDeadlines({
 	};
 }
 
-/**
- * Starts a relay that answers a nil run return through the plugin socket.
- *
- * @param options - Request ID, plugin key, log path, and the expiry callback.
- * @returns The relay controls.
- */
 export function startNilReturnRelay({
 	onExpired,
 	requestId,
@@ -146,13 +122,6 @@ export function startNilReturnRelay({
 	};
 }
 
-/**
- * Fail the run when Studio fails to launch, or exits and no result follows
- * within a short grace.
- *
- * @param options - The Studio process, the log path, and the expiry callback.
- * @returns Controls that stop the watch once the run settles.
- */
 export function startProcessWatch({
 	child,
 	fileSystem,
@@ -163,7 +132,6 @@ export function startProcessWatch({
 	fileSystem: FileSystem;
 	onExpired: (error: Error) => void;
 }): {
-	/** Stops the watch and any pending exit grace. */
 	clear: () => void;
 } {
 	let isCleared = false;

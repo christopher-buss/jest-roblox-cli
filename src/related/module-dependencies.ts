@@ -14,26 +14,16 @@ import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import type { RojoRequireResolver } from "./rojo-requires.ts";
 import { createRojoRequireResolver } from "./rojo-requires.ts";
 
-/** Reads the requires of one Luau module. */
 export type DependencyReader = (file: string) => ModuleDependencies;
 
-/** Inputs of {@link createReaderCache}. */
 export interface ReaderOptions {
-	/** File system the Luau modules are read from. */
 	fileSystem: FileSystem;
-	/** Parser that reads each module's requires. */
 	parser: LuauParser;
-	/** Normalized paths of the related files, which may be deleted modules. */
 	relatedKeys: ReadonlyArray<string>;
 }
 
-/** The modules one Luau module requires, and whether any require is lost. */
 interface ModuleDependencies {
-	/** Paths of the required modules. */
 	dependencies: ReadonlySet<string>;
-	/**
-	 * The module cannot be read, or holds a require that cannot be followed.
-	 */
 	isOpen: boolean;
 }
 
@@ -45,22 +35,11 @@ interface ModuleReader {
 	resolveRojo: RojoRequireResolver | undefined;
 }
 
-// Mirror luau-ast's require resolver: its module probes, and the alias config
-// names it reads as config, not as modules.
 const LUAU_MODULE = /\.luau?$/;
 const MODULE_FORM = /(?:\/init)?\.luau?$/;
 const MODULE_FORMS = [".luau", ".lua", "/init.luau", "/init.lua"];
 const REQUIRE_CONFIG = ".config.luau";
 
-/**
- * One dependency reader per Rojo project, each with its own cache. String
- * requires resolve on disk, and a related Luau module gone from disk still
- * resolves, unless another form of it is on disk. Instance-path and
- * `TS.import` requires resolve through the Rojo project.
- *
- * @param options - File system, parser and related files.
- * @returns The reader of a Rojo project, or of none.
- */
 export function createReaderCache(
 	options: ReaderOptions,
 ): (rojoProjectPath: string | undefined) => DependencyReader {

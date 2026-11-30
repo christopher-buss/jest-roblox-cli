@@ -719,7 +719,6 @@ describe("formatResult exec errors", () => {
 
 		expect(output).toContain("unit-menu-app.test");
 		expect(output).toContain("Require-by-string is not enabled");
-		// Must not show "↓" (skipped symbol)
 		expect(output).not.toContain("\u2193");
 	});
 
@@ -1129,7 +1128,6 @@ describe("formatDescribeGroup all-passing else branch", () => {
 			testResults: [fileResult],
 		};
 
-		// color: true exercises the colored else-branch of formatDescribeGroup
 		const formatted = formatResult({
 			options: {
 				...defaultOptions,
@@ -1140,10 +1138,8 @@ describe("formatDescribeGroup all-passing else branch", () => {
 		});
 		const plain = stripVTControlCharacters(formatted);
 
-		// The all-passing "Passing" group should render with ✓ marker
 		expect(plain).toContain("✓ Passing");
 		expect(plain).toContain("(2 tests)");
-		// The failing group should still render with ❯
 		expect(plain).toContain("❯ Failing");
 	});
 });
@@ -1155,7 +1151,6 @@ describe("formatFilePath bare filename", () => {
 		const formatted = formatEmptyPassingFile("test.spec.ts", 500);
 
 		expect(formatted).toContain("test.spec.ts");
-		// No directory separator before filename
 		expect(formatted).not.toContain("/test.spec.ts");
 	});
 });
@@ -1211,7 +1206,6 @@ describe("formatTestInGroup duration undefined", () => {
 		});
 		const plain = stripVTControlCharacters(formatted);
 
-		// The passed test line should end with the title, no "ms" suffix
 		expect(plain).toContain("✓ no-dur passes");
 		expect(plain).toContain("× no-dur fails");
 	});
@@ -1334,8 +1328,6 @@ describe("formatTestInGroup skipped statuses", () => {
 	it("should exclude skipped test duration from group aggregate", ({ expect }) => {
 		expect.assertions(3);
 
-		// buildResult has failed.duration=5 and skipped.duration=99. The group
-		// header total must reflect only counted (passed/failed) durations.
 		const formatted = formatResult({
 			options: {
 				...defaultOptions,
@@ -1396,7 +1388,6 @@ describe("formatPass duration undefined", () => {
 		});
 
 		expect(formatted).toContain("✓ Suite should work");
-		// No "ms" suffix on the verbose pass line
 		expect(formatted).not.toMatch(/Suite should work\s+\d+ms/);
 	});
 });
@@ -1450,11 +1441,8 @@ describe("formatPassedFileSummary with non-passed test", () => {
 			timing: createTiming(500),
 		});
 
-		// Passed test shown in verbose output
 		expect(formatted).toContain("✓ Suite should pass");
-		// Pending test NOT shown in verbose passed file summary
 		expect(formatted).not.toContain("should be skipped");
-		// File summary still shows correct counts
 		expect(formatted).toContain("(2 tests");
 	});
 });
@@ -1634,8 +1622,6 @@ describe("formatResult loadstring hint", () => {
 	});
 });
 
-// --- Multi-project output ---
-
 describe("multi-project header", () => {
 	it("should show project name with pass count and test total", ({ expect }) => {
 		expect.assertions(4);
@@ -1696,8 +1682,6 @@ describe("multi-project header", () => {
 		expect(output).toBe("▶ core  1 passed (3 tests)");
 	});
 
-	// The header and the trailing `Test Files` row bucket the same files, so
-	// this pins the empty-file case on both sides of the report.
 	it("should count a file that collected no tests as passed", ({ expect }) => {
 		expect.assertions(2);
 
@@ -1867,8 +1851,6 @@ describe("multi-project section", () => {
 describe(formatMultiProjectResult, () => {
 	const noColorOptions: FormatOptions = { ...defaultOptions, color: false };
 
-	// --bail stops the run partway, so the report has to say the packages it
-	// shows are not the whole selection.
 	it("should report how far a bailed run got", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1924,8 +1906,6 @@ describe(formatMultiProjectResult, () => {
 		expect(output).toContain("▶ integration");
 		expect(output).toContain("Test Files");
 		expect(output).toContain("6 passed");
-		// The run header is emitted at the start of the run, not by the
-		// end-of-run formatter.
 		expect(output).not.toContain("RUN");
 	});
 

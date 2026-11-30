@@ -1,11 +1,5 @@
 import type { RawCoverageData, RawFileCoverage } from "./coverage-types.ts";
 
-/**
- * Sums two raw coverage datasets.
- * @param target - Base dataset; not mutated.
- * @param source - Dataset added on top.
- * @returns The merged dataset, or `target` when `source` is absent.
- */
 export function mergeRawCoverage(
 	target: RawCoverageData | undefined,
 	source: RawCoverageData | undefined,

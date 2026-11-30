@@ -6,12 +6,6 @@ import * as path from "node:path";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { readDeclaredGlobIgnorePaths } from "./glob-ignore.ts";
 
-/**
- * Rewrite every `$path` relative to the project file's directory.
- * @param projectJson - Serialized project with absolute `$path` values.
- * @param projectDirectory - Directory the project file is written to.
- * @returns The project re-serialized with relative `$path` values.
- */
 export function relativizeProjectPaths(projectJson: string, projectDirectory: string): string {
 	const project = JSON.parse(projectJson);
 	assert(isJsonObject(project), "a rojo project is a JSON object");

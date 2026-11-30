@@ -21,17 +21,8 @@ export interface FakeOpenCloudServer {
 	uploadCount: number;
 }
 
-/**
- * Mutable per-server state, threaded through every route handler. The
- * `counters` are read back by the returned server's `uploadCount` getter, so
- * they must stay one shared object rather than copied numbers.
- */
 export interface FakeOpenCloudState {
-	/**
-	 * Filled in once the server is listening; the create route hands it out.
-	 */
 	baseUrl: string;
-	/** Answers for the probes still to come, consumed in order. */
 	bootProbes: Array<BootProbeAnswer>;
 	calls: FakeOpenCloudServer["calls"];
 	counters: { itemSeq: number; taskIndex: number; uploadCount: number };

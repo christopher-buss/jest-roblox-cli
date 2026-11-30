@@ -26,8 +26,6 @@ function module.patch(jestModule: ModuleScript)
 
 	patchedRuntimeClasses[Runtime] = true
 	local originalTeardown = Runtime.teardown
-	-- Couples to jest-runtime's `_internalModuleRegistry` (keyed by
-	-- ModuleScript) and jest-circus `circus/types.STATE_SYM`.
 	Runtime.teardown = function(self: any, ...: any): ...any
 		local registry = self._internalModuleRegistry
 		local entry = if registry then registry:get(circusTypes) else nil

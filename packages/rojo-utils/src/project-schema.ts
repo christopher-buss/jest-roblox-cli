@@ -2,10 +2,6 @@ import { type, type Type } from "arktype";
 
 import type { RojoTreeNode } from "./rojo-types.ts";
 
-/**
- * Validates only metadata; walkers narrow child values independently. Rejects
- * arrays as roots.
- */
 export const treeSchema: Type<RojoTreeNode> = type({
 	"$className?": "string",
 	"$ignoreUnknownInstances?": "boolean",

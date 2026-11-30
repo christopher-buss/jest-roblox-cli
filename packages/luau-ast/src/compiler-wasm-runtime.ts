@@ -21,7 +21,7 @@ interface CompilerWasmRequest {
 	source: string;
 }
 
-/** @external C ABI symbol names from compiler-wrapper.cpp. */
+/** @external */
 interface CompilerWasmExports {
 	_initialize: () => void;
 	compile_with_statistics: (
@@ -37,11 +37,6 @@ interface CompilerWasmExports {
 	memory: WebAssembly.Memory;
 }
 
-/**
- * Instantiate the embedded compiler and expose its raw payloads.
- * @param instantiate - Host for the generated compiler module's C ABI.
- * @returns The initialized compiler backend.
- */
 export function createCompilerWasmRuntime(
 	instantiate: typeof instantiateWasm = instantiateWasm,
 ): CompilerWasmRuntime {

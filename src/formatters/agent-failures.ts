@@ -10,38 +10,17 @@ import {
 } from "./failure-model.ts";
 import { makeRelative, resolveDisplayPath } from "./shared.ts";
 
-/**
- * Reads the source lines around a location.
- */
 export type SourceSnippetReader = typeof getSourceSnippet;
 
-/**
- * Options of one agent failure.
- */
 export interface FailureFormatOptions {
-	/**
-	 * Reads the source lines a snippet shows.
-	 */
 	getSourceSnippet: SourceSnippetReader;
-	/**
-	 * Directory that failure paths are shown relative to.
-	 */
 	rootDir: string;
-	/**
-	 * Maps Luau paths and locations back to TypeScript source.
-	 */
 	sourceMapper?: SourceMapper | undefined;
 }
 
-/**
- * One failed test with the display path and options it renders with.
- */
 export interface AgentFailure {
-	/** Display path of the test file. */
 	filePath: string;
-	/** Options the failure renders with. */
 	options: FailureFormatOptions;
-	/** The failed test. */
 	test: TestCaseResult;
 }
 
@@ -53,12 +32,6 @@ interface SnippetContext {
 	snippetLevel: SnippetLevel;
 }
 
-/**
- * Every failed test of one result, with its display path.
- * @param result - Result whose failed tests to collect.
- * @param options - Options the failures render with.
- * @returns The failures in file order.
- */
 export function collectAgentFailures(
 	result: JestResult,
 	options: FailureFormatOptions,
@@ -73,16 +46,6 @@ export function collectAgentFailures(
 	});
 }
 
-/**
- * Render failed tests for the agent formatter, up to `maxFailures` across the
- * whole run.
- * @param options - The failures, the cap and the failure total.
- * @param options.failures - Every failed test in the run, in order.
- * @param options.maxFailures - Most failures to render.
- * @param options.totalFailures - Failure total that picks how many snippets
- *   each failure shows.
- * @returns Output lines, ending with an omitted-count line when capped.
- */
 export function formatFailures({
 	failures,
 	maxFailures,

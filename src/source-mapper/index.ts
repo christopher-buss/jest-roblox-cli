@@ -42,47 +42,30 @@ export interface SourceMapper {
 	resolveTestFilePath(testFilePath: string): string | undefined;
 }
 
-/** Inputs for {@link createSourceMapper}. */
 export interface SourceMapperConfig {
-	/** Where sources and maps are read. Defaults to the real filesystem. */
 	fileSystem: FileSystem;
-	/** The tsconfig source and output roots to map through. */
 	mappings: ReadonlyArray<TsconfigMapping>;
-	/** The Rojo project that places files in the DataModel. */
 	rojoProject: RojoProject;
-	/** Folder relative mounts resolve in; without it, paths stay relative. */
 	rootDirectory?: string | undefined;
 }
 
-/** Source lines around a failure, for display. */
 export interface SourceSnippet {
-	/** The 1-indexed failure column, when known. */
 	column?: number | undefined;
-	/** The 1-indexed failing line. */
 	failureLine: number;
-	/** The lines shown, each with its 1-indexed number. */
 	lines: Array<{
-		/** The line text. */
 		content: string;
-		/** The 1-indexed line number. */
 		num: number;
 	}>;
 }
 
+/** A failure message with its stack frames mapped back to source. */
 interface MappedFailure {
+	/** Source locations of the mapped frames, in stack order. */
 	locations: Array<MappedLocation>;
+	/** The failure message with each mapped frame rewritten. */
 	message: string;
 }
 
-/**
- * Build a source mapper for one project.
- * @param config - The Rojo project, tsconfig mappings and filesystem.
- * @param config.fileSystem - Where sources and maps are read.
- * @param config.mappings - The tsconfig roots to map through.
- * @param config.rojoProject - The Rojo project to resolve paths against.
- * @param config.rootDirectory - Directory relative mounts resolve in.
- * @returns A mapper that rewrites frames through this project's maps.
- */
 export function createSourceMapper({
 	fileSystem,
 	mappings,
@@ -117,11 +100,6 @@ export function createSourceMapper({
 	}
 }
 
-/**
- * Compose source mappers into one that tries every child in order.
- * @param mappers - The child mappers, tried in order.
- * @returns The sole child, a composite, or `undefined` for none.
- */
 export function combineSourceMappers(
 	mappers: ReadonlyArray<SourceMapper>,
 ): SourceMapper | undefined {
@@ -156,17 +134,6 @@ export function combineSourceMappers(
 	};
 }
 
-/**
- * Read the source lines around a failing line.
- * @param options - The file, the line and how much context to show.
- * @param options.column - The failure column; found from an `expect` if absent.
- * @param options.context - Lines to show either side; defaults to 2.
- * @param options.filePath - The source file to read.
- * @param options.fileSystem - Where the file is read.
- * @param options.line - The 1-indexed failing line.
- * @param options.sourceContent - Source text to use in place of reading.
- * @returns The snippet, or `undefined` when the file is absent.
- */
 export function getSourceSnippet({
 	column,
 	context = 2,

@@ -266,11 +266,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should resolve ../  paths relative to source map location", ({ expect }) => {
 			expect.assertions(2);
 
-			// roblox-ts source maps produce paths relative to the .lua.map file,
-			// e.g., ../../../packages/src/player.ts from
-			// out/packages/src/player.lua.map. The mapper should resolve these to
-			// cwd-relative paths so that collectCoverageFrom glob patterns can
-			// match them.
 			const coverageMap = createCoverageMap({
 				"0": span(5, 1, 20),
 			});
@@ -308,8 +303,6 @@ describe(mapCoverageToTypeScript, () => {
 				traceMapFactory: () => resolvePosition,
 			});
 
-			// Should resolve to cwd-relative path, not raw source map relative
-			// path
 			expect(result.files["packages/src/player.ts"]).toBeDefined();
 			expect(result.files["../../../packages/src/player.ts"]).toBeUndefined();
 		});
@@ -317,8 +310,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should normalize Windows backslash paths from source maps", ({ expect }) => {
 			expect.assertions(2);
 
-			// roblox-ts on Windows produces source maps with backslash paths
-			// like ..\\src\\player.ts instead of ../src/player.ts
 			const coverageMap = createCoverageMap({
 				"0": span(5, 1, 20),
 			});
@@ -433,8 +424,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should keep existing end when it has higher column on the same line", ({ expect }) => {
 			expect.assertions(1);
 
-			// Two Luau stmts map to same TS start, same end line
-			// First has HIGHER end column than second → existing end is kept
 			const coverageMap = createCoverageMap({
 				"0": span(3, 1, 20),
 				"1": span(7, 1, 10),
@@ -450,8 +439,6 @@ describe(mapCoverageToTypeScript, () => {
 				},
 			});
 
-			// First stmt end col 25 > second stmt end col 5, same line →
-			// existing wins
 			expect(end).toStrictEqual({ column: 25, line: 2 });
 		});
 	});
@@ -472,7 +459,6 @@ describe(mapCoverageToTypeScript, () => {
 				...PLAYER_LINE_5,
 			});
 
-			// Statement "0" is not in the s record
 			const coverageData: RawCoverageData = {
 				"shared/player.luau": { s: {} },
 			};
@@ -516,8 +502,6 @@ describe(mapCoverageToTypeScript, () => {
 				...PLAYER_LINE_5,
 			});
 
-			// Instrumented (in the manifest) but never required by a test, so it
-			// is absent from the runtime hit map.
 			const result = mapPlayer({ coverageData: {}, fileSystem, resolvePosition });
 
 			const file = result.files["src/shared/player.ts"];
@@ -769,7 +753,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should throw when a functionMap entry fails schema validation", ({ expect }) => {
 			expect.assertions(1);
 
-			// "1" is missing required "name" field; whole-sidecar schema fails.
 			const coverageMap = createCoverageMap(
 				{},
 				{
@@ -809,9 +792,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// Only start has a mapping; end (line 8) returns null source,
-			// so function can't be mapped, and no statements resolved a
-			// TS path to fall back to
 			const resolvePosition = resolverFromMappings({
 				"5:0": playerTs(3, 0),
 			});
@@ -846,7 +826,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// Statement maps, but function location (line 99) does not
 			const resolvePosition = resolverFromMappings({
 				...PLAYER_LINE_5,
 			});
@@ -930,7 +909,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// Statements map to two different TS files
 			const resolvePosition = resolverFromMappings({
 				"5:0": { column: 0, line: 3, source: "src/shared/a.ts" },
 				"5:19": { column: 25, line: 3, source: "src/shared/a.ts" },
@@ -944,7 +922,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
-			// Function lands in one of the two TS files (first resolved)
 			const aFile = result.files["src/shared/a.ts"];
 			const bFile = result.files["src/shared/b.ts"];
 			const funcInA = Object.keys(aFile!.fnMap).length;
@@ -970,7 +947,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// No mappings at all; no TS path can be inferred
 			const resolvePosition = resolverFromMappings({});
 
 			const coverageData: RawCoverageData = {
@@ -987,7 +963,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should throw when coverage map fails top-level schema validation", ({ expect }) => {
 			expect.assertions(1);
 
-			// Missing required "statementMap" field
 			const fileSystem = setupFs({
 				"out/shared/player.luau.cov-map.json": JSON.stringify({ invalid: true }),
 				"out/shared/player.luau.map": '{"version":3}',
@@ -1009,8 +984,6 @@ describe(mapCoverageToTypeScript, () => {
 		}) => {
 			expect.assertions(2);
 
-			// Two Luau statements map to the same TS start but different end
-			// lines
 			const coverageMap = createCoverageMap({
 				"0": span(3, 1, 15),
 				"1": span(7, 1, 10),
@@ -1018,7 +991,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// Both map to the same TS start (line 2, col 0) but different ends
 			const resolvePosition = resolverFromMappings({
 				"3:0": playerTs(2, 0),
 				"3:14": playerTs(3, 10),
@@ -1039,8 +1011,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const file = result.files["src/shared/player.ts"];
 
-			// Coalesced: hit count summed, end is the later position (line 5 >
-			// line 3)
 			expect(file!.s["0"]).toBe(6);
 			expect(file!.statementMap["0"]!.end).toStrictEqual({ column: 5, line: 5 });
 		});
@@ -1058,7 +1028,6 @@ describe(mapCoverageToTypeScript, () => {
 				"1": span(5, 1, 10),
 			});
 
-			// Both map to the same TS start but first ends on a later line
 			const end = mergedStatementEnd({
 				coverageMap,
 				mappings: {
@@ -1069,8 +1038,6 @@ describe(mapCoverageToTypeScript, () => {
 				},
 			});
 
-			// First statement's end (line 6) > second's end (line 3), so line 6
-			// wins
 			expect(end).toStrictEqual({ column: 10, line: 6 });
 		});
 	});
@@ -1168,7 +1135,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should default branch arm hit counts to zero when not in raw data", ({ expect }) => {
 			expect.assertions(1);
 
-			// No "b" field in raw coverage
 			const result = mapPlayerBranch({
 				hits: undefined,
 				locations: [span(3, 1, 10), span(5, 1, 10)],
@@ -1229,7 +1195,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// Only start positions have mappings; end (line 9) returns null
 			const resolvePosition = resolverFromMappings({
 				"7:0": playerTs(6, 0),
 				"8:0": playerTs(6, 0),
@@ -1249,7 +1214,6 @@ describe(mapCoverageToTypeScript, () => {
 		}) => {
 			expect.assertions(1);
 
-			// No mappings: originalPositionFor returns null source
 			const result = mapPlayerBranch({
 				hits: [1],
 				locations: [span(99, 1, 10)],
@@ -1300,13 +1264,10 @@ describe(mapCoverageToTypeScript, () => {
 		}) => {
 			expect.assertions(1);
 
-			// branchEntrySchema requires "locations" (array) and "type" (string)
-			// Providing a missing "type" field makes it invalid
 			const rawCoverageMap = {
 				branchMap: {
 					"1": {
 						locations: [span(3, 1, 10)],
-						// "type" field intentionally omitted
 					},
 				},
 				statementMap: {},
@@ -1326,8 +1287,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should map branch with implicit else arm using zero-width location", ({ expect }) => {
 			expect.assertions(3);
 
-			// Simulates an if-without-else where the instrumenter adds an
-			// implicit else arm with a zero-width span at the if-keyword position
 			const coverageMap = createCoverageMap(
 				{},
 				{
@@ -1342,7 +1301,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// Both arms map to the same TS source file
 			const resolvePosition = resolverFromMappings({
 				"3:0": playerTs(2, 0),
 				"3:9": playerTs(2, 15),
@@ -1518,8 +1476,6 @@ describe(mapCoverageToTypeScript, () => {
 		it("should retain statement coverage when a phantom branch is dropped", ({ expect }) => {
 			expect.assertions(3);
 
-			// Dropping the phantom must filter only the branch entry, not silence
-			// other coverage for the same file.
 			const coverageMap = createCoverageMap(
 				{
 					"0": span(7, 1, 10),
@@ -1565,10 +1521,6 @@ describe(mapCoverageToTypeScript, () => {
 		}) => {
 			expect.assertions(2);
 
-			// A one-line ternary compiles to a Luau if-expression with one
-			// column-0 source-map segment, so every arm snaps to the same TS
-			// position, like a phantom. An expr-if is a real branch; the phantom
-			// signature applies only to statement `if`s (type "if").
 			const coverageMap = createCoverageMap(
 				{},
 				{
@@ -1583,7 +1535,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			// One segment on line 3 → every column snaps to the same TS position.
 			const resolvePosition = resolverFromMappings({
 				"3:0": playerTs(2, 0),
 				"3:4": playerTs(2, 0),
@@ -1615,12 +1566,10 @@ describe(mapCoverageToTypeScript, () => {
 				},
 			});
 
-			// Only cov-map exists; no .luau.map source map (native Luau).
 			const fileSystem = setupFs({
 				"out/shared/player.luau.cov-map.json": JSON.stringify(coverageMap),
 			});
 
-			// Instrumented but never required by a test → absent from hit map.
 			const result = mapPlayer({ coverageData: {}, fileSystem });
 
 			const file = result.files["shared/player.luau"];
@@ -1661,7 +1610,6 @@ describe(mapCoverageToTypeScript, () => {
 				"out/shared/player.luau.cov-map.json": JSON.stringify(coverageMap),
 			});
 
-			// Create manifest with two different keys pointing to the same file
 			const baseFile = createManifestFiles(1)["shared/player.luau"];
 			const manifest = createManifest({
 				"shared/player-alias.luau": {
@@ -1671,7 +1619,6 @@ describe(mapCoverageToTypeScript, () => {
 				"shared/player.luau": baseFile,
 			});
 
-			// Process both entries; second hits "already initialized" branches
 			const combinedCoverage: RawCoverageData = {
 				"shared/player-alias.luau": {
 					b: { "0": [0, 1] },
@@ -1694,8 +1641,6 @@ describe(mapCoverageToTypeScript, () => {
 
 			const file = result.files["shared/player.luau"]!;
 
-			// Both entries contributed; second hit the "already initialized"
-			// branch
 			expect(file).toBeDefined();
 			expect(Object.keys(file.fnMap)).not.toBeEmpty();
 			expect(Object.keys(file.branchMap)).not.toBeEmpty();

@@ -12,19 +12,10 @@ export interface RunEntryOptions {
 	seams?: RunSeams;
 }
 
-/**
- * Whether the `TIMING` environment variable asks for the timing report.
- * @returns True when `TIMING` is set.
- */
 export function readTimingSetting(): boolean {
 	return process.env["TIMING"] !== undefined;
 }
 
-/**
- * Settle every run entry's omitted options on the Node implementations, once.
- * @param options - The caller's run options.
- * @returns Run options with nothing left to default.
- */
 export function settleRunEntry(options: RunEntryOptions): Required<RunEntryOptions> {
 	return {
 		fileSystem: nodeFileSystem,

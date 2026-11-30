@@ -13,21 +13,21 @@ import type { ScriptResult } from "./runner-types.ts";
  * infrastructure failure, not a Jest result.
  */
 export class TaskStallError extends ExecutionTimeoutError {
+	/** Inconclusive task evidence collected at the deadline. */
 	public readonly evidence: TaskStallEvidence;
 
 	public override name = "TaskStallError";
 
-	/**
-	 * Retain an inconclusive task stall and its recovery handle.
-	 * @param options - Original failure, recovery callback and inconclusive task evidence.
-	 */
 	constructor({
 		error,
 		evidence,
 		readResultAsync,
 	}: {
+		/** The poll failure whose message and cause are kept. */
 		error: Error;
+		/** Inconclusive task evidence collected at the deadline. */
 		evidence: TaskStallEvidence;
+		/** Rereads the original task; it never submits another. */
 		readResultAsync: (signal?: AbortSignal) => Promise<ScriptResult>;
 	}) {
 		super(error, readResultAsync);
@@ -35,11 +35,6 @@ export class TaskStallError extends ExecutionTimeoutError {
 	}
 }
 
-/**
- * Attach recovery to timeouts while retaining ordinary poll failures.
- * @param options - Original poll failure, observation context and same-task recovery callback.
- * @returns Recoverable timeout classification or the original poll failure.
- */
 export function toExecutionError({
 	context,
 	error,

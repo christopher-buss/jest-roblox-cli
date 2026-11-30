@@ -5,14 +5,6 @@ import { type DisplayPathOptions, resolveDisplayPath } from "./shared.ts";
 
 const COLLATOR = new Intl.Collator();
 
-/**
- * The end-of-run list of Blocked tests, each with the gaps that reached it.
- * Undefined when no test is Blocked.
- *
- * @param result - The run's result, with gaps on its tests and files.
- * @param options - The run's root and the mapper to each file's source path.
- * @returns The Blocked list, or undefined when no test is Blocked.
- */
 export function formatGapSummary(
 	result: JestResult,
 	options: DisplayPathOptions,

@@ -1,8 +1,4 @@
 --!nocheck
--- Lute-driven test for the workspace bail signal. Pure over a fake SortedMap:
--- no Roblox, no MemoryStore. The module under test is inlined into the
--- placeholder below by bail.spec.ts. Any failed assertion calls error(),
--- failing the wrapper spec.
 
 local Bail = __MODULE__
 
@@ -16,9 +12,6 @@ local function check(condition: boolean, message: string)
 	end
 end
 
--- Stands in for `MemoryStoreService:GetSortedMap(id)`. Records every call so a
--- test can assert what crossed the wire, and can be told to throw the way a
--- throttled or unscoped API call does.
 local function newMap(options: { stored: any?, throwOnGet: boolean?, throwOnSet: boolean? }?)
 	local settings = options or {}
 	local map = {
@@ -48,7 +41,6 @@ local function newMap(options: { stored: any?, throwOnGet: boolean?, throwOnSet:
 	return map
 end
 
--- B1: without --bail a failing package changes nothing; the walk runs on.
 local function testDisabledNeverStops()
 	local state = Bail.new({ enabled = false, ttlSeconds = 600 })
 	Bail.observe(state, false)
@@ -56,7 +48,6 @@ local function testDisabledNeverStops()
 	check(not Bail.shouldStop(state), "B1: bail disabled must not stop on a failure")
 end
 
--- B2: a passing package leaves an enabled bail untripped.
 local function testPassingPackageDoesNotTrip()
 	local state = Bail.new({ enabled = true, ttlSeconds = 600 })
 	Bail.observe(state, true)
@@ -64,7 +55,6 @@ local function testPassingPackageDoesNotTrip()
 	check(not Bail.shouldStop(state), "B2: a passing package must not trip bail")
 end
 
--- B3: the first failing package stops the walk.
 local function testFailingPackageTrips()
 	local state = Bail.new({ enabled = true, ttlSeconds = 600 })
 	Bail.observe(state, false)
@@ -72,8 +62,6 @@ local function testFailingPackageTrips()
 	check(Bail.shouldStop(state), "B3: a failing package must trip bail")
 end
 
--- B4: the trip is broadcast so sibling tasks sharing the map see it. Written
--- under the reserved key with the run's TTL, never under a package key.
 local function testTripBroadcastsSignal()
 	local map = newMap()
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 300 })
@@ -85,8 +73,6 @@ local function testTripBroadcastsSignal()
 	check(write.ttl == 300, "B4: the signal carries the run TTL")
 end
 
--- B5: a passing package writes nothing. Otherwise the first package to
--- finish would halt every sibling.
 local function testPassDoesNotBroadcast()
 	local map = newMap()
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
@@ -95,8 +81,6 @@ local function testPassDoesNotBroadcast()
 	check(#map.setCalls == 0, "B5: a passing package broadcasts nothing")
 end
 
--- B6: a sibling's signal stops this task even though it saw no failure of its
--- own. This is the parallel-mode fail-fast path.
 local function testSiblingSignalStops()
 	local map = newMap({ stored = { bailed = true } })
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
@@ -104,7 +88,6 @@ local function testSiblingSignalStops()
 	check(Bail.shouldStop(state), "B6: a sibling's signal must stop this task")
 end
 
--- B7: an empty map means nobody has failed; the task keeps popping.
 local function testEmptyMapKeepsGoing()
 	local map = newMap()
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
@@ -112,8 +95,6 @@ local function testEmptyMapKeepsGoing()
 	check(not Bail.shouldStop(state), "B7: an unsignalled map must not stop the task")
 end
 
--- B8: bail disabled never reads the map at all: no per-pop API call is spent
--- on a run that did not ask to fail fast.
 local function testDisabledNeverReadsMap()
 	local map = newMap({ stored = { bailed = true } })
 	local state = Bail.new({ enabled = false, map = map, ttlSeconds = 600 })
@@ -122,8 +103,6 @@ local function testDisabledNeverReadsMap()
 	check(map.getCalls == 0, "B8: bail disabled spends no read")
 end
 
--- B9: once tripped the answer is settled, so the map is not read again on
--- every subsequent check.
 local function testTrippedStopsReading()
 	local map = newMap()
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
@@ -133,8 +112,6 @@ local function testTrippedStopsReading()
 	check(map.getCalls == 0, "B9: a tripped state reads no further")
 end
 
--- B10: a read that throws (throttled, unscoped key) reads as "no signal". The
--- run degrades to per-task bail rather than dying inside the pop loop.
 local function testReadFailureIsNotFatal()
 	local map = newMap({ throwOnGet = true })
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
@@ -142,8 +119,6 @@ local function testReadFailureIsNotFatal()
 	check(not Bail.shouldStop(state), "B10: a failed read must not stop the task")
 end
 
--- B12: the enabled flag is readable, so callers can skip work only the bail
--- decision needs: decoding a package's Jest output to learn whether it passed.
 local function testIsEnabledReportsTheFlag()
 	check(
 		Bail.isEnabled(Bail.new({ enabled = true, ttlSeconds = 600 })),
@@ -159,8 +134,6 @@ local function testIsEnabledReportsTheFlag()
 	)
 end
 
--- B11: a write that throws still trips this task locally. The broadcast is
--- best effort, the local decision is not.
 local function testWriteFailureStillTripsLocally()
 	local map = newMap({ throwOnSet = true })
 	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })

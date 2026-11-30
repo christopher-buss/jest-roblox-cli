@@ -148,8 +148,6 @@ describe(stageWorkspaceStubs, () => {
 				],
 			},
 		]);
-		// Both phases carry the names multi opens for the same work, and the
-		// caller is handed what the two cost together.
 		expect(phaseNamesOf(timing.profileTimed)).toStrictEqual([
 			"cleanLeftoverStubs",
 			"generateProjectStubs",

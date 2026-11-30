@@ -11,6 +11,7 @@ const OXLINT_OVERRIDES: Array<OxlintOverride> = [
 		files: ["**/*"],
 		rules: {
 			"import/consistent-type-specifier-style": "off",
+			"no-empty": ["error", { allowEmptyCatch: false }],
 			"oxc/no-map-spread": "off",
 			"typescript/no-empty-object-type": ["error", { allowInterfaces: "always" }],
 		},

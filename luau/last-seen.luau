@@ -32,7 +32,6 @@ type InstallOptions = {
 }
 
 export type ArmOptions = {
-	-- `circus/state`, not the package root; see `CircusHook.ArmOptions`.
 	circusState: ModuleScript,
 	getMatcherState: () -> MatcherState,
 	now: () -> number,
@@ -77,7 +76,6 @@ local function onBoundary(handler: Handler, state: State)
 		and sighting.testName == testName
 		and sighting.testFilePath == testFilePath
 	then
-		-- Keep the first event's time: the clock times the state, not the event.
 		return
 	end
 

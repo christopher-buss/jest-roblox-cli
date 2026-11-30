@@ -14,11 +14,6 @@ interface PlacePayload {
 	format: "rbxl" | "rbxlx";
 }
 
-/**
- * Copy the binary payload into the `Uint8Array<ArrayBuffer>` the upload requires.
- * @param options - Place path and synchronous binary reader.
- * @returns Absolute path, extension-selected wire format and independent bytes.
- */
 export function createPlacePayload({ placeFilePath, readFile }: PlacePayloadInput): PlacePayload {
 	const filePath = path.resolve(placeFilePath);
 	const data = readFile(filePath);

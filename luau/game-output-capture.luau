@@ -1,5 +1,4 @@
 --!strict
--- Shared by runner.luau and staging/embedded-runner.luau.
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
 
@@ -13,7 +12,6 @@ local module = {}
 
 local openBuffers: { { CapturedMessage } } = {}
 
--- Holds the line `note` filed until its deferred `MessageOut` echo lands.
 local pendingEcho: string? = nil
 
 -- Call the stop function once, as late as possible: late warns arrive after

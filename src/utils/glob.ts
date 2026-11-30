@@ -6,11 +6,8 @@ import { normalizeWindowsPath } from "./normalize-windows-path.ts";
 
 const LEADING_CURRENT_DIRECTORY = /^\.\//;
 
-/** Directory walks already done, keyed by the directory walked. */
 export interface GlobCache {
-	/** Trailing segments the declared patterns match; `undefined` for any. */
 	readonly leaves: ReadonlySet<string> | undefined;
-	/** Kept files per walked directory. */
 	readonly walks: Map<string, Array<string>>;
 }
 
@@ -27,32 +24,14 @@ interface WalkDirectoryOptions {
 	readonly keepBasename: ((basename: string) => boolean) | undefined;
 }
 
-/**
- * A cache for the patterns given, or for any pattern when none are.
- * @param patterns - Every pattern the cache will serve, or none for any.
- * @returns An empty cache that keeps only files those patterns can match.
- */
 export function createGlobCache(patterns?: Iterable<string>): GlobCache {
 	return { leaves: collectLeaves(patterns), walks: new Map<string, Array<string>>() };
 }
 
-/**
- * Whether a path matches a glob, where `*` stays inside one segment and `**`
- * spans them.
- * @param filePath - The `/`-separated path to test.
- * @param pattern - The glob to match against.
- * @returns True when the whole path matches.
- */
 export function matchesGlobPattern(filePath: string, pattern: string): boolean {
 	return compileGlobPattern(pattern).test(filePath);
 }
 
-/**
- * Find the files under `cwd` that match a glob.
- * @param pattern - The glob, relative to `cwd`.
- * @param options - The directory, filesystem and shared walk cache.
- * @returns The matching paths, relative to `cwd`.
- */
 export function globSync(pattern: string, options: GlobOptions): Array<string> {
 	const { fileSystem } = options;
 	const cwd = options.cwd ?? process.cwd();

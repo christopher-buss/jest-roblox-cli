@@ -88,68 +88,39 @@ export interface ResolvedConfig
 	verbose: boolean;
 }
 
-/** Settings with one value across a whole workspace run. */
 export interface WorkspaceRunOptions {
-	/** Execution backend. */
 	backend: BackendName;
-	/** Stop the run at the first failing package. */
 	bail: boolean;
-	/** Boot probe budget in milliseconds. */
 	bootProbeTimeout: number;
-	/** Force ANSI colour in output. */
 	color: boolean;
-	/** Studio-only: Luau VM count one package's projects split across. */
 	experimentalVmParallel?: ParallelCount | undefined;
-	/** Output formatters. */
 	formatters: Array<FormatterEntry>;
-	/** Absolute path for the Aggregated Game Output file; undefined = off. */
 	gameOutput?: string;
-	/** Run the `studio-cli` Studio hidden. */
 	hiddenDesktop?: boolean;
-	/** Absolute path for the aggregated result file; undefined = off. */
 	outputFile?: string;
-	/** Number of places to shard the run across, or `"auto"`. */
 	parallel?: "auto" | number;
-	/** Open Cloud place id. */
 	placeId?: string;
-	/** Absolute Studio plugins folder path. */
 	pluginsDirectory?: string;
-	/** WebSocket port for the Studio backend. */
 	port: number;
-	/** Include the translated Luau line in error output. */
 	showLuau: boolean;
-	/** Suppress test console output. */
 	silent: boolean;
-	/** Seconds after which a single test is reported as slow. */
 	slowTestThreshold?: number;
-	/** Studio executable for `studio-cli`; undefined = auto-discover. */
 	studioPath?: string;
-	/** Run timeout in milliseconds for the Studio backends. */
 	timeout: number;
-	/** Open Cloud universe id. */
 	universeId?: string;
-	/** Skip the place upload when its bytes are unchanged. */
 	uploadCache: boolean;
-	/** Show individual test results. */
 	verbose: boolean;
-	/** Emit Per-package Game Output files. */
 	workspaceGameOutput: boolean;
-	/** Emit per-package result files. */
 	workspaceOutputFile: boolean;
 }
 
-/**
- * Resolve a config's `placeFile` against its `rootDir`.
- *
- * @param config - Resolved config to read.
- * @returns Absolute place file path.
- */
 export function resolvePlaceFilePath(
 	config: Pick<ResolvedConfig, "placeFile" | "rootDir">,
 ): string {
 	return path.resolve(config.rootDir, config.placeFile);
 }
 
+/** The value of every option a config leaves unset. */
 export const DEFAULT_CONFIG: ResolvedConfig = {
 	backend: "auto",
 	bootProbeTimeout: 90_000,

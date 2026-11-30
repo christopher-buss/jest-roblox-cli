@@ -82,12 +82,10 @@ Instance = {
 	end,
 }
 
--- Lute freezes the real _G; the inlined module and the stub reader share this.
 local _G = {}
 
 local RuntimeStubHooks = __MODULE__
 
--- Evaluates a stub source of the form `return _G["key"]<.field | [n]>...`.
 local function requireStub(stub: any): any
 	local key, rest = string.match(stub.Source, '^return _G%["([^"]+)"%](.*)$')
 	check(key ~= nil, "unrecognised stub source: " .. stub.Source)
@@ -101,7 +99,6 @@ end
 
 local function readConfigFileAndSetRootDir(stub: any): any
 	local config = requireStub(stub)
-	-- Mirrors jest-config readConfigFileAndSetRootDir: rootDir becomes the stub's parent unless it is an Instance.
 	if type(config.rootDir) ~= "table" or not config.rootDir.isFakeInstance then
 		config.rootDir = stub.Parent
 	end

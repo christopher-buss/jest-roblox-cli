@@ -12,54 +12,33 @@ import assert from "node:assert/strict";
 
 import { luauParser } from "../luau/parser.ts";
 
-/** One entry of a Luau `aliases` table. */
 export interface LuauAlias {
-	/** Alias name, written without the leading `@`. */
 	readonly name: string;
-	/** Path the alias resolves to. */
 	readonly value: string;
 }
 
-/** Result of an attempt to add an alias to a `.config.luau` source. */
 export type ConfigLuauAliasEdit =
 	| {
-			/** `luau.aliases` is built by code, so no edit is possible. */
 			kind: "computed";
 	  }
 	| {
-			/** The alias is in the table. */
 			kind: "edited";
-			/** The edited source, with its comments and formatting kept. */
 			source: string;
 	  };
 
 const ALIAS_TABLE_PATH = ["luau", "aliases"] as const;
 
-/**
- * Format an alias as a Luau table entry.
- * @param alias - The alias to format.
- * @returns The entry, without a trailing comma.
- */
 export function aliasEntry(alias: LuauAlias): string {
 	return `[${quote(alias.name)}] = ${quote(alias.value)}`;
 }
 
-/**
- * Add an alias to the `luau.aliases` table of a `.config.luau` source with a
- * CST edit.
- * @param options - The alias, and the file name and source to edit.
- * @returns The edited source, or `computed` when code builds the table.
- */
 export function addConfigLuauAlias({
 	alias,
 	fileName,
 	source,
 }: {
-	/** The alias to add. */
 	alias: LuauAlias;
-	/** File name for parse errors. */
 	fileName: string;
-	/** The `.config.luau` source. */
 	source: string;
 }): ConfigLuauAliasEdit {
 	const parsed = luauParser.parseCst({ fileName, source });
@@ -98,20 +77,12 @@ export function addConfigLuauAlias({
 	return { kind: "edited", source: printCst(parsed.root) };
 }
 
-/**
- * Read an alias from the literal `luau.aliases` table of a `.config.luau`
- * source.
- * @param options - The alias name, and the file name and source to read.
- * @returns The alias path, or `undefined` when the source does not parse or
- *   holds no literal entry for the alias.
- */
 export function readConfigLuauAlias({
 	name,
 	fileName,
 	source,
 }: {
 	fileName: string;
-	/** Written without the leading `@`. */
 	name: string;
 	source: string;
 }): string | undefined {

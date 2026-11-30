@@ -35,7 +35,14 @@ export interface CoverageReportOptions {
 /** Outcome of {@link checkThresholds}. */
 export interface ThresholdResult {
 	/** Metrics below their threshold, in reported order. */
-	failures: Array<{ actual: number; metric: string; threshold: number }>;
+	failures: Array<{
+		/** Percentage the run reached. */
+		actual: number;
+		/** Name of the metric. */
+		metric: string;
+		/** Minimum percentage the config sets. */
+		threshold: number;
+	}>;
 	/** No metric fell below its threshold. */
 	passed: boolean;
 }
@@ -44,15 +51,10 @@ const summarySchema = type({
 	"[string]": { pct: "number | string" },
 });
 
-// Order is the reported order of threshold failures.
 const THRESHOLD_METRICS = ["statements", "functions", "branches", "lines"] as const;
 
 type CoverageSummaryData = typeof summarySchema.infer;
 
-/**
- * Print the coverage report header to stdout.
- * @param agentMode - Print it without colors.
- */
 export function printCoverageHeader(agentMode: boolean): void {
 	const header = agentMode
 		? " % Coverage report from istanbul"
@@ -116,7 +118,16 @@ export function checkThresholds({
 	/** Coverage mapped onto source files. */
 	mapped: MappedCoverageResult;
 	/** Minimum percentage per metric. */
-	thresholds: { branches?: number; functions?: number; lines?: number; statements?: number };
+	thresholds: {
+		/** Minimum branch coverage percentage. */
+		branches?: number;
+		/** Minimum function coverage percentage. */
+		functions?: number;
+		/** Minimum line coverage percentage. */
+		lines?: number;
+		/** Minimum statement coverage percentage. */
+		statements?: number;
+	};
 }): ThresholdResult {
 	const coverageMap = buildCoverageMap(mapped);
 	const summary = coverageMap.getCoverageSummary();
@@ -187,7 +198,6 @@ function runReporters({
 	};
 	for (const reporterName of reporters) {
 		if (!isCoverageReporter(reporterName)) {
-			// Reachable from user config despite the `never` type.
 			throw unknownReporterError(reporterName);
 		}
 

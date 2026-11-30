@@ -46,7 +46,6 @@ describe(mapWithLimitAsync, () => {
 		gate.release(0, "A");
 		await settleAsync();
 
-		// One freed worker takes exactly one more, rather than the rest.
 		expect(gate.started).toStrictEqual([0, 1, 2]);
 
 		for (const [index, item] of items.entries()) {
@@ -64,7 +63,6 @@ describe(mapWithLimitAsync, () => {
 		const pending = mapWithLimitAsync({ func: gate.track, items: ["a", "b", "c"], limit: 3 });
 		await settleAsync();
 
-		// Backwards, so the input order cannot come from the settle order.
 		gate.release(2, "C");
 		gate.release(1, "B");
 		gate.release(0, "A");
@@ -82,8 +80,6 @@ describe(mapWithLimitAsync, () => {
 		expect(gate.started).toStrictEqual([0]);
 
 		gate.release(0, "A");
-		// Only now does the one worker reach the second item, so only now is
-		// there a call to release.
 		await settleAsync();
 		gate.release(1, "B");
 

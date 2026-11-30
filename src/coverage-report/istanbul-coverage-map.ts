@@ -5,11 +5,6 @@ import type { MappedCoverageResult, MappedFileCoverage } from "./mapper-types.ts
 
 type FileCoverageData = istanbulCoverage.FileCoverageData;
 
-/**
- * Restate mapped coverage as an Istanbul coverage map.
- * @param mapped - Coverage mapped onto source files.
- * @returns Istanbul map keyed by absolute file path.
- */
 export function buildCoverageMap(mapped: MappedCoverageResult): istanbulCoverage.CoverageMap {
 	const coverageMap = istanbulCoverage.createCoverageMap({});
 

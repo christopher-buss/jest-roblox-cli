@@ -23,15 +23,21 @@ const LUAU_EXTENSION = /\.luau?$/;
 /** Instruments one root and returns its file records. */
 export type Instrumenter = typeof instrumentRoot;
 
+/** Inputs of {@link instrumentRoot}. */
 interface InstrumentRootOptions {
+	/** File system to read the root from and write the shadow to. */
 	fileSystem: FileSystem;
 	/**
 	 * Must match the shadow copy's gate, else an ignored module gets probed.
 	 */
 	isCopyIgnored?: CopyIgnoreMatcher | undefined;
+	/** Root of the compiled Luau files to instrument. */
 	luauRoot: PosixRoot;
+	/** Directory the instrumented copies are written to. */
 	shadowDir: string;
+	/** Root-relative paths to leave without probes. */
 	skipFiles?: Set<string> | undefined;
+	/** Collector for the phase timings; none are recorded when absent. */
 	timing?: TimingCollector | undefined;
 }
 
@@ -53,6 +59,11 @@ interface TwinOutput {
 	shadowFilePath: string;
 }
 
+/**
+ * Write a probed copy of each prod Luau file under a root to the shadow.
+ * @param options - Root, shadow directory, file system and filters.
+ * @returns The coverage record of each instrumented file, by root-relative path.
+ */
 function instrumentRoot(options: InstrumentRootOptions): CoverageManifest["files"] {
 	const { fileSystem, isCopyIgnored, luauRoot, shadowDir, skipFiles } = options;
 	const timing = options.timing ?? NOOP_TIMING_COLLECTOR;
@@ -117,7 +128,6 @@ function prepareTwinPath({
 
 	const parent = path.dirname(relativePath);
 	if (parent !== ".") {
-		// The discovery walk keys every path with "/", whatever the platform.
 		for (const segment of parent.split("/")) {
 			directory = path.join(directory, segment);
 			ensureShadowDirectory({ createdDirectories, directory, fileSystem });
@@ -210,7 +220,6 @@ function instrumentFile(
 		instrumentedLuauPath: normalizeWindowsPath(shadowFilePath),
 		originalLuauPath: fileKey,
 		sourceHash: hashBuffer(sourceBuffer),
-		// Valid only while `insertProbes` keeps the twin line-aligned.
 		sourceMapPath: `${fileKey}.map`,
 		statementCount: collectorResult.statements.length,
 	};

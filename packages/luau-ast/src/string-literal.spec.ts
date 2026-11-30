@@ -18,6 +18,13 @@ describe(decodeLuauString, () => {
 		expect(decodeLuauString(String.raw`"\x41\65\u{1F600}"`)).toBe("AA😀");
 	});
 
+	it("should join byte escapes that spell one UTF-8 sequence", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(decodeLuauString(String.raw`"\xE2\x88\x9E"`)).toBe("∞");
+		expect(decodeLuauString(String.raw`"\226\136\158"`)).toBe("∞");
+	});
+
 	it("should treat an escaped newline as a newline and \\z as a whitespace skip", ({
 		expect,
 	}) => {

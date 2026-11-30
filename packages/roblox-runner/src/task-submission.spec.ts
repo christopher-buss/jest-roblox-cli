@@ -358,7 +358,6 @@ describe("unbudgeted creates", () => {
 		);
 		acceptTask(http);
 
-		// ocale's default sleep sits on timers vitest does not fake.
 		const submitted = submitScriptAsync(makeSubmission(http, { sleep: fakeTimerSleepAsync }));
 		await vi.advanceTimersByTimeAsync(4999);
 
@@ -777,8 +776,6 @@ describe("budgeted creates", () => {
 	it("should fail a budgeted submit that never answers", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
-		// Nothing queued and nothing returned: the shape of a submit parked
-		// in rate-limit backoff, which is what the budget exists to end.
 		useClock(onTestFinished);
 		const stalled = createFakeHttpClient();
 		const submit = vi
@@ -816,8 +813,6 @@ describe("budgeted creates", () => {
 			expect.assertions(1);
 
 			const http = createFakeHttpClient();
-			// Six unguided 429s outlast ocale's default (maxRetries 3), so
-			// only a budget-bounded submit reaches the response behind them.
 			for (let index = 0; index < 6; index += 1) {
 				http.mockRateLimit({ message: "Rate limited", retryAfterSeconds: 0 });
 			}

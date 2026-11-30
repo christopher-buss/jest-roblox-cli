@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { luauParserWasmBase64 } from "./luau-parser-wasm.ts";
 import { callWasm, instantiateWasm } from "./wasm-host.ts";
 
-/** Prefixes wrapper.cpp puts on a failure payload. */
 export const PARSE_ERROR_MARKER = "";
-/** The prefix identifying a guarded CST serializer failure. */
 export const DEFECT_MARKER = "";
 
 /** The low-level parse surface the wasm build of the Luau parser exposes. */
@@ -30,7 +28,7 @@ export interface WasmRuntime {
 	parseToJson: (source: string) => string;
 }
 
-/** @external C ABI symbol names from wrapper.cpp. */
+/** @external */
 interface WasmExports {
 	_initialize: () => void;
 	free: (pointer: number) => void;
@@ -42,15 +40,6 @@ interface WasmExports {
 	parse_to_json: (sourcePointer: number, sourceLength: number) => number;
 }
 
-/**
- * Instantiate the embedded wasm parser synchronously. The module is a
- * standalone (glue-free) Emscripten build with a single import: the memory
- * growth notification, which needs no action because heap views are created
- * fresh per call.
- *
- * @param instantiate - Host for the generated parser module's C ABI.
- * @returns The low-level parse surface.
- */
 export function createWasmRuntime(
 	instantiate: typeof instantiateWasm = instantiateWasm,
 ): WasmRuntime {

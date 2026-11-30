@@ -14,52 +14,22 @@ const capacityDetailsSchema = type({ code: "'RESOURCE_EXHAUSTED'", message: "str
 const taskStateSchema = type({ state: "'CANCELLED'|'COMPLETE'|'FAILED'|'PROCESSING'|'QUEUED'" });
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 
-/**
- * Transport admission policy for one universe and place.
- */
 export interface CapacitySubmitClientOptions extends Pick<
 	RunnerCredentials,
 	"placeId" | "universeId"
 > {
-	/**
-	 * Credit a validated quota wait against capacity allowance.
-	 */
 	readonly onAdmissionWait?: (milliseconds: number) => void;
-	/**
-	 * Renew inactivity only when the observed blocker set changes.
-	 */
 	readonly onCapacityProgress?: (progress: CapacityProgress) => void;
-	/**
-	 * Inject the capacity poll delay, respecting its abort signal.
-	 */
 	readonly waitAsync?: WaitAsync;
 }
 
-/**
- * Validated progress that can renew submission inactivity.
- */
 interface CapacityProgress {
-	/**
-	 * Identifies capacity progress so repeated observations grant no extra
-	 * time.
-	 */
 	readonly fingerprint: string;
-	/**
-	 * Abort observation and local waits without cancelling accepted tasks.
-	 */
 	readonly signal: AbortSignal | undefined;
 }
 
 type WaitAsync = (ms: number, signal: AbortSignal | undefined) => Promise<void>;
 
-/**
- * Delays a rejected task create until one of the tasks occupying the place
- * reaches a terminal state. The rejected create is safe to retry; task reads
- * remain on the undecorated transport and cannot recursively enter this wait.
- * @param httpClient - Transport used for the SDK request.
- * @param options - Place identity, capacity observers and injectable wait.
- * @returns Transport that waits for validated capacity evidence before returning a refusal.
- */
 export function createCapacitySubmitClient(
 	httpClient: HttpClient,
 	options: CapacitySubmitClientOptions,

@@ -13,80 +13,48 @@ import {
 	parseErrorMessage,
 } from "./failure-message.ts";
 
-// The bounded path length keeps the unanchored match from backtracking.
 const SOURCE_LOCATION = /([^\s:]{1,512}\.(?:tsx?|luau?)):(\d+)(?::(\d+))?/;
 
-/** The three buckets a summary row counts, whatever it is counting. */
 export interface SummaryCounts {
-	/** Files or tests that failed. */
 	failed: number;
-	/** Files or tests that passed. */
 	passed: number;
-	/** Files or tests that were skipped. */
 	skipped: number;
 }
 
-/** A source position a failure points at. */
 export interface FailureLocation {
-	/** Column, when known. */
 	column?: number | undefined;
-	/** Line number. */
 	line: number;
-	/** File path. */
 	path: string;
 }
 
-/** One failure message, mapped back to source and parsed. */
 export interface LocatedFailure {
-	/** Every location the source mapper resolved, in message order. */
 	locations: Array<MappedLocation>;
-	/** The message with Luau paths rewritten to source paths. */
 	message: string;
-	/** The raw message split into its first line and any diff. */
 	parsed: ParsedError;
-	/**
-	 * Where the failure happened: the first mapped location (TypeScript when
-	 * it mapped, else Luau), else the first location written in the message.
-	 */
 	primary: FailureLocation | undefined;
 }
 
-/** What a failure shows under its first message line. */
 export type FailureDetail =
 	| { diff: string; kind: "snapshot" }
 	| { expected: string; kind: "values"; received: string }
 	| { kind: "message" };
 
-/** A source a snippet is read from. */
 export type SnippetSource =
 	| { kind: "mapped"; location: MappedLocation }
 	| { kind: "message"; location: FailureLocation };
 
-/** A suite that threw before its tests ran, as every formatter states it. */
 export interface ExecErrorBlock {
-	/** Badge the block leads with. */
 	badge: "FAIL" | "TIMEOUT";
-	/** Setup hint for a known error. */
 	hint: string | undefined;
-	/** Cleaned error message. */
 	message: string;
-	/** Why the suite stopped. */
 	title: string;
 }
 
-/** Where the run wrote its logs, named in the hints after a failed run. */
 export interface LogHintSources {
-	/** Path of the Roblox game log. */
 	gameOutput?: string | undefined;
-	/** Path of the full Jest output. */
 	outputFile?: string | undefined;
 }
 
-/**
- * Count a run's files by bucket; skip and pass follow vitest's file `mode`.
- * @param result - Jest result whose files to bucket.
- * @returns How many files failed, passed and skipped.
- */
 export function countFileBuckets(result: JestResult): SummaryCounts {
 	let failed = 0;
 	let skipped = 0;
@@ -102,12 +70,6 @@ export function countFileBuckets(result: JestResult): SummaryCounts {
 	return { failed, passed: result.testResults.length - failed - skipped, skipped };
 }
 
-/**
- * Map a failure message to source and pick the location it happened at.
- * @param originalMessage - Raw failure message.
- * @param sourceMapper - Maps Luau locations back to TypeScript.
- * @returns The mapped message, its locations, the primary one and the parse.
- */
 export function locateFailure(
 	originalMessage: string,
 	sourceMapper: SourceMapper | undefined,
@@ -126,12 +88,6 @@ export function locateFailure(
 	};
 }
 
-/**
- * The detail a failure shows: a snapshot diff, an expected/received pair, or
- * only the message when neither was parsed out.
- * @param parsed - The message split into its first line and any diff.
- * @returns Which detail the failure shows, with its parts.
- */
 export function failureDetail(parsed: ParsedError): FailureDetail {
 	if (parsed.snapshotDiff !== undefined) {
 		return { diff: parsed.snapshotDiff, kind: "snapshot" };
@@ -144,12 +100,6 @@ export function failureDetail(parsed: ParsedError): FailureDetail {
 	return { kind: "message" };
 }
 
-/**
- * The sources that best explain a failure: every mapped location, else the
- * location written in the message.
- * @param failure - Failure whose mapped locations and message to read.
- * @returns The sources, best first; empty when the failure names none.
- */
 export function snippetSources(failure: LocatedFailure): Array<SnippetSource> {
 	if (failure.locations.length > 0) {
 		return failure.locations.map((location) => ({ kind: "mapped", location }));
@@ -158,11 +108,6 @@ export function snippetSources(failure: LocatedFailure): Array<SnippetSource> {
 	return failure.primary !== undefined ? [{ kind: "message", location: failure.primary }] : [];
 }
 
-/**
- * State a suite that threw: its badge, title, cleaned message and setup hint.
- * @param file - File whose suite threw.
- * @returns The block every formatter renders.
- */
 export function describeExecError(file: ExecErrorTestFileResult): ExecErrorBlock {
 	const message = cleanExecErrorMessage(file.failureMessage);
 	return {
@@ -173,15 +118,6 @@ export function describeExecError(file: ExecErrorTestFileResult): ExecErrorBlock
 	};
 }
 
-/**
- * The `Failed Tests N` bar. With `rule` set, that many glyphs flank the title;
- * otherwise the bar fills the terminal.
- * @param failCount - Failures shown in the title.
- * @param options - Palette, and the glyphs on each side of the title.
- * @param options.rule - Glyphs on each side of the title.
- * @param options.styles - Palette to paint with.
- * @returns The bar.
- */
 export function formatFailedTestsHeader(
 	failCount: number,
 	{ rule, styles }: { rule?: number; styles: Styles },
@@ -195,11 +131,6 @@ export function formatFailedTestsHeader(
 	});
 }
 
-/**
- * Where to read the full output of a failed run.
- * @param sources - Log paths.
- * @returns One line per written log.
- */
 export function formatLogHintLines(sources: LogHintSources): Array<string> {
 	const lines: Array<string> = [];
 

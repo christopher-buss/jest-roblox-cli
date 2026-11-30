@@ -33,9 +33,6 @@ describe(createReporter, () => {
 		expect(ALL_REPORTERS).toHaveLength(13);
 	});
 
-	// Construction is where the bundled build used to fail, and it fails per
-	// reporter, so every name a config may carry is built here rather than only
-	// the two the defaults reach.
 	it.for(ALL_REPORTERS)("should construct the %s reporter", (name, { expect }) => {
 		expect.assertions(1);
 
@@ -43,9 +40,6 @@ describe(createReporter, () => {
 	});
 });
 
-// Each html-writing reporter reaches its assets through a hook of its own, and
-// a report run is what calls those hooks. "lcov" roots its html in a
-// subdirectory; the other two write at the top.
 describe("report execution", () => {
 	it.for<[CoverageReporter, string]>([
 		["html", "."],

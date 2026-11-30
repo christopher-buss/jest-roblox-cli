@@ -341,8 +341,6 @@ describe("a one-project run", () => {
 		expect(code).toBe(1);
 	});
 
-	// A bail is a test failure that ended the run early, not a run-level error,
-	// so it exits the same 1 an ordinary failing package does.
 	it("should return 1 when a bail stopped the run on a failing package", async ({
 		expect,
 		onTestFinished,
@@ -714,9 +712,6 @@ describe(outputMultiResultAsync, () => {
 		const { dependencies, volume } = setupOutput(onTestFinished);
 		setupOutputSpies();
 
-		// The plugin runs the sequential path when no VM host is ready, and
-		// says so by not marking the capture batch-scoped. Each result then
-		// carries its own log, which one batch group would throw away.
 		await outputMultiResultAsync({
 			dependencies,
 			result: makeMultiResult({
@@ -752,8 +747,6 @@ describe(outputMultiResultAsync, () => {
 		const { dependencies, volume } = setupOutput(onTestFinished);
 		setupOutputSpies();
 
-		// `gameOutputScope` is the runner's own report of what it did: the
-		// coordinator sets it only on the path where the hosts actually ran.
 		await outputMultiResultAsync({
 			dependencies,
 			result: makeMultiResult({
@@ -1163,8 +1156,6 @@ describe("per-package threshold gates via outputMultiResult", () => {
 			rootConfig: makeOutputConfig(),
 		});
 
-		// One call only: the pooled merged-universe check is replaced by the
-		// per-package gates.
 		expect(pipeline.checkThresholds).toHaveBeenCalledExactlyOnceWith({
 			mapped: fooUniverse,
 			thresholds: { lines: 70 },
@@ -1260,7 +1251,6 @@ describe("per-package threshold gates via outputMultiResult", () => {
 	});
 });
 
-// `GITHUB_WORKSPACE` is set on CI and rewrites an annotation's `file=` path.
 const FAILURE_ANNOTATION = "title=player explodes::boom\n";
 
 describe("runGitHubActionsFormatter via a one-project run", () => {
@@ -1515,12 +1505,6 @@ describe("writeGameOutput integration", () => {
 });
 
 describe("result file sink", () => {
-	// Single AND multi serialize *exactly* the shared `mergeResults` output, so a
-	// new result dimension reaches the file in every mode by a one-line change to
-	// that merge, with no per-writer / per-branch hunt. (The workspace mode's
-	// identical guarantee is asserted in `workspace-runner.spec.ts` against the
-	// real on-disk file.)
-
 	it("should write exactly the shared mergeResults output for multi mode", async ({
 		expect,
 		onTestFinished,

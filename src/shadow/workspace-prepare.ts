@@ -103,11 +103,6 @@ export function prepareWorkspaceCoverage(
 	});
 }
 
-/**
- * Emits a Build Manifest beside each package's Coverage Manifest.
- * @param options - The shared coverage place, the package entries and the file
- * system.
- */
 export function emitWorkspaceBuildManifests({
 	coveragePlace,
 	entries,

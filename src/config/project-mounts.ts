@@ -15,13 +15,6 @@ import { toPosixRoot } from "../utils/normalize-windows-path.ts";
 import type { ProjectTestConfig } from "./config-types.ts";
 import { ConfigError } from "./errors.ts";
 
-/**
- * Build a classifier that stats mount paths under a root directory.
- *
- * @param rootDirectory - Directory mount paths resolve against.
- * @param fileSystem - File system to stat.
- * @returns A classifier reporting `directory`, `file` or `missing`.
- */
 export function createFsClassifier(rootDirectory: string, fileSystem: FileSystem): PathClassifier {
 	return function classify(fsPath): PathKind {
 		const stat = fileSystem.statSync(resolveMountPath(rootDirectory, fsPath), {
@@ -35,12 +28,6 @@ export function createFsClassifier(rootDirectory: string, fileSystem: FileSystem
 	};
 }
 
-/**
- * Drop mounts whose DataModel path an earlier mount already holds.
- *
- * @param mounts - Mounts in priority order.
- * @returns The first mount per DataModel path, in order.
- */
 export function dedupeMounts(mounts: Array<Mount>): Array<Mount> {
 	const seen = new Set<string>();
 	const result: Array<Mount> = [];
@@ -56,14 +43,6 @@ export function dedupeMounts(mounts: Array<Mount>): Array<Mount> {
 	return result;
 }
 
-/**
- * Map a project's include roots, or its `outDir`, to Rojo mounts.
- *
- * @param options - Classifier, project, its display name, Rojo tree and
- *   include roots.
- * @returns The mounts, deduped and with ancestor-covered mounts pruned.
- * @throws {ConfigError} If a root or `outDir` maps to no Rojo entry.
- */
 export function resolveMounts({
 	classify,
 	displayName,
@@ -71,19 +50,12 @@ export function resolveMounts({
 	rojoTree,
 	roots,
 }: {
-	/** Classifies file-system paths during auto-expand. */
 	readonly classify: PathClassifier;
-	/** Project name for error messages. */
 	readonly displayName: string;
-	/** Project whose mounts to resolve. */
 	readonly project: ProjectTestConfig;
-	/** Rojo project tree. */
 	readonly rojoTree: RojoTreeNode;
-	/** Include roots from `extractProjectRoots`. */
 	readonly roots: Array<{
-		/** Static directory prefix of the include patterns. */
 		root: string;
-		/** Luau-side patterns under `root`. */
 		testMatch: Array<string>;
 	}>;
 }): Array<Mount> {

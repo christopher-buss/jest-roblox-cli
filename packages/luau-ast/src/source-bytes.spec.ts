@@ -38,8 +38,6 @@ describe(indexSourceBytes, () => {
 	it("should count multi-byte characters as multiple bytes", ({ expect }) => {
 		expect.assertions(2);
 
-		// "∞" is three UTF-8 bytes but one UTF-16 unit; the identifier after it
-		// only resolves correctly under byte offsets.
 		const source = 'local s = "∞"\nlocal y = 2\n';
 		const bytes = indexSourceBytes(source);
 
@@ -62,8 +60,6 @@ describe(indexSourceBytes, () => {
 		).toBe(">=");
 	});
 
-	// "∞" is three bytes and one UTF-16 unit, so `x` starts at byte column 20
-	// but UTF-16 column 18.
 	it("should slice a span past a multi-byte character by bytes", ({ expect }) => {
 		expect.assertions(1);
 
@@ -78,7 +74,6 @@ describe(indexSourceBytes, () => {
 		const bytes = indexSourceBytes("ab\ncd");
 
 		expect(bytes.lineEndOffset(1)).toBe(3);
-		// Final line without a trailing newline ends at the source length.
 		expect(bytes.lineEndOffset(2)).toBe(5);
 	});
 
@@ -117,8 +112,6 @@ describe("byte columns as UTF-16 columns", () => {
 		expect<number>(bytes.toUtf16Column(1, 11)).toBe(11);
 	});
 
-	// `local a = "∞" 1`: the closing quote is byte column 15 and UTF-16
-	// column 13, because U+221E is three bytes and one UTF-16 unit.
 	it("should subtract the extra bytes of a preceding character", ({ expect }) => {
 		expect.assertions(2);
 
@@ -128,8 +121,6 @@ describe("byte columns as UTF-16 columns", () => {
 		expect<number>(bytes.toUtf16Column(1, 15)).toBe(13);
 	});
 
-	// An astral character is four bytes but two UTF-16 units, so a column past
-	// it drifts by two rather than by three.
 	it("should count an astral character as two UTF-16 units", ({ expect }) => {
 		expect.assertions(1);
 
@@ -138,8 +129,6 @@ describe("byte columns as UTF-16 columns", () => {
 		expect<number>(bytes.toUtf16Column(1, 16)).toBe(14);
 	});
 
-	// A span that ends the line ends one byte past it, which is one UTF-16
-	// unit past it too.
 	it("should convert an end column that sits past the last byte", ({ expect }) => {
 		expect.assertions(1);
 
@@ -228,8 +217,6 @@ describe("byte columns as UTF-16 columns", () => {
 	it("should round-trip a span through byte offsets", ({ expect }) => {
 		expect.assertions(1);
 
-		// Multi-byte characters shift byte columns away from UTF-16 ones, so a
-		// round trip that survives them is doing byte math both ways.
 		const bytes = indexSourceBytes('local a = "\u{221E}"\nlocal bc = "\u{1F389}"\n');
 		const original = span({ beginColumn: 7, beginLine: 2, endColumn: 9, endLine: 2 });
 

@@ -45,90 +45,85 @@ export interface MappedCoverageResult {
 /** Maps a generated position back to its original source position. */
 export type PositionResolver = (position: GeneratedPosition) => OriginalPosition;
 
-/** A statement awaiting coalescing into the mapped result. */
 export interface PendingStatement {
-	/** Where the statement ends. */
 	end: MappedPosition;
-	/** Times the statement ran. */
 	hitCount: number;
-	/** Where the statement starts. */
 	start: MappedPosition;
 }
 
-/** One source file's statements, grouped by start line. */
 export type FileStatements = Map<number, Array<PendingStatement>>;
 
-/** A function awaiting conversion into the mapped result. */
 export interface PendingFunction {
-	/** Function name as reported. */
 	name: string;
-	/** Times the function ran. */
 	hitCount: number;
-	/** Span of the function. */
 	loc: MappedSpan;
 }
 
-/** A branch awaiting conversion into the mapped result. */
 export interface PendingBranch {
-	/** Times each arm ran, in arm order. */
 	armHitCounts: Array<number>;
-	/** Span from the first arm's start to the last arm's end. */
 	loc: MappedSpan;
-	/** One span per arm, in arm order. */
 	locations: Array<MappedSpan>;
-	/** Istanbul branch kind. */
 	type: string;
 }
 
-/** Coverage accumulated per source path before it is emitted. */
 export interface PendingCoverage {
-	/** Branches per source path. */
 	branches: Map<string, Array<PendingBranch>>;
-	/** Functions per source path. */
 	functions: Map<string, Array<PendingFunction>>;
-	/** Statements per source path. */
 	statements: Map<string, FileStatements>;
 }
 
-/** Inputs loaded for mapping one instrumented file. */
 export interface FileResources {
-	/** The file's probe-to-span coverage map. */
 	coverageMap: CoverageMap;
-	/**
-	 * Source-map lookup, or `undefined` for a native Luau file mapped as-is.
-	 */
 	resolvePosition: PositionResolver | undefined;
-	/** Key under which the file's pending coverage accumulates. */
 	sourceKey: string;
-	/** Directory that relative source-map sources resolve against. */
 	sourceMapDirectory: string;
 }
 
-/** File resources narrowed to a file that has a source map. */
 export interface SourceMapped {
-	/** The file's probe-to-span coverage map. */
 	coverageMap: CoverageMap;
-	/** Source-map lookup. */
 	resolvePosition: PositionResolver;
-	/** Directory that relative source-map sources resolve against. */
 	sourceMapDirectory: string;
 }
 
+/** A position in a source file. */
 interface MappedPosition {
+	/** Column of the position. */
 	column: number;
+	/** Line of the position. */
 	line: number;
 }
 
+/** A range in a source file. */
 interface MappedSpan {
+	/** Where the range ends. */
 	end: MappedPosition;
+	/** Where the range starts. */
 	start: MappedPosition;
 }
 
+/** The source position a generated position maps to, or all nulls when none. */
 type OriginalPosition =
-	| { column: null; line: null; source: null }
-	| { column: number; line: number; source: null | string };
+	| {
+			/** Column in the source file. */
+			column: number;
+			/** Line in the source file. */
+			line: number;
+			/** Source file, or null when the map names none. */
+			source: null | string;
+	  }
+	| {
+			/** No mapping. */
+			column: null;
+			/** No mapping. */
+			line: null;
+			/** No mapping. */
+			source: null;
+	  };
 
+/** A position in the generated Luau file. */
 interface GeneratedPosition {
+	/** Column in the generated file. */
 	column: number;
+	/** Line in the generated file. */
 	line: number;
 }

@@ -27,63 +27,23 @@ import {
 	handlePoll,
 } from "#test/helpers/integration/fake-open-cloud-tasks.ts";
 
-/** Where a task is created, on head or under `/versions/{v}`. */
 export const TASK_CREATE_SUFFIX = "/luau-execution-session-tasks";
 
 export interface FakeOpenCloudTask {
-	/**
-	 * Error message returned when `state === "FAILED"`. Mirrors the live
-	 * `error.message` shape the backend reads in `pollForCompletion`.
-	 */
 	errorMessage?: string;
 	gameOutput?: string;
-	/**
-	 * Jest JSON payload wrapped into the envelope entry. Optional only when
-	 * `rawOutput` supplies the task's results verbatim instead.
-	 */
 	jestOutput?: string;
-	/**
-	 * Job index on the auto-wrapped entry. Defaults to the index the submitted
-	 * script gives `pkg` and `project`.
-	 */
 	jobIndex?: number;
-	/**
-	 * Structured log messages the task's `/logs` page returns. Read only on a
-	 * failure; that is the one path the runner fetches logs for.
-	 */
 	logs?: ReadonlyArray<{ message: string; messageType: string }>;
-	/**
-	 * Workspace package whose job index in the submitted script the entry
-	 * takes.
-	 */
 	pkg?: string;
 	pollsBeforeComplete?: number;
-	/** With `pkg`, picks between sibling projects of one package. */
 	project?: string;
 	rawOutput?: string;
-	/**
-	 * Terminal state to return after `pollsBeforeComplete` is exhausted.
-	 * Defaults to `"COMPLETE"`. Set to `"FAILED"` to drive the failure
-	 * branch. The contract suite needs both to prove fake/live parity.
-	 */
 	state?: "COMPLETE" | "FAILED";
 }
 
-/**
- * How the fake answers the CLI's boot probe. The probe is infrastructure, not
- * one of the run's tasks: it takes nothing off the queued task list and is
- * left out of `requests`, so a spec queues and asserts exactly the tasks it
- * cares about. Its HTTP traffic does appear in `calls`, which is the raw
- * request log and stays that way.
- */
 export interface FakeOpenCloudOptions {
-	/**
-	 * Answers each probe in turn; every probe past the end completes.
-	 * `"complete"` returns the uploaded version. `"stall"` leaves only that
-	 * probe PROCESSING indefinitely; queued test tasks answer independently.
-	 */
 	bootProbes?: Array<BootProbeAnswer>;
-	/** Ordered failures returned before queued test tasks are accepted. */
 	submitFailures?: Array<{
 		body: JSONValue;
 		headers?: Record<string, string>;

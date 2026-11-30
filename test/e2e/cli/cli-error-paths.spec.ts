@@ -31,8 +31,6 @@ describe("cli error paths", () => {
 				env: createOpenCloudEnvironment(server.baseUrl),
 			});
 
-			// Exit 1 is the test-failure signal, distinct from exit 2 which
-			// the CLI uses for argv/config errors.
 			expect(result.exitCode).toBe(1);
 			expect(result.stdout).toContain("1 failed");
 		});
@@ -47,8 +45,6 @@ describe("cli error paths", () => {
 			const result = await runCliAsync(["--backend", "open-cloud"], {
 				cwd: sandbox,
 				env: {
-					// Strip every Open Cloud env var so the resolver has no
-					// fallback source.
 					JEST_ROBLOX_OPEN_CLOUD_API_KEY: undefined,
 					JEST_ROBLOX_PLACE_ID: undefined,
 					JEST_ROBLOX_UNIVERSE_ID: undefined,
@@ -64,10 +60,6 @@ describe("cli error paths", () => {
 				"Set ROBLOX_OPEN_CLOUD_API_KEY (or JEST_ROBLOX_OPEN_CLOUD_API_KEY)",
 			);
 		});
-
-		// CLI recovery is covered through the real backend and HTTP runner,
-		// with an exhausted observer budget, in
-		// integration/executor/cli-recovery.spec.ts.
 
 		it("should surface the Roblox error code and log tail when a task fails", async ({
 			expect,
@@ -104,11 +96,6 @@ describe("cli error paths", () => {
 		it("should build the place then exit non-zero with an upload error", async ({ expect }) => {
 			expect.assertions(2);
 
-			// A no-`projects` config collapses into the multi pipeline, which
-			// builds the place from the Rojo project (it no longer uploads a
-			// pre-built `placeFile` as-is). With the backend unreachable the
-			// build succeeds and the run fails at upload, surfacing a clear
-			// "Failed to upload place".
 			const sandbox = createFixtureSandbox(LUAU_FIXTURE);
 
 			const result = await runCliAsync(["--backend", "open-cloud"], {

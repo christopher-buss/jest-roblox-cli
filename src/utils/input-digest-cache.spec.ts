@@ -70,7 +70,6 @@ describe(openInputDigestCache, () => {
 		const first = openInputDigestCache(CACHE_FILE, fileSystem);
 		await first.hashOfAsync("/project/a.lua");
 		first.save();
-		// Same byte count, so only the timestamp separates the two states.
 		writeAgedFile(fileSystem, "/project/a.lua", "-- v2");
 		ageFile(fileSystem, "/project/a.lua", 30);
 
@@ -84,8 +83,6 @@ describe(openInputDigestCache, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		const first = openInputDigestCache(CACHE_FILE, fileSystem);
-		// No back-dating: the file lands no earlier than the run that reads it,
-		// so its timestamp cannot prove the bytes stayed put afterwards.
 		volume.mkdirSync("/project", { recursive: true });
 		volume.writeFileSync("/project/a.lua", "-- v1");
 		await first.hashOfAsync("/project/a.lua");
@@ -105,9 +102,6 @@ describe(openInputDigestCache, () => {
 		expect.assertions(1);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
-		// A newline is legal in a POSIX filename. Recorded as one line it would
-		// split in two, and the tail would be read as an entry for whatever
-		// path it happens to spell.
 		writeAgedFile(fileSystem, "/project/one\ntwo.lua", "-- v1");
 		const first = openInputDigestCache(CACHE_FILE, fileSystem);
 		await first.hashOfAsync("/project/one\ntwo.lua");
@@ -127,7 +121,6 @@ describe(openInputDigestCache, () => {
 		await first.hashOfAsync("/project/b.lua");
 		first.save();
 
-		// A narrower walk: b.lua leaves the input set, and with it the cache.
 		const second = openInputDigestCache(CACHE_FILE, fileSystem);
 		await second.hashOfAsync("/project/a.lua");
 		second.save();
@@ -147,8 +140,6 @@ describe(openInputDigestCache, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		writeAgedFile(fileSystem, "/project/a.lua", "-- v1");
-		// Stat fields this reader would accept, carrying a digest from a layout
-		// it can no longer read. Only the version marker separates the two.
 		const stats = volume.statSync("/project/a.lua");
 		volume.mkdirSync("/project/.jest-roblox", { recursive: true });
 		const stale = ["/project/a.lua", stats.size, stats.mtimeMs, "stale"].join("\0");
@@ -165,8 +156,6 @@ describe(openInputDigestCache, () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 		writeAgedFile(fileSystem, "/project/a.lua", "-- v1");
 		volume.mkdirSync("/project/.jest-roblox", { recursive: true });
-		// The fields are positional, so a line missing its tail leaves nothing
-		// a stat can match against.
 		volume.writeFileSync(CACHE_FILE, "v1\n/project/a.lua");
 
 		await expect(
@@ -185,8 +174,6 @@ describe(openInputDigestCache, () => {
 
 		const second = openInputDigestCache(CACHE_FILE, fileSystem);
 		await second.hashOfAsync("/project/a.lua");
-		// atomicWrite publishes by rename, so a rename is the record being
-		// replaced by one it already matched.
 		const rename = vi.spyOn(fileSystem, "renameSync");
 		second.save();
 

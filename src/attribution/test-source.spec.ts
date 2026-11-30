@@ -101,7 +101,6 @@ describe(createTestSourceResolver, () => {
 
 		volume.writeFileSync("/src/m.spec.ts", SOURCE);
 
-		// Luau lines 10 and 13 map to TypeScript lines 3 and 6.
 		const resolve = createTestSourceResolver({
 			fileSystem,
 			result: jestResult("ReplicatedStorage/m.spec", [testCase("a", 10), testCase("b", 13)]),
@@ -124,7 +123,6 @@ describe(createTestSourceResolver, () => {
 
 		volume.writeFileSync("/src/m.spec.ts", SOURCE);
 
-		// Only the DataModel form resolves; the disk form is already on disk.
 		const diskPaths = new Map([["ReplicatedStorage/m.spec", "/src/m.spec.ts"]]);
 		const mapper = {
 			mapTestFileLine: (_testFilePath: string, luauLine: number) => luauLine,

@@ -210,7 +210,6 @@ describe(buildImplicitProject, () => {
 		);
 	});
 
-	// `--typecheckOnly` is host-local tsgo, so the collapse hands over no Rojo
 	it("should build a project with no mounts when no rojo tree is supplied", ({ expect }) => {
 		expect.assertions(3);
 
@@ -237,9 +236,6 @@ describe(buildImplicitProject, () => {
 		}).not.toThrow();
 	});
 
-	// `include` strips `-d` globs and the multi pipeline derives Type Tests from
-	// `include`, so a `testMatch` of only `-d` globs would otherwise discover
-	// nothing.
 	it("should seed typecheck.include from the -d globs in testMatch", ({ expect }) => {
 		expect.assertions(1);
 

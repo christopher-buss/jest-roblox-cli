@@ -5,7 +5,6 @@ import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-r
 
 const OPTIONAL_NUMBER = "number | undefined";
 
-/** A Jest result whose snapshot summary is not parsed yet. */
 export type UnparsedJestResult = Except<JestResult, "snapshot"> & { snapshot?: unknown };
 
 const gapsSchema = type({ "[string]": "number" });

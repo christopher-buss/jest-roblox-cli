@@ -143,12 +143,6 @@ Remove-Item Env:${DESKTOP_ENV}, Env:${APPLICATION_ENV}, Env:${COMMAND_LINE_ENV}
 
 const NEEDS_QUOTES_PATTERN = /[\s"]/u;
 
-/**
- * Launch Studio on a hidden Windows desktop.
- *
- * @param request - Studio path, arguments, place file, and process runner.
- * @returns A handle that kills Studio and reports launch failures.
- */
 export function launchOnHiddenDesktop(request: HiddenLaunchRequest): StudioCliProcess {
 	return launchThroughHelper({
 		fileSystem: request.fileSystem,

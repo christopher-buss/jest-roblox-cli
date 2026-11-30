@@ -40,35 +40,21 @@ import type { WebSocketServerFactory } from "./web-socket-server-factory.ts";
 const GRACEFUL_SHUTDOWN_CAP_MS = 15_000;
 const WORK_DIR = path.join(WORK_DIRECTORY, "studio-cli");
 
-/** Options for {@link StudioCliBackend}. */
 export interface StudioCliOptions {
-	/** Milliseconds Studio may take from launch to starting the run. */
 	bootTimeout?: number | undefined;
-	/** What launches Studio. */
 	childProcess: ChildProcessRunner;
-	/** Resolves the Studio executable. */
 	discover?: ((override: string | undefined) => string) | undefined;
-	/** Where the run stages its files. */
 	fileSystem: FileSystem;
-	/** Milliseconds to wait for `<place>.lock` release before a hard kill. */
 	gracefulShutdownTimeout?: number | undefined;
-	/** Show the Studio window during the run. */
 	headed?: boolean | undefined;
-	/** Launch Studio hidden. */
 	hiddenDesktop?: boolean | undefined;
-	/** Installs the Managed Plugin, given the run's scratch directory. */
 	installPluginAsync?:
 		| ((workDirectory: string) => Promise<ManagedPluginInstall | undefined>)
 		| undefined;
-	/** Launches the Studio process. */
 	launch?: StudioCliLauncher | undefined;
-	/** Host platform. */
 	platform?: NodeJS.Platform | undefined;
-	/** Studio plugins folder the Managed Plugin installs into. */
 	pluginsDirectory?: string | undefined;
-	/** Explicit Studio executable path. */
 	studioPath?: string | undefined;
-	/** Opens the result server. */
 	webSocketServerFactory?: undefined | WebSocketServerFactory;
 }
 
@@ -88,7 +74,6 @@ interface StudioCliSession {
 	wasGracefulTeardownStarted: boolean;
 }
 
-/** Builds a place, launches a local Studio on it, and waits for the result. */
 export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch> {
 	private readonly bootTimeout: number;
 	private readonly childProcess: ChildProcessRunner;
@@ -107,11 +92,6 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 
 	public readonly kind = "studio-cli" as const;
 
-	/**
-	 * Resolves every option against its default.
-	 * @param options - Seams, timeouts and Studio location; omitted ones use defaults.
-	 * @throws {Error} When {@link BOOT_TIMEOUT_ENV} is not a positive integer.
-	 */
 	constructor(options: StudioCliOptions) {
 		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout();
 		const { fileSystem } = options;
@@ -141,12 +121,6 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
 	}
 
-	/**
-	 * Installs the plugin, launches Studio, and waits for its result.
-	 * @param request - Jobs and run options, run in one Studio session.
-	 * @returns The per-job results and execution timing.
-	 * @rejects {Error} When Studio is not found or the run fails.
-	 */
 	public async runTestsAsync({
 		bail,
 		jobs,

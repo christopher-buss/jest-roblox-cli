@@ -89,7 +89,10 @@ export function printCst(root: CstNode, edits?: CstEdits): string {
  */
 export function printCstMapped(
 	root: CstRoot,
-	options: PrintOptions & { source: SourceBytes },
+	options: PrintOptions & {
+		/** The indexed source the tree was parsed from. */
+		source: SourceBytes;
+	},
 ): PrintedCst {
 	return print(root, options);
 }

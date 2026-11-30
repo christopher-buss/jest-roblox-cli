@@ -35,7 +35,6 @@ interface LuauTable {
 
 type LuauValue = LuauTable | number | ReadonlyArray<string> | string;
 
-/** Package-relative path of the generated module. */
 export const LUAU_PROTOCOL_MODULE = "luau/protocol.luau";
 
 const LUAU_PROTOCOL: LuauTable = {
@@ -80,12 +79,6 @@ const LUAU_PROTOCOL: LuauTable = {
 	timeoutFormat: RUNNER_TIMEOUT_FORMAT,
 };
 
-/**
- * The Luau module that carries the wire names and constants `src/protocol/`
- * owns, for the plugin, the runners and the materializer to require.
- *
- * @returns Source of {@link LUAU_PROTOCOL_MODULE}.
- */
 export function renderLuauProtocol(): string {
 	return [
 		"--!strict",

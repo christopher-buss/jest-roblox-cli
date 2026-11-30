@@ -1,15 +1,5 @@
 name: Notify monorepo
 
-# Push half of the bidirectional jest-roblox-cli mirror. Whenever main moves to
-# a commit that did NOT come from a monorepo sync push, tell the private
-# monorepo to pull the change back (sync-from-remote.yaml there opens an
-# auto-PR).
-#
-# Loop guard: every monorepo sync commit carries a `Source-Sha` trailer (added
-# by sync.sh build_commit_message). Release bumps (bumpp) and contributor merges
-# do not. We skip the dispatch when the trailer is present, so our own pushes
-# never bounce back.
-
 on:
   push:
     branches: [main]
@@ -43,9 +33,5 @@ jobs:
             -f event_type=jest-roblox-sync \
             -f 'client_payload[sha]=${{ github.sha }}'
         env:
-          # PAT with permission to send a repository_dispatch to the private
-          # monorepo (classic `repo` scope, or fine-grained
-          # Contents:read+write).
           GH_TOKEN: ${{ secrets.MONOREPO_DISPATCH_PAT }}
-          # Private monorepo slug (owner/repo) kept out of this public file.
           MONOREPO: ${{ secrets.MONOREPO_REPO }}

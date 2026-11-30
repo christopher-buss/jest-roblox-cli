@@ -36,20 +36,13 @@ interface MappedArmLocations {
 	tsPath: string;
 }
 
-/**
- * Map one Luau file through its source map into pending coverage.
- * @param options - Hit counts, pending coverage and source-map resources.
- */
 export function mapSourceMappedFile({
 	fileCoverage,
 	pending,
 	resources,
 }: {
-	/** Hit counts for the Luau file. */
 	fileCoverage: RawCoverageData[string];
-	/** Receives the mapped entries. */
 	pending: PendingCoverage;
-	/** The file's coverage map, source map directory and position resolver. */
 	resources: SourceMapped;
 }): void {
 	const file = { fileCoverage, resources };
@@ -320,8 +313,6 @@ function mapFileBranches({
 			continue;
 		}
 
-		// Gated to statement `if`: a real single-line `expr-if` collapses the
-		// same way.
 		if (entry.type === "if" && hasCollapsedPhantomArm(result.locations)) {
 			continue;
 		}

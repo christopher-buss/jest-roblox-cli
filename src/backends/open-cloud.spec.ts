@@ -754,10 +754,6 @@ describe(OpenCloudBackend, () => {
 		}) => {
 			expect.assertions(1);
 
-			// One task returns immediately while the other lingers. The shared
-			// pool would relaunch the freed slot if jest didn't pass a no-op
-			// replenishment; single-wave must fire exactly `parallel` tasks total
-			// and never start a replacement when a slot drains early.
 			const stub = createRunnerStub();
 			stub.setExecute(
 				stepExecute([
@@ -786,9 +782,6 @@ describe(OpenCloudBackend, () => {
 		it("should shard a workspace run across one task per bucket", async ({ expect }) => {
 			expect.assertions(2);
 
-			// A workspace run knows every entry up front, so the factory can
-			// carve them into one script per bucket. Without the queue that
-			// is the only concurrency left, and multi mode already gets it.
 			const stub = createRunnerStub();
 			stub.setExecute(scriptedEntries);
 
@@ -830,9 +823,6 @@ describe(OpenCloudBackend, () => {
 			expect(requestedNames(stub.executeCalls[0]!)).toStrictEqual(["alpha"]);
 		});
 
-		// --bail stops the run on the first failing package, so the packages
-		// after it have no entry by design. Reporting them as bailed is what
-		// separates that from a task that broke and lost its results.
 		it("should preserve bail evidence when only one work-stealing task bails", async ({
 			expect,
 		}) => {
@@ -896,8 +886,6 @@ describe(OpenCloudBackend, () => {
 				}),
 			);
 
-			// These results cross the backend boundary; pin every job/entry field
-			// while retaining the readable ordering assertions below.
 			expect(rawResults).toMatchSnapshot();
 
 			expect(rawResults.map((raw) => raw.jobIndex)).toStrictEqual([0, 2, 1, 3]);
@@ -1067,7 +1055,6 @@ describe("exact version submission", () => {
 			),
 		);
 
-		// 3 jobs at parallel 3 => one bucket each => exactly 3 calls.
 		expect(stub.executeCalls.map((call) => call.placeVersion)).toStrictEqual([
 			PROBED_VERSION,
 			PROBED_VERSION,

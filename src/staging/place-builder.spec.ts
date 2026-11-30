@@ -143,8 +143,6 @@ describe(buildPlaceAsync, () => {
 			wrap: false,
 		});
 
-		// Recorded on the artifact as well as stamped, because the host that
-		// compares the two reads its half off the artifact.
 		expect(writtenProject(rojo)).toMatchObject({
 			tree: {
 				[PLACE_CONTENT_ID_SERVICE]: {
@@ -194,8 +192,6 @@ describe(buildPlaceAsync, () => {
 			wrap: false,
 		});
 
-		// Rojo matches globIgnorePaths against the path as written, so an
-		// absolute mount would leave every ignore pattern inert.
 		expect(writtenProject(rojo)).toMatchObject({
 			tree: { $path: posixPath(path.relative("/cache", MOUNT_DIR)) },
 		});
@@ -269,10 +265,6 @@ describe(buildPlaceAsync, () => {
 	it("should demote a pinned mount two packages share for both of them", async ({ expect }) => {
 		expect.assertions(1);
 
-		// The pool runs first, so the pinned-mount pass meets one node rather
-		// than two and its single stand-in reaches every package. Running it
-		// second, the pass skips the repeat as already scanned and leaves the
-		// second package mounting the model the engine rejects.
 		const rojo = seedSharedPackages(
 			{ [`${STAGE_DIR}/Gui.model.json`]: JSON.stringify({ ClassName: "StarterGui" }) },
 			STAND_IN_XML,
@@ -301,7 +293,6 @@ describe("place reuse", () => {
 			[`${MOUNT_DIR}/init.luau`]: "print('hi')",
 			[PACKAGE_PROJECT]: NO_WRAP_PROJECT,
 		});
-		// Back-dated so the digest cache is allowed to record a digest for it.
 		ageFile(rojo.fileSystem, `${MOUNT_DIR}/init.luau`, 60);
 		return rojo;
 	}
@@ -392,8 +383,6 @@ describe("place reuse", () => {
 
 		const rojo = seedBuild();
 		await buildAsync(rojo);
-		// What an interrupted rojo build leaves: a place on disk that the
-		// still-current record no longer describes.
 		rojo.volume.writeFileSync(PLACE_FILE, "TRUNCATED");
 		await buildAsync(rojo);
 
@@ -417,9 +406,6 @@ describe("place reuse", () => {
 	it("should skip the pinned-mount pass when nothing changed", async ({ expect }) => {
 		expect.assertions(2);
 
-		// A staged mount carrying a class the engine pins: the pinned-mount
-		// pass spawns rojo once to build its Folder-rooted stand-in, on top of
-		// the one spawn the place itself costs.
 		const rojo = seed(
 			{
 				[`${STAGE_DIR}/Gui.model.json`]: JSON.stringify({ ClassName: "StarterGui" }),

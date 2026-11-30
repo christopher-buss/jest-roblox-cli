@@ -1,16 +1,5 @@
 --!nocheck
 local activeScheduling = 0
--- Lute-driven test for the multi-mode runner's per-config dispatch. The runner
--- and the three modules it shares with the workspace runner (the Game Output
--- capture, the watchdog and the result seam) are inlined into the
--- placeholders below by runner.spec.ts; the fake `game`, `require`, `task` and
--- `warn` declared here are the upvalues they close over, so every other
--- sibling module is a stub defined in this file. Any failed assertion calls
--- error(), failing the wrapper spec.
---
--- What this covers is the loop `runProjects` runs, which until now only e2e
--- reached: which config gets which entry, what a config that fails reports,
--- and that the hooks fire around each one either way.
 
 local function fail(message: string)
 	error(message, 0)
@@ -22,8 +11,6 @@ local function check(condition: boolean, message: string)
 	end
 end
 
--- Fake LogService.MessageOut: `emit` is what the stubbed Jest calls in place
--- of print/warn.
 local listeners = {}
 local MessageOut = {}
 
@@ -42,9 +29,6 @@ local WARNING = { Value = 2 }
 
 local Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
 
--- Deadlines the watchdog has armed and the clock has not reached; `elapse`
--- below is the clock reaching them. Nothing advances on its own, so a test
--- says exactly when a config runs out of budget.
 local armed = {}
 
 local task = {
@@ -92,8 +76,6 @@ local function emit(message: string, messageType)
 	end
 end
 
--- JSONEncode hands out a token and remembers the value behind it, so the
--- assertions below read an encoded envelope back without a JSON codec.
 local encoded = {}
 local encodeCount = 0
 local HttpService = {}
@@ -124,25 +106,15 @@ end
 
 local function warn() end
 
--- Shadows the real (readonly, under lute) global the coverage probes write
--- into, so the result seam's own sink reset lands in a table this file can
--- read.
 local _G = {}
 
--- Per-project scripted behaviour, keyed by the project path the config names.
 local jestFails = {}
 local jestParks = {}
 local jestHangs = {}
 local jestMissing = {}
--- The engine warning a `WaitForChild` on an absent instance produces, which is
--- the other thing that ends a run the engine will not.
 local YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
--- What a config writes to Jest's own stdout on its way out, the way the real
--- "No tests found, exiting with code 1" is written.
 local jestBanners = {}
 
--- The config Jest was last handed, so a test can tell what the runner stripped
--- before handing it over.
 local jestSawConfig: any = nil
 
 local function makeInstance(name: string, children: any?): any
@@ -159,8 +131,6 @@ local function makeInstance(name: string, children: any?): any
 	return instance
 end
 
--- A service-rooted spec file, for the last-seen record to name a test in. The
--- topmost fake (Parent = nil) stands in for `game` and is left off the path.
 local function makeSpecFile(name: string): any
 	local root = { Name = "game", Parent = nil }
 	local replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
@@ -168,19 +138,12 @@ local function makeSpecFile(name: string): any
 	return { Name = name, Parent = replicatedStorage }
 end
 
--- Expect's matcher state, which is where both per-file hooks read the running
--- test's identity from. Shared across the run the way `_G` shares it.
 local matcherState: any = { currentTestName = nil, testPath = nil }
 
--- jest-runtime's shared class table. Handed back by identity rather than
--- rebuilt per require, because the circus hook patches `setGlobalsForRuntime`
--- on it and a fresh table each time would drop the patch.
 local RuntimeClass: any = {}
 
 function RuntimeClass.setGlobalsForRuntime() end
 
--- One test file's own circus dispatch list, the way jest's per-file module
--- registry gives each file a list of its own.
 local function makeCircusState()
 	local handlers: { any } = {}
 
@@ -196,9 +159,6 @@ local function makeCircusState()
 	}
 end
 
--- What jest does around one test file: a fresh runtime whose registry holds
--- that file's circus state, the `setGlobalsForRuntime` callback circus's
--- `initialize` makes, then the file's cases.
 local function reachTest(fileName: string, caseName: string)
 	local circusState = makeCircusState()
 	local runtime = {
@@ -221,8 +181,6 @@ local ExpectModule = makeInstance("Expect")
 local RuntimeModule = makeInstance("JestRuntime")
 local RobloxSharedModule = makeInstance("RobloxShared")
 
--- Shaped like @rbxts-js/roblox-shared's Writeable: a _writeFn the tap swaps
--- out, defaulting to the print that puts the same line in Game Output.
 local function makeWriteable(): any
 	local writeable = { _writeFn = print }
 	function writeable:write(data: string)
@@ -236,14 +194,8 @@ local RobloxSharedExports = {
 	nodeUtils = { process = { stderr = makeWriteable(), stdout = makeWriteable() } },
 }
 
--- Stands the RobloxShared package down, so the output tap cannot be installed.
 local sharedIsMissing = false
 
--- `print` reaches `MessageOut` deferred: the engine hands the line to the
--- listeners a scheduler turn later, which for an abandoned config is already
--- inside the NEXT config's capture window. Queued here and flushed as the next
--- config's Jest starts, so this file reproduces the ordering that files a real
--- run's record under the wrong project.
 local writeStdout = print
 local deferredPrints = {}
 local flushedPrints = {}
@@ -267,14 +219,9 @@ local Jest = {
 		local project = projects[1]
 		return {
 			expect = function()
-				-- The scheduler turn the previous config never got: whatever it
-				-- printed on its way out arrives now, inside this capture.
 				flushPrints()
 				jestSawConfig = config
 				emit("jest:" .. project, OUTPUT)
-				-- Stands in for circus reaching a test: the per-file hook goes
-				-- in from the runtime callback, and the record then names the
-				-- case that is running if this config is abandoned.
 				reachTest(project .. ".spec", project .. " wedges")
 				local banner = jestBanners[project]
 				if banner then
@@ -285,9 +232,6 @@ local Jest = {
 					error("jest exploded in " .. project, 0)
 				end
 
-				-- What a `WaitForChild` for an instance the place never had
-				-- does: the engine warns five seconds in, and the thread never
-				-- comes back.
 				if jestHangs[project] then
 					emit(YIELD_WARNING, WARNING)
 					coroutine.yield()
@@ -306,7 +250,6 @@ local Jest = {
 	end,
 }
 
--- Patches a run put on shared Jest modules and has not taken off yet.
 local livePatches = { setupTiming = 0, snapshot = 0 }
 local requireFails = false
 
@@ -388,8 +331,6 @@ local stubs = {
 	["./circus-state-release"] = {
 		patch = function() end,
 	},
-	-- Reached through the shared result seam, which resolves the run's own
-	-- jest-circus / Expect / jest-runtime packages before arming.
 	["./per-test-coverage"] = {
 		arm = function()
 			return { failure = nil, records = {} }
@@ -436,20 +377,10 @@ local function require(target)
 	return stub
 end
 
--- The real capture, watchdog and result seam, so what this file drives is what
--- production runs: the capture window and the abandon verdict are the subject
--- of the assertions below, and the seam is where both envelope halves are
--- decided.
--- The real tap and the real installer that reaches for it, assigned before
--- the modules requiring them are inlined below: each of those bodies runs
--- where it is written.
 stubs["./intercept-writeable"] = __INTERCEPT_WRITEABLE_MODULE__
 stubs["./process-capture"] = __PROCESS_CAPTURE_MODULE__
 stubs["./game-output-capture"] = __CAPTURE_MODULE__
 stubs["./infinite-yield"] = __INFINITE_YIELD_MODULE__
--- Real too, and reached through the result seam: what the abort says about the
--- test it died in is the subject of the assertions below, so a stub here would
--- only assert that a string was concatenated.
 stubs["./last-seen"] = __LAST_SEEN_MODULE__
 stubs["./runner-result"] = __RUNNER_RESULT_MODULE__
 stubs["./run-once"] = __RUN_ONCE_MODULE__
@@ -472,8 +403,6 @@ local function reset()
 	flushedPrints = {}
 end
 
--- A config the way the CLI sends one: the project path is what a test scripts
--- its behaviour against.
 local function configFor(project: string, budgetMs: number?)
 	return {
 		projects = { project },
@@ -508,8 +437,6 @@ local function has(messages, wanted: string): boolean
 	return false
 end
 
--- The last-seen line carries an elapsed time this file does not fix, so it is
--- matched on the part that names the test.
 local function hasPart(messages, wanted: string): boolean
 	for _, message in messages do
 		if string.find(message, wanted, 1, true) ~= nil then
@@ -520,9 +447,6 @@ local function hasPart(messages, wanted: string): boolean
 	return false
 end
 
--- Drives a batch from a thread the harness owns, so a batch that parks on a
--- config can be resumed here the way the elapsed budget resumes it in
--- production. `done` stays false while the batch is parked.
 local function runInThread(fn)
 	local outcome = { done = false }
 	local thread = coroutine.create(function()
@@ -535,8 +459,6 @@ local function runInThread(fn)
 	return outcome
 end
 
--- T1: every config gets an entry, at the index it was requested at, carrying
--- its own run's result and its own capture window.
 local function testEveryConfigGetsItsOwnEntry()
 	reset()
 	local entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
@@ -548,8 +470,6 @@ local function testEveryConfigGetsItsOwnEntry()
 	check(not has(messagesOf(entries[1]), "jest:beta"), "T1: and none of the next config's")
 end
 
--- T2: a config whose Jest rejects reports through the shared result seam, so
--- the host reads a failed multi run exactly as it reads a failed workspace one.
 local function testJestRejectionIsAFailureEnvelope()
 	reset()
 	jestFails.alpha = true
@@ -567,9 +487,6 @@ local function testJestRejectionIsAFailureEnvelope()
 	check(outputOf(entries[2]).success == true, "T2: the batch runs on past it")
 end
 
--- T3: a config with no Jest to find fails before the run starts, and the
--- engine warnings from the lookup still reach its capture. The window opens
--- at the top of the run for exactly this.
 local function testMissingJestFailsBeforeTheRun()
 	reset()
 	jestMissing.alpha = true
@@ -582,10 +499,6 @@ local function testMissingJestFailsBeforeTheRun()
 	check(failed.runner.captureInstalled == nil, "T3: and answers nothing about an unattempted tap")
 end
 
--- T3b: what Jest writes to its own stdout reaches Banner Output. That is where
--- the cause of an exit lives, written through process.stdout rather than
--- through the print LogService hears. A tree the installer cannot find
--- RobloxShared in says so, rather than reporting an empty capture as silence.
 local function testJestStdoutReachesBannerOutput()
 	reset()
 	jestBanners.alpha = "No tests found in alpha"
@@ -606,9 +519,6 @@ local function testJestStdoutReachesBannerOutput()
 	)
 end
 
--- T4: a config still running when its budget elapses is abandoned, and the
--- envelope names the budget as what ended it rather than reporting a suite
--- that threw. Only that config: the batch runs on.
 local function testElapsedBudgetAbandonsOnlyItsConfig()
 	reset()
 	jestParks.alpha = true
@@ -645,9 +555,6 @@ local function testElapsedBudgetAbandonsOnlyItsConfig()
 	check(outputOf(entries[2]).success == true, "T4: the next config still runs")
 end
 
--- T4b: the other way a run is abandoned names the test too: a config parked
--- on a `WaitForChild` the place cannot satisfy reports the warning and the
--- test the run had reached, not one or the other.
 local function testInfiniteYieldNamesTheTest()
 	reset()
 	jestHangs.alpha = true
@@ -672,10 +579,6 @@ local function testInfiniteYieldNamesTheTest()
 	)
 end
 
--- T4c: the record is filed under the config it is about. Left to the print
--- alone it is not: `MessageOut` delivers deferred, so the line arrives after
--- the abandoned config's capture has closed and inside the next config's, which
--- is where a real run put it.
 local function testTheRecordLandsInTheAbandonedConfigsOutput()
 	reset()
 	jestParks.alpha = true
@@ -700,11 +603,6 @@ local function testTheRecordLandsInTheAbandonedConfigsOutput()
 	)
 end
 
--- T4d: a note with no capture open files nothing, so it drops nothing later.
--- The echo drop is cleared by the deferred `MessageOut` the note's own print
--- fires; with no capture open there is no listener to clear it, and the slot
--- would outlive the print and swallow the next capture's first matching line.
--- Multi mode reaches this whenever a parallel VM host owns the capture.
 local function testNoteWithNoCaptureOpenDropsNothingLater()
 	reset()
 	local Capture = stubs["./game-output-capture"]
@@ -721,9 +619,6 @@ local function testNoteWithNoCaptureOpenDropsNothingLater()
 	check(has(messagesOf({ gameOutput = captured }), line), "T4d: and kept its byte-identical line")
 end
 
--- T5: a config that finished inside its budget names no abandon reason, so the
--- field stays absent rather than riding on every envelope as one that did not
--- apply.
 local function testWithinBudgetNamesNoReason()
 	reset()
 	local entries = Runner.runProjects({}, { configFor("alpha", 5000) })
@@ -733,8 +628,6 @@ local function testWithinBudgetNamesNoReason()
 	check(decoded.runner == nil, "T5: a config within budget names no abandon reason")
 end
 
--- T6: the runner's own keys are stripped before Jest.runCLI, so the config
--- Jest validates holds nothing it does not know about.
 local function testRunnerFlagsAreStripped()
 	reset()
 	Runner.runProjects({}, { configFor("alpha", 5000) })
@@ -747,9 +640,6 @@ local function testRunnerFlagsAreStripped()
 	check(jestSawConfig.runnerCaptureGameOutput == nil, "T6: the capture flag is stripped")
 end
 
--- T7: the hooks fire around each config in turn, and `afterConfig` fires even
--- for a config whose run failed. The stubs it parented have to come out
--- before the next config's go in, whatever happened in between.
 local function testHooksFireAroundEveryConfig()
 	reset()
 	jestFails.beta = true
@@ -770,9 +660,6 @@ local function testHooksFireAroundEveryConfig()
 	)
 end
 
--- T8: a `beforeConfig` that throws mid-injection still gets its `afterConfig`,
--- so partially-parented stubs are destroyed rather than leaking into the next
--- config's run. The config it failed for reports the injection error.
 local function testFailedInjectionStillCleansUp()
 	reset()
 	local cleaned = {}
@@ -796,9 +683,6 @@ local function testFailedInjectionStillCleansUp()
 	)
 end
 
--- T9: an `afterConfig` that throws is warned about rather than allowed to end
--- the batch. A config that ran must still be reported, and the ones behind it
--- must still run.
 local function testFailedCleanupDoesNotEndTheBatch()
 	reset()
 	local entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") }, {
@@ -812,8 +696,6 @@ local function testFailedCleanupDoesNotEndTheBatch()
 	check(outputOf(entries[2]).success == true, "T9: and so is the second")
 end
 
--- T10: a run that fails takes its patches off the shared Jest modules, or the
--- next config times its setup and saves its snapshot mock against this one's.
 local function testFailedRunsUnpatch()
 	reset()
 	jestFails.alpha = true
@@ -829,7 +711,6 @@ local function testFailedRunsUnpatch()
 	check(failed.runner.phase == "resolveJest", "T10: in the phase it died in")
 end
 
--- T11: a config with no projects is refused with the message the CLI matches.
 local function testNoProjectsIsRefused()
 	reset()
 	local config = configFor("alpha")

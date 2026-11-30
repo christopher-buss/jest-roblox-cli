@@ -13,7 +13,6 @@ const projectConfigFileTestSchema = type(
 	),
 ).as<ProjectConfigFile>();
 
-/** A project config file: a bare `test` block or a `defineProject` wrapper. */
 export const projectConfigFileSchema: Type<ProjectConfigFile> = type({
 	"+": "reject",
 	"test": projectConfigFileTestSchema,
@@ -35,13 +34,6 @@ const MIGRATED_TYPECHECK_KEYS = new Map([
 	["typecheckTsconfig", "test.typecheck.tsconfig"],
 ]);
 
-/**
- * Validate one config layer against the schema.
- *
- * @param raw - Layer as loaded.
- * @returns The typed layer.
- * @throws If the layer uses legacy keys or fails the schema.
- */
 export function validateConfigLayer(raw: unknown): Config {
 	assertNoLegacyKeys(raw);
 
@@ -53,14 +45,6 @@ export function validateConfigLayer(raw: unknown): Config {
 	return result;
 }
 
-/**
- * Validate a merged config, including cross-field rules.
- *
- * @param raw - Merged config as loaded.
- * @returns The typed config.
- * @throws If the config fails the schema, uses legacy keys, or declares only
- *   one of `workspace.root` and `workspace.packages`.
- */
 export function validateConfig(raw: unknown): Config {
 	const result = validateConfigLayer(raw);
 	const { workspace } = result;

@@ -136,9 +136,6 @@ describe(toPosixRoot, () => {
 		expect(root("./")).toBe(".");
 	});
 
-	// Emptying it would leave a root that `isAbsolutePath` and `path.join` both
-	// read as the current directory, so the check that refuses absolute roots
-	// would wave it through.
 	it("should keep the separator a file-system root is made of", ({ expect }) => {
 		expect.assertions(2);
 
@@ -146,9 +143,6 @@ describe(toPosixRoot, () => {
 		expect(isAbsolutePath(toPosixRoot("/"))).toBeTrue();
 	});
 
-	// `path.posix.normalize` reads `D:` as an ordinary segment, so a climb past
-	// it eats the drive and leaves a relative path: one the check that refuses
-	// absolute roots waves through, and the walk then leaves the project.
 	it("should keep a drive root a parent segment climbs past", ({ expect }) => {
 		expect.assertions(3);
 
@@ -157,8 +151,6 @@ describe(toPosixRoot, () => {
 		expect(isAbsolutePath(toPosixRoot("D:/../../out"))).toBeTrue();
 	});
 
-	// Same reason the file-system root keeps its separator: `D:` alone is not a
-	// drive root to `isAbsolutePath`, and `path.join` reads it as relative.
 	it("should keep the separator a drive root is made of", ({ expect }) => {
 		expect.assertions(2);
 
@@ -166,8 +158,6 @@ describe(toPosixRoot, () => {
 		expect(isAbsolutePath(toPosixRoot("D:/"))).toBeTrue();
 	});
 
-	// A UNC share root is two separators wide. Folded to one it names a
-	// directory on this host rather than the share.
 	it("should keep a unc share root whole", ({ expect }) => {
 		expect.assertions(3);
 
@@ -215,9 +205,6 @@ describe(relativeToRoot, () => {
 		expect(relativeToRoot(toPosixRoot("/"), "/player.luau")).toBe("player.luau");
 	});
 
-	// The current directory holds every relative name and nothing else. Its
-	// prefix is empty, so a boundary test that only strips a prefix claims
-	// every key there is, including one named in another frame entirely.
 	it("should refuse an absolute key under the current directory", ({ expect }) => {
 		expect.assertions(2);
 
@@ -228,8 +215,6 @@ describe(relativeToRoot, () => {
 	it("should refuse a key outside the root", ({ expect }) => {
 		expect.assertions(2);
 
-		// The `/` boundary: a sibling whose name starts with the root's is not
-		// a file inside it.
 		expect(relativeToRoot(toPosixRoot("out"), "out-tsc/player.luau")).toBeUndefined();
 		expect(relativeToRoot(toPosixRoot("out"), "out")).toBeUndefined();
 	});

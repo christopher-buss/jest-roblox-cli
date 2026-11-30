@@ -28,16 +28,6 @@ const serverErrorSchema = type({ code: "string", message: "string" });
 
 type SubmitResult = Awaited<ReturnType<LuauExecutionClient["tasks"]["submit"]>>;
 
-/**
- * Names a submit that never created a task. Kept apart from the poll path
- * because a submit failure has no task to point at: there is nothing to look
- * up and nothing to log. A 429 is the quota's refusal, and carries its
- * evidence.
- *
- * @param err - The error the submit returned.
- * @param task - The refused task, and the API key its evidence must not carry.
- * @returns The error to throw, carrying the ocale error as its cause.
- */
 export function toSubmitError(err: OpenCloudError, task: RefusedCreate): Error {
 	if (
 		(err instanceof RetryDelayExceededError || err instanceof RateLimitWaitRefusedError) &&
@@ -56,24 +46,14 @@ export function toSubmitError(err: OpenCloudError, task: RefusedCreate): Error {
 	return toQuotaError({ err, headline, rateLimit: err, task });
 }
 
-/**
- * A 429 from the edge rate limit, which never reached dmaas: only the edge
- * answers with a bare `errors` list.
- * @param result - SDK submission success or refusal.
- * @returns Whether this is a retryable edge refusal rather than a service verdict.
- */
 export function isEdgeRateLimited(
 	result: SubmitResult,
 ): result is Extract<SubmitResult, { success: false }> & { err: RateLimitError } {
+	// Only the edge rate limit answers with a bare `errors` list; dmaas never
+	// saw it.
 	return !result.success && result.err instanceof RateLimitError && isEdgeRefusal(result.err);
 }
 
-/**
- * Refuse a retry wait that would end past the task deadline, naming the wait
- * and what is left of the deadline.
- * @param options - Original refusal, absolute deadline and proposed wait duration.
- * @returns Deadline failure when the wait cannot fit, otherwise undefined.
- */
 export function refuseUnfitWait({
 	cause,
 	deadlineMs,

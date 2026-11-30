@@ -39,25 +39,13 @@ const NODE_PROJECT_CONFIG_INPUT: Required<ProjectConfigInput> = {
 	tsconfigReader: nodeTsconfigReader,
 };
 
-/**
- * Load a project config from a `jest.config.luau` under `filePath`, or else
- * through c12.
- *
- * @param options - Base directory, project path and optional collaborators.
- * @returns The validated project config, with `include` derived when absent.
- * @rejects If the config fails to load, fails validation or has no
- *   `displayName`.
- */
 export async function loadProjectConfigFile({
 	cwd,
 	filePath,
 	input,
 }: {
-	/** Directory the project path resolves against. */
 	readonly cwd: string;
-	/** Project config file or directory path. */
 	readonly filePath: string;
-	/** Collaborator overrides. */
 	readonly input?: ProjectConfigInput | undefined;
 }): Promise<ProjectConfigFile> {
 	const settled = { ...NODE_PROJECT_CONFIG_INPUT, ...input };

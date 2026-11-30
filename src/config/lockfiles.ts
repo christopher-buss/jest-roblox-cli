@@ -1,4 +1,3 @@
-/** The npm, pnpm, yarn, bun, Wally and pesde lockfiles. */
 export const LOCKFILES: ReadonlyArray<string> = [
 	"bun.lock",
 	"bun.lockb",

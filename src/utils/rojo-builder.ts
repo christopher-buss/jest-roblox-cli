@@ -1,12 +1,8 @@
 import type { ChildProcessRunner } from "./child-process.ts";
 
-/** Inputs for one `rojo build`. */
 export interface RojoBuildOptions {
-	/** Spawns rojo. Defaults to the real launcher. */
 	readonly childProcess: ChildProcessRunner;
-	/** Where the built place file goes. */
 	readonly outputPath: string;
-	/** The Rojo project file to build. */
 	readonly projectPath: string;
 }
 
@@ -15,14 +11,6 @@ interface RojoFailure {
 	stderr: string;
 }
 
-/**
- * Run `rojo build` without blocking the event loop.
- * @param options - The project, output path and launcher.
- * @param options.childProcess - Spawns rojo.
- * @param options.outputPath - Where the built place file goes.
- * @param options.projectPath - The Rojo project file to build.
- * @rejects When rojo is not on PATH or the build fails.
- */
 export async function buildWithRojoAsync({
 	childProcess,
 	outputPath,

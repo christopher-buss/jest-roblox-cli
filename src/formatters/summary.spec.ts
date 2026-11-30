@@ -842,7 +842,6 @@ describe("formatTestSummary coverage timing", () => {
 		});
 		const plain = stripVTControlCharacters(summary);
 
-		// totalMs=3250, uploadMs=50, executionMs=150, coverageMs=3000 → cli=50
 		expect(plain).toContain("cli 50ms");
 	});
 
@@ -891,7 +890,6 @@ describe("formatTestSummary staging timing", () => {
 	it("should subtract stagingMs from the cli residual", ({ expect }) => {
 		expect.assertions(1);
 
-		// totalMs=650, uploadMs=50, executionMs=150, stagingMs=400 -> cli=50
 		const summary = formatTestSummary({
 			result: PASSING_RESULT,
 			styles: createPlainStyles(),
@@ -938,7 +936,6 @@ describe("formatTestSummary setup timing", () => {
 	it("should subtract setupMs from environment bucket", ({ expect }) => {
 		expect.assertions(1);
 
-		// executionMs=500, testsMs=100, setupMs=200 → environment=200
 		const summary = formatTestSummary({
 			result: PASSING_RESULT,
 			styles: createPlainStyles(),
@@ -957,7 +954,6 @@ describe("formatTestSummary setup timing", () => {
 	it("should clamp environment to zero when setupMs exceeds available time", ({ expect }) => {
 		expect.assertions(1);
 
-		// executionMs=150, testsMs=100, setupMs=200 → would be -150, clamp to 0
 		const summary = formatTestSummary({
 			result: PASSING_RESULT,
 			styles: createPlainStyles(),

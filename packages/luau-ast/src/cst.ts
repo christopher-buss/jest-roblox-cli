@@ -307,8 +307,7 @@ export function tokenBounds(node: CstNode): TokenBounds | undefined {
 	}
 
 	const last = edgeToken(node, { isLast: true });
-	// Stryker disable next-line ConditionalExpression: a node with a first token
-	// has a last one
+	// Stryker disable next-line ConditionalExpression: a node with a first token has a last one
 	assert(last !== undefined, "a node with a first token has a last one");
 	return { first, last };
 }

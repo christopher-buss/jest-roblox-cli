@@ -2,16 +2,6 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/**
- * The specifier `src/backends/runner-plugin.ts` imports. Nothing on
- * disk answers it: the module is built here, from the plugin's Luau source, by
- * whichever loader is running: the two tsdown configs, vitest, or the node
- * hook `bin/jest-roblox.js` registers.
- *
- * `studio-cli` builds its Managed Plugin from these files with rojo, and the
- * standalone binary has no package tree beside it to read them from, so the
- * source travels inside the bundle. Paths are relative to the package root.
- */
 export const RUNNER_PLUGIN_SOURCES_ID = "virtual:runner-plugin-sources";
 
 const PACKAGE_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

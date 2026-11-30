@@ -38,12 +38,6 @@ interface SubmitRequestPolicy {
 	timeout: number;
 }
 
-/**
- * Omitted overrides retain SDK defaults; explicit zero retries must survive.
- * @param apiKey - Key authorized for the requested Open Cloud operations.
- * @param options - Optional SDK overrides supplied by the consumer.
- * @returns SDK options with a concrete injectable transport.
- */
 export function createClientOptions(
 	apiKey: string,
 	options: ClientOptions | undefined,
@@ -56,6 +50,7 @@ export function createClientOptions(
 		clientOptions = { ...clientOptions, baseUrl: options.baseUrl };
 	}
 
+	// Check `undefined`, not truthiness: an explicit zero must survive.
 	if (options?.maxRetries !== undefined) {
 		clientOptions = { ...clientOptions, maxRetries: options.maxRetries };
 	}
@@ -67,22 +62,12 @@ export function createClientOptions(
 	return clientOptions;
 }
 
-/**
- * Bind storage operations to the configured SDK transport and credentials.
- * @param options - API key and optional SDK request overrides.
- * @returns A storage client using SDK defaults for omitted overrides.
- */
 export function createStorageClient(options: ClientOptions & { apiKey: string }): StorageClient {
 	return new StorageClient(createClientOptions(options.apiKey, options));
 }
 
 const SAFE_SUBMIT_RETRY_STATUSES = [429, 500, 502, 503, 504];
 const BUDGETED_SUBMIT_MAX_RETRIES = 32;
-/**
- * Resolve SDK create policy from caller idempotency, retry and budget choices.
- * @param options - Request cancellation, timeout and submission retry policy.
- * @returns SDK options retaining default retry counts for unbudgeted requests.
- */
 export function createSubmitRequestOptions(options: SubmitRequestPolicy): RequestOptions {
 	return {
 		...(options.submitBudget === undefined ? {} : { maxRetries: BUDGETED_SUBMIT_MAX_RETRIES }),

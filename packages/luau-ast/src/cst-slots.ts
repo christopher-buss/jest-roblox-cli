@@ -1,9 +1,5 @@
 import type { CstNode, CstNodeKind, Punctuated } from "./cst.ts";
 
-/**
- * A node kind's slots: every key but its kind, span, and binding.
- * @template Kind - The serializer discriminator selecting a node shape.
- */
 type Slot<Kind extends CstNodeKind> = Exclude<
 	keyof Extract<CstNode, { type: Kind }>,
 	"binding" | "location" | "type"
@@ -23,13 +19,8 @@ function defineSlots<const Table extends SlotTable>(
 	return table;
 }
 
-/**
- * Each node kind's slots in lexical order, the order `parse_to_cst_json`
- * (wasm/wrapper.cpp) writes them. Walks follow this table rather than key
- * order, so a node built in code prints right whatever order its keys were
- * written in.
- */
 export const CST_SLOTS: SlotTable = defineSlots({
+	// The order `parse_to_cst_json` in wasm/wrapper.cpp writes.
 	Assign: ["variables", "equals", "values", "semicolon"],
 	Attribute: ["at", "name", "open", "arguments", "close"],
 	AttributeList: ["open", "items", "close"],
@@ -211,14 +202,6 @@ type PunctuatedSlot = keyof Punctuated<CstNode>;
 const NODE_FIRST: ReadonlyArray<PunctuatedSlot> = ["node", "separator"];
 const SEPARATOR_FIRST: ReadonlyArray<PunctuatedSlot> = ["separator", "node"];
 
-/**
- * The slots of a punctuated entry in lexical order. A union or intersection
- * member carries the `|` or `&` before it; every other list's separator
- * follows its entry.
- *
- * @param kind - The kind of the node whose list holds the entry.
- * @returns The entry's slots in order.
- */
 export function punctuatedSlots(kind: CstNodeKind | undefined): ReadonlyArray<PunctuatedSlot> {
 	return kind === "TypeIntersection" || kind === "TypeUnion" ? SEPARATOR_FIRST : NODE_FIRST;
 }

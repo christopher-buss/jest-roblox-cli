@@ -8,8 +8,6 @@ import {
 	spawnHarness,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the workspace materializer under lute against a fake DataModel the
-// harness supplies. Requires `lute` on PATH (mise, in dev and CI).
 const PROTOCOL_SOURCE = readLuauModule("protocol.luau");
 const MODULE_SOURCE = readLuauModule("staging/materializer.luau").replace(
 	'require("../protocol")',

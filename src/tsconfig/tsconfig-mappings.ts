@@ -24,7 +24,6 @@ const TSCONFIG_FILENAME = /^tsconfig.*\.json$/i;
 /** How a tsconfig is located and parsed. */
 export type TsconfigReader = typeof getTsconfig;
 
-/** The real reader, and the only one production ever uses. */
 export const nodeTsconfigReader: TsconfigReader = getTsconfig;
 
 /** The output and source directories one tsconfig declares. */
@@ -38,52 +37,29 @@ export interface TsconfigDirectories {
 /** Mappings keyed by the `rootDir` they were read from; one per pass. */
 export type TsconfigMappingCache = Map<string, Array<TsconfigMapping>>;
 
-/** Inputs for `resolveAllTsconfigMappings`. */
 export interface TsconfigMappingsOptions {
-	/** Cache shared across one pass, if any. */
 	cache?: TsconfigMappingCache | undefined;
-	/** File system to scan; defaults to Node's. */
 	fileSystem: FileSystem;
-	/** Project root to scan for tsconfigs. */
 	projectRoot: string;
-	/** Reader for tsconfig files; defaults to the real reader. */
 	tsconfigReader: TsconfigReader;
 }
 
-/** Inputs for {@link findMapping}. */
 export interface FindMappingOptions {
-	/** Which root to match the path against; defaults to `outDir`. */
 	readonly key?: "outDir" | "rootDir";
-	/** The path to find a mapping for. */
 	readonly filePath: string;
-	/** The candidate mappings. */
 	readonly mappings: ReadonlyArray<TsconfigMapping>;
 }
 
-/** Inputs for {@link replacePrefix}. */
 export interface ReplacePrefixOptions {
-	/** The path to rewrite. */
 	readonly filePath: string;
-	/** The directory prefix to remove. */
 	readonly from: string;
-	/** The directory prefix to put in its place. */
 	readonly to: string;
 }
 
-/**
- * Create an empty mapping cache.
- * @returns A new, empty cache.
- */
 export function createTsconfigMappingCache(): TsconfigMappingCache {
 	return new Map();
 }
 
-/**
- * Tell whether a project is plain Luau.
- * @param testFiles - Paths of the project's tests.
- * @param tsconfigMappings - Mappings found for the project root.
- * @returns True when there are no mappings and no TypeScript test file.
- */
 export function isLuauProject(
 	testFiles: ReadonlyArray<string>,
 	tsconfigMappings: ReadonlyArray<TsconfigMapping>,
@@ -91,11 +67,6 @@ export function isLuauProject(
 	return tsconfigMappings.length === 0 && testFiles.every((file) => !isTsSource(file));
 }
 
-/**
- * Scan a project root for tsconfig mappings, through the cache if given.
- * @param options - Project root, cache, file system and reader.
- * @returns The mappings for the project root.
- */
 export function resolveAllTsconfigMappings({
 	cache,
 	fileSystem,
@@ -123,7 +94,6 @@ export function resolveTsconfigDirectories(
 	projectRoot: string,
 	tsconfigReader: TsconfigReader,
 ): TsconfigDirectories {
-	// tsconfig.json may hold a type-check outDir such as out-tsc/.
 	const tsconfig =
 		tsconfigReader(projectRoot, "tsconfig.lib.json") ?? tsconfigReader(projectRoot);
 
@@ -153,11 +123,6 @@ export function resolveTsconfigDirectories(
 	};
 }
 
-/**
- * Find the mapping whose root contains a path, preferring the longest root.
- * @param options - The path, the mappings and which root to match.
- * @returns The best mapping, or `undefined` when none contains the path.
- */
 export function findMapping({
 	key = "outDir",
 	filePath,
@@ -181,17 +146,11 @@ export function findMapping({
 	return best;
 }
 
-/**
- * Move a path from one directory prefix to another.
- * @param options - The path and the two prefixes.
- * @returns The rewritten path, or the input when it is not under `from`.
- */
 export function replacePrefix({ filePath, from, to }: ReplacePrefixOptions): string {
 	if (filePath === from) {
 		return to;
 	}
 
-	// The resolver strips the leading "./", so match a bare relative path too.
 	if (from === ".") {
 		const rest = filePath.startsWith("./") ? filePath.slice(2) : filePath;
 		return `${to}/${rest}`;

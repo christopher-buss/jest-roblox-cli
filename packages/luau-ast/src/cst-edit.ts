@@ -130,8 +130,6 @@ export function createCstEdits(): CstEdits {
 			);
 		}
 
-		// A target that is itself an unanchored subtree has no origin to give
-		// yet; its own registration anchors both.
 		if (isCstNode(replacement)) {
 			markGenerated(replacement, caller);
 		}

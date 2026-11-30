@@ -12,25 +12,16 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { buildProjectCoveragePlan } from "./coverage-plan.ts";
 import type { RunSeams } from "./seams.ts";
 
-/** Run inputs staged on disk before a backend exists. */
 export interface StagedRun extends StagedCoverage {
-	/** Directory the generated `jest.config` stubs are written to. */
 	cacheRoot: string;
-	/** Host time spent putting this run's inputs on disk. */
 	stagingMs: number;
 }
 
-/** Inputs of {@link stageRunAsync}. */
 export interface StageRunOptions {
-	/** File system to stage on. */
 	fileSystem: FileSystem;
-	/** Resolved projects of the run. */
 	projects: Array<ResolvedProjectConfig>;
-	/** Root config of the run. */
 	rootConfig: ResolvedConfig;
-	/** Seams coverage preparation reaches outside the run through. */
 	seams: CoverageSeams;
-	/** Profiler of the run. */
 	timing: TimingCollector;
 }
 
@@ -43,16 +34,6 @@ interface StagedCoverage {
 
 type CoverageSeams = Pick<RunSeams, "childProcess" | "prepareCoverage" | "tsconfigReader">;
 
-/**
- * Put the run's inputs on disk before any backend exists.
- * @param options - Backend, projects, config, seams and profiler.
- * @param options.fileSystem - File system to stage on.
- * @param options.projects - Resolved projects of the run.
- * @param options.rootConfig - Config whose `rootDir` holds the cache.
- * @param options.seams - Seams the run reaches outside itself through.
- * @param options.timing - Profiler of the run.
- * @returns The staged run with its staging and coverage timings.
- */
 export async function stageRunAsync({
 	fileSystem,
 	projects,

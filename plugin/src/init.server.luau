@@ -19,14 +19,8 @@ local MAX_RECONNECT_DELAY = 5
 
 local socketUrl = require(script:WaitForChild("socket-url") :: any)
 
--- Written by `scripts/stamp-plugin-version.ts` at build time, and absent from a
--- tree served straight out of source control. Diagnostic only: the CLI selects
--- on PROTOCOL_VERSION and reports this so a user running several installed
--- copies is told which file to remove.
---
--- `script` is the plugin root here (rojo maps `src/init.server.luau` onto the
--- tree root), so `version` is a child of it rather than a sibling, unlike in
--- the run-mode runner beside this file.
+-- `script` is the plugin root here, so `version` is a child of it, not a
+-- sibling as in the run-mode runner.
 local versionOk, PluginVersion =
 	pcall(require, script:FindFirstChild(Protocol.studio.pluginVersionModule) :: any)
 if not versionOk or typeof(PluginVersion) ~= "string" then
@@ -120,9 +114,6 @@ local function connect(attempt: any): ()
 			end
 
 			if message.action == Protocol.studio.runTestsAction then
-				-- Version handshake: reject a missing or mismatched
-				-- `protocolVersion` synchronously so the user sees an
-				-- upgrade message rather than stale-semantics behaviour.
 				local clientVersion = if typeof(message.protocolVersion) == "number"
 					then message.protocolVersion
 					else nil
@@ -168,10 +159,7 @@ local function connect(attempt: any): ()
 
 				ws:Send(HttpService:JSONEncode({
 					type = FRAME.results,
-					-- Echo the protocol version. A stale plugin that ignored
-					-- the request-side version would also omit the echo, so
-					-- the CLI's schema validation rejects it as malformed
-					-- rather than treating it as a valid v1 success.
+					-- The CLI rejects a reply with no protocolVersion echo as a stale plugin.
 					protocolVersion = PROTOCOL_VERSION,
 					requestId = message.requestId,
 					jestOutput = result.jestOutput or HttpService:JSONEncode(
@@ -189,11 +177,6 @@ local function connect(attempt: any): ()
 		print("[jest-roblox] Connected to CLI")
 		attempt.opened()
 
-		-- Announce unprompted, as early as a send is legal. Studio runs every
-		-- installed copy of this plugin and each one dials the same port, so
-		-- the CLI has to choose between the sockets before it dispatches:
-		-- without this it would ask all of them and settle on whichever
-		-- answered first, which is always the copy that refuses outright.
 		assert(ws, "Luau")
 		ws:Send(HttpService:JSONEncode({
 			type = FRAME.hello,

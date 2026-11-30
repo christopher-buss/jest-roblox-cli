@@ -40,15 +40,10 @@ export interface TypecheckOptions {
 	tsconfig?: string | undefined;
 }
 
-/** {@link TypecheckOptions} with the defaults a checker needs applied. */
 export type CheckerSpawnOptions = TypecheckOptions & {
-	/** What launches the checker. */
 	childProcess: ChildProcessRunner;
-	/** Where the checker's files are read. */
 	fileSystem: FileSystem;
-	/** Milliseconds the checker may run before it is killed. */
 	runTimeout: number;
-	/** Milliseconds the checker may take to start. */
 	spawnTimeout: number;
 };
 // cspell:ignore tsgo

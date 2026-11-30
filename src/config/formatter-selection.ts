@@ -41,6 +41,7 @@ export type FormatterEntry =
 	| ["github-actions", GitHubActionsFormatterOptions]
 	| FormatterName;
 
+/** Settings of the GitHub Actions Job Summary. */
 interface JobSummaryOptions {
 	/**
 	 * Whether to generate the summary.
@@ -106,25 +107,16 @@ export const formatterEntriesSchema: Type<Array<FormatterEntry>> = formatterName
 	.or(type(["'default' | 'json'", type({ "+": "reject" }).as<Record<string, never>>()]))
 	.array();
 
-/** The formatter that renders a run's terminal output. */
 export type TerminalFormatter =
 	| { maxFailures: number; name: "agent" }
 	| { name: "default" }
 	| { name: "json" };
 
-/** What decides the terminal formatter. */
 export interface FormatterSelectionInput {
-	/** Resolved formatter list. */
 	formatters?: ReadonlyArray<FormatterEntry> | undefined;
-	/** Verbose mode, which keeps default output over the agent formatter. */
 	verbose?: boolean | undefined;
 }
 
-/**
- * Picks the formatter that renders the terminal output.
- * @param input - Formatter list and verbose mode.
- * @returns The chosen formatter with its options.
- */
 export function selectTerminalFormatter({
 	formatters = [],
 	verbose = false,
@@ -141,31 +133,16 @@ export function selectTerminalFormatter({
 	return { name: "default" };
 }
 
-/**
- * Whether the agent formatter renders the terminal output.
- * @param input - Formatter list and verbose mode.
- * @returns True when it does.
- */
 export function usesAgentFormatter(input: FormatterSelectionInput): boolean {
 	return selectTerminalFormatter(input).name === "agent";
 }
 
-/**
- * Whether human-facing progress output should be written.
- * @param input - Formatter list and silent and verbose modes.
- * @returns True when progress output should be written.
- */
 export function isDefaultHumanFormatter(
 	input: FormatterSelectionInput & { silent?: boolean | undefined },
 ): boolean {
 	return input.silent !== true && selectTerminalFormatter(input).name === "default";
 }
 
-/**
- * The `github-actions` formatter's options, when the list names it.
- * @param formatters - Resolved formatter list.
- * @returns Its options, `{}` when named bare, or `undefined` when absent.
- */
 export function findGitHubActionsOptions(
 	formatters: ReadonlyArray<FormatterEntry> | undefined = [],
 ): GitHubActionsFormatterOptions | undefined {

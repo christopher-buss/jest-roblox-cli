@@ -27,28 +27,12 @@ export function collectRequiredPaths(node: RojoTreeNode, result: Array<string>):
 	collectMountPaths({ node, options: { optional: false }, result });
 }
 
-/**
- * Whether a `$path` names a location on its own, rather than one relative to
- * the project file.
- *
- * Not `path.isAbsolute`, which answers for the host it runs on: `D:/out` and
- * `\out` both read as relative on Linux, so the same project file would resolve
- * to two different trees depending on which machine read it. Every root a
- * project can write is here: posix, drive, and the backslash forms Windows
- * uses for a drive-relative root and a UNC share.
- * @param value - Candidate from an existing parsed tree.
- * @returns Whether the mount has a POSIX, Windows drive or backslash root.
- */
 export function isAbsoluteMount(value: string): boolean {
+	// Not `path.isAbsolute`: it answers for the host, so `D:/out` reads as
+	// relative on Linux.
 	return ABSOLUTE_MOUNT.test(value);
 }
 
-/**
- * {@link resolveMountPath}, with the separators left as written.
- * @param baseDirectory - Directory the mount is written against.
- * @param mount - Rojo mount, possibly absolute on a different host.
- * @returns The absolute mount as written, or its join with the project directory.
- */
 export function resolveNativeMountPath(baseDirectory: string, mount: string): string {
 	return isAbsoluteMount(mount) ? mount : join(baseDirectory, mount);
 }
@@ -92,8 +76,11 @@ export function rebaseTreePaths({
 	node,
 	toDirectory,
 }: {
+	/** The directory the mounts are written against now. */
 	fromDirectory: string;
+	/** The subtree to copy. */
 	node: RojoTreeNode;
+	/** The directory the copied mounts are written against. */
 	toDirectory: string;
 }): RojoTreeNode {
 	const result: RojoTreeNode = {};

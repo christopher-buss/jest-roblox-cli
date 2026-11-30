@@ -14,11 +14,8 @@ import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { underRoot } from "../utils/normalize-windows-path.ts";
 import { COV_MAP_SUFFIX } from "./shadow-reconcile.ts";
 
-/** Outcome of mirroring one root's verbatim files. */
 export interface SyncResult {
-	/** Whether any file was written or any shadow directory created. */
 	changed: boolean;
-	/** Records for every mirrored file, keyed by source path. */
 	files: Record<string, NonInstrumentedFileRecord>;
 }
 
@@ -43,13 +40,6 @@ interface MirroredTree {
 	syncPaths: Array<string>;
 }
 
-/**
- * Mirrors one file into the shadow, or carries its previous record forward.
- * The caller creates the directory above `shadowPath`.
- * @param options - Source and shadow paths, the previous record and the file
- * system.
- * @returns The previous record when carried forward, else a new one.
- */
 export function syncOneFile({
 	fileSystem,
 	previousRecord,
@@ -77,13 +67,6 @@ export function syncOneFile({
 	return { shadowPath, sourceHash: currentHash, sourcePath };
 }
 
-/**
- * Mirror a root's verbatim files and its universe-excluded prod files into the
- * shadow.
- * @param options - Root, shadow directory, excluded files, previous records and
- * file system.
- * @returns Whether anything changed, and the new records.
- */
 export function syncNonInstrumentedFiles({
 	excluded,
 	fileSystem,

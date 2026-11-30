@@ -22,10 +22,6 @@ function projectJson(json: JSONObject): string {
 	return JSON.stringify(json);
 }
 
-// Rojo tree nodes are keyed by arbitrary instance/service names dictated by
-// the fixture's project.json (not declared properties), so they're read
-// through one owned schema (@isentinel/rojo-utils' RojoTreeNode) rather than
-// ad-hoc inline cast types per test.
 const rojoTreeNodeSchema = type({
 	"[string]": "unknown",
 }).as<RojoTreeNode>();
@@ -187,8 +183,6 @@ describe(synthesize, () => {
 
 		const result = synthesizeFoo(fileSystem);
 
-		// The synthesized project is consumed as an exact Rojo artifact. Keep a
-		// readable structural contract below and pin the complete representation.
 		expect(normalizeSnapshotFixturePaths(result)).toMatchSnapshot();
 
 		const parsed = JSON.parse(result);
@@ -207,7 +201,6 @@ describe(synthesize, () => {
 			},
 		});
 
-		// Service-class node at non-root → Folder.
 		const { tree } = parseFixture(result);
 
 		expect(
@@ -291,7 +284,6 @@ describe(synthesize, () => {
 
 		const parsed = parseFixture(result);
 
-		// Rojo rejects any property on a Folder, so the staged copy keeps none.
 		expect(stagedFoo(parsed, "ServerScriptService")!.$properties).toBeUndefined();
 
 		expect(child(parsed.tree, "ServerScriptService")!.$properties).toStrictEqual({
@@ -400,8 +392,6 @@ describe(synthesize, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			// Rojo infers StarterGui from the name at the root; nested under
-			// __pkg_stage it would be rejected as missing required information.
 			...fooProject({
 				StarterGui: { Pkg: { $path: "src" } },
 			}),
@@ -435,7 +425,6 @@ describe(synthesize, () => {
 		const parsed = parseFixture(result);
 		const config = stagedFoo(parsed, "ReplicatedStorage", "Config")!;
 
-		// Not a service, so nothing is filtered out of it and nothing is hoisted.
 		expect(config.$className).toBe("Configuration");
 		expect(config.$properties).toStrictEqual({
 			AutoRuns: true,
@@ -492,8 +481,6 @@ describe(synthesize, () => {
 
 		const parsed = parseFixture(result);
 
-		// The flag itself must not reach the place: a RunContext script would
-		// run from the stage at place load.
 		expect(parsed["emitLegacyScripts"]).toBeUndefined();
 		expect(stagedFoo(parsed)!["$attributes"]).toStrictEqual({
 			JestRunContextScripts: true,
@@ -564,8 +551,6 @@ describe(synthesize, () => {
 		const barProject = path.join(ROOT, "packages/bar/test.project.json");
 
 		volume.fromJSON({
-			// bar declares nothing, so it has no opinion and does not constrain
-			// foo.
 			[barProject]: emptyProject("bar-test"),
 			[FOO_PROJECT]: emptyProject("foo-test", ["**/tsconfig.json", "**/*.cov-map.*"]),
 		});
@@ -678,8 +663,6 @@ describe(synthesize, () => {
 
 		const serverStorage = child(parseFixture(result).tree, "ServerStorage")!;
 
-		// The stage lives on ServerStorage, so the hoist has to merge rather than
-		// replace the node the synthesizer built.
 		expect(serverStorage.$properties).toStrictEqual({ Name: "kept" });
 		expect(serverStorage["__pkg_stage"]).toBeDefined();
 	});
@@ -797,9 +780,6 @@ describe(synthesize, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			// Rojo infers a service from the node name at the DataModel root, so
-			// ServerScriptService carries no $className here (Nevermore layout).
-			// Once relocated under __pkg_stage it needs an explicit one.
 			...fooProject({
 				ServerScriptService: {
 					Pkg: { $path: "src" },
@@ -821,8 +801,6 @@ describe(synthesize, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			// A bare service node with $path and no $className: Rojo mounts the
-			// path, so the synthesizer must not override it with a Folder class.
 			...fooProject({
 				ServerScriptService: { $path: "src" },
 			}),
@@ -1004,9 +982,6 @@ describe(synthesize, () => {
 
 		const tests = stagedFoo(parsed, "ReplicatedStorage", "Tests");
 
-		// Parent demoted (no $path) so rojo doesn't auto-mount a duplicate `src`
-		// alongside the explicit overlay; the shadowed prefix is carried on the
-		// explicit child instead.
 		expect(tests!.$path).toBeUndefined();
 		expect(descend(tests, "src")!.$path).toBe(`${shadowOut}/src`);
 	});
@@ -1185,7 +1160,6 @@ describe(synthesize, () => {
 
 		const { parsed, shadowOut } = synthesizeShadowedPackage("out/");
 
-		// Must NOT have a trailing slash → not "<shadowOut>/".
 		expect(stagedFoo(parsed, "ReplicatedStorage", "Pkg")!.$path).toBe(shadowOut);
 	});
 
@@ -1442,8 +1416,6 @@ describe(synthesize, () => {
 		});
 
 		it("should tolerate a malformed null $properties on ServerScriptService", ({ expect }) => {
-			// `typeof null === "object"`, so an unguarded property check would
-			// treat null as a record and `Object.entries(null)` would throw.
 			expect.assertions(1);
 
 			const { fileSystem } = createMemoryFileSystem({
@@ -1749,9 +1721,6 @@ describe(synthesize, () => {
 			}).toThrow(configErrorLike());
 		});
 
-		// Multi-project + open-cloud wire shape: synthesizer must produce a
-		// place-buildable project.json from a single user package with
-		// multiple project mounts and stubs in the cache.
 		it("should add a user config at a stub mount to the declared globIgnorePaths", ({
 			expect,
 		}) => {
@@ -1860,7 +1829,6 @@ describe(synthesize, () => {
 
 			const parsed = parseFixture(result);
 
-			// Top-level user fields preserved.
 			expect(parsed).toMatchObject({
 				name: "user-game",
 				gameId: 4242,
@@ -1868,7 +1836,6 @@ describe(synthesize, () => {
 			});
 			expect(normalizeSnapshotFixturePaths(result)).toMatchSnapshot();
 
-			// Both project mounts retained with stubs injected as named children.
 			expect(descend(parsed.tree, "ReplicatedStorage", "Shared")!.$path).toContain("out");
 			expect(
 				descend(parsed.tree, "ReplicatedStorage", "Shared", "jest.config")!.$path,
@@ -1909,10 +1876,6 @@ describe(synthesize, () => {
 			}).not.toThrow();
 		});
 
-		// Preservation contract: arbitrary unknown top-level keys (future
-		// Rojo schema additions, user custom fields) must survive
-		// `synthesize(wrap: false)` byte-for-byte, including when
-		// `injectStubMounts` mutates the tree.
 		it("should preserve arbitrary unknown top-level keys and nested unknown fields through stub injection", ({
 			expect,
 		}) => {
@@ -1955,19 +1918,16 @@ describe(synthesize, () => {
 
 			const parsed = parseFixture(result);
 
-			// Unknown top-level fields survive.
 			expect(parsed).toMatchObject({
 				myFutureRojoField: { nested: { deeply: ["a", "b"] } },
 				unknownTopLevelArray: [1, 2, 3],
 				unknownTopLevelString: "preserved please",
 			});
 
-			// Unknown $-prefixed nested key survives the absolutizePaths walk.
 			const replicatedStorage = child(parsed.tree, "ReplicatedStorage");
 
 			expect(replicatedStorage!["$bonusUnknownKey"]).toBe("placeholder");
 
-			// Stub injection landed at the right leaf as a named child.
 			const jestConfig = descend(replicatedStorage, "jest.config");
 
 			expect(jestConfig).toBeDefined();

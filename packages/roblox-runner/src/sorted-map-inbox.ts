@@ -50,10 +50,6 @@ export class SortedMapInbox<T> {
 	private readonly storage: StorageClient;
 	private readonly universeId: string;
 
-	/**
-	 * Bind a run-owned SortedMap to its decoder and transport.
-	 * @param options - SortedMap identity, SDK overrides and payload decoder.
-	 */
 	constructor(options: SortedMapInboxOptions<T>) {
 		this.decode = options.decode;
 		this.mapId = options.mapId;

@@ -10,11 +10,6 @@ export type CoverageSettings = Pick<
 	| "rootDir"
 >;
 
-/**
- * The coverage settings of one resolved config.
- * @param config - A package or run config, defaults already applied.
- * @returns Its coverage settings.
- */
 export function pickCoverageSettings(config: ResolvedConfig): CoverageSettings {
 	return {
 		collectCoverageFrom: config.collectCoverageFrom,

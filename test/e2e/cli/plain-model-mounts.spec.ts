@@ -31,11 +31,7 @@ describe.skipIf(!rojoOnPath())("staged plain models", () => {
 			"Prop",
 		]);
 
-		// The class, not the name: a Folder stand-in answers to "Prop" as well,
-		// and only the class tells the two apart.
 		expect(model.instanceClass).toBe("Model");
-		// One child, with its own class: a fold that reached this model would
-		// leave the names looking right and the place unusable.
 		expect(model.children).toStrictEqual([
 			{ name: "Base", children: [], instanceClass: "Part" },
 		]);
@@ -46,9 +42,6 @@ describe.skipIf(!rojoOnPath())("staged plain models", () => {
 	}) => {
 		expect.assertions(2);
 
-		// A model mounted on its own never reaches the fold:
-		// `demotePinnedMounts` returns early when it collects nothing. So the
-		// plain case above cannot speak for this one.
 		const placeFile = await buildFixturePlaceAsync({
 			files: {
 				"StarterPlayerScripts.rbxmx": modelXml({
@@ -65,8 +58,6 @@ describe.skipIf(!rojoOnPath())("staged plain models", () => {
 			"StarterPlayerScripts",
 		]);
 
-		// The fold ran: the pinned class the engine would reject under the stage
-		// is gone. Without this the case could pass by the fold never running.
 		expect(standIn.instanceClass).toBe("Folder");
 		expect(standIn.children).toStrictEqual([
 			{

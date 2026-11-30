@@ -113,9 +113,6 @@ describe("envelope entries", () => {
 	});
 
 	it("should surface a top-level whole-run error as a clean LuauScriptError", ({ expect }) => {
-		// A {success:false, err} payload is the runtime crashing before it emits
-		// any per-job entry. Surfacing it here (instead of rewrapping) keeps the
-		// caller's entries-vs-jobs count guard from masking the real cause.
 		expect.assertions(1);
 
 		const errorPayload = JSON.stringify({ err: "boom", success: false });
@@ -270,11 +267,6 @@ describe(buildProjectResult, () => {
 	it("should prefer per-entry gameOutput over the backend fallback on the failure path", ({
 		expect,
 	}) => {
-		// Regression: luau/staging/entry.luau now installs an interceptWriteable
-		// around runEntry so per-pkg failures carry captured stdout
-		// (e.g. "No tests found, exiting with code 1") in `entry.gameOutput`.
-		// buildProjectResult must hand that to LuauScriptError.gameOutput so
-		// the CLI banner's "Test Run Failed" branch can render it as the body.
 		expect.assertions(1);
 
 		const capturedStdout = JSON.stringify([
@@ -301,11 +293,6 @@ describe(buildProjectResult, () => {
 	it("should extract trailing cause when entry encodes err as a Promise-trace string", ({
 		expect,
 	}) => {
-		// Regression: workspace materializer (luau/staging/entry.luau) encodes
-		// per-package failures as { success: false, err: tostring(promiseError)
-		// }. buildProjectResult must surface the leaf cause and attach gameOutput
-		// so the CLI banner renders "Test Run Failed" + captured stdout instead
-		// of the multi-frame Promise.Error blob.
 		expect.assertions(2);
 
 		const promiseTrace = [
@@ -456,10 +443,6 @@ describe(isEnvelopeDeferred, () => {
 		expect(isEnvelopeDeferred(jestOutput)).toBeFalse();
 	});
 
-	// The pool consults this while it is still deciding whether to launch more
-	// work. Throwing there would be swallowed as a task error, so a broken
-	// payload must read as "nothing outstanding" and leave the strict parse
-	// after the pool settles to surface the real failure.
 	it("should treat malformed output as nothing outstanding", ({ expect }) => {
 		expect.assertions(2);
 

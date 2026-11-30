@@ -12,11 +12,22 @@ export type ConfigInput = {
 			: Config[K];
 };
 
+/**
+ * Takes the default value of a key and returns the value to use.
+ * @template T - Value type of the key.
+ */
 type MergerFunction<T> = (defaults: T) => T;
 
+/**
+ * A value, or a function that derives it from the default.
+ * @template T - Value type of the key.
+ */
 type Mergeable<T> = MergerFunction<T> | T;
 
-// Homomorphic so each key keeps its JSDoc on hover.
+/**
+ * The `test` options a config may set, with merger functions on mergeable
+ * keys.
+ */
 type GlobalTestConfigInput = {
 	[K in keyof GlobalTestConfig]?: K extends MergerKey
 		? Mergeable<NonNullable<GlobalTestConfig[K]>>

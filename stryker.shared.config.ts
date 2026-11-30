@@ -44,15 +44,12 @@ export function scopedBreak(floor: number): null | number {
 	return process.env["MUTATE_SCOPED"] === undefined ? floor : null;
 }
 
+/** Stryker options every project's config starts from. */
 export const sharedConfig: PartialStrykerOptions = {
 	checkers: ["typescript"],
-	// `stryker-adaptive` overrides this per run from the machine budget. This
-	// remains the standalone default for direct Stryker use.
 	concurrency: "75%",
 	coverageAnalysis: "perTest",
 	htmlReporter: { fileName: "reports/mutation/index.html" },
-	// Stryker does not read `.gitignore`; a cache another target rewrites
-	// mid-copy fails the sandbox with ENOENT.
 	ignorePatterns: [
 		".eslintcache",
 		"coverage",
@@ -73,8 +70,6 @@ export const sharedConfig: PartialStrykerOptions = {
 		"!src/**/*.spec-d.ts",
 		"!src/**/*.test.ts",
 		"!src/**/*.test-d.ts",
-		// Benchmarks are run by `vitest bench`, never by the test suite, so
-		// every mutant in one survives by construction.
 		"!src/**/*.bench.ts",
 		"!src/**/*.d.ts",
 	],
@@ -86,10 +81,6 @@ export const sharedConfig: PartialStrykerOptions = {
 	reporters: ["html", "clear-text", "progress", "json"],
 	testRunner: "vitest",
 	thresholds: { break: scopedBreak(100), high: 100, low: 100 },
-	// Padding added on top of 1.5x the dry-run net time before a mutant counts
-	// as timed out. Mutation suites here are unit-only with tight per-test
-	// vitest caps, so the 5s default buys nothing but a longer wait on every
-	// hung mutant.
 	timeoutMS: 2000,
 } satisfies PartialStrykerOptions;
 

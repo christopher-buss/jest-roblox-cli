@@ -14,40 +14,22 @@ import { findPinnedMounts } from "./pinned-mount-scan.ts";
 import { PINNED_PARENT_CLASSES } from "./pinned-parent-classes.ts";
 import { findStage } from "./stage.ts";
 
-/** Inputs to {@link demotePinnedMountsAsync}. */
 export interface DemotePinnedMountsOptions {
-	/** Runs rojo. */
 	childProcess: ChildProcessRunner;
-	/** Where the stand-ins are read and written. */
 	fileSystem: FileSystem;
-	/** The directory the synthesized project file is written to. */
 	projectDirectory: string;
-	/** The synthesized project, serialized. */
 	projectJson: string;
-	/** Where the rewritten stand-in models are written. */
 	shadowDirectory: string;
 }
 
-/**
- * Pass version in the place-reuse key. Bump when this module emits different
- * bytes from unchanged sources, or stale places are reused.
- */
 export const PINNED_MOUNT_PASS_VERSION = 1;
 
 const PINNED_XML_CLASS = /(<Item\s+class=")([^"]+)(")/g;
-// Must run before the class fold, which erases the class this keys on.
 const CLASSED_PROPERTIES =
 	/(<Item\s+class="([^"]+)"[^>]*>\s*<Properties>)([\s\S]*?)(<\/Properties>)/g;
 const XML_PROPERTY = /<(\w+) name="([^"]+)"[^>]*>[\s\S]*?<\/\1>/g;
 const INSTANCE_PROPERTIES = new Set(["AttributesSerialize", "Name", "Tags"]);
 
-/**
- * Replace staged mounts that bring a parent-pinned class with Folders.
- * Output changes need {@link PINNED_MOUNT_PASS_VERSION} bumped.
- * @param options - Project text, directories and adapters.
- * @returns The rewritten project text, or the input when nothing is pinned.
- * @rejects When a scan finds a buried pinned class or a rojo build fails.
- */
 export async function demotePinnedMountsAsync({
 	childProcess,
 	fileSystem,
@@ -55,6 +37,7 @@ export async function demotePinnedMountsAsync({
 	projectJson,
 	shadowDirectory,
 }: DemotePinnedMountsOptions): Promise<string> {
+	// Bump PINNED_MOUNT_PASS_VERSION when this output changes.
 	const project = JSON.parse(projectJson);
 	if (!isRojoTreeNode(project)) {
 		return projectJson;

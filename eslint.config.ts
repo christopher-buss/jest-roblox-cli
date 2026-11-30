@@ -1,4 +1,4 @@
-import { isentinel } from "@isentinel/eslint-config";
+import { GLOB_SRC, isentinel } from "@isentinel/eslint-config";
 
 const SOURCE_FILES = ["src/**/*.ts"];
 const MODULE_MOCK_MESSAGE =
@@ -55,9 +55,6 @@ export default isentinel(
 				projectService: true,
 			},
 		},
-		// Luau AST vocabulary (expr/stmt) is not an abbreviation to expand, and
-		// `references/configuration.md` (linked from SKILL.md) must keep its
-		// name.
 		unicorn: {
 			nameReplacements: {
 				configuration: false,
@@ -85,36 +82,6 @@ export default isentinel(
 		},
 	},
 	{
-		name: "project/jsdoc",
-		files: SOURCE_FILES,
-		rules: {
-			"jsdoc/require-jsdoc": [
-				"error",
-				{
-					checkConstructors: false,
-					contexts: [
-						"TSInterfaceDeclaration",
-						"TSTypeAliasDeclaration",
-						"TSEnumDeclaration",
-						"TSMethodSignature",
-						"TSPropertySignature",
-						"VariableDeclarator > ArrowFunctionExpression",
-						"AssignmentExpression > ArrowFunctionExpression",
-						"ExportDefaultDeclaration > ArrowFunctionExpression",
-						"PropertyDefinition > ArrowFunctionExpression",
-					],
-					publicOnly: { ancestorsOnly: true },
-					require: {
-						ClassDeclaration: true,
-						FunctionDeclaration: true,
-						FunctionExpression: true,
-						MethodDefinition: true,
-					},
-				},
-			],
-		},
-	},
-	{
 		name: "project/shared-dependency-cruiser",
 		files: ["dependency-cruiser.shared.ts"],
 		rules: {
@@ -134,6 +101,25 @@ export default isentinel(
 		files: ["./bin/**/*"],
 		rules: {
 			"antfu/no-top-level-await": "off",
+		},
+	},
+	{
+		name: "project/comment-length",
+		files: [GLOB_SRC],
+		rules: {
+			"comment-length/limit-single-line-comments": [
+				"error",
+				{
+					maxLength: 82,
+					semanticComments: [
+						"oxlint-disable",
+						"oxlint-enable",
+						"Stryker disable",
+						"Stryker restore",
+					],
+					tabSize: 4,
+				},
+			],
 		},
 	},
 );

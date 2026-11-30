@@ -17,14 +17,16 @@ export interface JestArgvInput {
 /** Jest's argv plus the `runner*` keys our own runner reads. */
 export type JestArgv = Argv &
 	RunnerArgv & {
+		/** Instance path of the Jest module the runner requires. */
 		jestPath?: string;
+		/** Options for how Jest prints snapshot values. */
 		snapshotFormat?: SnapshotFormatOptions;
 		/** Jest option `Argv` omits; `normalize` reads it. */
 		testLocationInResults?: boolean;
+		/** Globs that select the test files to run. */
 		testMatch: Array<string>;
 	};
 
-/** A {@link JestArgv} that names its job's index in the request. */
 export type IndexedJestArgv = JestArgv & Required<Pick<RunnerArgv, "runnerJobIndex">>;
 
 /**
@@ -61,13 +63,6 @@ export function buildJestArgv(options: JestArgvInput): JestArgv {
 	return argv;
 }
 
-/**
- * The argv one job of a request runs with; the runner echoes the index on the
- * job's envelope entry.
- * @param argv - The job's argv.
- * @param jobIndex - Index of the job in the request.
- * @returns The argv naming its job.
- */
 export function indexArgv(argv: JestArgv, jobIndex: number): IndexedJestArgv {
 	return { ...argv, runnerJobIndex: jobIndex };
 }

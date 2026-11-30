@@ -64,8 +64,6 @@ describe(filterCoverageUniverse, () => {
 	it("should match ignore patterns by substring like Jest", ({ expect }) => {
 		expect.assertions(1);
 
-		// `contains: true`: a bare `index.ts` matches anywhere in the path,
-		// mirroring Jest's regex-based coveragePathIgnorePatterns.
 		const filtered = filterCoverageUniverse(resultFor("src/foo/index.ts"), {
 			ignore: ["index.ts"],
 		});
@@ -193,9 +191,6 @@ describe(filterCoverageUniverse, () => {
 	it("should match include globs against the given rootDir, not the cwd", ({ expect }) => {
 		expect.assertions(1);
 
-		// A package's own config writes `src/**/*.ts` for its own sources. The
-		// invocation directory is the workspace root, so only the package's
-		// `rootDir` can make that glob mean what its author meant.
 		const packageRoot = path.join(process.cwd(), "packages/foo");
 		const own = path.join(packageRoot, "src/a.ts");
 		const sibling = path.join(process.cwd(), "packages/bar/src/b.ts");
@@ -211,10 +206,6 @@ describe(filterCoverageUniverse, () => {
 	it("should anchor on a rootDir that is absolute for another host", ({ expect }) => {
 		expect.assertions(1);
 
-		// A Windows `rootDir` reaching a Linux runner (or the reverse) must
-		// still read as absolute: resolved per-host it would land under the cwd,
-		// which no candidate path starts with, and the universe would go empty
-		// while the thresholds kept passing vacuously.
 		const packageRoot = "D:/repo/packages/foo";
 		const own = "D:/repo/packages/foo/src/a.ts";
 		const sibling = "D:/repo/packages/bar/src/b.ts";

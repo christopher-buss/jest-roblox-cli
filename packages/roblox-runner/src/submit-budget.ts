@@ -1,34 +1,9 @@
 import type { AdmissionWaitObserver } from "@bedrock-rbx/ocale";
 
-/**
- * Tracks inactivity and capacity time until submission settles.
- */
 export interface SubmitBudgetController {
-	/**
-	 * Credit a validated wait without extending the absolute deadline.
-	 *
-	 * @param milliseconds - Validated admission wait to credit against inactivity.
-	 */
 	defer(milliseconds: number): void;
-	/**
-	 * Suspend inactivity until the returned idempotent resume callback runs.
-	 *
-	 * @returns Idempotent resume callback, or undefined when settled or capacity time is disabled.
-	 */
 	pause(): (() => void) | undefined;
-	/**
-	 * Renew inactivity for previously unseen capacity evidence.
-	 *
-	 * @param fingerprint - Canonical blocker or terminal-event identity; repeats grant no time.
-	 */
 	progress(fingerprint: string): void;
-	/**
-	 * Bound submission while cleaning up its timer on every settlement.
-	 *
-	 * @param submitting - In-flight SDK submission whose settlement closes the timer.
-	 * @returns Submission value if accepted before the budget expires.
-	 * @template T
-	 */
 	raceAsync<T>(submitting: Promise<T>): Promise<T>;
 }
 
@@ -48,12 +23,6 @@ export interface SubmitDurationOptions {
 	submitCapacityBudget?: number;
 }
 
-/**
- * Bound local submission work. Aborting a request cannot undo a task Roblox
- * already accepted.
- * @param options - Inactivity limit, absolute capacity allowance and cancellation callback.
- * @returns Controller enforcing both inactivity and absolute submission limits.
- */
 // eslint-disable-next-line flawless/max-lines-per-function -- timer lifecycle is one state machine
 export function createSubmitBudgetController({
 	budgetMs,
@@ -164,17 +133,11 @@ export function createSubmitBudgetController({
 	};
 }
 
-/**
- * Holds the submit budget open while the SDK queues or honours a reported
- * budget. The SDK never nests one request's waits, so a single resume matches
- * each `started` to its `ended`. A `retry-delay` stays charged: it covers 5xx
- * backoff, and the 429 `retry-after` is credited through `defer` already.
- * @param budget - Inactivity and absolute capacity allowance.
- * @returns Observer pairing SDK admission starts and ends.
- */
 export function pauseBudgetWhileWaiting(budget: SubmitBudgetController): AdmissionWaitObserver {
+	// One resume suffices: the SDK never nests one request's waits.
 	let resume: (() => void) | undefined;
 	return ({ phase, reason }) => {
+		// 5xx backoff stays charged; `defer` already credits a 429 `retry-after`.
 		if (reason === "retry-delay") {
 			return;
 		}
@@ -189,11 +152,6 @@ export function pauseBudgetWhileWaiting(budget: SubmitBudgetController): Admissi
 	};
 }
 
-/**
- * Wait `ms`, or less when `signal` aborts first.
- * @param ms - Milliseconds requested by the caller.
- * @param signal - Cancellation that resolves this wait early.
- */
 export async function waitForSubmitRetryAsync(ms: number, signal?: AbortSignal): Promise<void> {
 	await new Promise<void>((resolve) => {
 		function finish(): void {
@@ -213,8 +171,16 @@ export async function waitForSubmitRetryAsync(ms: number, signal?: AbortSignal):
  * @returns Combined submission allowance, or undefined for unbudgeted submissions.
  */
 export function maximumSubmitDuration(
-	options: SubmitDurationOptions & { submitBudget: number },
+	options: SubmitDurationOptions & {
+		/** Maximum submission inactivity in milliseconds. */
+		submitBudget: number;
+	},
 ): number;
+/**
+ * Maximum wall time of an explicitly budgeted task submission.
+ * @param options - Submission inactivity and additional capacity allowances.
+ * @returns Combined submission allowance, or undefined for unbudgeted submissions.
+ */
 export function maximumSubmitDuration(options: SubmitDurationOptions): number | undefined;
 export function maximumSubmitDuration(options: SubmitDurationOptions): number | undefined {
 	return options.submitBudget === undefined
@@ -222,12 +188,6 @@ export function maximumSubmitDuration(options: SubmitDurationOptions): number | 
 		: options.submitBudget + (options.submitCapacityBudget ?? 0);
 }
 
-/**
- * Combine caller cancellation with the host submission budget.
- * @param caller - Optional caller observation signal.
- * @param budget - Host submission-budget cancellation signal.
- * @returns A signal aborted when either owner aborts.
- */
 export function combineSubmitSignals(
 	caller: AbortSignal | undefined,
 	budget: AbortSignal,

@@ -1,28 +1,10 @@
 --!strict
---[[
-	One Luau VM's worth of an in-session parallel run.
-
-	Scripts under an `Actor` run in their own Luau VM, so this host gets its own
-	`_G`, its own module cache, and its own copy of every module it requires,
-	including Jest's. That is what makes overlapping `Jest.runCLI` calls safe:
-	the runner's process-wide patches (game output capture, stdout intercept,
-	coverage sink, setup timing, snapshot patch) and Jest's own `_G` run state
-	are per-VM here, so each host simply runs today's sequential
-	`Runner.runProjects` over its slice.
-
-	The host lives in the plugin's tree, not the place's, because jest-runtime
-	loads modules through `loadstring(ModuleScript.Source)` and reading `Source`
-	needs plugin identity. A host baked into the place fails every suite with
-	"lacking capability PluginOrOpenCloud".
-]]
+-- Lives in the plugin tree: jest-runtime reads `ModuleScript.Source`, which needs
+-- plugin identity ("lacking capability PluginOrOpenCloud").
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
--- Set once `BindToMessage` is live. The coordinator waits for this rather than
--- sleeping: a message sent before the bind is dropped, which would strand the
--- whole slice. Anything that throws before it (a missing results channel, an
--- unloadable planner) leaves the host un-ready, and the coordinator runs
--- without it rather than waiting on a host that will never answer.
+-- Set once `BindToMessage` is live: a message sent before the bind is dropped.
 local READY_ATTRIBUTE = require(script.Parent.shared.protocol).studio.vmHostReadyAttribute
 
 local actor = script:GetActor()
@@ -38,32 +20,15 @@ local function encode(value: any): string
 end
 
 local function report(configIndex: number, entry: any): ()
-	-- Sent as primitives, not as the entry table: the values cross a VM
-	-- boundary, and `jestOutput` is already an encoded string, so re-encoding a
-	-- wrapper around it would copy a whole run's output twice.
-	--
-	-- `gameOutput` is deliberately not sent. `LogService.MessageOut` carries no
-	-- source identity, so under parallel every host captures every other host's
-	-- output; the coordinator owns one batch-scoped capture instead, and the
-	-- CLI labels it as batch-scoped.
 	results:Fire(configIndex, entry.jestOutput, entry.bannerOutput, entry.elapsedMs)
 end
 
---[[
-	Report every config in this slice as a failure. Failure is isolated
-	to the slice: the other hosts' entries still come back normally, and the
-	coordinator drops these into their requested positions.
-]]
 local function reportSliceFailure(indices: { number }, message: string): ()
 	for _, configIndex in indices do
 		report(configIndex, VmParallel.failureEntry({ encode = encode, message = message }))
 	end
 end
 
---[[
-	Run this host's slice and report each config's entry under the index the
-	coordinator asked for.
-]]
 local function runSlice(payload: any): ()
 	local indices: { number } = payload.indices
 
@@ -78,18 +43,13 @@ local function runSlice(payload: any): ()
 		return
 	end
 
-	-- The coordinator owns the run's one Game Output capture, so the runner
-	-- must not open a second one per config here: `LogService.MessageOut`
-	-- reaches every listener in the DataModel, so each host would hold and
-	-- encode a copy of the whole batch's log only for it to be discarded on
-	-- the way back.
+	-- The coordinator owns the one batch capture: `LogService.MessageOut` has no
+	-- source identity, so every host would capture the whole batch.
 	for _, cfg in payload.configs do
 		cfg.runnerCaptureGameOutput = false
 	end
 
-	-- The stubs this slice needs are injected here, in this VM: the stub's
-	-- source reads its config out of `_G`, and the coordinator's `_G` is not
-	-- ours.
+	-- Injected in this VM: the stub reads its config from `_G`, which is per VM.
 	local hooks, cleanupAll =
 		modules.StubHooks.create(payload.runtimeStubMounts or table.create(#indices, {}))
 	local runOk, entriesOrError = pcall(modules.Runner.runProjects, script, payload.configs, hooks)
@@ -117,12 +77,6 @@ local function runSlice(payload: any): ()
 	end
 end
 
---[[
-	Run this host's share of one staged workspace package. The coordinator
-	staged it, so each entry runs against the live DataModel as it stands. The
-	result goes back as a table: a workspace entry carries its package, project
-	and snapshot writes, not just the output `report` sends.
-]]
 local function runStagedSlice(payload: any): ()
 	local requireOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
@@ -154,8 +108,7 @@ actor:BindToMessage("runStaged", function(payload: any): ()
 end)
 
 actor:BindToMessage("run", function(rawPayload: string): ()
-	-- The run yields (Jest awaits its own promise) and a BindToMessage callback
-	-- may not, so the slice runs on its own thread.
+	-- A BindToMessage callback may not yield, and the run does.
 	task.spawn(function(): ()
 		local decodeOk, payload = pcall(function(): any
 			return HttpService:JSONDecode(rawPayload)

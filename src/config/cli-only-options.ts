@@ -124,5 +124,4 @@ const CLI_ONLY_OPTIONS: {
 	},
 };
 
-/** Rows of the options only the command line sets. */
 export const CLI_ONLY_ROWS: ReadonlyArray<OptionRow> = rowsOf("cli", CLI_ONLY_OPTIONS);

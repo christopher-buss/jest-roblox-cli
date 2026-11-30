@@ -211,5 +211,4 @@ const ROOT_OPTIONS: { readonly [K in RootKey]-?: ConfigRow<K, Config[K]> } = {
 	workspace: { schema: workspaceConfigSchema, workspace: "custom" },
 };
 
-/** Rows of the config root. */
 export const ROOT_ROWS: ReadonlyArray<OptionRow> = rowsOf("root", ROOT_OPTIONS);

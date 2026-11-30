@@ -6,13 +6,6 @@ const FLAGGED_CONFIG_KEYS: ReadonlyArray<string> = CONFIG_ROWS.filter(
 	(row) => row.cli !== undefined,
 ).map(({ key }) => key);
 
-/**
- * Overlay CLI options on a resolved config; a CLI value wins when set.
- *
- * @param cli - Parsed CLI options.
- * @param config - Resolved config.
- * @returns The merged config.
- */
 export function mergeCliWithConfig(cli: CliOptions, config: ResolvedConfig): ResolvedConfig {
 	const merged: ResolvedConfig = {
 		...config,

@@ -5,7 +5,6 @@ import { toMaterializerEntry } from "../runner-payload/materializer-script.ts";
 import type { DecodedEnvelope } from "./envelope.ts";
 import type { BackendResult, DispatchBase, ParallelOption } from "./interface.ts";
 
-/** Payload the Run-mode runner reads: a configs run or a workspace run. */
 export type RunPayload = ConfigRunPayload | WorkspaceRunPayload;
 
 const UNBOUNDED_RESULT_BUDGET_BYTES = Number.MAX_SAFE_INTEGER;
@@ -22,25 +21,16 @@ export interface StudioDispatch extends DispatchBase {
 	workspace: boolean;
 }
 
-/** What a Studio run payload is built from. */
 export interface RunPayloadRequest extends Pick<
 	StudioDispatch,
 	"bail" | "jobs" | "vmParallel" | "workspace"
 > {
-	/** The transport's own run timeout, in milliseconds. */
 	runBudgetMs: number;
-	/**
-	 * Whether the plugin mounts the `jest.config` stubs at run time; false
-	 * when the opened place has them built in.
-	 */
 	runtimeStubs: boolean;
 }
 
 interface ConfigRunPayload {
 	configs: Array<StudioConfigEntry<IndexedJestArgv>>;
-	/**
-	 * The Luau coordinator's wait for its VM hosts must end inside this.
-	 */
 	runBudgetMs?: number;
 	vmParallel?: number;
 }
@@ -53,14 +43,6 @@ interface WorkspaceRunPayload {
 		Required<Pick<EmbeddedPayload<IndexedJestArgv>, "resultBudgetBytes">>;
 }
 
-/**
- * Build the Run-mode runner payload shared by both Studio transports.
- *
- * @param request - Jobs, bail flag, run budget, and VM parallelism.
- * @returns The workspace payload, or the configs payload when the run is not a
- *   workspace run.
- * @throws {@link Error} When a workspace job has no package name.
- */
 export function buildRunPayload({
 	bail,
 	jobs,
@@ -94,14 +76,6 @@ export function buildRunPayload({
 	return { configs, runBudgetMs, vmParallel: hostCount };
 }
 
-/**
- * The raw results of a Studio run's envelope; each entry names its job.
- *
- * @param envelope - The decoded run envelope.
- * @param context - Backend name for errors, run game output, and job count.
- * @returns The raw results, and whether a bail skipped jobs.
- * @throws {@link Error} When the envelope deferred jobs.
- */
 export function readPluginEntries(
 	{ bailed, deferred: wasDeferred, entries, gameOutputScope }: DecodedEnvelope,
 	{

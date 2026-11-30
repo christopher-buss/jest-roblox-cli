@@ -388,7 +388,6 @@ describe(createTimingCollector, () => {
 		});
 
 		collector.profile("synthesize", () => {
-			// The announcement is the only thing a run that hangs here writes.
 			expect(lines).toStrictEqual(["[TIMING] synthesize: start"]);
 		});
 
@@ -410,7 +409,6 @@ describe(createTimingCollector, () => {
 			collector.profile("parse-ast", () => {});
 		});
 
-		// Nested spans never announce: one line per phase, not per file.
 		expect(lines.filter((line) => line.endsWith(": start"))).toStrictEqual([
 			"[TIMING] prepareCoverage: start",
 		]);
@@ -463,8 +461,6 @@ describe(createTimingCollector, () => {
 
 		profilePastThrowingSink({ expect, sink, times: [0, 1] });
 
-		// A stranded frame would swallow the second phase's own announcement
-		// and its report, so those two lines are what prove the stack unwound.
 		expect(sink.mock.calls.map((call) => call[0])).toStrictEqual([
 			"[TIMING] boom-phase: start",
 			"[TIMING] next-phase: start",
@@ -476,7 +472,6 @@ describe(createTimingCollector, () => {
 		expect.assertions(2);
 
 		const sink = vi.fn<(line: string) => void>();
-		// First call is the announcement; the phase's own report is second.
 		sink.mockImplementationOnce(() => {});
 		sink.mockThrowOnce(new Error("sink boom"));
 
@@ -620,8 +615,6 @@ describe(createTimingCollector, () => {
 
 		collector.profileTimed("rojoBuild", () => {});
 
-		// The frame popped, so the next phase reports as a sibling root rather
-		// than nesting under the one that threw.
 		expect(lines).toStrictEqual([
 			"[TIMING] buildStubs: start",
 			"[TIMING] buildStubs: 7ms",

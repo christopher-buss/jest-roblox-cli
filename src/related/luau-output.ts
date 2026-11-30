@@ -10,32 +10,16 @@ import {
 import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 
-/** Inputs of {@link createLuauOutputResolver}. */
 export interface LuauOutputResolverOptions {
-	/** File system the tsconfigs and compiled modules are found on. */
 	fileSystem: FileSystem;
-	/** Reader of each package's tsconfig files. */
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * Finds the compiled Luau module of a TypeScript source file, or `undefined`
- * when no module exists on disk.
- */
 export type LuauOutputResolver = (sourceFile: string) => string | undefined;
 
 const LUAU_EXTENSIONS = [".luau", ".lua"];
 const TSCONFIG = "tsconfig.json";
 
-/**
- * Build the resolver from a TypeScript source to its compiled Luau module. The
- * package of a file is the nearest folder above it with a `tsconfig.json`, and
- * each `rootDir`→`outDir` pair of that folder's tsconfig files is tried until
- * one names a module that exists.
- *
- * @param options - Where the tsconfigs and modules are read, and how.
- * @returns A function from a source file to its module.
- */
 export function createLuauOutputResolver({
 	fileSystem,
 	tsconfigReader,

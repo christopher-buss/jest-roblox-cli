@@ -112,9 +112,8 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		config[key] = nil
 	end
 
-	-- SnapshotPatch goes in before `require(Jest)` so Jest's modules capture
-	-- the mock; everything after it runs inside the guard so the unpatches
-	-- below always run, or the next run would save this mock as the original.
+	-- Before `require(Jest)`, so Jest captures the mock; all later steps sit in
+	-- the guard so the unpatches run, or the next run saves this mock as original.
 	local snapshotWrites: { [string]: string } = {}
 	local t_patchSnapshot0 = os.clock()
 	local patchState = SnapshotPatch.patch(jestModule, snapshotWrites)

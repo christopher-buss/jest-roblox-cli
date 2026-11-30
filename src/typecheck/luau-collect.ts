@@ -16,13 +16,6 @@ const MODE_DIRECTIVE = /^--!(nocheck|nonstrict|strict)\s*$/;
 const STRICT_MESSAGE =
 	"Luau Type Tests must start with --!strict; without it lute skips or relaxes the checks.";
 
-/**
- * Find the suites and tests in a Luau type-test file.
- * @param source - The Luau type-test source.
- * @param filePath - The file's path, for diagnostics.
- * @returns The definitions, or one file-level problem when the source does not
- *   parse or lacks `--!strict`.
- */
 export function collectLuauTestDefinitions(source: string, filePath: string): CollectedFile {
 	const locations = createByteLocationsIndexMap(source);
 	const parsed = luauParser.parse(source);

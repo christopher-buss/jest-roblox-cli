@@ -137,9 +137,6 @@ describe(runTaskPoolAsync, () => {
 			places: [{ runTask }],
 		});
 
-		// Slot 1 settles twice while slot 0 is still in flight: a consumer
-		// bounding no-progress must be able to see that one slot delivered
-		// everything, not two.
 		pending[1]!.resolve(makeScriptResult());
 		await flushAsync();
 		pending[2]!.resolve(makeScriptResult());
@@ -195,8 +192,6 @@ describe(runTaskPoolAsync, () => {
 			places: [{ runTask }],
 		});
 
-		// The first settled task flips the done-signal; the pool must not
-		// relaunch.
 		pending[0]!.resolve(makeScriptResult());
 		pending[1]!.resolve(makeScriptResult());
 		await pool;
@@ -208,9 +203,6 @@ describe(runTaskPoolAsync, () => {
 	it("should fold every settled task's envelope", async ({ expect }) => {
 		expect.assertions(1);
 
-		// Eager relaunch means slots may over-launch past the real work; those
-		// tasks find an empty queue and return a benign empty envelope. What the
-		// pool guarantees is that every settled envelope is folded.
 		const expected = ["a", "b", "c"];
 		const work = [...expected];
 		const runTask = vi.fn<() => Promise<ScriptResult>>(makeQueueDrainingTask(work));
@@ -431,7 +423,6 @@ describe("runTaskPool multi-place fan-out", () => {
 		const runTaskA = vi.fn<() => Promise<ScriptResult>>(async () => makeDeferred().promise);
 		const runTaskB = vi.fn<() => Promise<ScriptResult>>(async () => makeDeferred().promise);
 
-		// 5 slots across 2 places ⇒ ⌊5/2⌋ = 2 each, remainder 1 to the first.
 		void runTaskPoolAsync({
 			concurrency: 5,
 			isDone: () => false,
@@ -596,7 +587,6 @@ describe("runTaskPool backoff", () => {
 		expect.assertions(2);
 
 		const counter = { attempt: 0 };
-		// A 429 with retry-after 0 must not yield a sleep(0) tight loop.
 		const runTask = vi.fn<() => Promise<ScriptResult>>(
 			throwOnceThenSucceed(
 				counter,
@@ -745,8 +735,6 @@ describe("runTaskPool backoff", () => {
 		expect.assertions(1);
 
 		const counter = { attempt: 0 };
-		// Slot 0 keeps the pool's other place busy without touching `counter`, so
-		// only the full place's attempts decide when the run is done.
 		const spare: TaskPoolPlace = { runTask: async () => makeScriptResult([EMPTY_MARKER]) };
 		const full: TaskPoolPlace = {
 			runTask: throwOnceThenSucceed(

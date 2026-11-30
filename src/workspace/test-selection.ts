@@ -16,84 +16,48 @@ import type { FileSystem } from "../utils/file-system.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import { projectKey } from "./project-key.ts";
 
-/** One (package, project) pair that has runtime tests to dispatch. */
 export interface PendingEntry {
-	/** The job the backend runs. */
 	job: WorkspaceJob;
-	/** Project within the package, with its resolved `snapshotFormat`. */
 	project: ResolvedProjectConfig;
 }
 
-/** Per-package Type Test policy. */
 export interface PackageTypecheck {
-	/** Whether to ignore errors outside the Type Test files. */
 	ignoreSourceErrors?: boolean | undefined;
-	/** Package name. */
 	pkg: string;
-	/** Time limit for the type checker process, in milliseconds. */
 	spawnTimeout?: number | undefined;
-	/** Run-level `timeout` (package-wide); bounds the tsgo compile. */
 	timeout: number;
 }
 
-/** A (package, project) pair that owns Type Tests. */
 export interface TypeTestProject {
-	/** Package name. */
 	pkg: string;
-	/** Project display name. */
 	project: string;
 }
 
-/** What a workspace run selected to run. */
 export interface WorkspaceTestSelection {
-	/** Totals precede selection; absent for a full run. */
 	affected?: import("../formatters/shared.ts").AffectedSummary | undefined;
-	/**
-	 * Narrows mapped coverage while instrumentation retains its full cache
-	 * universe.
-	 */
 	changedFiles?: ReadonlyArray<string> | undefined;
-	/** Present exactly when the run selected nothing it may run. */
 	emptiness?: EmptyRunPolicy | undefined;
-	/** Contexts left after the `--project` filter. */
 	filteredContexts: Array<PackageContext>;
-	/** Runtime jobs to dispatch. */
 	pending: Array<PendingEntry>;
-	/** Tsconfig mappings read while selecting. */
 	tsconfigCache: TsconfigMappingCache;
-	/** Type Test policy per package directory. */
 	typecheckByDirectory: Map<string, PackageTypecheck>;
-	/** Type Test files to group. */
 	typeTestEntries: Array<TypecheckGroupEntry>;
-	/** Projects that own Type Tests. */
 	typeTestProjects: Array<TypeTestProject>;
 }
 
-/** CLI options and contexts to select tests from. */
 export interface WorkspaceSelectionInput {
-	/** CLI options that filter projects and files. */
 	cli: CliOptions;
-	/** Resolved package contexts. */
 	contexts: Array<PackageContext>;
-	/** Base a relative positional file resolves against. */
 	cwd: string;
-	/** Where discovery globs and reads tsconfigs. */
 	fileSystem: FileSystem;
-	/** The same file set scopes discovery and mapped coverage. */
 	partialRun?: import("../related/partial-run.ts").PartialRun | undefined;
-	/** Have the runner report its phase timings. */
 	runnerTiming: boolean;
-	/** Graph construction records its own phase on this collector. */
 	timing?: import("../timing/orchestration-collector.ts").TimingCollector | undefined;
-	/** Reads a tsconfig. */
 	tsconfigReader: TsconfigReader;
-	/** Workspace base for partial-run summary paths. */
 	workspaceRoot: string;
 }
 
-/** A dispatch job carrying the package it belongs to. */
 interface WorkspaceJob extends ConfiguredJob {
-	/** Package name. */
 	pkg: string;
 }
 
@@ -103,12 +67,6 @@ interface PackageScope extends PlanScope {
 
 type PlannedPackage = PlannedScope<PackageScope>;
 
-/**
- * Select every package's tests, each package one planning scope.
- * @param input - CLI options, contexts, invocation directory and readers.
- * @returns The selected contexts, runtime jobs and Type Test groups.
- * @throws {Error} When a project name or positional file matches nothing.
- */
 export function selectWorkspaceTests({
 	cli,
 	contexts,

@@ -56,7 +56,6 @@ export interface TestFileResult {
 	timedOut?: boolean | undefined;
 }
 
-/** A file result whose suite failed before any test ran. */
 export type ExecErrorTestFileResult = TestFileResult & { failureMessage: string };
 
 /** Jest's snapshot counts for a run. */

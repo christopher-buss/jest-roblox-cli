@@ -56,7 +56,6 @@ describe(passthroughFile, () => {
 			},
 		});
 
-		// Only cov-map exists; no .luau.map source map
 		const file = mapNativeFile(coverageMap, { s: { "0": 5 } });
 
 		expect(file).toBeDefined();
@@ -203,7 +202,6 @@ describe(passthroughFile, () => {
 			},
 		});
 
-		// Statement "0" is not in the s record
 		const file = mapNativeFile(coverageMap, { s: {} });
 
 		expect(file.s["0"]).toBe(0);

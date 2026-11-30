@@ -23,74 +23,40 @@ import type { BakeOwnershipMatcher } from "./shadow-reconcile.ts";
 import { prepareShadowRoot } from "./shadow-root.ts";
 import { prepareSpine } from "./spine.ts";
 
-/** What one shadow tree is prepared from, every setting already resolved. */
 export interface ShadowTreeInputs {
-	/** Where sources are read and the shadow is written. */
 	fileSystem: FileSystem;
-	/** Writes the instrumented twins. */
 	instrumenter: Instrumenter;
-	/** Shadow entries a bake owns, which the reconcile leaves alone. */
 	isBakeOwned?: BakeOwnershipMatcher | undefined;
-	/** Names the prior manifest in warnings. */
 	manifestLabel: string;
-	/** Where the prior manifest is read. */
 	manifestPath: string;
-	/** Discovered roots, relative to the frame `sourcePrefix` names. */
 	narrowed: Array<NarrowedMount>;
-	/** Cache switch and copy-ignore list, already resolved. */
 	settings: Pick<CoverageSettings, "coverageCache" | "coverageCopyIgnorePatterns">;
-	/** The directory the tree is written to. */
 	shadowRoot: string;
-	/** Prefix that turns a frame-relative path into a manifest key. */
 	sourcePrefix: string;
-	/** Records the per-root sub-phases. */
 	timing?: TimingCollector | undefined;
-	/** Files that earn probes; absent probes every file. */
 	universe: InstrumentUniverse | undefined;
 }
 
-/** One instrumented shadow tree and what its manifest records. */
 export interface ShadowTree {
-	/** `true` when any shadow file was written or removed. */
 	changed: boolean;
-	/** Digest of the copy-ignore list, for the next run's gate. */
 	copyIgnoreHash: string;
-	/** Each frame-relative root paired with its absolute shadow copy. */
 	coverageRoots: Array<CoverageRoot>;
-	/** The demoted levels, paired with the shadow copy that stands in. */
 	coverageSpine: Array<CoverageRoot>;
-	/** Instrumented files, keyed by manifest file key. */
 	files: Record<string, InstrumentedFileRecord>;
-	/** `true` when the prior tree was reused. */
 	isIncremental: boolean;
-	/** Every narrowed root, frame-relative. */
 	luauRoots: Array<PosixRoot>;
-	/** Files mirrored without probes, by source path. */
 	nonInstrumentedFiles: Record<string, NonInstrumentedFileRecord>;
-	/** The prior manifest, when it loaded. */
 	previousManifest: CoverageManifest | undefined;
-	/** The directory the tree was written to. */
 	shadowRoot: string;
-	/** The universe the tree was instrumented against. */
 	universe: InstrumentUniverse | undefined;
 }
 
-/** Fields a manifest takes from the build rather than from the shadow tree. */
 export interface ManifestBuildFields {
-	/** Links the manifest to its sibling Build Manifest. */
 	buildId: string;
-	/** The built place, when the caller built one. */
 	placeFilePath?: string | undefined;
-	/** Digest of the rojo inputs outside the roots. */
 	rojoInputsHash?: string | undefined;
 }
 
-/**
- * Instrument the discovered roots into one shadow tree, reusing the prior
- * tree when its manifest still describes it and wiping it otherwise.
- * @param inputs - Roots, frame, shadow location and resolved settings.
- * @returns The roots and spine the place mounts, and the manifest records.
- */
 export function prepareShadowTree(inputs: ShadowTreeInputs): ShadowTree {
 	const { fileSystem, narrowed, settings, shadowRoot, sourcePrefix } = inputs;
 	const toSourcePath = sourceResolver(sourcePrefix);
@@ -123,12 +89,6 @@ export function prepareShadowTree(inputs: ShadowTreeInputs): ShadowTree {
 	};
 }
 
-/**
- * The manifest that describes a shadow tree.
- * @param tree - What was instrumented and mirrored.
- * @param build - Build id, place and rojo digest the build supplies.
- * @returns The Coverage Manifest, ready to write.
- */
 export function createCoverageManifest(
 	tree: ShadowTree,
 	{ buildId, placeFilePath, rojoInputsHash }: ManifestBuildFields,

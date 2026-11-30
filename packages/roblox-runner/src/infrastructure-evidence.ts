@@ -71,45 +71,21 @@ export interface CreateQuotaEvidence {
  */
 export type InfrastructureEvidence = CreateQuotaEvidence | TaskStallEvidence;
 
-/** The task a refused create described, and the secret it was sent with. */
 export interface RefusedCreate extends Pick<RunnerCredentials, "apiKey"> {
-	/**
-	 * Pinned place version; absent when submitting against head.
-	 */
 	readonly placeVersion: number | undefined;
-	/**
-	 * Server execution deadline in seconds, independent of place boot time.
-	 */
 	readonly timeoutSeconds: number;
 }
 
-/**
- * The instant a 429's `retry-after` names.
- * @param err - Failure returned by the transport.
- * @returns Time at which the retry-after delay elapses.
- */
 export function computeUnlockTime(err: RateLimitError): Date {
 	return new Date(Date.now() + err.retryAfterSeconds * 1000);
 }
 
 const REDACTED = "[REDACTED]";
 
-/**
- * Evidence goes into bug reports, so the API key never survives into it.
- * @param text - Diagnostic text that may contain the API key.
- * @param secret - Exact API key to redact.
- * @returns Diagnostic text with every occurrence of the API key removed.
- */
 export function redactSecret(text: string, secret: string): string {
 	return text.split(secret).join(REDACTED);
 }
 
-/**
- * Capture the refusal while removing the API key from diagnostics.
- * @param err - Failure returned by the transport.
- * @param task - Refused create, carrying the API key and place version.
- * @returns Redacted quota refusal evidence for the submitted place version.
- */
 export function collectQuotaEvidence(
 	err: RateLimitError,
 	task: RefusedCreate,
@@ -128,12 +104,6 @@ export function collectQuotaEvidence(
 	};
 }
 
-/**
- * Record observations without claiming that execution started.
- * @param context - Original task identity and observation budgets.
- * @param error - Poll timeout whose last observed task is read.
- * @returns Inconclusive task observations with no claim about execution startup.
- */
 export function collectStallEvidence(
 	context: PollContext,
 	error: PollTimeoutError,

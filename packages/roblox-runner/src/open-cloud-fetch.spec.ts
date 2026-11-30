@@ -83,8 +83,6 @@ describe("open cloud fetch transport", () => {
 
 		const result = await requestAsync();
 
-		// The cause travels so a caller can walk to the original transport
-		// error rather than re-parsing the message.
 		expect(result).toMatchObject({
 			err: { cause, message: "socket hang up" },
 			success: false,

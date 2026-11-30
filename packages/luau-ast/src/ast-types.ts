@@ -94,7 +94,10 @@ export interface AstLocal {
 	isConst: boolean;
 	/** Source span with 1-based lines and UTF-8 byte columns. */
 	location: LuauSpan;
-	/** Opaque type annotation, or null when the local is unannotated. */
+	/**
+	 * Opaque type annotation. Unlike other optional fields, the encoder writes
+	 * an explicit null, not an absent key, when the local is unannotated.
+	 */
 	luauType: unknown;
 	/** Node kind used to discriminate the tree union. */
 	type: "AstLocal";
@@ -594,5 +597,6 @@ export interface AstStatWhile {
  * inlines this lib and refuses a `node_modules` module it was not told to.
  */
 interface Utf16ColumnBrand {
+	/** Marks a column counted in UTF-16 code units. */
 	readonly isUtf16Column: true;
 }

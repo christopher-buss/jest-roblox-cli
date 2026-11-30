@@ -225,4 +225,24 @@ describe("place upload retries", () => {
 		).resolves.toMatchObject({ versionNumber: 6 });
 		expect(http.requests).toHaveLength(2);
 	});
+
+	it.for([
+		{ method: "save", publish: false },
+		{ method: "publish", publish: true },
+	] as const)(
+		"should leave ocale's default transport retry codes on $method",
+		async ({ method, publish }, { expect }) => {
+			expect.assertions(1);
+
+			const upload = vi.spyOn(PlacesClient.prototype, method);
+			const { http, uploads } = makeUploads();
+			http.mockResponse({ body: { versionNumber: 3 }, status: 200 });
+
+			await uploads.uploadPlaceAsync({ placeFilePath: "place.rbxlx", publish });
+
+			expect(upload).toHaveBeenCalledWith(expect.anything(), {
+				retryableStatuses: [429, 500, 502, 503, 504],
+			});
+		},
+	);
 });

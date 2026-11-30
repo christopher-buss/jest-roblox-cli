@@ -37,8 +37,6 @@ describe(findPinnedMounts, () => {
 		const model = path.join(ASSETS, "Workspace/Terrain.rbxmx");
 		const stage = { pkg: { $className: "Folder", Terrain: { $path: model } } };
 
-		// A consumer who worked around this bug by ignoring the file must not
-		// have an empty stand-in put back in its place.
 		expect(
 			scan(seed({ [model]: TERRAIN_XML }), {
 				globIgnorePaths: ["**/Workspace/Terrain.rbxmx"],
@@ -148,8 +146,6 @@ describe(findPinnedMounts, () => {
 			[path.join(ASSETS, "Workspace/maps/lobby/Terrain.rbxmx")]: TERRAIN_XML,
 		});
 
-		// Such a file is in the wrong parent in the consumer's own place too, so
-		// no stand-in would make it load.
 		const mountRoot = path.join(ASSETS, "Workspace");
 		const buried = path
 			.join(ASSETS, "Workspace/maps/lobby/Terrain.rbxmx")

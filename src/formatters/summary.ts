@@ -7,78 +7,27 @@ import type { TimingResult } from "../types/timing-types.ts";
 import { countFileBuckets, formatLogHintLines, type SummaryCounts } from "./failure-model.ts";
 import type { AffectedSummary, FormatOptions, PartialRunCause } from "./shared.ts";
 
-/**
- * The `Tests` row's numbers; `total` also counts todo tests.
- */
 export interface TestRowCounts {
-	/**
-	 * Failed, passed and skipped tests.
-	 */
 	counts: SummaryCounts;
-	/**
-	 * Jest's `numTotalTests`.
-	 */
 	total: number;
 }
 
-/**
- * Inputs of `formatTestSummary`.
- */
 export interface TestSummaryOptions {
-	/**
-	 * Adds the Affected row when set.
-	 */
 	affected?: AffectedSummary | undefined;
-	/**
-	 * Adds the Bailed row when set.
-	 */
 	bail?: BailSummary | undefined;
-	/**
-	 * Result to total.
-	 */
 	result: JestResult;
-	/**
-	 * Snapshots that failed to write; defaults to 0.
-	 */
 	snapshotWriteFailures?: number | undefined;
-	/**
-	 * Palette to render with.
-	 */
 	styles: Styles;
-	/**
-	 * Run timing for the Start at and Duration rows.
-	 */
 	timing: TimingResult;
-	/**
-	 * Type errors found; adds the Type Errors row when set.
-	 */
 	typeErrors?: number | undefined;
 }
 
-/**
- * Inputs of `formatLogHints`.
- */
 export interface FormatLogHintsOptions {
-	/**
-	 * Format options naming the written output files.
-	 */
 	options: FormatOptions;
-	/**
-	 * Snapshot totals; unmatched snapshots add the update hint.
-	 */
 	snapshot?: SnapshotSummary | undefined;
-	/**
-	 * Palette to render with.
-	 */
 	styles: Styles;
 }
 
-/**
- * Render the RUN header with the version, root and coverage line.
- * @param options - Version, root and coverage switch.
- * @param st - Palette to render with.
- * @returns The newline-wrapped header.
- */
 export function formatRunHeader(
 	options: Pick<FormatOptions, "collectCoverage" | "rootDir" | "version">,
 	st: Styles,
@@ -96,24 +45,14 @@ export function formatRunHeader(
 	return `${header}\n`;
 }
 
-/**
- * The `Type Errors  …` row; matches vitest's typecheck summary byte for byte.
- * @param typeErrors - Type errors found.
- * @param styles - Palette to render with.
- * @returns The row.
- */
 export function formatTypeErrorsLine(typeErrors: number, styles: Styles): string {
 	const typeErrorLabel = styles.dim("Type Errors");
 	const typeErrorValue =
 		typeErrors > 0 ? styles.summary.failed(`${typeErrors} failed`) : styles.dim("no errors");
+	// Matches vitest's typecheck summary byte for byte.
 	return `${typeErrorLabel}  ${typeErrorValue}`;
 }
 
-/**
- * The trailing block of totals: snapshots, files, tests, timings.
- * @param options - Result, timing, optional counts and palette.
- * @returns The block's rows joined by newlines.
- */
 export function formatTestSummary({
 	affected,
 	bail,
@@ -147,11 +86,6 @@ export function formatTestSummary({
 	return lines.join("\n");
 }
 
-/**
- * Render the snapshot update and output-file hints of a failed run.
- * @param options - Format options, snapshot totals and palette.
- * @returns The hint lines, or empty when none apply.
- */
 export function formatLogHints({ options, snapshot, styles }: FormatLogHintsOptions): string {
 	const lines: Array<string> = [];
 
@@ -238,12 +172,6 @@ const SNAPSHOT_COUNTS: Array<{
 	},
 ];
 
-/**
- * The non-zero buckets of a summary row, in vitest's `getStateString` order.
- * @param counts - Bucket counts.
- * @param styles - Palette to render with.
- * @returns The non-zero buckets, styled.
- */
 export function formatSummaryParts(counts: SummaryCounts, styles: Styles): Array<string> {
 	const parts: Array<string> = [];
 	if (counts.failed > 0) {
@@ -261,21 +189,10 @@ export function formatSummaryParts(counts: SummaryCounts, styles: Styles): Array
 	return parts;
 }
 
-/**
- * The `      Tests  …` row.
- * @param counts - Test buckets and Jest's total.
- * @param styles - Palette to render with.
- * @returns The row.
- */
 export function formatTestsLine({ counts, total }: TestRowCounts, styles: Styles): string {
 	return formatCountRow({ counts, label: "      Tests", total }, styles);
 }
 
-/**
- * The test-level numbers of one run.
- * @param result - Run result.
- * @returns The test buckets and Jest's total.
- */
 export function countTestBuckets(result: JestResult): TestRowCounts {
 	return {
 		counts: {
@@ -287,36 +204,17 @@ export function countTestBuckets(result: JestResult): TestRowCounts {
 	};
 }
 
-/**
- * The ` Test Files  …` row.
- * @param counts - File buckets.
- * @param styles - Palette to render with.
- * @returns The row.
- */
 export function formatTestFilesLine(counts: SummaryCounts, styles: Styles): string {
 	const total = counts.failed + counts.passed + counts.skipped;
 	return formatCountRow({ counts, label: " Test Files", total }, styles);
 }
 
-/**
- * The `     Bailed  …` row, shown when `--bail` cut the run short.
- * @param bail - Packages reached and not run.
- * @param styles - Palette to render with.
- * @returns The row.
- */
 export function formatBailLine(bail: BailSummary, styles: Styles): string {
 	const reached = `after ${bail.ran} ${plural(bail.ran, "package")}`;
 	const notRun = `, ${bail.notRun} not run`;
 	return `${styles.dim("     Bailed")}  ${styles.summary.failed(reached)}${styles.dim(notRun)}`;
 }
 
-/**
- * The `   Affected  …` row of a Partial Run, as vitest prints it after
- * `Test Files`: the selected and total test files, then what they relate to.
- * @param affected - Selected and total test files, and what they relate to.
- * @param styles - Palette to render with.
- * @returns The row.
- */
 export function formatAffectedLine(
 	{ affected, cause, total }: AffectedSummary,
 	styles: Styles,

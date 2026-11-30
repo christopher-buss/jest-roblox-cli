@@ -6,23 +6,15 @@ import * as path from "node:path";
 
 import type { Dirent, FileSystem } from "../utils/file-system.ts";
 
-/**
- * Finds the file a Rojo require in `file` loads, or `undefined` when the tree
- * holds no module there.
- */
 export type RojoRequireResolver = (file: string, call: RojoRequire) => string | undefined;
 
-/** Inputs of {@link createRojoRequireResolver}. */
 export interface RojoRequireResolverOptions {
-	/** File system the Rojo project and its mounts are read from. */
 	fileSystem: FileSystem;
-	/** Absolute path of the Rojo project file. */
 	rojoProjectPath: string;
 }
 
 type RojoRequireKind = "instance" | "ts-import" | "ts-package";
 
-/** A require that resolves through the Rojo tree, not by string. */
 type RojoRequire = Extract<RequireCall, Record<"kind", RojoRequireKind>>;
 
 interface RojoTree {
@@ -47,14 +39,6 @@ const LUAU_MODULE = /\.luau?$/;
 const LUAU_SUFFIX = /\.luau$/;
 const NODE_MODULES = "node_modules";
 
-/**
- * Build the resolver of instance-path, `TS.import` and `TS.getModule` requires
- * through a Rojo project. The project is walked, and every Luau file under its
- * mounts listed, on the first call.
- *
- * @param options - Where the project is read, and its path.
- * @returns A function from a requiring file and its call to the loaded file.
- */
 export function createRojoRequireResolver({
 	fileSystem,
 	rojoProjectPath,

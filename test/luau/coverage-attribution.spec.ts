@@ -7,10 +7,6 @@ import {
 	spawnHarness,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Inlines the attribution module into the harness as the runner welds it
-// and runs it under lute (on PATH via mise); a failed assertion exits
-// non-zero. Read from disk so the spec needs no `*.luau` ambient
-// declaration.
 const MODULE_SOURCE = readLuauModule("coverage-attribution.luau");
 const HARNESS = readHarness("coverage-attribution");
 

@@ -12,32 +12,18 @@ import {
 } from "#test/helpers/integration/helpers.ts";
 import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
 
-/** One package of a throwaway workspace. */
 export interface WorkspacePackage {
-	/** Package name, which is also its directory under `packages/`. */
 	name: string;
-	/** Fields beside `rojoProject` in the package's `jest.config.ts`. */
 	config?: Record<string, unknown>;
-	/** Files written under the package directory, keyed by relative path. */
 	files: Record<string, string>;
-	/** Children of the DataModel in the package's `test.project.json`. */
 	tree: Record<string, unknown>;
 }
 
 export interface SynthesizedWorkspace {
-	/** The rojo project the CLI synthesized for the run. */
 	projectPath: string;
-	/** Workspace root. */
 	root: string;
 }
 
-/**
- * Write a workspace, run the CLI over it against the fake Open Cloud, and
- * report where the project it synthesized landed. Each package needs one spec
- * of its own mounted, or the run skips it before synthesis.
- * @param options - Packages, shared files, and extra CLI flags.
- * @returns The workspace root and the synthesized project.
- */
 export async function synthesizeWorkspaceAsync({
 	args = [],
 	files = {},
@@ -78,11 +64,6 @@ export async function synthesizeWorkspaceAsync({
 	};
 }
 
-/**
- * Build a rojo project into an `.rbxlx` beside it, with a real `rojo build`.
- * @param projectPath - The project the CLI synthesized.
- * @returns Where the `.rbxlx` landed.
- */
 export function buildRbxlx(projectPath: string): string {
 	const placeFile = path.join(path.dirname(projectPath), "place.rbxlx");
 	execFileSync("rojo", ["build", projectPath, "-o", placeFile], {

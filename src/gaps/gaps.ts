@@ -2,13 +2,9 @@ import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-r
 import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
 import type { GapRecord, GapTally } from "./gap-types.ts";
 
-/** A test or file whose result is no evidence, because a gap reached it. */
 export interface BlockedEntry {
-	/** File that holds the entry. */
 	file: TestFileResult;
-	/** Gaps of the test and its file, or of the file alone. */
 	gaps: GapTally;
-	/** Blocked test; absent when the file has gaps but no test. */
 	test?: TestCaseResult;
 }
 
@@ -24,13 +20,6 @@ interface FileGaps {
 
 const RAN: ReadonlySet<TestCaseResult["status"]> = new Set(["failed", "passed"]);
 
-/**
- * Every Blocked test with the gaps that block it, its own and its file's, and
- * every file with gaps but no test.
- *
- * @param result - A result that carries gaps.
- * @returns Blocked tests, and files with gaps but no test.
- */
 export function listBlocked(result: JestResult): Array<BlockedEntry> {
 	return result.testResults.flatMap((file) => {
 		const fileGaps = file.gaps ?? {};
@@ -46,11 +35,6 @@ export function listBlocked(result: JestResult): Array<BlockedEntry> {
 	});
 }
 
-/**
- * Put each gap of `record` on its result; fail the run if a test is Blocked.
- * @param result - The Jest result, its files still named by DataModel path.
- * @param record - Gaps keyed by test, from the runner.
- */
 export function applyGapRecord(result: JestResult, record: GapRecord): void {
 	const byFile = groupByFile(record);
 	for (const file of result.testResults) {
@@ -68,12 +52,6 @@ export function applyGapRecord(result: JestResult, record: GapRecord): void {
 	failWhenBlocked(result);
 }
 
-/**
- * Put every gap of a run that produced no Jest result on each file it reports.
- *
- * @param result - The synthetic result of the failed run.
- * @param record - The run's gap record.
- */
 export function applyFailureGaps(result: JestResult, record: GapRecord): void {
 	const gaps = { ...record.unattributed };
 	for (const entry of record.attributed) {

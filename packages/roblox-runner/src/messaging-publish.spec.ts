@@ -71,8 +71,6 @@ describe("messaging publish", () => {
 		const http = createFakeHttpClient();
 		http.mockApiError({ message: "Bad Request", statusCode: 400 });
 
-		// A 400 is a malformed request, not a missing permission; naming the
-		// scope here would send the reader to the wrong place.
 		await expect(publishAsync(http)).rejects.not.toThrow(/universe-messaging-service/);
 	});
 

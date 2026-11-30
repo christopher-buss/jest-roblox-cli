@@ -6,5 +6,4 @@ export type ChildProcessRunner = Pick<
 	"execFile" | "execFileSync" | "spawn"
 >;
 
-/** The real launcher. */
 export const nodeChildProcessRunner: ChildProcessRunner = nodeChildProcess;

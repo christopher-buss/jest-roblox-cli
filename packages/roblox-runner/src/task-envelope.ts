@@ -14,12 +14,6 @@ interface TaskParametersInput {
 	readonly timeoutSeconds: number;
 }
 
-/**
- * Retain terminal evidence while serializing every returned JSON value.
- * @param task - Original task identity and server result.
- * @param startTime - Host execution start in Unix milliseconds.
- * @returns Serialized script outputs, elapsed time and terminal task evidence.
- */
 export function completedResult(task: CompleteTask, startTime: number): ScriptResult {
 	return {
 		durationMs: Date.now() - startTime,
@@ -31,14 +25,8 @@ export function completedResult(task: CompleteTask, startTime: number): ScriptRe
 	};
 }
 
-/**
- * The task a submit describes. `versionId` and `binaryInput` are each present
- * or the key is absent. The parameters never carry one as `undefined`, which
- * the client would send.
- * @param input - Credentials, script, execution deadline and optional pinned inputs.
- * @returns Pinned-version or head submission parameters with optional binary input.
- */
 export function buildTaskParameters({
+	// Omit absent keys: the client would send a key set to `undefined`.
 	binaryInput,
 	credentials,
 	placeVersion,
@@ -60,7 +48,5 @@ function coerceOutputToString(value: JSONValue): string {
 		return value;
 	}
 
-	// Bedrock's wire-parsed output.results is JSONValue (no undefined, function,
-	// or symbol entries), so JSON.stringify always returns a string here.
 	return JSON.stringify(value);
 }

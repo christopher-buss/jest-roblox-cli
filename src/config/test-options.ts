@@ -84,7 +84,6 @@ const PROJECT_ONLY_OPTIONS: {
 	root: { schema: isString },
 };
 
-/** Rows of a project's `test` block. */
 export const PROJECT_TEST_ROWS: ReadonlyArray<OptionRow> = [
 	...rowsOf("test-shared", SHARED_TEST_OPTIONS),
 	...rowsOf("project", PROJECT_ONLY_OPTIONS),
@@ -222,7 +221,6 @@ const GLOBAL_ONLY_OPTIONS: {
 	},
 };
 
-/** Rows of the root `test:` block. */
 export const GLOBAL_TEST_ROWS: ReadonlyArray<OptionRow> = [
 	...rowsOf("test-shared", SHARED_TEST_OPTIONS),
 	...rowsOf("test-global", GLOBAL_ONLY_OPTIONS),

@@ -135,9 +135,6 @@ describe(tryStealingDispatchAsync, () => {
 		).resolves.toBe(180);
 	});
 
-	// A package with no budget of its own is bounded only by the deadline
-	// Roblox gives the whole task, so that is the window a sibling must wait
-	// out before reclaiming it.
 	it("should fall back to the task deadline for a package with no budget", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -146,9 +143,6 @@ describe(tryStealingDispatchAsync, () => {
 		).resolves.toBe(300);
 	});
 
-	// A budget past the task deadline cannot be reached: Roblox ends the task
-	// first. Waiting it out only delays the reclaim of an item whose worker is
-	// already gone.
 	it("should cap a package budget at the task deadline", async ({ expect }) => {
 		expect.assertions(1);
 

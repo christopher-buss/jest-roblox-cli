@@ -19,16 +19,9 @@ import {
 	type WebSocketServerFactory,
 } from "./web-socket-server-factory.ts";
 
-/** What a backend kind can serve, read by the run before it dispatches. */
 export interface BackendCapabilities {
-	/** Opens the run's place file, so the run builds it before dispatch. */
 	readonly opensPlaceFile: boolean;
-	/**
-	 * Why the backend cannot run `--experimental-vm-parallel`; absent when it
-	 * can.
-	 */
 	readonly vmParallelRefusal?: string;
-	/** Why the backend cannot run a workspace; absent when it can. */
 	readonly workspaceRefusal?: string;
 }
 
@@ -40,6 +33,7 @@ export interface OpenBackendRequest {
 	readonly cli: CliOptions;
 	/** The config of the run's mode. */
 	readonly config: BackendConfigSource & {
+		/** How many Luau VMs each Studio session runs tests in. */
 		readonly experimentalVmParallel?: ParallelCount | undefined;
 	};
 	/** File system the backend reads and writes. */
@@ -52,7 +46,6 @@ export interface OpenBackendRequest {
 	readonly workspace: boolean;
 }
 
-/** What each backend kind can serve. */
 export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilities>> = {
 	"open-cloud": {
 		opensPlaceFile: true,

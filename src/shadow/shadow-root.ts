@@ -19,37 +19,22 @@ import { syncNonInstrumentedFiles } from "./shadow-mirror.ts";
 import type { BakeOwnershipMatcher } from "./shadow-reconcile.ts";
 import { reconcileShadowToSource } from "./shadow-reconcile.ts";
 
-/** Inputs for building one root's shadow. */
 export interface PrepareShadowRootOptions {
-	/** Where the shadow is read and written. Defaults to the real one. */
 	fileSystem: FileSystem;
-	/** What writes the instrumented twins. Defaults to the real one. */
 	instrumenter?: Instrumenter | undefined;
-	/** Shadow entries a `beforeBuild` bake owns; the reconcile skips them. */
 	isBakeOwned?: BakeOwnershipMatcher | undefined;
-	/** Paths this root's shadow never carries, relative to `luauRoot`. */
 	isCopyIgnored: CopyIgnoreMatcher;
-	/** Source root the shadow mirrors. */
 	luauRoot: PosixRoot;
-	/** Manifest from the last run, whose records can be carried forward. */
 	previousManifest?: CoverageManifest | undefined;
-	/** Directory the shadow is written to. */
 	shadowDir: string;
-	/** Orchestration profiler forwarded to `instrumentRoot`. */
 	timing?: TimingCollector | undefined;
-	/** Narrows which prod files get probes. Absent means the whole root. */
 	universe?: InstrumentUniverse | undefined;
-	/** Whether to reuse `previousManifest` and reconcile against source. */
 	useIncremental: boolean;
 }
 
-/** One root's shadow and the records that describe it. */
 export interface ShadowRootResult {
-	/** Whether the shadow differs from the previous run. */
 	changed: boolean;
-	/** Instrumented file records, keyed by source path. */
 	files: Record<string, InstrumentedFileRecord>;
-	/** Verbatim-copied file records, keyed by source path. */
 	nonInstrumentedFiles: Record<string, NonInstrumentedFileRecord>;
 }
 
@@ -85,11 +70,6 @@ interface InstrumentedFiles {
 	changed: boolean;
 }
 
-/**
- * Instruments one root into its shadow and mirrors everything else.
- * @param options - Root, shadow directory, previous manifest and collaborators.
- * @returns The shadow's records and whether it changed.
- */
 export function prepareShadowRoot(options: PrepareShadowRootOptions): ShadowRootResult {
 	const timing = options.timing ?? NOOP_TIMING_COLLECTOR;
 

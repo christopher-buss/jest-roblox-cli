@@ -8,11 +8,6 @@ const SPAN_STAGES = new Map<string, StageId>([
 	[ROJO_BUILD_SPAN, "build"],
 ]);
 
-/**
- * Turns span opens and closes into stage opens and closes.
- * @param progress - The run's stage reporter.
- * @returns Span open and close handlers that drive the matching stage.
- */
 export function createStageAnnouncer(progress: RunProgress): SpanListener {
 	const closers = new Map<StageId, () => void>();
 	return {

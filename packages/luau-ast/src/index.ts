@@ -1,4 +1,3 @@
-// AST types (official parser shape; see ast.ts)
 export type {
 	AstExpr,
 	AstExprBinary,
@@ -47,7 +46,6 @@ export type {
 	Utf16Span,
 } from "./ast-types.ts";
 
-// Edit surface: replacements the printer consults, and binding renames
 export type {
 	CstEdits,
 	Removal,
@@ -64,7 +62,6 @@ export { indexCst } from "./cst-index.ts";
 export type { CstFailure, CstParseResult, CstSuccess } from "./cst-materialize.ts";
 export type { CstPosition, CstSourcemapSegment, PrintedCst, PrintOptions } from "./cst-print.ts";
 export { printCst, printCstMapped } from "./cst-print.ts";
-// Concrete syntax tree (lossless; see ./cst.ts)
 export type * from "./cst.ts";
 export {
 	CST_NODE_KINDS,
@@ -77,11 +74,9 @@ export {
 	walkCst,
 } from "./cst.ts";
 
-// Lute spawner (for running Luau scripts; parsing is in-process via ./parser.ts)
 export type { LuteSpawnOptions, TemporaryLuauScriptOptions } from "./lute-spawner.ts";
 export { spawnLute, writeTemporaryLuauScript } from "./lute-spawner.ts";
 
-// Parser
 export type {
 	CommentSpan,
 	CstParseOptions,
@@ -92,14 +87,12 @@ export type {
 } from "./parser.ts";
 export { loadLuauParser } from "./parser.ts";
 
-// Require calls and require-by-string resolution
 export type { RequireFileSystem } from "./require-aliases.ts";
 export type { InstancePath, InstanceTraversal, RequireCall } from "./require-call.ts";
 export { readRequireCall } from "./require-call.ts";
 export type { StringRequireResolution, StringRequireResolver } from "./require-resolver.ts";
 export { createStringRequireResolver } from "./require-resolver.ts";
 
-// Byte offsets and span math
 export type { ByteRange, SourceBytes } from "./source-bytes.ts";
 export {
 	BYTE_CARRIAGE_RETURN,
@@ -109,12 +102,10 @@ export {
 	indexSourceBytes,
 } from "./source-bytes.ts";
 
-// String literals
 export { decodeLuauString } from "./string-literal.ts";
 
 export type { Utf8OffsetMap } from "./utf-8-offsets.ts";
 export { createUtf8OffsetMap } from "./utf-8-offsets.ts";
 
-// Visitor
 export type { LuauVisitor } from "./visit.ts";
 export { visitBlock, visitExpression, visitStatement } from "./visit.ts";

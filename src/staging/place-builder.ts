@@ -19,26 +19,17 @@ import type { PackageSynthesisInput } from "./synthesizer-types.ts";
 import { synthesize } from "./synthesizer.ts";
 
 const PINNED_SHADOW_DIR = "pinned-shadow";
-// One entry per pass in `stageAndBuildAsync`, or stale places are reused.
 const STAGING_PASS_VERSIONS = [PINNED_MOUNT_PASS_VERSION, SHARED_POOL_PASS_VERSION];
 
-/** Where a build records its reuse key and what the key may skip walking. */
 export interface PlaceReuseOptions {
-	/** Where the previous build's key and place hash are recorded. */
 	cacheFile: string;
-	/** Computes the reuse key. */
 	computeInputsKey?: typeof computePlaceInputsKeyAsync | undefined;
-	/** Where input digests are cached between runs. */
 	digestCacheFile: string;
-	/** Rebuild even when the staged inputs match the prior record. */
 	forceRebuild?: boolean | undefined;
-	/** Coverage manifests standing in for a walk of the instrumented trees. */
 	manifests?: Array<CoverageManifest> | undefined;
-	/** Shadow mounts the manifests cover, kept out of the walk. */
 	shadowRoots?: Array<string> | undefined;
 }
 
-/** Inputs to {@link buildPlaceAsync}. */
 export type BuildPlaceOptions = BuildPlaceOptionsBase & PackageSynthesisInput;
 
 interface BuildPlaceOptionsBase {
@@ -72,12 +63,6 @@ interface PlaceBuildResult {
 	rebuilt: boolean;
 }
 
-/**
- * Synthesize, build and hash the place for `packages`.
- * @param options - Packages, place and project paths, and optional reuse.
- * @returns The place artifact and whether it was rebuilt.
- * @rejects When a buried pinned class is found or rojo fails.
- */
 export async function buildPlaceAsync(options: BuildPlaceOptions): Promise<PlaceBuildResult> {
 	const { childProcess, contentId, fileSystem, placeFile, projectFile, reuse } = options;
 	const projectDirectory = path.dirname(projectFile);

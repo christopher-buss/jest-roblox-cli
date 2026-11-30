@@ -41,21 +41,9 @@ export interface FormatResultOptions {
 	timing: TimingResult;
 }
 
-/**
- * Inputs of `formatMultiProjectResult`.
- */
 export interface MultiProjectFormatOptions {
-	/**
-	 * Format options.
-	 */
 	options: FormatOptions;
-	/**
-	 * Each project's name, color, Game Output and result.
-	 */
 	projects: Array<FormatterProjectEntry>;
-	/**
-	 * Run timing for the summary.
-	 */
 	timing: TimingResult;
 }
 
@@ -95,7 +83,6 @@ interface ProjectSectionOptions {
  */
 export function formatResult({ options, result, timing }: FormatResultOptions): string {
 	const styles = createStyles(options.color, options.slowTestThreshold);
-	// run/run-header.ts prints the header; this blank line follows it.
 	const lines = ["", ...formatFileSummaries({ options, result, styles })];
 
 	const totalDetailedFailures = countDetailedFailures(result);
@@ -116,11 +103,6 @@ export function formatResult({ options, result, timing }: FormatResultOptions): 
 	return lines.join("\n");
 }
 
-/**
- * Render every project's section, then one summary over their merged results.
- * @param options - Projects, format options and run timing.
- * @returns The report text.
- */
 export function formatMultiProjectResult({
 	options,
 	projects,
@@ -146,7 +128,6 @@ export function formatMultiProjectResult({
 		});
 	});
 
-	// run/run-header.ts prints the header; this blank line follows it.
 	const lines = ["", sections.join("\n\n")];
 
 	const mergedResult = mergeJestResults(projects.map((project) => project.result));
@@ -155,12 +136,6 @@ export function formatMultiProjectResult({
 	return lines.join("\n");
 }
 
-/**
- * Render type-assertion failures, then the `Tests` and `Type Errors` rows.
- * @param result - Outcome of the type assertions.
- * @param options - Summary-row switch and palette.
- * @returns The report, newline-terminated, or empty.
- */
 export function formatTypecheckReport(
 	result: JestResult,
 	{ includeSummaryRows = true, styles }: TypecheckReportOptions,

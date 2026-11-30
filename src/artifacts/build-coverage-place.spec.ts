@@ -165,8 +165,6 @@ describe(buildCoveragePlaceAsync, () => {
 
 		expect(harness.fileSystem.existsSync(LEFTOVER_STUB_PATH)).toBeFalse();
 		expect(harness.fileSystem.existsSync(CACHE_STUB_PATH)).toBeTrue();
-		// `bakeStubs` is always true on this path: a place handed to a foreign
-		// runner has to be self-contained.
 		expect(vi.mocked(harness.seams.prepareCoverage).mock.calls[0]![1].bake).toBeDefined();
 	});
 

@@ -8,7 +8,6 @@ describe(createTimingCollector, () => {
 
 	it("should reject Promise-returning functions in the sync profile", () => {
 		// @ts-expect-error sync profile must not silently measure only
-		// scheduling time
 		void collector.profile("phase", async () => 1);
 	});
 
@@ -24,7 +23,6 @@ describe(createTimingCollector, () => {
 
 	it("should reject Promise-returning functions in the sync timed profile", () => {
 		// @ts-expect-error sync profile must not silently measure only
-		// scheduling time
 		void collector.profileTimed("phase", async () => 1);
 	});
 

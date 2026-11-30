@@ -826,9 +826,6 @@ describe(buildWorkspaceRunOptions, () => {
 		it("should ignore packages not passed in perPackageConfigs", ({ expect }) => {
 			expect.assertions(1);
 
-			// Excluded packages (those not in perPackageConfigs) cannot
-			// contribute to a conflict. The contract: only the selected slice
-			// matters.
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: { backend: "open-cloud" } }],

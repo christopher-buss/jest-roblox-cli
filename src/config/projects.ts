@@ -37,21 +37,11 @@ export interface ResolvedProjectConfig {
 	typecheck?: TypecheckConfig | undefined;
 }
 
-/** An include pattern split at its last static directory. */
 export interface StaticRootPattern {
-	/** Remainder after `root`. */
 	glob: string;
-	/** Static directory prefix. */
 	root: string;
 }
 
-/**
- * Split an include pattern at the last `/` before its first glob character.
- *
- * @param pattern - Include pattern.
- * @returns The static root and the glob after it.
- * @throws If the glob has no static directory prefix.
- */
 export function extractStaticRoot(pattern: string): StaticRootPattern {
 	const firstGlobIndex = GLOB_CHARACTER.exec(pattern)?.index ?? -1;
 
@@ -149,19 +139,16 @@ export interface ProjectResolutionRequest extends ProjectResolutionFrame {
 	readonly rootConfig: ResolvedConfig;
 }
 
+/** What project resolution reads besides the project configs. */
 interface ProjectResolutionFrame extends ProjectConfigInput {
+	/** Directory relative project paths resolve from. */
 	cwd: string;
+	/** File system the project configs are read from. */
 	fileSystem: FileSystem;
+	/** Rojo tree the projects map their files into. */
 	rojoTree: RojoTreeNode;
 }
 
-/**
- * Reject project names that match no project.
- *
- * @param requested - Names the user asked for.
- * @param available - Display names of the projects that exist.
- * @throws When a requested name matches no project.
- */
 export function assertKnownProjectNames(
 	requested: ReadonlyArray<string>,
 	available: ReadonlySet<string>,
@@ -216,7 +203,6 @@ function mergeProjectConfig(
 	rootConfig: ResolvedConfig,
 	project: ProjectTestConfig,
 ): ResolvedConfig {
-	// `typecheck` is merged by `resolveTypecheckConfig`, not replaced here.
 	const merged: ResolvedConfig = { ...rootConfig };
 
 	for (const [key, value] of Object.entries(project)) {

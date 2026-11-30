@@ -2,7 +2,17 @@ import type { CstCall, CstExpr } from "./cst.ts";
 import { decodeLuauString } from "./string-literal.ts";
 
 /** One step from an Instance to its parent or to a named child. */
-export type InstanceTraversal = { kind: "child"; name: string } | { kind: "parent" };
+export type InstanceTraversal =
+	| {
+			/** A step to a named child. */
+			kind: "child";
+			/** The child's name. */
+			name: string;
+	  }
+	| {
+			/** A step to the parent. */
+			kind: "parent";
+	  };
 
 /**
  * A constant Instance expression: where it starts, and each step from there.
@@ -29,11 +39,38 @@ export interface InstancePath {
  * - `dynamic`: a call whose target the syntax does not fix.
  */
 export type RequireCall =
-	| { base: InstancePath; kind: "ts-import"; segments: Array<string> }
-	| { kind: "dynamic" }
-	| { kind: "instance"; path: InstancePath }
-	| { kind: "string"; path: string }
-	| { kind: "ts-package"; segments: Array<string> };
+	| {
+			/** A `require` of a constant Instance expression. */
+			kind: "instance";
+			/** The Instance the call loads. */
+			path: InstancePath;
+	  }
+	| {
+			/** A `TS.import` from a package. */
+			kind: "ts-package";
+			/**
+			 * The package's `TS.getModule` strings, then each name after them.
+			 */
+			segments: Array<string>;
+	  }
+	| {
+			/** A call whose target the syntax does not fix. */
+			kind: "dynamic";
+	  }
+	| {
+			/** A require-by-string call. */
+			kind: "string";
+			/** The decoded require string. */
+			path: string;
+	  }
+	| {
+			/** The Instance path the child names start from. */
+			base: InstancePath;
+			/** A `TS.import` from an Instance path. */
+			kind: "ts-import";
+			/** The child names after the base. */
+			segments: Array<string>;
+	  };
 
 interface InstanceStep {
 	receiver: CstExpr;

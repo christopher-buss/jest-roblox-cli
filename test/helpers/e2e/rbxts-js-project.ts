@@ -14,12 +14,6 @@ const manifestSchema = type({
 });
 const projectNameSchema = type({ "name?": "string" });
 
-/**
- * Write `node_modules/@rbxts-js.project.json` into `directory`, mounting every
- * `@rbxts-js` package this package's installed `@rbxts/jest` reaches. A fixture
- * that mounts it then resolves Jest without the monorepo-root postinstall.
- * @param directory - Directory to write `node_modules/` into.
- */
 export function writeRbxtsJsProject(directory: string): void {
 	const jestManifest = createRequire(path.join(PACKAGE_ROOT, "package.json")).resolve(
 		"@rbxts/jest/package.json",

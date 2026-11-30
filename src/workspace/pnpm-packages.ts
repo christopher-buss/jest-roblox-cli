@@ -14,13 +14,6 @@ interface PnpmWorkspace {
 	packages?: Array<string>;
 }
 
-/**
- * Read the `name` field of a `package.json`.
- * @param packageJsonPath - Manifest file to read.
- * @param fileSystem - File system to read through.
- * @returns The name, or `undefined` when the file or a string name is absent.
- * @throws {Error} When the file is not valid JSON.
- */
 export function readPackageJsonName(
 	packageJsonPath: string,
 	fileSystem: FileSystem,
@@ -38,16 +31,6 @@ export function readPackageJsonName(
 	return typeof nameValue === "string" ? nameValue : undefined;
 }
 
-/**
- * Every path that `patterns` select with `leaf` appended, minus `!` excludes.
- * @param options - Patterns, leaf and walk inputs.
- * @param options.cache - Glob cache to reuse, if any.
- * @param options.fileSystem - File system to walk.
- * @param options.leaf - File name appended to each pattern.
- * @param options.patterns - Globs, with `!` for exclusions.
- * @param options.workspaceRoot - Root the globs resolve against.
- * @returns The matched paths.
- */
 export function matchUnderPatterns({
 	cache,
 	fileSystem,
@@ -91,15 +74,6 @@ export function matchUnderPatterns({
 	return applyExcludes([...matches], [...excludeGlobs]);
 }
 
-/**
- * The packages of a pnpm workspace, from pnpm's snapshot or a repo walk.
- * @param options - Names to answer for and walk inputs.
- * @param options.cache - Glob cache to reuse, if any.
- * @param options.fileSystem - File system to read through.
- * @param options.names - Package names the answer must hold.
- * @param options.workspaceRoot - Workspace root directory.
- * @returns The workspace packages.
- */
 export function pnpmPackages({
 	cache,
 	fileSystem,

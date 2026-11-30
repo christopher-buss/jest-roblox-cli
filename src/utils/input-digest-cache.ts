@@ -4,11 +4,8 @@ import { atomicWrite } from "./atomic-write.ts";
 import type { FileSystem, Stats } from "./file-system.ts";
 import { hashFileAsync } from "./hash.ts";
 
-/** Content digests for a file walk, carried between runs. */
 export interface InputDigestCache {
-	/** SHA-256 of the file's bytes, re-read only when its stat changed. */
 	hashOfAsync: (filePath: string) => Promise<string>;
-	/** Publish what this run looked at, replacing the previous record. */
 	save: () => void;
 }
 
@@ -18,18 +15,11 @@ interface DigestEntry {
 	size: number;
 }
 
-// Bump when the line layout in `serialize` changes.
 const FORMAT_VERSION = "v1";
 const FIELD_SEPARATOR = "\0";
 const LINE_SEPARATOR = "\n";
 const FIELD_COUNT = 4;
 
-/**
- * A digest per input file, keyed on the stat that produced it.
- * @param cacheFile - Where the record lives between runs.
- * @param fileSystem - Where the inputs and the record are read and written.
- * @returns The cache, loaded with the previous run's record.
- */
 export function openInputDigestCache(cacheFile: string, fileSystem: FileSystem): InputDigestCache {
 	// Must be taken before any file is stat'd.
 	const openedAtMs = Date.now();

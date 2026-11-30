@@ -40,21 +40,13 @@ import { readRunRojoTree, resolveRunProjectsAsync } from "./single-projects.ts";
 import type { StagedRun } from "./staging.ts";
 import { stageRunAsync } from "./staging.ts";
 
-/** Inputs of {@link createProjectLayout}. */
 export interface ProjectLayoutInput {
-	/** Parsed command-line options. */
 	cli: CliOptions;
-	/** Invocation directory; defaults to the process directory. */
 	cwd?: string;
-	/** Where the run reads and writes. */
 	fileSystem: FileSystem;
-	/** Stage reporter of the run. */
 	progress: RunProgress;
-	/** Config with the CLI options merged in. */
 	rootConfig: ResolvedConfig;
-	/** Seams the run reaches outside itself through. */
 	seams: RunSeams;
-	/** Profiler of the run. */
 	timing: TimingCollector;
 }
 
@@ -101,11 +93,6 @@ interface SelectProjectsOptions {
 	rootDirectory: string;
 }
 
-/**
- * Run the project layout through the shared pipeline.
- * @param input - Layout inputs.
- * @returns The run result.
- */
 export async function runProjectLayoutAsync(input: ProjectLayoutInput): Promise<RunResult> {
 	return runPipelineAsync(createProjectLayout(input), input);
 }

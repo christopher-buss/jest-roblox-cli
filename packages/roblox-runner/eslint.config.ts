@@ -49,31 +49,4 @@ export default isentinel(
 			"better-max-params/better-max-params": ["error", { func: 2 }],
 		},
 	},
-	{
-		name: "project/jsdoc",
-		files: SOURCE_FILES,
-		rules: {
-			"jsdoc/require-jsdoc": [
-				"error",
-				{
-					checkConstructors: false,
-					contexts: [
-						"TSInterfaceDeclaration",
-						"TSTypeAliasDeclaration",
-						"TSEnumDeclaration",
-						"TSMethodSignature",
-						"TSPropertySignature",
-					],
-					publicOnly: { ancestorsOnly: true },
-					require: {
-						ArrowFunctionExpression: true,
-						ClassDeclaration: true,
-						FunctionDeclaration: true,
-						FunctionExpression: true,
-						MethodDefinition: true,
-					},
-				},
-			],
-		},
-	},
 );

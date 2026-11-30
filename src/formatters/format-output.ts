@@ -11,9 +11,7 @@ import { formatResult } from "./formatter.ts";
 import { formatJson } from "./json.ts";
 import type { FormatOptions } from "./shared.ts";
 
-/** Inputs for `formatExecuteOutput`. */
 export interface FormatOutputOptions {
-	/** Resolved settings that select and drive the formatter. */
 	config: Pick<
 		ResolvedConfig,
 		| "collectCoverage"
@@ -27,15 +25,10 @@ export interface FormatOutputOptions {
 		| "slowTestThreshold"
 		| "verbose"
 	>;
-	/** The Jest result to format. */
 	result: JestResult;
-	/** Count of snapshot writes that failed. */
 	snapshotWriteFailures?: number | undefined;
-	/** Maps Luau locations back to TypeScript source. */
 	sourceMapper?: SourceMapper | undefined;
-	/** Timing breakdown of the run. */
 	timing: TimingResult;
-	/** CLI version shown in the output. */
 	version: string;
 }
 
@@ -44,11 +37,6 @@ interface ResolvedOutputPaths {
 	outputFile: string | undefined;
 }
 
-/**
- * Format one project's result for the terminal.
- * @param options - The result, config and timing to format.
- * @returns The formatted output, or an empty string when `config.silent` is set.
- */
 export function formatExecuteOutput(options: FormatOutputOptions): string {
 	const { config, result, sourceMapper, timing } = options;
 	if (config.silent) {

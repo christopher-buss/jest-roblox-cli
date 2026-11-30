@@ -41,7 +41,6 @@ describe(resolve, () => {
 	it("should claim the virtual asset module before node resolves it", ({ expect }) => {
 		expect.assertions(2);
 
-		// Nothing on disk answers the specifier, so it never reaches `next`.
 		const next = mockNextResolve("file:///unused");
 		const result = resolve("virtual:istanbul-html-assets", {}, next);
 

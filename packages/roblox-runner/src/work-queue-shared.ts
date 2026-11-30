@@ -11,34 +11,11 @@ import type {
  */
 export type QueueData = EnqueueQueueItemParameters["data"];
 
-/**
- * One dequeue's worth of items, with the claim to acknowledge them by. An
- * absent `readId` is the one signal that the read was empty: nothing was
- * claimed, so there is nothing to discard and no reason to sweep again.
- */
 export interface QueueRead {
-	/**
-	 * Decoded values from this claim, in queue order.
-	 */
 	readonly items: ReadonlyArray<QueueItem>;
-	/**
-	 * Opaque claim receipt; absent when nothing was claimed.
-	 */
 	readonly readId: string | undefined;
 }
 
-/**
- * A dequeue that takes whatever is at the front of the queue, so its 404 can
- * only mean the queue is empty.
- *
- * `allOrNothing` is what takes that away: with it set, the server answers 404
- * when *fewer than* `count` items are available, so the status stops proving
- * the queue is empty and starts meaning "not this many". Reading that as an
- * empty queue would drop a partial batch on the floor. Forbid the flag rather
- * than branch on it. Nothing here asks for all-or-nothing delivery, and a
- * caller that starts to must reach for `storage.queues.dequeue` directly and
- * say what its own 404 means.
- */
 type BestEffortDequeueParameters = DequeueQueueItemsParameters & {
 	readonly allOrNothing?: never;
 };
@@ -49,40 +26,17 @@ const EMPTY_READ = {
 	success: true,
 } satisfies Result<QueueRead, never>;
 
-/**
- * Dequeue, reporting the API's empty read as an empty success rather than a
- * failure.
- *
- * `items:read` answers 404 `NOT_FOUND` "Queue items not found." when no item
- * is visible. That is the endpoint's empty read, not a fault; it never
- * answers a 200 with an empty item list. A queue that was never created
- * answers byte-identically, and to a caller draining or claiming from one both
- * mean the same thing: there is nothing here.
- *
- * Keyed on the canonical status rather than on the 404, because the same
- * endpoint answers 404 for a moved or retired route too, with the legacy
- * `{"errors":[{"code":0}]}` envelope. Swallowing every 404 would report an
- * empty queue for the rest of the process's life, silently. That one stays a
- * failure, and each caller words it their own way.
- *
- * The read must be one whose 404 can only mean empty; see
- * {@link BestEffortDequeueParameters}.
- * @param storage - SDK client that owns the queue request.
- * @param parameters - Server request parameters for this queue operation.
- * @returns Claimed items and receipt, or canonical empty-read success.
- */
 export async function dequeueOrEmptyAsync(
 	storage: StorageClient,
 	parameters: BestEffortDequeueParameters,
 ): Promise<Result<QueueRead, OpenCloudError>> {
 	const read = await storage.queues.dequeue(parameters);
 	if (!read.success) {
+		// Key on the canonical code, not the 404: a retired route also answers
+		// 404.
 		return read.err.code === EMPTY_READ_CODE ? EMPTY_READ : read;
 	}
 
-	// A 200 carrying no item is not a shape the endpoint has ever been seen to
-	// answer with, but it means the same thing, and answering it with the same
-	// value spares every caller a second way to spell "empty".
 	if (read.data.items.length === 0) {
 		return EMPTY_READ;
 	}
@@ -90,11 +44,6 @@ export async function dequeueOrEmptyAsync(
 	return { data: { items: read.data.items, readId: read.data.readId }, success: true };
 }
 
-/**
- * Round milliseconds upward so the server never shortens the requested window.
- * @param ms - Milliseconds requested by the caller.
- * @returns At least one whole second, rounded upward.
- */
 export function msToSecondsCeil(ms: number): number {
 	return Math.max(1, Math.ceil(ms / 1000));
 }

@@ -510,9 +510,6 @@ describe(resolveNestedProjects, () => {
 	it("should leave a drive-letter $path as written on a host without drives", ({ expect }) => {
 		expect.assertions(1);
 
-		// `path.isAbsolute` reads this as relative on Linux, which would rebase
-		// the mount and resolve the same project file into two different trees
-		// depending on which machine read it.
 		const tree: RojoTreeNode = {
 			$className: "DataModel",
 			ReplicatedStorage: {
@@ -538,9 +535,6 @@ describe(resolveNestedProjects, () => {
 	}) => {
 		expect.assertions(1);
 
-		// A drive-relative root and a UNC share, the two roots a Windows project
-		// writes with backslashes. `path.isAbsolute` reads both as relative on
-		// Linux, which would rebase them onto the project directory.
 		const tree: RojoTreeNode = {
 			$className: "DataModel",
 			ReplicatedStorage: {

@@ -8,10 +8,6 @@ import {
 	stubbedModules,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the per-test coverage hook under lute. Its coverage-attribution
-// dependency is inlined in place of the relative require, then the whole module
-// is inlined into the harness the same way the runner welds it. Requires `lute`
-// on PATH (mise, in dev and CI).
 const HARNESS = readHarness("per-test-coverage");
 const STUBBED = stubbedModules(HARNESS);
 const MODULE_SOURCE = readLuauTree("per-test-coverage.luau", STUBBED);

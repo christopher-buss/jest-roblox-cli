@@ -65,17 +65,11 @@ export interface RunProjectsResult {
 	results: Array<JobResult>;
 }
 
-/** Input to `buildProjectJob`. */
 export interface BuildProjectJobOptions {
-	/** Tsconfig mappings shared across the run. */
 	cache: TsconfigMappingCache;
-	/** Where the job reads. */
 	fileSystem: FileSystem;
-	/** Project to resolve. */
 	project: ProjectInput;
-	/** Have the runner report its phase timings. */
 	runnerTiming?: boolean | undefined;
-	/** How a tsconfig is read. */
 	tsconfigReader: TsconfigReader;
 }
 
@@ -113,12 +107,6 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 	return { backendTiming: backendResult.timing, results };
 }
 
-/**
- * Resolve one project into the job the runtime runs. Resolve per-project
- * fields here: the workspace materializer freezes jobs before dispatch.
- * @param options - Project, tsconfig cache, filesystem and tsconfig reader.
- * @returns The job with its snapshot format resolved.
- */
 export function buildProjectJob({
 	cache,
 	fileSystem,
@@ -127,6 +115,7 @@ export function buildProjectJob({
 	tsconfigReader,
 }: BuildProjectJobOptions): ConfiguredJob {
 	const config = resolveSnapshotFormat({
+		// Resolve here: the materializer freezes jobs.
 		cache,
 		config: project.config,
 		fileSystem,

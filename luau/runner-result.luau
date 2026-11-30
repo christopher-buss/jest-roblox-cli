@@ -1,5 +1,4 @@
 --!strict
--- The TS side reads the `runner` key via `RunnerFields` in src/protocol/runner-fields.ts.
 local CooperativeScheduler = require("./cooperative-scheduler")
 local Envelope = require("./envelope")
 local GameOutputCapture = require("./game-output-capture")
@@ -57,7 +56,6 @@ export type Payload = {
 
 local module = {}
 
--- `circus/state`, not the package root: the root omits addEventHandler.
 local function findCircusState(circusModule: Instance): ModuleScript
 	local state = InstanceResolver.findCircusModule(circusModule, "state")
 	assert(
@@ -110,7 +108,6 @@ local function armPerTestCoverage(
 	})
 end
 
--- Inside pcall: a record that cannot arm must never end the run.
 function module.beginLastSeen(jestModule: ModuleScript): LastSeen.Watch
 	local armed, watch = pcall(function()
 		local hooks = resolveHookModules(jestModule)
@@ -184,14 +181,12 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 	}
 end
 
--- An absent dimension stays absent: an empty table encodes as `[]`.
 function module.build(value: any, dimensions: Dimensions): Payload
 	local runner: RunnerFields = {}
 
 	local coverage = dimensions.coverage
 	local hits = if coverage then coverage.hits else nil
 	if hits ~= nil then
-		-- Attach even when empty: no hits differs from no coverage run.
 		runner.coverage = hits
 
 		-- Raised here: a throw inside jest's per-file setup fails one file only.

@@ -80,8 +80,6 @@ export function writeTemporaryLuauScript(
 	const directory = path.join(os.tmpdir(), "luau-ast");
 	fileSystem.mkdirSync(directory, { recursive: true });
 
-	// One file per process: parallel test workers each spawn Lute, and a shared
-	// path lets one rewrite the script while another reads it.
 	const scriptPath = path.join(directory, `${name}.${process.pid}.luau`);
 	fileSystem.writeFileSync(scriptPath, source);
 

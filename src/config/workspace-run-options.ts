@@ -25,7 +25,6 @@ interface BuildWorkspaceRunOptionsInput {
 	cli: CliOptions;
 	perPackageConfigs: ReadonlyArray<PackageConfigEntry>;
 	platform?: NodeJS.Platform;
-	/** Base directory for resolving the Aggregated Game Output path. */
 	workspaceRoot?: string;
 }
 
@@ -86,23 +85,10 @@ const CONVERGENCE_GUARD_SPECS = [
 	},
 ] satisfies Array<ConsensusSpec<unknown>>;
 
-/**
- * Whether Studio can launch hidden on this platform, and so does by default.
- *
- * @param platform - Host platform.
- * @returns True on Windows and macOS.
- */
 export function isHiddenDesktopPlatform(platform: NodeJS.Platform): boolean {
 	return platform === "win32" || platform === "darwin";
 }
 
-/**
- * Resolve the run-wide options a workspace run shares across its packages.
- *
- * @param options - CLI flags, package configs, platform and workspace root.
- * @returns The resolved settings shared by every package in the run.
- * @throws If packages disagree on a uniform field.
- */
 export function buildWorkspaceRunOptions({
 	cli,
 	perPackageConfigs,

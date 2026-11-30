@@ -13,25 +13,16 @@ const MAX_RETAINED_SHARE = 0.9;
 
 const WHOLE_MOUNT: ReadonlyArray<string> = [""];
 
-/** Inputs for narrowing every mount. */
 export interface NarrowMountsOptions {
-	/** Where the walk reads. Defaults to the real filesystem. */
 	fileSystem: FileSystem;
-	/** Paths the shadow never carries, relative to the mount. */
 	isCopyIgnored: CopyIgnoreMatcher;
-	/** The project's `$path` mounts, in the same frame as the roots. */
 	rojoMounts: ReadonlySet<string>;
-	/** Absent means the run narrows nothing, so the mount is taken whole. */
 	universe: InstrumentUniverse | undefined;
 }
 
-/** One rojo mount, split into what the shadow mirrors and the way down. */
 export interface NarrowedMount {
-	/** The canonical `luauRoot` this answer is for. */
 	luauRoot: PosixRoot;
-	/** Directories to instrument; empty when the universe never reaches it. */
 	roots: Array<PosixRoot>;
-	/** Directories from the mount down to the roots, roots excluded. */
 	spine: Array<PosixRoot>;
 }
 
@@ -42,13 +33,6 @@ interface CarriedFiles {
 	hasIgnoredPaths: boolean;
 }
 
-/**
- * Narrow frame-relative roots to the directories the universe reaches.
- * @param roots - Frame-relative roots.
- * @param options - Narrowing inputs, `rojoMounts` absolute, and the absolute
- *   frame the roots are relative to.
- * @returns Narrowed mounts, frame-relative.
- */
 export function narrowRootsInFrame(
 	roots: ReadonlyArray<string>,
 	{ frame, ...options }: NarrowMountsOptions & { frame: string },

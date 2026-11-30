@@ -14,29 +14,19 @@ const JEST_CONFIG_MARKER = /^jest\.config\.[^.]+$/;
 
 const JEST_CONFIG_LEAF = "jest.config.*";
 
-/** A workspace package, named as `--packages` names it. */
 export interface PackageInfo {
-	/** Name from `package.json#name`. */
 	name: string;
-	/** Absolute package directory. */
 	packageDirectory: string;
 }
 
-/** See {@link enumerateWorkspacePackages}. */
 export interface EnumerationOptions {
-	/** Package directory globs to exclude, relative to the root. */
 	exclude?: Array<string> | undefined;
-	/** Where the walk reads. */
 	fileSystem: FileSystem;
-	/** `workspace.packages`; omit to read `pnpm-workspace.yaml` instead. */
 	patterns?: Array<string> | undefined;
 }
 
-/** How to enumerate workspace packages. */
 export interface ResolvePackagesOptions {
-	/** Where the walk reads. */
 	fileSystem: FileSystem;
-	/** `workspace.packages`; omit to read `pnpm-workspace.yaml` instead. */
 	patterns?: Array<string> | undefined;
 }
 
@@ -45,14 +35,6 @@ interface WorkspaceWalk {
 	workspaceRoot: string;
 }
 
-/**
- * Drop the packages an `exclude` glob names.
- * @param options - Globs, packages and workspace root.
- * @param options.exclude - Globs that drop a package, if any.
- * @param options.packages - Packages to filter.
- * @param options.workspaceRoot - Root the globs match relative to.
- * @returns The packages no glob names.
- */
 export function excludePackages({
 	exclude,
 	packages,
@@ -72,13 +54,6 @@ export function excludePackages({
 	});
 }
 
-/**
- * Every package with a `jest.config.*` that no `exclude` glob names.
- * @param workspaceRoot - Workspace root directory.
- * @param options - Exclude globs, glob patterns and file system.
- * @returns The selectable packages.
- * @throws {Error} When two selected packages share a name.
- */
 export function enumerateWorkspacePackages(
 	workspaceRoot: string,
 	{ exclude, fileSystem, patterns }: EnumerationOptions,
@@ -114,14 +89,6 @@ export function enumerateWorkspacePackages(
 	return selected;
 }
 
-/**
- * Resolve `names` to their packages, in the order asked for.
- * @throws When a name matches no package in the workspace.
- * @param options - Names, workspace root, patterns and file system.
- * @param options.names - Package names to resolve.
- * @param options.workspaceRoot - Workspace root directory.
- * @returns One package per name, in order.
- */
 export function resolvePackages({
 	fileSystem,
 	names,

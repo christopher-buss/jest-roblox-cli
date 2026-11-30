@@ -12,11 +12,15 @@ export const JSON_EXT = ".json";
 const TOML_EXT = ".toml";
 
 export const ROJO_MODULE_EXTS: ReadonlySet<string> = new Set([JSON_EXT, LUAU_EXT, TOML_EXT]);
+/** Extensions Rojo reads as a script. */
 export const ROJO_SCRIPT_EXTS: ReadonlySet<string> = new Set([LUAU_EXT]);
 
+/** The basename that makes a file stand for its directory. */
 export const INIT_NAME = "init";
 
+/** The sub-extension that marks a server `Script`. */
 export const SERVER_SUB_EXTENSION = ".server";
+/** The sub-extension that marks a `LocalScript`. */
 export const CLIENT_SUB_EXTENSION = ".client";
 export const MODULE_SUB_EXTENSION = "";
 
@@ -25,11 +29,6 @@ const ROJO_FILE_REGEX = /^.+\.project\.json$/;
 export const ROJO_DEFAULT_NAME = "default.project.json";
 export const ROJO_OLD_NAME = "roblox-project.json";
 
-/**
- * Recognizes named project files without accepting backup suffixes.
- * @param fileName - Complete basename to classify.
- * @returns Whether the complete basename is a named Rojo project file.
- */
 export function isRojoProjectFileName(fileName: string): boolean {
 	return ROJO_FILE_REGEX.test(fileName);
 }
@@ -69,12 +68,6 @@ export function convertToLuau(filePath: string): string {
 	return filePath;
 }
 
-/**
- * Checks containment using the native host path vocabulary.
- * @param filePath - Filesystem path to classify or resolve.
- * @param directoryPath - Candidate containing directory.
- * @returns Whether the native relative path stays within the directory.
- */
 export function isPathDescendantOf(filePath: string, directoryPath: string): boolean {
 	return !path.relative(directoryPath, filePath).startsWith("..");
 }

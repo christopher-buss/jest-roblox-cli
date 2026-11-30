@@ -1,5 +1,4 @@
 --!strict
--- No Roblox globals: test/luau/vm-parallel.harness.luau runs this under Lute.
 local Envelope = require("./envelope")
 
 local module = {}
@@ -23,7 +22,6 @@ export type FailureRequest = {
 export type SliceRequest = {
 	configCount: number,
 	hostCount: number,
-	-- Parallel to the configs.
 	mounts: { { string } }?,
 }
 

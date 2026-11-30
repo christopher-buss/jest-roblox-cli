@@ -131,6 +131,7 @@ const nonInstrumentedRecordSchema = type.declare<NonInstrumentedFileRecord>().ty
 	sourcePath: "string",
 });
 
+/** Validates a parsed coverage manifest file. */
 export const manifestSchema: type<CoverageManifest> = type.declare<CoverageManifest>().type({
 	"buildId": "string",
 	"copyIgnoreHash?": "string",
@@ -147,20 +148,13 @@ export const manifestSchema: type<CoverageManifest> = type.declare<CoverageManif
 	"version": type.unit(MANIFEST_VERSION),
 });
 
-/**
- * Writes a coverage manifest atomically.
- * @param options - Target path, file system and manifest.
- */
 export function writeManifest({
 	filePath,
 	fileSystem,
 	manifest,
 }: {
-	/** Where the manifest is written. */
 	filePath: string;
-	/** File system to write through. */
 	fileSystem: FileSystem;
-	/** Manifest to write. */
 	manifest: CoverageManifest;
 }): void {
 	atomicWrite({

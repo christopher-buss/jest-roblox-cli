@@ -17,13 +17,6 @@ interface StatIfChain {
 	elseBlock: AstStatBlock | undefined;
 }
 
-/**
- * Record each `and`/`or` operand pair, expression-`if` and statement-`if`
- * chain as one branch, skipping ignored spans.
- * @param accumulator - Receives the branch records.
- * @param ignores - Spans excluded from coverage.
- * @returns Visitor hooks that collect branches.
- */
 export function createBranchCollector(
 	accumulator: CoverageAccumulator,
 	ignores: CoverageIgnores,
@@ -106,7 +99,6 @@ function collectStatIfBranch(
 		.filter((block) => !context.ignores.covers(block.location))
 		.map((block) => ({ bodyFirst: getBodyFirstStatement(block), location: block.location }));
 
-	// An empty `else` block still counts: a synthetic `else` beside it breaks.
 	if (elseBlock !== undefined || context.ignores.dropsImplicitElse(node)) {
 		if (arms.length > 0) {
 			context.accumulator.addStatementBranch(arms);
@@ -115,7 +107,6 @@ function collectStatIfBranch(
 		return;
 	}
 
-	// The if statement's own location can extend past a trailing `;`.
 	const lastBlock = blocks.at(-1);
 	assert(lastBlock !== undefined);
 	context.accumulator.addStatementBranch(arms, {

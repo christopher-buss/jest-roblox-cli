@@ -16,11 +16,8 @@ import { syncOneFile } from "./shadow-mirror.ts";
 import type { BakeOwnershipMatcher } from "./shadow-reconcile.ts";
 import { tryRemove } from "./shadow-reconcile.ts";
 
-// Dot-prefixed so every pipeline walk skips it.
 const SPINE_DIR = ".spine";
 
-// Dot-prefixed so no spine level can be named `.self`: the coverage walk
-// skips dot-prefixed directories.
 const SPINE_LEAF = ".self";
 
 /** Where the built place reads each source directory from. */
@@ -43,31 +40,19 @@ export interface ShadowBake {
 	stubMounts: (layout: ShadowLayout) => Array<StubMount>;
 }
 
-/** What the spine pass produced for one shadow tree. */
 export interface PreparedSpine {
-	/** A spine file was copied or removed. */
 	changed: boolean;
-	/** Every demoted level, paired with the copy the place mounts for it. */
 	directories: Array<CoverageRoot>;
-	/** Records for the mirrored files, by source path. */
 	files: Record<string, NonInstrumentedFileRecord>;
 }
 
-/** Inputs of {@link prepareSpine}. */
 export interface PrepareSpineOptions {
-	/** Where the mirror reads and writes. Defaults to the real filesystem. */
 	fileSystem: FileSystem;
-	/** Shadow entries a `beforeBuild` bake writes and sweeps for itself. */
 	isBakeOwned?: BakeOwnershipMatcher | undefined;
-	/** Paths the shadow never carries, relative to the level's own mount. */
 	isCopyIgnored: CopyIgnoreMatcher;
-	/** Narrowed mounts whose spine levels to mirror. */
 	narrowed: ReadonlyArray<NarrowedMount>;
-	/** Records from the previous run, for unchanged-file reuse. */
 	previousNonInstrumented: Record<string, NonInstrumentedFileRecord> | undefined;
-	/** The shadow tree the spine hangs off. */
 	shadowRoot: string;
-	/** The real directory a narrowed path names. */
 	toSourcePath: (relativePath: string) => string;
 }
 
@@ -97,13 +82,6 @@ interface MirrorLevelOptions extends MirrorSpineOptions {
 	spineDirectory: string;
 }
 
-/**
- * The directories between each coverage root and the rojo `$path` mount above
- * it, the mount included and the root excluded.
- * @param roots - Canonical coverage roots.
- * @param mounts - Rojo `$path` mounts.
- * @returns Sorted spine levels.
- */
 export function resolveSpineDirectories(
 	roots: ReadonlyArray<PosixRoot>,
 	mounts: ReadonlySet<string>,
@@ -123,11 +101,6 @@ export function resolveSpineDirectories(
 	return [...spine].toSorted();
 }
 
-/**
- * Mirrors every demoted level's loose files into one shadow tree.
- * @param options - Narrowed mounts, shadow root, source frame and prior records.
- * @returns Change flag, mounted spine directories and file records.
- */
 export function prepareSpine({
 	fileSystem,
 	isBakeOwned,
@@ -169,12 +142,6 @@ export function prepareSpine({
 	return { changed: hasChanged, directories, files };
 }
 
-/**
- * Where each source directory is read from once the place is built.
- * @param shadowRoot - The shadow tree.
- * @param narrowed - Narrowed mounts and their spine levels.
- * @returns Layout over the shadow tree.
- */
 export function createShadowLayout(
 	shadowRoot: string,
 	narrowed: ReadonlyArray<NarrowedMount>,

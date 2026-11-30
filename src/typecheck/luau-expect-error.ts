@@ -15,29 +15,15 @@ interface Directive {
 	target: LuauSpan | undefined;
 }
 
-/**
- * Drop each diagnostic an `@expect-error` comment covers, and report every
- * directive that covered none.
- * @param options - The file's diagnostics, source and parse.
- * @param options.diagnostics - The checker's diagnostics for the file.
- * @param options.filePath - The file's path, for unused-directive errors.
- * @param options.parsed - The file's parse.
- * @param options.source - The file's source.
- * @returns The uncovered diagnostics plus one per unused directive.
- */
 export function applyLuauExpectErrors({
 	diagnostics,
 	filePath,
 	parsed,
 	source,
 }: {
-	/** The checker's diagnostics for the file. */
 	diagnostics: Array<TypeTestDiagnostic>;
-	/** The file's path, for unused-directive errors. */
 	filePath: string;
-	/** The file's parse. */
 	parsed: ParseSuccess;
-	/** The file's source. */
 	source: string;
 }): Array<TypeTestDiagnostic> {
 	const directives = collectDirectives(source, parsed);

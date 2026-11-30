@@ -43,10 +43,8 @@ describe("the boot probe gate", () => {
 			env: createOpenCloudEnvironment(server.baseUrl),
 		});
 
-		// Exit 2 is the error signal, not the Jest failure signal.
 		expect(result.exitCode).toBe(2);
 		expect(result.stderr).toContain("boot unverified");
-		// The first probe and the one extra probe, then nothing.
 		expect(server.calls.filter(isTaskCreatePost)).toHaveLength(2);
 		expect(server.requests).toHaveLength(0);
 	});
@@ -66,7 +64,6 @@ describe("the boot probe gate", () => {
 		});
 
 		expect(result.exitCode, `stderr: ${result.stderr}`).toBe(0);
-		// Two probes, then the one test task.
 		expect(server.calls.filter(isTaskCreatePost)).toHaveLength(3);
 		expect(server.requests).toHaveLength(1);
 	});
@@ -86,13 +83,10 @@ describe("the boot probe gate", () => {
 
 			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
 			expect(server.uploadCount).toBe(1);
-			// One probe for the first run, then a test task per run.
 			expect(server.calls.filter(isTaskCreatePost)).toHaveLength(3);
 			expect(server.requests).toHaveLength(2);
 		});
 
-		// The place is built from `out/` by rojo, so the edit only reaches the
-		// uploaded bytes when rojo can build.
 		it.skipIf(!rojoOnPath())(
 			"should probe again when the place bytes change",
 			async ({ expect }) => {
@@ -108,7 +102,6 @@ describe("the boot probe gate", () => {
 
 				expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
 				expect(server.uploadCount).toBe(2);
-				// A probe and a test task per run.
 				expect(server.calls.filter(isTaskCreatePost)).toHaveLength(4);
 			},
 		);
@@ -154,7 +147,6 @@ describe("the boot probe gate", () => {
 			expect(first.exitCode).toBe(2);
 			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
 			expect(server.uploadCount).toBe(2);
-			// Two lost probes, then a probe and the test task.
 			expect(server.calls.filter(isTaskCreatePost)).toHaveLength(4);
 		});
 	});

@@ -11,7 +11,6 @@ import {
 	readConfigLuauAlias,
 } from "./config-luau-alias.ts";
 
-/** The first positional that runs setup instead of tests. */
 export const SETUP_COMMAND = "setup";
 
 const ALIAS_NAME = "jest-roblox";
@@ -25,9 +24,7 @@ const TYPES_FOLDERS = LUAU_CONFIG_TYPES_FOLDERS.map(
 ).join("");
 const TYPES_VERSION = new RegExp(`${TYPES_FOLDERS}${SEPARATOR}([^/\\\\]+)${SEPARATOR}?$`);
 
-/** What setup wrote, and where. */
 export type SetupOutcome = AliasWrite & {
-	/** Folder that holds the Luau Config type module. */
 	typesDirectory: string;
 };
 
@@ -60,12 +57,6 @@ const luaurcSchema = type({
 	"aliases?": "Record<string, string>",
 });
 
-/**
- * Write the Luau Config type module to the versioned home folder and add the
- * `jest-roblox` alias to the project's Luau configuration.
- * @param options - Working directory, file system, home folder and version.
- * @returns What setup wrote, and where.
- */
 export function runSetup({ cwd, fileSystem, homeDirectory, version }: SetupOptions): SetupOutcome {
 	const typesDirectory = writeLuauConfigTypes({ fileSystem, homeDirectory, version });
 	const alias = {
@@ -75,12 +66,6 @@ export function runSetup({ cwd, fileSystem, homeDirectory, version }: SetupOptio
 	return { ...writeAlias({ alias, cwd, fileSystem }), typesDirectory };
 }
 
-/**
- * Warn when the project's `jest-roblox` alias points at the type folder of
- * another CLI version.
- * @param options - Working directory, file system and running version.
- * @returns The warning, ending with a newline, or `undefined`.
- */
 export function aliasVersionWarning({
 	cwd,
 	fileSystem,
@@ -95,11 +80,6 @@ export function aliasVersionWarning({
 	return `Warning: the "${ALIAS_NAME}" alias in ${alias.configFile} points at the Luau Config type for jest-roblox ${aliased}, but this is jest-roblox ${version}. Run \`jest-roblox setup\` to update it.\n`;
 }
 
-/**
- * Format a setup outcome for the terminal.
- * @param outcome - A setup outcome that is not `unreadable`.
- * @returns The report, ending with a newline.
- */
 export function formatSetupOutcome(outcome: PrintableOutcome): string {
 	const lines = [`Wrote the Luau Config type to ${outcome.typesDirectory}`];
 	if (outcome.kind === "manual") {

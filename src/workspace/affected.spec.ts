@@ -501,8 +501,6 @@ describe(getAffectedPackages, () => {
 			'"turbo "ls" "--filter=...[main]" "--output=json""',
 		]);
 		expect(options).toMatchObject({ cwd: ROOT, shell: false, windowsHide: true });
-		// `ExecFileSyncOptions` does not declare the flag, so it cannot go in
-		// the literal above.
 		expect(options).toHaveProperty("windowsVerbatimArguments", true);
 		expect(options!.env!["PATH"]).toBe(
 			`${binDirectory}${path.delimiter}${process.env["PATH"]}`,
@@ -514,11 +512,6 @@ describe(getAffectedPackages, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Regression: quoting the command (`"turbo"`) makes cmd.exe set %0 to
-		// the bare name when it resolves via PATHEXT, so the shim's %~dp0
-		// falls back to cwd and `node "%~dp0\..\turbo\bin\turbo"` loads a
-		// path one directory above the workspace, failing with
-		// MODULE_NOT_FOUND. Command must stay unquoted; args stay quoted.
 		expect.assertions(1);
 
 		const args = windowsTurboArgs("main", onTestFinished);
@@ -628,9 +621,6 @@ describe(getAffectedPackages, () => {
 			["show", "projects", "--affected", "--base=develop", "--json"],
 			expect.objectContaining({ cwd: ROOT }),
 		);
-		// Per-project calls: pin the exact arg shape so a refactor that
-		// shuffles the args (e.g. `["show", "project", "--json", name]`) gets
-		// caught here instead of failing only against the real nx CLI.
 		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
 			"nx",
 			["show", "project", "proj-a", "--json"],
@@ -662,11 +652,6 @@ describe(getAffectedPackages, () => {
 	it("should silently drop turbo entries that live outside our known workspace globs", ({
 		expect,
 	}) => {
-		// Real-world workspaces have packages turbo's discovery surfaces that
-		// pnpm-workspace.yaml globs don't match, e.g. nested workspaces,
-		// packages in directories not covered by the top-level patterns. Those
-		// aren't a config error and they aren't Roblox packages: drop them
-		// quietly instead of failing the run.
 		expect.assertions(1);
 
 		const childProcess = createRunner();
@@ -693,11 +678,6 @@ describe(getAffectedPackages, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Regression: nx project names live in a separate namespace from
-		// `package.json.name`. The returned PackageInfo must carry the
-		// `package.json` name. Downstream resolution matches against it, so
-		// returning the nx name ("foo") would fail with "Package not found"
-		// whenever the two diverge (e.g. nx `foo` for `@org/foo`).
 		expect.assertions(1);
 
 		const childProcess = createRunner();
@@ -724,9 +704,6 @@ describe(getAffectedPackages, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// An nx project can carry a jest.config without a package.json (e.g. a
-		// Luau-only project). With no `package.json#name` to read, the nx
-		// project name is the only identifier we have.
 		expect.assertions(1);
 
 		const childProcess = createRunner();
@@ -804,9 +781,6 @@ describe(getAffectedPackages, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Loud failure on resolver drift, no silent under-coverage. nx
-		// reporting an affected project it can't subsequently locate is a
-		// real inconsistency the user needs to see.
 		expect.assertions(1);
 
 		const childProcess = createRunner();
@@ -834,9 +808,6 @@ describe(getAffectedPackages, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// nx's own stderr already mentions the name on failure, but
-		// parseJson's error doesn't know about names. Wrap so the name is
-		// in the message regardless of failure mode.
 		expect.assertions(3);
 
 		const childProcess = createRunner();
@@ -907,9 +878,6 @@ describe(getAffectedPackages, () => {
 	});
 
 	it("should silently drop turbo items whose path no longer exists on disk", ({ expect }) => {
-		// Stale turbo cache or a package deleted between turbo's view and ours
-		// would otherwise throw ENOENT from fs.readdirSync, breaking the
-		// silent-drop guarantee.
 		expect.assertions(1);
 
 		const childProcess = createRunner();
@@ -934,8 +902,6 @@ describe(getAffectedPackages, () => {
 	it("should short-circuit empty nx output without firing any 'nx show project' calls", ({
 		expect,
 	}) => {
-		// Common CI case: nothing affected. Per-project resolution is wasted
-		// work when there's nothing to resolve.
 		expect.assertions(2);
 
 		const childProcess = createRunner();

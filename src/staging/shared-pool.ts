@@ -9,32 +9,18 @@ import { hashString } from "../utils/hash.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { findStage } from "./stage.ts";
 
-/** Inputs to {@link poolSharedMounts}. */
 export interface PoolSharedMountsOptions {
-	/** Where the mounts are probed. */
 	fileSystem: FileSystem;
-	/** The directory the synthesized project file is written to. */
 	projectDirectory: string;
-	/** The synthesized project, serialized. */
 	projectJson: string;
 }
 
-/**
- * Pass version in the place-reuse key. Bump when this module emits different
- * bytes from unchanged sources, or stale places are reused.
- */
 export const SHARED_POOL_PASS_VERSION = 3;
 
 const DIGEST_LENGTH = 16;
 const POOLED_FILE_EXTENSIONS = new Set([".lua", ".luau", ".rbxm", ".rbxmx"]);
 const MARKER_SAFE_KEYS = new Set(["$className", "$path"]);
 
-/**
- * Build every repeated staged mount once, behind markers the materializer
- * resolves. Output changes need {@link SHARED_POOL_PASS_VERSION} bumped.
- * @param options - Project text, its directory and where mounts are probed.
- * @returns The rewritten project text, or the input when nothing pools.
- */
 export function poolSharedMounts({
 	fileSystem,
 	projectDirectory,

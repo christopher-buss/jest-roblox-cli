@@ -395,7 +395,6 @@ describe(readBuildManifest, () => {
 		seedArtifacts(volume);
 
 		seedManifest(volume, JSON.stringify(exampleManifest()));
-		// Both the place and a source file drift; the place is reported first.
 		volume.writeFileSync(CLEAN_PLACE, "TAMPERED");
 		volume.writeFileSync(SOURCE_FILE, "local x = 99");
 
@@ -448,7 +447,6 @@ describe(readBuildManifest, () => {
 		seedArtifacts(volume);
 
 		seedManifest(volume, JSON.stringify(exampleManifest()));
-		// Both places drift; the coverage place is reported first.
 		volume.writeFileSync(COVERAGE_PLACE, "TAMPERED");
 		volume.writeFileSync(CLEAN_PLACE, "TAMPERED");
 

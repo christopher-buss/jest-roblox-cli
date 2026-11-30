@@ -17,5 +17,5 @@ export function restoreDryRunBudget(mode: ProvidedContext["mode"]): void {
 	}
 }
 
-// Setup files run before collection, where vitest reads both timeouts.
+// Vitest reads both timeouts at collection, before any hook runs.
 restoreDryRunBudget(inject("mode"));

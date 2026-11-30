@@ -1,13 +1,9 @@
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".split("");
 
 export interface SourceMapSegment {
-	/** Zero-based column in the generated file. */
 	readonly generatedColumn: number;
-	/** One-based line in the generated file. */
 	readonly generatedLine: number;
-	/** Zero-based column in the original source. */
 	readonly sourceColumn: number;
-	/** One-based line in the original source. */
 	readonly sourceLine: number;
 }
 

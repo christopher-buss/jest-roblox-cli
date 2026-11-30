@@ -90,8 +90,6 @@ describe(printCstMapped, () => {
 	}) => {
 		expect.assertions(1);
 
-		// `local x` sits after a two-byte `é` and a three-byte `€`, so the
-		// byte column and the UTF-16 column disagree on that line.
 		const source = 'local s = "é€"; local x = 1\nreturn x\n';
 		const root = parseCst(source);
 		renameBinding(root, { name: "renamed", binding: bindingOf(root, "x") });

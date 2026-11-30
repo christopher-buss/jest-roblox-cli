@@ -548,7 +548,6 @@ describe("resolveSnapshot", () => {
 				name: "test",
 				tree: {
 					ReplicatedStorage: {
-						// "output" contains "out" but is a different directory
 						$path: "output/client",
 					},
 				},
@@ -556,8 +555,6 @@ describe("resolveSnapshot", () => {
 		});
 
 		// cspell:ignore srcput
-		// Without boundary guard, replace("out","src") would corrupt to
-		// "srcput/client/..."
 		expect(
 			resolver.resolve("ReplicatedStorage/lib/__snapshots__/foo.spec.snap.luau")!.filePath,
 		).toBe("output/client/lib/__snapshots__/foo.spec.snap.luau");
@@ -577,7 +574,6 @@ describe("resolveSnapshot", () => {
 			},
 		});
 
-		// "Rep" is a string prefix of "ReplicatedStorage" but not a segment match
 		expect(
 			resolver.resolve("ReplicatedStorage/lib/__snapshots__/foo.spec.snap.luau"),
 		).toBeUndefined();
@@ -624,9 +620,6 @@ describe("resolveSnapshot", () => {
 	it("should preserve rootDir prefix when rootDir is '.'", ({ expect }) => {
 		expect.assertions(1);
 
-		// tsconfig `rootDirs: ["src", "test"]` collapses to rootDir "." in
-		// parseTsconfigMappings. The resolved filePath must keep that prefix
-		// verbatim so the dual-write step can invert the mapping symmetrically.
 		const resolver = snapshotResolver({
 			mappings: [{ outDir: "out-test", rootDir: "." }],
 			rojoProject: {

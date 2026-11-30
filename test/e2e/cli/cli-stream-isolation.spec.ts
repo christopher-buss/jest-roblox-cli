@@ -39,19 +39,12 @@ describe("--formatters json stream isolation", () => {
 		});
 
 		expect(result.exitCode).toBe(0);
-		// stdout must start with `{` so downstream JSON consumers can pipe it
-		// directly without log-noise stripping.
 		expect(result.stdout.trimStart().startsWith("{")).toBeTrue();
 
-		// JSON.parse must succeed without throwing.
 		const parsed = jsonResultSchema.assert(JSON.parse(result.stdout));
 
 		expect(parsed.success).toBeTrue();
 		expect(parsed.numPassedTests).toBe(1);
-		// Auto writes "Backend: open-cloud (Studio not found)" to stderr
-		// when it selects a backend. This confirms human-facing
-		// log lines went to stderr instead of polluting the JSON channel on
-		// stdout.
 		expect(result.stderr).toContain("Backend: open-cloud");
 	});
 });

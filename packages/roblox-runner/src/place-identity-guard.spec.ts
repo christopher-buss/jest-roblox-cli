@@ -11,9 +11,6 @@ describe(placeIdentityGuardSource, () => {
 	it("should compare the stamped content id when the host holds one", ({ expect }) => {
 		expect.assertions(1);
 
-		// Locked to the literal, because this line and readRefusedPlaceVersion
-		// are the two halves of one wire format: changing either alone breaks
-		// every task that boots the wrong build.
 		expect(placeIdentityGuardSource({ contentId: "abc123" })).toBe(
 			'do local stamp = game:GetService("ReplicatedStorage"):FindFirstChild("__place_content_id") ' +
 				'if stamp == nil or not stamp:IsA("StringValue") ' +
@@ -50,9 +47,6 @@ describe(placeIdentityGuardSource, () => {
 	])("should refuse a content id carrying %s", ([, contentId], { expect }) => {
 		expect.assertions(1);
 
-		// The id is spliced into a Luau double-quoted literal. A value that
-		// literal cannot hold either breaks the script or closes the string and
-		// runs whatever follows it, so it is refused while it is still a value.
 		expect(() => placeIdentityGuardSource({ contentId })).toThrow(/cannot be embedded/);
 	});
 });
@@ -69,8 +63,6 @@ describe(readRefusedPlaceVersion, () => {
 	it("should read the version a refusal names", ({ expect }) => {
 		expect.assertions(1);
 
-		// Against the literal, not against formatPlaceMismatch: a reader checked
-		// only against its own writer agrees with it through any drift.
 		expect(readRefusedPlaceVersion("ROBLOX_RUNNER_PLACE_MISMATCH:118")).toBe(118);
 	});
 

@@ -1,9 +1,3 @@
-/**
- * The whole output when it is JSON, else the first JSON block inside it.
- *
- * @param output - Raw runner output.
- * @returns Valid JSON text, or `undefined` when none is found.
- */
 export function findJestJsonCandidate(output: string): string | undefined {
 	const trimmed = output.trim();
 	if (trimmed.startsWith("{") && isValidJson(trimmed)) {

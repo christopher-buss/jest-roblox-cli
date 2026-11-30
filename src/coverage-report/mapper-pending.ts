@@ -17,32 +17,14 @@ interface PushPendingBranchOptions {
 	locations: PendingBranch["locations"];
 }
 
-/**
- * Start an empty per-file accumulation of mapped hits.
- * @returns Empty statement, function and branch maps.
- */
 export function createPendingCoverage(): PendingCoverage {
 	return { branches: new Map(), functions: new Map(), statements: new Map() };
 }
 
-/**
- * Get the list entries under `key` accumulate into, creating it on demand.
- * @template K - Map key.
- * @template T - List entry.
- * @param pending - Lists keyed by file.
- * @param key - File whose list is wanted.
- * @returns The list stored under `key`.
- */
 export function pendingListFor<K, T>(pending: Map<K, Array<T>>, key: K): Array<T> {
 	return getOrCreate({ key, create: () => [], map: pending });
 }
 
-/**
- * Get the statements recorded for one file, creating the map on demand.
- * @param pending - Statement maps keyed by file.
- * @param key - File whose statements are wanted.
- * @returns The statement map stored under `key`.
- */
 export function fileStatementsFor(
 	pending: Map<string, FileStatements>,
 	key: string,
@@ -50,10 +32,6 @@ export function fileStatementsFor(
 	return getOrCreate({ key, create: (): FileStatements => new Map(), map: pending });
 }
 
-/**
- * Record one branch spanning all its arms.
- * @param options - Arm hits, coverage-map entry, target list and arm spans.
- */
 export function pushPendingBranch({
 	armHitCounts,
 	entry,
@@ -75,11 +53,6 @@ export function pushPendingBranch({
 	});
 }
 
-/**
- * Number pending coverage into Istanbul file records.
- * @param pending - Hits accumulated per file.
- * @returns One coverage record per file seen in any of the three maps.
- */
 export function buildMappedResult({
 	branches,
 	functions,

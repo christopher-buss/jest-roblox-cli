@@ -26,12 +26,6 @@ const TS_SUPPORTED_EXTS = new Set(
 
 const LUAU_SUPPORTED_EXTS = new Set([".lua", ".luau"]);
 
-/**
- * Syntax-highlight source for the terminal, picking the grammar by extension.
- * @param id - The file path, used for its extension.
- * @param source - The source text.
- * @returns The highlighted text, or the source unchanged for other files.
- */
 export function highlightCode(id: string, source: string): string {
 	const extension = path.win32.extname(id);
 
@@ -66,7 +60,6 @@ const HLJS_CLASS_TO_COLOR = new Map([
 	["hljs-variable", color.white],
 ]);
 
-// Every entity highlight.js escapes, from its escapeHTML
 const HTML_ENTITY_TO_CHAR = new Map([
 	["&#x27;", "'"],
 	["&amp;", "&"],
@@ -93,7 +86,6 @@ function convertHljsToAnsi(html: string): string {
 		);
 	} while (result !== previous);
 
-	// One pass, or '&amp;lt;' would decode twice to '<'.
 	return result.replace(HTML_ENTITY_REGEX, (entity) => {
 		const char = HTML_ENTITY_TO_CHAR.get(entity);
 		assert(char !== undefined);
@@ -109,7 +101,6 @@ function highlightLuau(source: string): string {
 function highlightTypeScript(source: string): string {
 	const result = hljs.highlight(source, { language: "typescript" });
 	const ansi = convertHljsToAnsi(result.value);
-	// highlight.js doesn't emit classes for arrow operators
 	const arrow = color.yellow("=>");
 	return ansi.replace(/=>/g, () => arrow);
 }

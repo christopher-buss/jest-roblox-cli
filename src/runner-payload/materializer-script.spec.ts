@@ -140,9 +140,6 @@ describe(generateMaterializerScript, () => {
 			},
 		]);
 
-		// The generated Luau must invoke InstanceResolver on the setupFiles
-		// arrays. Without this the materializer payload's DataModel-path
-		// strings reach Jest unresolved and runCLI fails.
 		expect(script).toContain("setupFilesAfterEnv");
 		expect(script).toMatch(/config\.setupFiles = \w*resolvePaths\(config\.setupFiles\)/);
 	});
@@ -156,10 +153,6 @@ describe(generateMaterializerScript, () => {
 			{ config: createArgv(), pkg: "@halcyon/foo", project: "core" },
 		]);
 
-		// The bundled materializer must reset _G.__jest_roblox_cov between
-		// packages and embed the captured map into the result envelope. The
-		// rest of the runtime workflow lives in luau/staging/entry.luau but
-		// must survive bundling; assert both halves are present.
 		expect(script).toContain("__jest_roblox_cov");
 		expect(script).toMatch(/runnerCoverage/);
 	});
@@ -202,9 +195,6 @@ describe(generateWorkStealingScript, () => {
 		expect(script).toContain('"pkg":"@halcyon/foo"');
 	});
 
-	// A worker that drops an entry over budget puts its queue item back, and
-	// the put-back has to name a TTL. Only the CLI knows which one the queue
-	// was seeded with, so it has to travel in the payload.
 	it("should embed the queue TTL only when one is given", ({ expect }) => {
 		expect.assertions(2);
 
@@ -227,15 +217,11 @@ describe(generateWorkStealingScript, () => {
 		expect(script).toContain('"queueTtlSeconds":120');
 	});
 
-	// The materializer carries its own default, so a run that says nothing
-	// about the budget must not pin one into the payload.
 	it("should embed a result budget only when one is given", ({ expect }) => {
 		expect.assertions(2);
 
 		const inputs = [{ config: createArgv(), pkg: "@halcyon/foo", project: "core" }];
 
-		// Matched in its encoded form: the bundled materializer source names
-		// the field too, so a bare substring would always be present.
 		expect(
 			generateWorkStealingScript({
 				inputs,
@@ -335,8 +321,6 @@ describe(generateWorkStealingScript, () => {
 			queueId: "queue-uuid-1",
 		});
 
-		// The Luau template always references `sortedMapId` in its type
-		// declaration; assert the JSON payload does not embed a value for it.
 		expect(script).not.toContain('"sortedMapId":');
 		expect(script).not.toContain('"streamingTtlSeconds":');
 	});
@@ -418,8 +402,6 @@ describe("bail payload", () => {
 		expect(script).toContain('"bailMapId":"bail-uuid"');
 	});
 
-	// The single-task path has no siblings to broadcast to, so it bails
-	// locally and the payload carries no map.
 	it("should omit the bail signal map when none is given", ({ expect }) => {
 		expect.assertions(1);
 

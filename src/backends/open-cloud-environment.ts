@@ -5,11 +5,6 @@ import process from "node:process";
 const BASE_URL_ENV = "JEST_ROBLOX_OPEN_CLOUD_BASE_URL";
 const MAX_RETRIES_ENV = "JEST_ROBLOX_OCALE_MAX_RETRIES";
 
-/**
- * Read the Open Cloud base URL override.
- *
- * @returns The URL without trailing slashes, or undefined when unset or empty.
- */
 export function resolveOpenCloudBaseUrl(): string | undefined {
 	const override = process.env[BASE_URL_ENV]?.trim();
 	if (override === undefined || override === "") {
@@ -24,11 +19,6 @@ export function resolveOpenCloudBaseUrl(): string | undefined {
 	return override.slice(0, end);
 }
 
-/**
- * Build Open Cloud runner options from the environment overrides.
- *
- * @returns The base URL and retry count overrides.
- */
 export function resolveRunnerOptions(): OcaleRunnerOptions {
 	const baseUrl = resolveOpenCloudBaseUrl();
 	const maxRetries = resolveOcaleMaxRetries();

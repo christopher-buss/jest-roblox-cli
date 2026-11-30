@@ -3,10 +3,11 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
 
+/** Setup file that fails a unit test which starts a child process. */
 export const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-process-start";
 
-// sync.sh copies this file to the jest-roblox mirror without the setup.
 const MACHINE_BUDGET_SOURCE = resolve(
+	// sync.sh copies this file to the jest-roblox mirror without the setup.
 	import.meta.dirname,
 	"libs/vitest-utils/src/machine-budget.ts",
 );
@@ -26,6 +27,7 @@ const WORKSPACE_GLOB = globAnchor(import.meta.dirname);
 
 const FULL_COVERAGE = { branches: 100, functions: 100, lines: 100, statements: 100 };
 
+/** Vitest project settings for the unit tier. */
 export const unitProject = {
 	extends: true,
 	test: {
@@ -46,11 +48,11 @@ export const unitProject = {
 	},
 } satisfies TestProjectInlineConfiguration;
 
+/** Vitest config every project's config extends. */
 export const sharedConfig = defineConfig({
 	environments: {
 		ssr: {
 			resolve: {
-				// Workspace deps resolve to `exports.source` first.
 				conditions: ["source", "module", "node", "development|production"],
 			},
 		},

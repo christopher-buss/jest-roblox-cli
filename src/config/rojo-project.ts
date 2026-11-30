@@ -10,24 +10,12 @@ const LAYOUT_PROJECT_FILE = ".jest-roblox-layout.project.json";
 const JEST_PACKAGES_PROJECT = path.join("node_modules", "@rbxts-js.project.json");
 const SKIPPED_DIRECTORIES = new Set(["node_modules"]);
 
-/** Where {@link resolveRojoProject} looks. */
 export interface RojoProjectOptions {
-	/** Supplies the configured `rojoProject` and the `rootDir` it is under. */
 	config: Pick<ResolvedConfig, "rojoProject" | "rootDir">;
-	/** File taken as configured when the config names none. */
 	defaultFile?: string | undefined;
-	/** File system to search and to write a layout project to. */
 	fileSystem: FileSystem;
 }
 
-/**
- * The Rojo project of a config: the configured file (or `defaultFile`), else a
- * project built from the file layout of a Luau-only package, else the project
- * file found under `rootDir`.
- *
- * @param options - Config, default file and file system.
- * @returns The absolute path, or undefined when there is none.
- */
 export function resolveRojoProject({
 	config,
 	defaultFile,
@@ -48,14 +36,6 @@ export function resolveRojoProject({
 	);
 }
 
-/**
- * Set `rojoProject` to the absolute path {@link resolveRojoProject} finds.
- *
- * @template T - The config shape.
- * @param config - Config to settle.
- * @param fileSystem - File system to search.
- * @returns The config with its Rojo project settled.
- */
 export function withRojoProject<T extends Pick<ResolvedConfig, "rojoProject" | "rootDir">>(
 	config: T,
 	fileSystem: FileSystem,
@@ -73,19 +53,14 @@ export function resolveLayoutProject({
 	config,
 	fileSystem,
 }: {
+	/** Config to resolve the Rojo project of. */
 	config: ResolvedConfig;
+	/** File system the project file and layout are read from. */
 	fileSystem: FileSystem;
 }): ResolvedConfig {
 	return withRojoProject(config, fileSystem);
 }
 
-/**
- * The settled Rojo project of a config that needs one.
- *
- * @param config - Config whose `rojoProject` is settled.
- * @returns The absolute path.
- * @throws {Error} When the config has no Rojo project.
- */
 export function requireRojoProject(config: Pick<ResolvedConfig, "rojoProject">): string {
 	if (config.rojoProject !== undefined) {
 		return config.rojoProject;

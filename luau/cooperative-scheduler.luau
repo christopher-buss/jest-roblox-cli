@@ -35,8 +35,6 @@ function module.arm(options: Options): () -> string?
 					return
 				end
 				if options.now() - lastYield >= SLICE_SECONDS then
-					-- Completion dispatch is async and follows afterEach. Attribution
-					-- observes the completed test before background work can resume.
 					local thread = coroutine.running()
 					parked[thread] = true
 					options.yield()
@@ -55,7 +53,6 @@ function module.arm(options: Options): () -> string?
 		end
 		active = false
 		CircusHook.disarm(report)
-		-- An awaited dispatch executor need not inherit runCLI cancellation.
 		for thread in parked do
 			parked[thread] = nil
 			if thread ~= coroutine.running() and coroutine.status(thread) ~= "dead" then

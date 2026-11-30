@@ -38,11 +38,6 @@ export interface RunSeams {
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * The real seams. A function, not a constant: the import cycle under
- * `prepareCoverage` binds `undefined` to a member read at module load.
- * @returns Seams bound to the Node implementations.
- */
 export function nodeRunSeams(): RunSeams {
 	return {
 		childProcess: nodeChildProcessRunner,

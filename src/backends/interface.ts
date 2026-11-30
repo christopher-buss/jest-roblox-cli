@@ -51,21 +51,13 @@ export interface BackendTiming {
 	uploadMs?: number | undefined;
 }
 
-/** Parsed result of one project. */
 export interface ProjectBackendResult {
-	/** Raw coverage hits the project recorded. */
 	coverageData?: RawCoverageData | undefined;
-	/** Game output captured while the project ran. */
 	gameOutput?: string | undefined;
-	/** `"batch"` when the game output is the whole run's capture. */
 	gameOutputScope?: "batch" | undefined;
-	/** Coverage hits recorded per test. */
 	perTestCoverage?: Array<PerTestCoverageEntry> | undefined;
-	/** Parsed Jest result. */
 	result: JestResult;
-	/** Time spent on setup before the tests, in milliseconds. */
 	setupMs?: number | undefined;
-	/** Snapshot files the project wrote. */
 	snapshotWrites?: SnapshotWrites | undefined;
 }
 
@@ -117,22 +109,16 @@ export interface BackendOf<Kind extends BackendKind, Request extends DispatchBas
 	runTestsAsync(request: Request): Promise<BackendResult>;
 }
 
+/**
+ * An array with at least one element.
+ * @template T - Element type.
+ */
 type NonEmptyArray<T> = [T, ...Array<T>];
 
-/**
- * Whether the request shards across more than one session.
- * @param parallel - Requested shard count.
- * @returns True for `"auto"` or a count above 1.
- */
 export function isShardedParallel(parallel: ParallelOption): parallel is "auto" | number {
 	return parallel === "auto" || (typeof parallel === "number" && parallel > 1);
 }
 
-/**
- * The run-wide settings a config holds.
- * @param config - Config the run reads its settings from.
- * @returns Settings the backends read once per run.
- */
 export function pickRunSettings({
 	bootProbeTimeout,
 	placeFile,

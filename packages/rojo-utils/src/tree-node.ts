@@ -19,7 +19,6 @@ export function isRojoTreeNode(value: unknown): value is RojoTreeNode {
  * @returns Whether the value has a string-valued optional mount.
  */
 export function isOptionalPath(value: JSONValue | RojoTreeNode[string]): value is {
-	/** A mount that may be absent from the filesystem. */
 	optional: string;
 } {
 	return (

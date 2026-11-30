@@ -1,7 +1,6 @@
 --!strict
 -- Phase names are a wire contract with `extractLuauTiming` in
 -- jest-output/parser.ts.
--- No Roblox globals: test/luau/phase-timing.spec.ts runs this under Lute.
 local module = {}
 
 export type Phase = {

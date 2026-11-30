@@ -6,17 +6,14 @@ import process from "node:process";
 import type { FileSystem } from "./file-system.ts";
 import { nodeFileSystem } from "./file-system.ts";
 
-// Windows fails a rename with EPERM/EBUSY while a scanner holds the new file.
 const RENAME_ATTEMPTS = 5;
 
 const RENAME_RETRY_PAUSE_MS = 2;
 
 const TEMPORARY_INFIX = ".tmp.";
 
-// The nonce stops a recycled pid from making a live write look abandoned.
 const NONCE_BYTES = 4;
 
-// Must match the stamp built in `atomicWrite`.
 const OWNER_STAMP_REGEX = /^(\d+)\.[\da-f]+$/;
 
 /** Inputs for one atomic file write. */

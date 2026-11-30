@@ -6,8 +6,18 @@ import { createAliasLookup, toPosix } from "./require-aliases.ts";
 
 /** The file a string require loads, or why it loads none. */
 export type StringRequireResolution =
-	| { kind: "resolved"; path: string }
-	| { kind: "unresolved"; reason: string };
+	| {
+			/** The require loads a file. */
+			kind: "resolved";
+			/** The file the require loads, with forward slashes. */
+			path: string;
+	  }
+	| {
+			/** The require loads no file. */
+			kind: "unresolved";
+			/** Why no file was found. */
+			reason: string;
+	  };
 
 /** Resolves one `require("...")` string from the file that holds it. */
 export type StringRequireResolver = (
@@ -49,7 +59,9 @@ interface AliasStartInput extends StartInput {
  *   file it loads.
  */
 export function createStringRequireResolver(options: {
+	/** Probes files and reads configuration. */
 	fileSystem: RequireFileSystem;
+	/** Reads `.config.luau` files. */
 	parser: LuauParser;
 }): StringRequireResolver {
 	const lookupAlias = createAliasLookup(options);

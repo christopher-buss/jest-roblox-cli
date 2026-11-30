@@ -52,10 +52,6 @@ const DEFAULT_MAX_RETRIES = 3;
 
 const EDGE_RETRY_FLOOR_MS = 1000;
 
-/**
- * Creates one task per call under the caller's retry, budget and capacity
- * policy, and names a create that never produced a task.
- */
 export class TaskSubmission {
 	private readonly capacityBudgetContext = new AsyncLocalStorage<SubmitBudgetController>();
 	private readonly capacityLuau: LuauExecutionClient;
@@ -64,16 +60,9 @@ export class TaskSubmission {
 	private readonly maxRetries: number;
 	private readonly sleep: SleepFunc;
 
-	/**
-	 * Bind task creation to one place and the runner's SDK client.
-	 * @param options - Capacity wait, SDK options, place identity and the
-	 *   client an unbudgeted create shares with task reads.
-	 */
 	constructor({ capacityWaitAsync, clientOptions, credentials, luau }: TaskSubmissionOptions) {
 		this.credentials = credentials;
 		this.luau = luau;
-		// Capacity admission serves budgeted submits only; an unbudgeted create
-		// takes dmaas's answer as final.
 		this.capacityLuau = new LuauExecutionClient({
 			...clientOptions,
 			httpClient: this.createCapacityTransport(clientOptions, capacityWaitAsync),
@@ -82,14 +71,6 @@ export class TaskSubmission {
 		this.sleep = clientOptions.sleep ?? waitForSubmitRetryAsync;
 	}
 
-	/**
-	 * Create the task a script describes.
-	 * @param options - Script, place version, binary input and submission policy.
-	 * @param budgets - The task deadline as Unix milliseconds, and the server
-	 *   timeout in seconds.
-	 * @returns The accepted task, as the create answered it.
-	 * @rejects A `TaskSubmitError` on create failure; a plain `Error` on budget expiry.
-	 */
 	public async submitAsync(
 		{
 			binaryInput,
@@ -167,8 +148,6 @@ export class TaskSubmission {
 				return { err: refusal, success: false };
 			}
 
-			// An abort ends the wait; ocale then refuses the next attempt
-			// locally.
 			await this.sleep(waitMs, submitOptions.signal);
 			result = await this.luau.tasks.submit(taskParameters, options);
 		}

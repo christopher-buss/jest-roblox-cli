@@ -11,7 +11,6 @@ import { parseVersionedManifest } from "./manifest-parse.ts";
 /** On-disk format version for `build-manifest.json`. */
 export const BUILD_MANIFEST_VERSION = 2 as const;
 
-/** Filename of the Build Manifest. */
 export const BUILD_MANIFEST_FILE = "build-manifest.json";
 
 /** One Jest project the built place carries. */
@@ -66,26 +65,66 @@ export interface BuildManifest {
 
 /** The verified Build Manifest, or the first reason to refuse it. */
 export type ReadBuildManifestResult =
-	| { actual: string; expected: string; kind: "buildid-mismatch" }
-	| { actual: string; expected: string; kind: "clean-place-hash-mismatch"; path: string }
-	| { actual: string; expected: string; kind: "coverage-place-hash-mismatch"; path: string }
-	| { actual: string; expected: string; kind: "source-drift"; path: string }
-	| { actual: unknown; expected: number; kind: "version-mismatch" }
-	| { kind: "invalid"; summary: string }
-	| { kind: "malformed-json" }
-	| { kind: "missing" }
-	| { kind: "missing-referenced-artifact"; path: string }
-	| { kind: "ok"; manifest: BuildManifest };
+	| {
+			/** `buildId` the manifest holds. */
+			actual: string;
+			/** `buildId` the caller expects. */
+			expected: string;
+			/** The manifest belongs to another build. */
+			kind: "buildid-mismatch";
+	  }
+	| {
+			/** An artifact the manifest names is not on disk. */
+			kind: "missing-referenced-artifact";
+			/** Path of the missing artifact. */
+			path: string;
+	  }
+	| {
+			/** Hash of the file on disk. */
+			actual: string;
+			/** Hash the manifest records. */
+			expected: string;
+			/**
+			 * Which recorded file changed since the build: a source, the Clean
+			 * Place or the coverage place.
+			 */
+			kind: "clean-place-hash-mismatch" | "coverage-place-hash-mismatch" | "source-drift";
+			/** Path of the file that differs. */
+			path: string;
+	  }
+	| {
+			/** No manifest file exists. */
+			kind: "missing";
+	  }
+	| {
+			/** The file does not match the manifest schema. */
+			kind: "invalid";
+			/** Schema errors, as text. */
+			summary: string;
+	  }
+	| {
+			/** The file is not valid JSON. */
+			kind: "malformed-json";
+	  }
+	| {
+			/** The manifest passed every check. */
+			kind: "ok";
+			/** The verified manifest. */
+			manifest: BuildManifest;
+	  }
+	| {
+			/** Version the file holds. */
+			actual: unknown;
+			/** Version this CLI reads. */
+			expected: number;
+			/** The file has another on-disk format version. */
+			kind: "version-mismatch";
+	  };
 
-/** Inputs to {@link emitBuildManifest}. */
 export interface EmitBuildManifestOptions {
-	/** Build record of the coverage run. */
 	artifacts: Except<CoverageArtifacts, "rebuilt">;
-	/** The uninstrumented place, when the caller built one. */
 	cleanPlace?: BuildManifestArtifact;
-	/** Destination of the manifest file. */
 	filePath: string;
-	/** Filesystem the manifest is written to. */
 	fileSystem: FileSystem;
 }
 
@@ -116,6 +155,7 @@ const artifactSchema = type.declare<BuildManifestArtifact>().type({
 	"path": "string",
 });
 
+/** Validates a parsed Build Manifest file. */
 export const buildManifestSchema: type<BuildManifest> = type.declare<BuildManifest>().type({
 	"buildId": "string",
 	"cleanPlace?": artifactSchema,
@@ -144,11 +184,6 @@ export interface CoverageArtifacts {
 
 type VerifyResult = { actual: string; kind: "mismatch" } | { kind: "missing" } | { kind: "ok" };
 
-/**
- * Projects coverage file records down to their source hashes.
- * @param files - Per-file coverage records keyed by package-relative path.
- * @returns The same keys mapped to their source hash only.
- */
 export function toBuildManifestFiles(
 	files: Record<string, { sourceHash: string }>,
 ): Record<string, BuildManifestFileRecord> {
@@ -157,10 +192,6 @@ export function toBuildManifestFiles(
 	);
 }
 
-/**
- * Writes the Build Manifest for a coverage run.
- * @param options - Build record, optional clean place and destination.
- */
 export function emitBuildManifest({
 	artifacts,
 	cleanPlace,

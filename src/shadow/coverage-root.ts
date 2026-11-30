@@ -12,12 +12,6 @@ export interface CoverageRoot {
 	shadowDir: string;
 }
 
-/**
- * Map coverage roots, resolved against the package directory, to redirects.
- * @param packageDirectory - Directory the roots resolve against.
- * @param roots - Roots as the config wrote them.
- * @returns One synthesis redirect per root, in the same order.
- */
 export function toPathRedirects(
 	packageDirectory: string,
 	roots: ReadonlyArray<CoverageRoot>,

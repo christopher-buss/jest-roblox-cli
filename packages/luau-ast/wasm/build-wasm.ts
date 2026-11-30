@@ -1,16 +1,7 @@
 // cspell:ignore protoflags upvals
-// Build the official Luau parser and compiler as separate wasm artifacts, then
-// embed each as a base64 TypeScript module. Parser consumers therefore keep
-// loading only the parser while compiler consumers opt into the larger binary.
-//
-// Reproducibility contract: with the pinned emsdk and Luau versions below, the
-// output is byte-identical across machines. CI rebuilds and fails on any diff
-// against the committed modules (see wasm-verify in ci.yaml), so a Luau or
-// emsdk bump must rerun this script and commit the results.
-//
-// Requirements: `em++` on PATH (or $EMXX pointing at it) and `git`.
 // Usage: node build-wasm.ts [luau-source-dir]
-//   With no argument, clones Luau at the pinned tag into a temp dir.
+// Needs `git` and `em++` on PATH (or $EMXX). With no argument, it clones the
+// pinned Luau tag into a temporary directory.
 
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";

@@ -81,8 +81,6 @@ describe(countLinesThroughLastDirective, () => {
 	it("should count no further than the last directive", ({ expect }) => {
 		expect.assertions(2);
 
-		// The trailing comments carry nothing Luau reads, so injected code is
-		// welcome above them.
 		expect(countFor("--!strict\n-- trailing note\nlocal x = 1")).toBe(1);
 		expect(countFor("-- plain header\nlocal x = 1")).toBe(0);
 	});
@@ -108,8 +106,6 @@ describe(countLinesThroughLastDirective, () => {
 	it("should read a long-bracket comment to its own closer", ({ expect }) => {
 		expect.assertions(2);
 
-		// `]]` closes nothing while the opener asked for `]=]`, so the
-		// `--!native` is still inside the comment and is no directive.
 		expect(countFor("--[=[ ]] --!native\nstill inside ]=]\nlocal x = 1")).toBe(0);
 		expect(countFor("--[==[ a ]==]\n--!native\nlocal x = 1")).toBe(2);
 	});
@@ -123,13 +119,10 @@ describe(countLinesThroughLastDirective, () => {
 	it("should end a comment on a bare carriage return, as the lexer does", ({ expect }) => {
 		expect.assertions(3);
 
-		// The premise, straight from the parser: `\r` closes the comment but
-		// is no line break, so `local x = 1` is code on line 1.
 		const parsed = luauParser.parse("--!strict\rlocal x = 1");
 		assert(parsed.ok, "carriage-return source must parse");
 
 		expect(parsed.root.body[0]!.location.beginLine).toBe(1);
-		// Counting the line would carry the code above the preamble with it.
 		expect(countLinesThroughLastDirective(["--!strict\rlocal x = 1"])).toBe(0);
 		expect(countLinesThroughLastDirective(["--!strict\r--!native", "local x = 1"])).toBe(1);
 	});

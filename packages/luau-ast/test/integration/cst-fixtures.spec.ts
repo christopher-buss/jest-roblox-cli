@@ -19,11 +19,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "vitest";
 
-// Handwritten Luau covering comments, tabs, trailing whitespace, CRLF, every
-// number and string spelling, parentheses, semicolons, interpolated strings,
-// type annotations, attributes, declarations, and type functions. Byte
-// identity on a zero-edit pass is the whole claim; a fixture that breaks it
-// names the construct the serializer mishandles.
 const FIXTURE_DIRECTORY = path.join(import.meta.dirname, "..", "fixtures", "cst");
 
 const fixtures = fs

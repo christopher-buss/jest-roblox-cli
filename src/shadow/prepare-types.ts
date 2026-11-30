@@ -29,26 +29,16 @@ export interface PrepareCoverageResult {
 	stagingMs: number;
 }
 
-/** Everything resolved from config before any shadow dir is touched. */
 export interface CoverageInputs {
-	/** Filesystem the shadow tree lives on. */
 	fileSystem: FileSystem;
-	/** Where the run's coverage artifacts live under `rootDir`. */
 	layout: CoverageLayout;
-	/** Each rojo mount with the roots the universe narrowed it to. */
 	narrowed: Array<NarrowedMount>;
-	/** Digest of the rojo build inputs, recorded in the Coverage Manifest. */
 	rojoInputsHash: string | undefined;
-	/** Path of the rojo project file. */
 	rojoProjectPath: string;
-	/** Absent when the config narrows nothing; the whole root is probed. */
 	universe: InstrumentUniverse | undefined;
 }
 
-/** What the instrumentation phase leaves behind for the place build. */
 export interface InstrumentedCoverage {
-	/** Inputs the phase ran against. */
 	inputs: CoverageInputs;
-	/** The instrumented shadow tree. */
 	shadow: ShadowTree;
 }

@@ -30,43 +30,15 @@ import {
 	type TestRowCounts,
 } from "./summary.ts";
 
-/**
- * Options of the agent formatter.
- */
 export interface AgentOptions {
-	/** Partial Run only; see {@link AffectedSummary}. */
 	affected?: AffectedSummary | undefined;
-	/** Set when `--bail` cut the run short; see {@link BailSummary}. */
 	bail?: BailSummary | undefined;
-	/**
-	 * Path of the written Roblox game log, named in the log hints.
-	 */
 	gameOutput?: string | undefined;
-	/**
-	 * Reads the source lines a snippet shows; defaults to the file system
-	 * reader.
-	 */
 	getSourceSnippet?: SourceSnippetReader;
-	/**
-	 * Most failures to render across the run; the rest collapse into one
-	 * omitted line.
-	 */
 	maxFailures: number;
-	/**
-	 * Path of the written full Jest output, named in the log hints.
-	 */
 	outputFile?: string | undefined;
-	/**
-	 * Directory that failure paths are shown relative to.
-	 */
 	rootDir: string;
-	/**
-	 * Maps Luau paths and locations back to TypeScript source.
-	 */
 	sourceMapper?: SourceMapper | undefined;
-	/**
-	 * Type errors found; adds a summary row when set.
-	 */
 	typeErrorCount?: number | undefined;
 }
 
@@ -85,12 +57,6 @@ interface AgentRunStats {
 
 const PLAIN_STYLES = createStyles(false);
 
-/**
- * Render a run as compact plain text for an agent: failures, then the summary.
- * @param result - Run result.
- * @param agentOptions - Formatter options.
- * @returns The rendered output.
- */
 export function formatAgent(result: JestResult, agentOptions: AgentOptions): string {
 	const options = resolveAgentOptions(agentOptions);
 	const projects = [{ result }];
@@ -102,12 +68,6 @@ export function formatAgent(result: JestResult, agentOptions: AgentOptions): str
 	].join("\n");
 }
 
-/**
- * Render several projects' results as one compact plain-text report.
- * @param projects - Each project's name and result.
- * @param agentOptions - Formatter options.
- * @returns The rendered output.
- */
 export function formatAgentMultiProject(
 	projects: Array<AgentProjectEntry>,
 	agentOptions: AgentOptions,

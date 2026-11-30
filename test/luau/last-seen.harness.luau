@@ -1,13 +1,4 @@
 --!nocheck
--- Lute-driven test for the last-seen record: what it writes on each circus
--- boundary, how long it says that state has held, and what it says when there
--- is nothing to say. The module under test is inlined into the placeholder
--- below (with its circus-hook and data-model-path dependencies already inlined
--- by the spec). Every case drives it the way a run does (`arm`, then test
--- files against a stood-in circus and jest runtime), so no Roblox and no
--- engine, and the stand-ins keep the property the record turns on: jest gives
--- every test file a fresh module registry, so the handler goes in per file. Any
--- failed assertion calls error(), failing the wrapper spec.
 
 local LastSeen = __MODULE__
 
@@ -31,8 +22,6 @@ local function makeInstance(name: string, parent: any): any
 	return { Name = name, Parent = parent }
 end
 
--- A service-rooted file: the topmost fake (Parent = nil) stands in for `game`
--- and is excluded from the path.
 local function makeSpecFile(name: string): any
 	local root = makeInstance("game", nil)
 	local replicatedStorage = makeInstance("ReplicatedStorage", root)
@@ -40,8 +29,6 @@ local function makeSpecFile(name: string): any
 	return makeInstance(name, replicatedStorage)
 end
 
--- A clock the tests advance by hand, so elapsed time is stated rather than
--- measured.
 local function makeClock()
 	local seconds = 0
 
@@ -52,11 +39,6 @@ local function makeClock()
 	end
 end
 
--- === A jest that rebuilds its module registry per test file ===
-
--- `circus/state`'s dispatch registry, as `circus/combined.lua` builds it:
--- `eventHandlers` is a module-scope list there, so a registry that loads the
--- module afresh gets a list of its own and dispatches only through that one.
 local function makeCircusState()
 	local eventHandlers: { any } = {}
 
@@ -77,8 +59,6 @@ end
 
 local CIRCUS_STATE_MODULE = { Name = "state" }
 
--- The one bad shape this hook exists to rule out: the JestCircus package root,
--- which re-exports `circus/init` and so carries no `addEventHandler`.
 local CIRCUS_ROOT_MODULE = { Name = "JestCircus" }
 
 local RuntimeClass = {}
@@ -115,10 +95,6 @@ local function armAgainst(matcherState: any, stateModule: any, now: () -> number
 	})
 end
 
--- What jest does when it opens one test file: a fresh runtime, circus's
--- per-file `initialize` loading the state module into that runtime's registry
--- and then calling back through `setGlobalsForRuntime`. Returns that file's own
--- dispatch list, which is the only list a handler can usefully join.
 local function openTestFile(matcherState: any, filePath: any)
 	local runtime = RuntimeClass.new()
 	local circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
@@ -139,7 +115,6 @@ local function runTestFile(matcherState: any, filePath: any, caseNames: { string
 	return circus
 end
 
--- T1: a test that is running is recorded by name, by file, and as running.
 local function testRecordsTheRunningTest()
 	local now, advance = makeClock()
 	local matcherState: any = {}
@@ -157,8 +132,6 @@ local function testRecordsTheRunningTest()
 	)
 end
 
--- T2: a test that has finished is recorded as finished, and the elapsed clock
--- restarts at the boundary: what wedged is whatever ran after it.
 local function testRecordsTheFinishedTest()
 	local now, advance = makeClock()
 	local matcherState: any = {}
@@ -178,8 +151,6 @@ local function testRecordsTheFinishedTest()
 	)
 end
 
--- T3: the test function ending is a boundary of its own, so a wedge in an
--- afterEach is not reported as the test still running.
 local function testTestFunctionEndFinishesTheTest()
 	local now, advance = makeClock()
 	local matcherState: any = {}
@@ -207,8 +178,6 @@ local function testTestFunctionEndFinishesTheTest()
 	)
 end
 
--- T4: a repeated boundary for the same test does not restart the clock. The
--- record times the state, and circus fires more than one event per state.
 local function testRepeatedBoundaryKeepsTheClock()
 	local now, advance = makeClock()
 	local matcherState: any = {}
@@ -227,8 +196,6 @@ local function testRepeatedBoundaryKeepsTheClock()
 	)
 end
 
--- T5: a run wedged between files (the next file's imports parked) reports
--- the last test that finished, in the file it finished in.
 local function testWedgeBetweenFilesNamesTheLastTest()
 	local now, advance = makeClock()
 	local matcherState: any = {}
@@ -244,10 +211,6 @@ local function testWedgeBetweenFilesNamesTheLastTest()
 	)
 end
 
--- T6: circus's own file boundary is ignored on purpose. Jest sets Expect's
--- `testPath` for a file after dispatching `setup`, so a record written there
--- would name the file before it, which reads as the run having reached a file
--- it had already left.
 local function testFileBoundaryIsIgnored()
 	local now = makeClock()
 	local matcherState: any = {}
@@ -264,8 +227,6 @@ local function testFileBoundaryIsIgnored()
 	)
 end
 
--- T7: circus does not guard event handlers, so a throwing identity lookup must
--- stop at the handler rather than reject the run's dispatch chain.
 local function testHandlerSwallowsErrors()
 	local now = makeClock()
 	local watch = LastSeen.arm({
@@ -288,8 +249,6 @@ local function testHandlerSwallowsErrors()
 	)
 end
 
--- T8: a run nothing ever wrote to says so, rather than leaving the abort to
--- imply the run reached no test at all.
 local function testEmptyWatchSaysSo()
 	local now = makeClock()
 	local watch = armAgainst({}, CIRCUS_STATE_MODULE, now)
@@ -306,9 +265,6 @@ local function testEmptyWatchSaysSo()
 	)
 end
 
--- T9: a run spanning two test files records the last case of the last file.
--- Regression for the per-run install: the hook has to join the list each file
--- dispatches through, and arming before the run joins none of them.
 local function testInstallsInEveryTestFile()
 	local now = makeClock()
 	local matcherState: any = {}
@@ -327,9 +283,6 @@ local function testInstallsInEveryTestFile()
 	)
 end
 
--- T10: arming a second run stands the first one down, so a run never reads the
--- previous run's record. The per-file patch outlives the run that armed it, so
--- silence has to be asked for.
 local function testArmingAgainStandsThePreviousRunDown()
 	local now = makeClock()
 	local matcherState: any = {}
@@ -351,9 +304,6 @@ local function testArmingAgainStandsThePreviousRunDown()
 	)
 end
 
--- T11: arming against the JestCircus package root (the module that has no
--- `addEventHandler`) reports the failure instead of throwing out of jest's
--- per-file setup, and the abort says why it has nothing to name.
 local function testMissingAddEventHandlerIsReported()
 	local now = makeClock()
 	local matcherState: any = {}
@@ -370,9 +320,6 @@ local function testMissingAddEventHandlerIsReported()
 	)
 end
 
--- T12: a run whose jest internals could not be resolved gets a watch that
--- carries the reason, and stands down whatever was armed before it. The abort
--- must name why it has no test rather than read the previous run's record.
 local function testUnarmedWatchCarriesItsReason()
 	local now = makeClock()
 	local matcherState: any = {}

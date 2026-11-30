@@ -545,8 +545,6 @@ describe(StudioCliBackend, () => {
 		expect(bootstrap()).toContain("alpha-pattern");
 		expect(bootstrap()).toContain("CreateWebStreamClient");
 		expect(bootstrap()).toContain("ws://localhost:");
-		// The bootstrap is an executable wire-protocol artifact. Its digest
-		// complements the readable assertions without duplicating the script.
 
 		const stableBootstrap = bootstrap()
 			.replaceAll(
@@ -581,9 +579,6 @@ describe(StudioCliBackend, () => {
 	it("should carry a large jestOutput through the socket frame intact (no print cap)", async ({
 		expect,
 	}) => {
-		// The old file channel capped a single `print` at ~100k chars; the socket
-		// carries the whole envelope in one frame, so a large jestOutput rides
-		// through verbatim.
 		expect.assertions(2);
 
 		const { fileSystem } = createMemoryFileSystem();
@@ -616,8 +611,6 @@ describe(StudioCliBackend, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// The server can see engine/plugin chatter and stray frames; only a
-		// well-formed `results` frame for THIS requestId resolves the run.
 		expect.assertions(5);
 
 		const { fileSystem } = createMemoryFileSystem();
@@ -632,8 +625,6 @@ describe(StudioCliBackend, () => {
 					const server = getLastCreatedServer()!;
 					socket = new MockWebSocket();
 					server.emit("connection", socket);
-					// Non-JSON noise, a non-results frame, and a result for a
-					// different request (each ignored), then the real one.
 					socket.emit("message", Buffer.from("not json {{"));
 					socket.emit("message", Buffer.from(JSON.stringify({ hello: 1, type: "log" })));
 					socket.emit(
@@ -648,8 +639,6 @@ describe(StudioCliBackend, () => {
 						resultFrame(readRequestId(fileSystem, request.args), {}),
 					);
 					socket.emit("message", frame);
-					// A duplicate frame after the first resolves must be
-					// ignored, not re-settle the run.
 					socket.emit("message", frame);
 				});
 				return process;
@@ -690,7 +679,6 @@ describe(StudioCliBackend, () => {
 				`  Studio log: ${path.normalize(studio.outputFile())}`,
 			].join("\n"),
 		);
-		// The run kills Studio on the way out even on the timeout path.
 		expect(studio.process.kill).toHaveBeenCalledExactlyOnceWith();
 		expect(getLastCreatedServer()!.close).toHaveBeenCalledExactlyOnceWith();
 	});
@@ -1533,9 +1521,6 @@ describe(StudioCliBackend, () => {
 				studioRequest({ jobs: [coverageJob()] }),
 			);
 
-			// The coverage-bearing jestOutput rides through verbatim, so the
-			// downstream parser/mapper produce the report exactly as on
-			// open-cloud.
 			expect(rawResults[0]!.entry.jestOutput).toBe(jestOutput);
 		});
 	});
@@ -1552,9 +1537,6 @@ describe(StudioCliBackend, () => {
 
 			await makeBackend({ fileSystem, launch }).runTestsAsync(singleJob);
 
-			// Default ON: hand teardown to the lock-release watch (which lets
-			// edit- mode BindToClose run + frees the lock) instead of
-			// TerminateProcess.
 			expect(process.killOnLockRelease).toHaveBeenCalledExactlyOnceWith(15_000);
 			expect(process.kill).not.toHaveBeenCalled();
 		});
@@ -1578,10 +1560,6 @@ describe(StudioCliBackend, () => {
 		it("should let the background watch own teardown when a post-result check throws", async ({
 			expect,
 		}) => {
-			// The result frame landed (Studio is idle and gracefully closeable),
-			// so even though the protocol check then rejects the run, the
-			// graceful watch already owns the kill; the run must not also
-			// hard-kill.
 			expect.assertions(3);
 
 			const { fileSystem } = createMemoryFileSystem();
@@ -1597,8 +1575,6 @@ describe(StudioCliBackend, () => {
 	});
 
 	describe("default launcher (spawnStudio)", () => {
-		// The real spawnStudio clears a stale lock, spawns Studio, and returns a
-		// handle the host can kill; the result arrives over the (mock) server.
 		class FakeChild extends EventEmitter {
 			private readonly ignoredSignals: ReadonlyArray<NodeJS.Signals>;
 
@@ -1675,8 +1651,6 @@ describe(StudioCliBackend, () => {
 			});
 		}
 
-		// The `<place>.lock` the real spawnStudio clears pre-launch and the
-		// graceful watch polls for release.
 		const lockPath = `${path.resolve("/repo", "game.rbxl")}.lock`;
 
 		async function replyOverServerAsync({
@@ -1911,8 +1885,6 @@ describe(StudioCliBackend, () => {
 
 			useLockPollTimers(onTestFinished);
 
-			// A killed Studio cannot remove its own `<place>.lock`; the next run
-			// must, or its Studio opens onto the stale lock and crashes.
 			fileSystem.mkdirSync(path.dirname(lockPath), { recursive: true });
 			fileSystem.writeFileSync(lockPath, "stale lock from a killed Studio");
 
@@ -2078,15 +2050,12 @@ describe(StudioCliBackend, () => {
 				await replyOverServerAsync({ args, fileSystem, previous: previousServer });
 				await promise;
 
-				// Studio holds the lock through the graceful ClosePlace; the
-				// watch must wait, not kill.
 				fileSystem.mkdirSync(path.dirname(lockPath), { recursive: true });
 				fileSystem.writeFileSync(lockPath, "held by a closing Studio");
 				await vi.advanceTimersByTimeAsync(1000);
 
 				expect(child.kill).not.toHaveBeenCalled();
 
-				// ClosePlace releases the lock → kill fires on the next poll.
 				fileSystem.rmSync(lockPath);
 				await vi.advanceTimersByTimeAsync(1000);
 
@@ -2142,7 +2111,6 @@ describe(StudioCliBackend, () => {
 				await replyOverServerAsync({ args, fileSystem, previous: previousServer });
 				await promise;
 
-				// A long-yielding BindToClose keeps the lock held past the cap.
 				fileSystem.mkdirSync(path.dirname(lockPath), { recursive: true });
 				fileSystem.writeFileSync(lockPath, "never released");
 				await vi.advanceTimersByTimeAsync(4000);

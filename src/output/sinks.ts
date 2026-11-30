@@ -34,19 +34,12 @@ import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 const PER_UNIT_OUTPUT_DIRECTORY = path.join(WORK_DIRECTORY, "output");
 const FILESYSTEM_UNSAFE = /[^\w@.-]+/g;
 
-/** What every sink of a run is written from. */
 export interface RunSinks {
-	/** Where the sinks are written. */
 	fileSystem: FileSystem;
-	/** Type Test and runtime results merged. */
 	mergedResult: JestResult;
-	/** Per-project results in run order. */
 	projectResults: Array<ProjectResult>;
-	/** The projects' results merged; absent when no runtime job ran. */
 	runtime: ExecuteResult | undefined;
-	/** Resolved sink settings. */
 	settings: OutputSettings;
-	/** Type Test result of each (package, project) pair. */
 	typecheckUnits: Array<UnitTypecheckResult>;
 }
 
@@ -54,12 +47,6 @@ interface UnitResult extends SinkUnit {
 	result: JestResult;
 }
 
-/**
- * Every file a run leaves behind: the result JSON, the per-package result
- * files, Game Output, and the GitHub Actions annotations.
- * @param sinks - Results and settings of the run.
- * @returns Resolves when every sink is written.
- */
 export async function writeRunSinksAsync(sinks: RunSinks): Promise<void> {
 	const { fileSystem, settings } = sinks;
 	if (settings.outputFile !== undefined) {

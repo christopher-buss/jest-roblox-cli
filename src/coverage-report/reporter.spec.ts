@@ -284,8 +284,6 @@ describe(generateReports, () => {
 
 			const output = stdoutOutput();
 
-			// flat summarizer shows path suffixes that disambiguate
-			// same-named files (vs pkg summarizer which shows "index.ts" twice)
 			expect(output).toMatchInlineSnapshot(`
 				"-------------------|---------|----------|---------|---------|-------------------
 				File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
@@ -432,8 +430,6 @@ describe(generateReports, () => {
 			const output = stdoutOutput();
 
 			expect(output).toContain("------");
-			// No files means no totals to report. Istanbul's blank summary has
-			// pct "Unknown", which must never reach the totals line.
 			expect(output).not.toContain("Coverage:");
 		});
 
@@ -720,8 +716,6 @@ describe(generateReports, () => {
 				reporters: ["text"],
 			});
 
-			// Table shows only player.ts; the totals line still counts both
-			// files (4/6 statements), the full-universe gate number.
 			expect(stdoutOutput()).toMatchInlineSnapshot(`
 				"-----------|---------|----------|---------|---------|-------------------
 				File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
@@ -754,8 +748,6 @@ describe(generateReports, () => {
 				reporters: ["text"],
 			});
 
-			// Only the shared-scoped file; server/boot.ts dropped from the
-			// table but still counted in the totals.
 			expect(stdoutOutput()).toMatchInlineSnapshot(`
 				"-----------|---------|----------|---------|---------|-------------------
 				File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
@@ -780,7 +772,6 @@ describe(generateReports, () => {
 				reporters: ["text"],
 			});
 
-			// Non-agent: filter ignored, both files shown, no totals line.
 			expect(stdoutOutput()).toMatchInlineSnapshot(`
 				"-----------|---------|----------|---------|---------|-------------------
 				File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
@@ -805,7 +796,6 @@ describe(generateReports, () => {
 				reporters: ["text"],
 			});
 
-			// Agent full run: both files shown plus the totals line.
 			expect(stdoutOutput()).toMatchInlineSnapshot(`
 				"-----------|---------|----------|---------|---------|-------------------
 				File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
@@ -832,7 +822,6 @@ describe(generateReports, () => {
 				reporters: ["text-summary"],
 			});
 
-			// text-summary is never narrowed; aggregates the full universe.
 			expect(stdoutOutput()).toMatchInlineSnapshot(`
 				"
 				=============================== Coverage summary ===============================
@@ -886,7 +875,6 @@ describe(generateReports, () => {
 				reporters: ["text"],
 			});
 
-			// No table (no header/rows), only the full-universe totals.
 			expect(stdoutOutput()).toMatchInlineSnapshot(`
 				"Coverage: 66.66% stmts (4/6) | 100% branch (0/0) | 100% funcs (2/2) | 66.66% lines (4/6)
 				"
@@ -906,7 +894,6 @@ describe(generateReports, () => {
 				generateReports({
 					coverageDirectory: "/tmp/unused",
 					mapped: result,
-					// Intentionally invalid reporter for the error path.
 					reporters: [fromAny("not-a-real-reporter")],
 				});
 			}).toThrow("Unknown coverage reporter: not-a-real-reporter");
@@ -941,17 +928,11 @@ describe(printCoverageHeader, () => {
 
 		const output = stdoutSpy.mock.calls.map((call) => String(call[0])).join("");
 
-		// Snapshot the RAW output (not VT-stripped, unlike the human-mode
-		// header above): plain text has no escape codes, so the snapshot itself
-		// is proof the header renders in black and white.
 		expect(output).toMatchInlineSnapshot(`
 			"
 			 % Coverage report from istanbul
 			"
 		`);
-		// Invariant guard so a blanket snapshot update can't silently
-		// reintroduce color: agent mode emits plain text, ANSI only wastes
-		// tokens.
 		expect(output).toBe(stripVTControlCharacters(output));
 	});
 });
@@ -961,7 +942,6 @@ describe(checkThresholds, () => {
 		it("should pass", ({ expect }) => {
 			expect.assertions(1);
 
-			// 2 of 3 statements hit = 66.7%
 			const result = createResult({
 				"src/shared/player.ts": createMappedFile(),
 			});
@@ -1015,7 +995,6 @@ describe(checkThresholds, () => {
 			expect(thresholdResult.failures).toContainEqual(
 				expect.objectContaining({ metric: "lines" }),
 			);
-			// functions: 1/1 = 100%, should pass
 			expect(thresholdResult.failures).not.toContainEqual(
 				expect.objectContaining({ metric: "functions" }),
 			);
@@ -1026,9 +1005,6 @@ describe(checkThresholds, () => {
 		it("should skip threshold check for metrics with non-numeric pct", ({ expect }) => {
 			expect.assertions(1);
 
-			// Empty coverage map (no files at all) produces an empty summary
-			// where istanbul may report pct as "Unknown" or 0 for some metrics.
-			// With no files, the summary will have 0 totals.
 			const emptyResult = createResult({});
 
 			const thresholdResult = checkThresholds({
@@ -1041,9 +1017,6 @@ describe(checkThresholds, () => {
 				},
 			});
 
-			// Empty coverage map: 0 total for all metrics. Istanbul reports
-			// pct=0 or "Unknown". Either way, checkThresholds should handle it
-			// gracefully without throwing.
 			expect(thresholdResult).toBeDefined();
 		});
 	});
@@ -1052,9 +1025,6 @@ describe(checkThresholds, () => {
 		it("should return passed with no failures", ({ expect }) => {
 			expect.assertions(2);
 
-			// Monkey-patch the coverage map to produce invalid summary JSON.
-			// We create a result, then verify that if toJSON returned something
-			// unexpected, checkThresholds handles it gracefully.
 			const result = createResult({});
 
 			const thresholdResult = checkThresholds({

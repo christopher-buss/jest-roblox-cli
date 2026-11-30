@@ -105,8 +105,6 @@ function stubCredentials(): void {
 }
 
 function makeCli(overrides: Partial<CliOptions> = {}): CliOptions {
-	// The fallback formatter list is env-probed through `std-env`, which
-	// resolves once when it loads.
 	return { backend: "open-cloud", formatters: ["default"], ...overrides };
 }
 
@@ -432,15 +430,11 @@ describe(createWorkspaceLayout, () => {
 				dependencies,
 			});
 
-			// Distinct from --affected-since finding nothing: a workspace with
-			// no testable package in it is a misconfiguration, not a clean run.
 			expect(result.validationExitCode).toBe(2);
 			expect(result.validationMessage).toContain("no packages with a jest.config.*");
 			expect(result.validationMessage).toContain("Widen pnpm-workspace.yaml");
 		});
 
-		// The remedy differs by source: a `workspace.packages` list is the
-		// user's own glob, so pointing at pnpm-workspace.yaml would misdirect.
 		it("should name workspace.packages when the config glob enumerates nothing", async ({
 			expect,
 		}) => {
@@ -499,8 +493,6 @@ describe(createWorkspaceLayout, () => {
 			expect(result.validationExitCode).toBeUndefined();
 		});
 
-		// The reported failure: `parallel` comes from the package config, not
-		// from a flag the user can drop for the run.
 		it('should accept studio-cli when a package config declares parallel "auto"', async ({
 			expect,
 		}) => {
@@ -954,9 +946,6 @@ describe(createWorkspaceLayout, () => {
 			});
 			writeSpy.mockRestore();
 
-			// Whole write, not a substring: the line ends at its newline, and a
-			// `toContain` here let a template literal smuggle a trailing indent
-			// onto every streaming line.
 			expect(writes.at(-1)).toBe("▶ @halcyon/foo  1 passed (42ms)\n");
 		});
 
@@ -981,8 +970,6 @@ describe(createWorkspaceLayout, () => {
 			expect(result.projectResults[1]!.displayName).toBe("@halcyon/foo › server");
 		});
 
-		// One package can own several projects, so the bail summary counts
-		// packages on both sides rather than the project rows on show.
 		it("should report how far a bailed run got, by package", async ({ expect }) => {
 			expect.assertions(2);
 

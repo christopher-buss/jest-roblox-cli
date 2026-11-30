@@ -79,12 +79,6 @@ interface BakeCoveragePlaceOptions {
 	timing: TimingCollector;
 }
 
-/**
- * Project the coverage result down to the record an entry point emits.
- * @param result - Prepared coverage.
- * @param projects - Projects the build manifest lists.
- * @returns Coverage artifacts record.
- */
 export function toCoverageArtifacts(
 	result: PrepareCoverageResult,
 	projects: Array<BuildManifestProject>,

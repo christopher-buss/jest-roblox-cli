@@ -11,16 +11,6 @@ export interface SeaExecutableOptions {
 	readonly version: string;
 }
 
-/**
- * The node binary the standalone executable is built from: a stripped copy of
- * the running node on linux, and the running node itself elsewhere.
- *
- * The official linux node ships its symbol tables. The copy is stripped
- * before the blob is injected: stripping an executable that already holds one
- * breaks it.
- * @param options - Node binary, cache directory, platform and strip hook.
- * @returns Path of the node binary to inject the blob into.
- */
 export function resolveSeaExecutable({
 	cacheDirectory,
 	execPath,
@@ -41,6 +31,8 @@ export function resolveSeaExecutable({
 	const pending = `${executable}.pending`;
 	fileSystem.mkdirSync(cacheDirectory, { recursive: true });
 	fileSystem.copyFileSync(execPath, pending);
+	// The caller injects the blob after this; stripping an executable that
+	// already holds one breaks it.
 	strip(pending);
 	fileSystem.renameSync(pending, executable);
 	return executable;

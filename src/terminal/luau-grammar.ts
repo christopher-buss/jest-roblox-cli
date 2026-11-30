@@ -1,5 +1,4 @@
-// Luau language grammar for highlight.js. Based on highlightjs-luau with fixes
-// for proper string handling.
+// Based on highlightjs-luau, with fixes for string handling.
 // cspell:ignore newindex metatable idiv getfenv setfenv apos metatags
 
 import type { HLJSApi, Language, Mode } from "highlight.js";
@@ -27,11 +26,6 @@ const BUILT_IN =
 const KEYWORD =
 	"and break continue do else elseif end for function if in local not or repeat return then until while type export";
 
-/**
- * Build the highlight.js language definition for Luau.
- * @param hljs - The highlight.js API that supplies the shared modes.
- * @returns The Luau language definition.
- */
 export function luauGrammar(hljs: HLJSApi): Language {
 	const longBrackets = {
 		begin: OPENING_LONG_BRACKET,

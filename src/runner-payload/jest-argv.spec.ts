@@ -125,8 +125,6 @@ describe(buildJestArgv, () => {
 			createOptions({ config: { testPathPattern: "cleanup-destroyed" } }),
 		);
 
-		// `Argv` declares `testPathPattern` as an array; the config value is a
-		// string and passes through as one, so the path form asserts what lands.
 		expect(argv).toHaveProperty(["testPathPattern"], "cleanup-destroyed");
 	});
 

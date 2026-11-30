@@ -90,11 +90,6 @@ describe(printError, () => {
 	it("should lead the banner with captured banner output when the message is just an exit code", ({
 		expect,
 	}) => {
-		// When Jest exits via process.exit(N), the message "Exited
-		// with code: N" is only a transport; the real error message Jest
-		// printed to stdout lives in `bannerOutput` (the InterceptWriteable
-		// capture, distinct from the LogService-sourced `gameOutput` dump).
-		// Lead the banner with that.
 		expect.assertions(4);
 
 		const spies = setupOutputSpies();
@@ -114,9 +109,7 @@ describe(printError, () => {
 		expect(renderedStderr(spies)).toContain(
 			"\n  No tests found, exiting with code 1\n  Run with `--passWithNoTests` to exit with code 0\n\n  Exited with code: 1\n",
 		);
-		// Game output is the primary content now, not a sub-section.
 		expect(spies.stderr).not.toHaveBeenCalledWith(expect.stringContaining("Game output:"));
-		// "Luau Error" title is reserved for actual Luau crashes.
 		expect(spies.stderr).not.toHaveBeenCalledWith(expect.stringContaining("Luau Error"));
 	});
 
@@ -157,8 +150,6 @@ describe(printError, () => {
 	it("should print banner output context for LuauScriptError with parseable bannerOutput", ({
 		expect,
 	}) => {
-		// Non-exit-code LuauScriptError (e.g. config / Jest-resolution failure)
-		// keeps the original layout: message as primary, bannerOutput as hint.
 		expect.assertions(2);
 
 		const spies = setupOutputSpies();
@@ -614,8 +605,6 @@ describe("runner error hints", () => {
 		expect(renderedStderr(spies)).not.toContain("Hint:");
 	});
 
-	// Verbatim from a v3 plugin, which is the point: the copy that answers
-	// is a stale one whose wording is already fixed on disk.
 	it("should hint for a plugin version mismatch that carries no code", ({ expect }) => {
 		expect.assertions(1);
 

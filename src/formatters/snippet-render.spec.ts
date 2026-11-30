@@ -140,9 +140,7 @@ describe("expandTabs via formatSourceSnippet", () => {
 			styles: createPlainStyles(),
 		});
 
-		// Content tabs are expanded to spaces (gutter indent is a literal \t)
 		expect(formatted).toContain("    const a = 1;");
-		// Two tabs -> 8 spaces (4 + 4)
 		expect(formatted).toContain("        expect(a).toBe(2);");
 		expect(formatted).toContain("expect(a).toBe(2);");
 	});

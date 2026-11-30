@@ -7,17 +7,13 @@ import {
 
 import type { FileSystem } from "../utils/file-system.ts";
 
-/** Reads the `.luau.map` beside a generated file. */
 export interface V3Mapper {
-	/** The source text the map embeds for `source`, if it embeds any. */
 	getSourceContent: (luauPath: string, source: string) => null | string | undefined;
-	/** The original position of a generated line and column. */
 	mapFromSourceMap: (position: {
 		column?: number | undefined;
 		line: number;
 		luauPath: string;
 	}) => MappedPosition | undefined;
-	/** The original position of the first mapping on a generated line. */
 	mapLineStart: (luauPath: string, luauLine: number) => MappedPosition | undefined;
 }
 
@@ -27,11 +23,6 @@ interface MappedPosition {
 	source: null | string;
 }
 
-/**
- * Answers positions for a generated file from the `.map` beside it.
- * @param fileSystem - Where the `.map` files are read from.
- * @returns The mapper.
- */
 export function createV3Mapper(fileSystem: FileSystem): V3Mapper {
 	const getTraceMap = createTraceMapReader(fileSystem);
 

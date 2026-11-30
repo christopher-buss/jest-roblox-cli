@@ -264,9 +264,6 @@ describe(narrowForLuauRun, () => {
 	it("should clear the FS pattern when filter is active but no files match", ({ expect }) => {
 		expect.assertions(1);
 
-		// The raw FS pattern is dropped before the empty-files no-op, so callers
-		// that must run zero tests (workspace mode) handle the empty case
-		// separately rather than relying on this passthrough.
 		const result = narrowForLuauRun({
 			config: make({ testPathPattern: "src/foo/bar.spec" }),
 			filterActive: true,

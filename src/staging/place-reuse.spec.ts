@@ -194,8 +194,6 @@ describe(computePlaceInputsKeyAsync, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 
-		// Nothing at PROJECT_FILE: the key is planned before the project is
-		// written, so reading it back would find the run before this one.
 		volume.fromJSON({ "/cache/assets/model.txt": "one" });
 
 		await expect(keyForAsync(fileSystem)).resolves.toBeString();
@@ -206,8 +204,6 @@ describe(computePlaceInputsKeyAsync, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 
-		// The passes that run between this key and the built place are code,
-		// not inputs: nothing on disk moves when what they emit changes.
 		volume.fromJSON({ "/cache/assets/model.txt": "one" });
 
 		const before = await keyForAsync(fileSystem, { stagingVersions: [1] });
@@ -222,8 +218,6 @@ describe(computePlaceInputsKeyAsync, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 
-		// Two passes at 1 and 2 is a different rule from one pass at 12, and a
-		// key that ran them together could not tell a bump from a no-op.
 		volume.fromJSON({ "/cache/assets/model.txt": "one" });
 
 		const before = await keyForAsync(fileSystem, { stagingVersions: [1, 2] });
@@ -238,9 +232,6 @@ describe(computePlaceInputsKeyAsync, () => {
 
 		const { fileSystem } = createMemoryFileSystem();
 
-		// Manifests arrive in whatever order the packages were prepared in.
-		// Sorting the lines is what keeps that order from reading as a
-		// changed input and rebuilding a place that is already on disk.
 		const first = manifest({
 			files: { "src/a.luau": fromAny({ sourceHash: "aaa" }) },
 			shadowDir: "/cache/shadow-a",
@@ -254,6 +245,29 @@ describe(computePlaceInputsKeyAsync, () => {
 		await expect(keyForAsync(fileSystem, { manifests: [second, first] })).resolves.toBe(
 			await keyForAsync(fileSystem, { manifests: [first, second] }),
 		);
+	});
+
+	it("should report the same key for the same tree at two checkout paths", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem({
+			"/one/cache/assets/model.txt": "one",
+			"/two/cache/assets/model.txt": "one",
+		});
+
+		async function keyAtAsync(checkout: string) {
+			return computePlaceInputsKeyAsync({
+				digestCacheFile: path.posix.join(checkout, "cache/input-digests"),
+				fileSystem,
+				manifests: [],
+				projectFile: path.posix.join(checkout, "cache/synthesized.project.json"),
+				projectJson: project({ Assets: "assets" }),
+				shadowRoots: [],
+				stagingVersions: [1],
+			});
+		}
+
+		await expect(keyAtAsync("/two")).resolves.toBe(await keyAtAsync("/one"));
 	});
 
 	it("should report undefined and warn when the project text cannot be parsed", async ({

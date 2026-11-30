@@ -12,28 +12,17 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { buildImplicitProject } from "./implicit-project.ts";
 import type { RunSeams } from "./seams.ts";
 
-/** Inputs of {@link resolveRunProjectsAsync}. */
 export interface ResolveRunProjectsInput {
-	/** Typecheck options from the CLI. */
 	cliTypecheck: TypecheckCliOptions;
-	/** Where the run reads. */
 	fileSystem: FileSystem;
-	/** Config with the CLI options merged in. */
 	rootConfig: ResolvedConfig;
-	/** Seams the projects resolve through. */
 	seams: Pick<
 		RunSeams,
 		"childProcess" | "createSetupResolver" | "resolveAllProjects" | "tsconfigReader"
 	>;
-	/** Profiler of the run. */
 	timing: TimingCollector;
 }
 
-/**
- * The Rojo tree of a run, or none on a typecheck-only run.
- * @param context - Typecheck options, file system and root config.
- * @returns The resolved Rojo tree, or `undefined`.
- */
 export function readRunRojoTree({
 	cliTypecheck,
 	fileSystem,
@@ -45,12 +34,6 @@ export function readRunRojoTree({
 	return typecheck.only ? undefined : loadRojoTree(rootConfig, fileSystem);
 }
 
-/**
- * The configured projects, or the one implicit project a config without
- * `projects` runs, with their setup files resolved to Instance paths.
- * @param context - Layout inputs.
- * @returns Every resolved project.
- */
 export async function resolveRunProjectsAsync(
 	context: ResolveRunProjectsInput,
 ): Promise<Array<ResolvedProjectConfig>> {

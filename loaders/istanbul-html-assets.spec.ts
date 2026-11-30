@@ -42,8 +42,6 @@ describe("istanbul html assets module", () => {
 		const names = assets.html.map((asset) => asset.name);
 
 		expect(names).toContain("base.css");
-		// istanbul copies `vendor/` into the same report directory, so the two
-		// arrive as one flat list rather than a nested one.
 		expect(names).toContain("prettify.js");
 	});
 
@@ -54,8 +52,6 @@ describe("istanbul html assets module", () => {
 
 		expect(findAsset(assets, "base.css").text).toContain("body");
 
-		// The png decodes back to its magic bytes, so the base64 it travels as
-		// is the file rather than a mangled utf-8 read of it.
 		const favicon = decodeAsset(findAsset(assets, "favicon.png"));
 
 		expect(favicon.subarray(0, 4).toHex()).toBe("89504e47");

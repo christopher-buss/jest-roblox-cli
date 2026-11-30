@@ -11,29 +11,16 @@ import { resolveChangeScope } from "./change-scope.ts";
 import type { PartialRun, PartialRunInput } from "./partial-run.ts";
 import { resolvePartialRun } from "./partial-run.ts";
 
-/** A Partial Run and the scope its files are classified in. */
 export type RelatedRun = PartialRun & {
-	/** Roots and triggers the files are classified against. */
 	scope: ChangeScope;
 };
 
-/** Inputs of {@link resolveRelatedRun}. */
 export interface RelatedRunInput extends Pick<PartialRunInput, "cli" | "seams" | "timing"> {
-	/** File system the workspace markers are looked up on. */
 	fileSystem: FileSystem;
-	/** Reads the Rojo tree of the run; none on a typecheck-only run. */
 	readRojoTree: () => RojoTreeNode | undefined;
-	/** Root config of the run. */
 	rootConfig: ResolvedConfig;
 }
 
-/**
- * Resolve the files of a Partial Run and the scope they are classified in.
- *
- * @param input - CLI options, Rojo tree, root config, file system, git runner
- *   and profiler.
- * @returns The Partial Run with its scope, or `undefined` on a full run.
- */
 export function resolveRelatedRun({
 	fileSystem,
 	readRojoTree,

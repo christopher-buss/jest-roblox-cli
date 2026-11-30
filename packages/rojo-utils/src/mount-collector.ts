@@ -42,8 +42,11 @@ export function collectMounts({
 	currentDataModelPath,
 	node,
 }: {
+	/** Tells a directory mount from a file mount on the host. */
 	classify: PathClassifier;
+	/** The slash-separated instance path of `node`. */
 	currentDataModelPath: string;
+	/** The subtree to collect mounts from. */
 	node: RojoTreeNode;
 }): Array<Mount> {
 	return listMounts(node, currentDataModelPath).flatMap(({ dataModelPath, fsPath }) => {

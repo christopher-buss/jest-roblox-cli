@@ -29,8 +29,6 @@ const VENDOR_SHARED: RojoTreeNode = { Vendor: { Shared: { $path: "../../shared" 
 const RBXTS_INCLUDE: RojoTreeNode = {
 	rbxts_include: {
 		$path: "../../include",
-		// The loader folds this in before the pool sees it, so what pools is
-		// each leaf the generated project mounts.
 		node_modules: { $path: "../../vendor/node_modules.project.json" },
 	},
 };
@@ -75,9 +73,6 @@ function writeSharedDependencies(workspace: string): void {
 	fs.mkdirSync(include, { recursive: true });
 	fs.writeFileSync(path.join(include, "runtime.luau"), "return {}\n");
 
-	// `init.luau` directories, which rojo mounts as ModuleScripts rather than
-	// Folders, the shape every `@rbxts/*` package has. Two of them, because
-	// the pool gives each leaf an entry of its own.
 	for (const leaf of NODE_MODULES_LEAVES) {
 		const directory = path.join(workspace, "vendor/packages", leaf);
 		fs.mkdirSync(directory, { recursive: true });
@@ -129,8 +124,6 @@ describe("synthesizer + rojo build integration", () => {
 			const root = readSourcemap(synthProjectPath);
 			const pool = namedNodes(root, "__shared");
 
-			// One copy of the shared directory in the whole place, under the
-			// pool, and a marker in each package where the copy used to be.
 			expect(namedNodes(root, "sharedModule")).toHaveLength(1);
 			expect(pool).toHaveLength(1);
 			expect(childNames(pool[0]!)).toHaveLength(1);
@@ -164,8 +157,6 @@ describe("synthesizer + rojo build integration", () => {
 
 			const root = readSourcemap(synthProjectPath);
 
-			// The mount pools even though the node declares a child beside it,
-			// and the `init.luau` leaf the inlined project mounts pools with it.
 			expect(nodesBuiltFrom(root, path.join(workspace, "include/runtime.luau"))).toHaveLength(
 				1,
 			);
@@ -177,12 +168,9 @@ describe("synthesizer + rojo build integration", () => {
 					);
 				}),
 			).toHaveLength(NODE_MODULES_LEAVES.length);
-			// The child stays where the package wrote it, under the marker.
 			expect(namedNodes(root, "rbxts_include").map((node) => childNames(node))).toStrictEqual(
 				[["node_modules"], ["node_modules"]],
 			);
-			// And each stage still answers the absolute path compiled output
-			// writes, down to every leaf.
 			expect(
 				namedNodes(root, "rbxts_include").map((stage) => {
 					return NODE_MODULES_LEAVES.map(

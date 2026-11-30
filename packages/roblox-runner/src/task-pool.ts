@@ -219,7 +219,9 @@ export function allocateTaskSlots({
 	concurrency,
 	placeCount,
 }: {
+	/** The total number of tasks to run at once. */
 	concurrency: number;
+	/** The number of places to spread the tasks over. */
 	placeCount: number;
 }): Array<PlaceSlotAllocation> {
 	return spreadSlots(Array.from({ length: placeCount }), concurrency).map(
@@ -238,18 +240,10 @@ async function backoffAsync({
 	slot: number;
 	state: PlaceState;
 }): Promise<void> {
-	// A non-positive server retry-after (e.g. a 429 carrying `retry-after: 0`)
-	// would spin into a tight retry loop, so fall back to the default delay.
 	const genuineMs =
 		retryAfterMs !== undefined && retryAfterMs > 0 ? retryAfterMs : DEFAULT_BACKOFF_MS;
-	// Negative infinity until the first completion, so a startup backoff is
-	// always read as genuine rather than recycle lag.
 	const sinceCompletion = runtime.now() - state.lastCompletionMs;
 	const waitMs = sinceCompletion < RECYCLE_LAG_MS ? RECYCLE_LAG_MS - sinceCompletion : genuineMs;
-	// The signal, not the wait: a 429 carries a server retry delay, a full place
-	// carries none, and the recycle-lag branch above can shorten either one.
-	// The two are not interchangeable to a reader: one is scoped to this
-	// place, the other to the whole key.
 	const kind = retryAfterMs === undefined ? "place-full" : "rate-limit";
 	runtime.onBackoff?.({ kind, placeIndex: state.placeIndex, slot, waitMs });
 	try {
@@ -329,8 +323,6 @@ async function workerAsync({
 		}
 
 		releaseTask(runtime.live);
-		// Tracks slot-recycle lag (a backoff signal right after a completion)
-		// versus a genuinely-full place, per place across its slots.
 		state.lastCompletionMs = runtime.now();
 		runtime.onResult(result, slot);
 	}
@@ -342,8 +334,6 @@ function spawnWorkers(
 ): Array<Promise<void>> {
 	const workers: Array<Promise<void>> = [];
 	for (const { place, placeIndex, slots } of allocations) {
-		// One state per place, shared by that place's slots: the recycle-lag
-		// clock is a property of the place, not of an individual slot.
 		const state: PlaceState = { lastCompletionMs: -Infinity, place, placeIndex };
 		for (const slot of slots) {
 			workers.push(workerAsync({ runtime, slot, state }));

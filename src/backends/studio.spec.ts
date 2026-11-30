@@ -31,9 +31,6 @@ import { StudioBackend } from "./studio.ts";
 
 const RUN_TIMEOUT = 300_000;
 
-// Mirrors the wire format StudioBackend emits in `attachSocket`. Used by the
-// send-mock to assert the backend keeps sending the handshake fields.
-// Drift here means the protocol-version handshake regressed.
 const pluginRequest = type({
 	action: "string",
 	configs: "unknown[]",
@@ -154,7 +151,6 @@ async function captureVmRequestAsync(
 	return captured!;
 }
 
-// Any run request, config- or workspace-shaped: what a reply needs to echo.
 const runRequestSchema = type({ action: "string", requestId: "string" });
 
 async function startWithSocketAsync(onSend: (socket: MockWebSocket, data: string) => void) {
@@ -255,18 +251,12 @@ describe("protocol version handshake", () => {
 
 		useSelectionTimers(onTestFinished);
 
-		// A plugin that announces a protocol it does not actually serve:
-		// selected on its announcement, then answering like a pre-v2 plugin
-		// that ignored the request-side `protocolVersion`. Schema rejection on
-		// the response surfaces this as the standard "Invalid plugin message"
-		// error rather than running with no runtime injection.
 		const promise = startWithReplyAsync((requestId) => {
 			return {
 				gameOutput: "[]",
 				jestOutput: envelope([{ jestOutput: successResult() }]),
 				requestId,
 				type: "results",
-				// no protocolVersion: simulating stale plugin
 			};
 		});
 
@@ -293,9 +283,6 @@ describe("protocol version handshake", () => {
 	});
 
 	it("should reject an echo from a protocol older than the current one", async ({ expect }) => {
-		// A plugin that echoes an older protocol than it announced predates this
-		// CLI and must be rejected so the user upgrades rather than running with
-		// stale runtime semantics.
 		expect.assertions(1);
 
 		const promise = startWithReplyAsync((requestId) => {
@@ -317,8 +304,6 @@ describe("protocol version handshake", () => {
 	}) => {
 		expect.assertions(4);
 
-		// Fake timers: the grace window the CLI holds open for announcements is
-		// the only thing this waits on, and it is a real 750ms otherwise.
 		useSelectionTimers(onTestFinished);
 		const backend = new StudioBackend({
 			port: 0,
@@ -401,8 +386,6 @@ describe(StudioBackend, () => {
 			}),
 		);
 
-		// Narrower than the shared `pluginRequest` (whose `configs` is
-		// `unknown[]`): this test reads back each job's `testNamePattern`.
 		const configsRequest = type({
 			configs: type({
 				config: { "testNamePattern?": "string" },
@@ -455,9 +438,6 @@ describe(StudioBackend, () => {
 	});
 
 	describe("experimental vm-parallel", () => {
-		// The CLI resolves the VM count before the plugin sees it: `"auto"` is
-		// one VM per config, a large count clamps to the config count, and a
-		// single VM leaves the field off (the sequential path).
 		it("should send the run budget the coordinator must finish inside", async ({ expect }) => {
 			expect.assertions(1);
 
@@ -494,10 +474,6 @@ describe(StudioBackend, () => {
 	});
 
 	it("should send a workspace entries payload when jobs carry pkg", async ({ expect }) => {
-		// The same run-mode dispatch lights up workspace in the attached
-		// (WebSocket) studio backend. A workspace run sends `workspace.entries`,
-		// not `configs`. The plugin's run-mode runner dispatches on
-		// shape.
 		expect.assertions(4);
 
 		const backend = new StudioBackend({
@@ -700,9 +676,6 @@ describe(StudioBackend, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Distinct from the connection timeout: a plugin was found and asked,
-		// and then went quiet. Saying "waiting for a connection" here would
-		// send the user looking for the wrong fault.
 		expect.assertions(1);
 
 		useSelectionTimers(onTestFinished);
@@ -906,10 +879,6 @@ describe(StudioBackend, () => {
 	it("should surface a top-level whole-run error instead of the count-mismatch guard", async ({
 		expect,
 	}) => {
-		// Regression: a wholesale failure (e.g. LoadString disabled) returns a
-		// bare {success:false, err} for the whole request, not one entry per job.
-		// The entries-vs-jobs guard used to mask the real cause behind
-		// "returned 1 entries but request had N jobs". The error must win.
 		expect.assertions(2);
 
 		const backend = new StudioBackend({
@@ -948,7 +917,6 @@ describe(StudioBackend, () => {
 
 		expect(wss.close).toHaveBeenCalledExactlyOnceWith();
 
-		// A second close() should no-op rather than double-closing.
 		backend.closeAsync();
 
 		expect(wss.close).toHaveBeenCalledExactlyOnceWith();
@@ -974,9 +942,6 @@ describe(StudioBackend, () => {
 	it("should terminate the connected plugin socket on close so the CLI can exit", async ({
 		expect,
 	}) => {
-		// Regression: close() only closed the server, leaving the plugin socket
-		// open. That open handle kept the Node event loop alive and hung the
-		// CLI's process.exitCode-based shutdown whenever a Studio was detected.
 		expect.assertions(1);
 
 		const backend = new StudioBackend({
@@ -997,9 +962,6 @@ describe(StudioBackend, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		// Closing the server does not stop the pool's connect timer. On the
-		// default timeout that handle holds the process open for five minutes
-		// after a failure the caller has already surfaced.
 		expect.assertions(1);
 
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

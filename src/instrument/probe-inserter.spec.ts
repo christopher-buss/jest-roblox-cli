@@ -126,10 +126,6 @@ function wrap({
 
 describe("probe-inserter", () => {
 	describe(insertProbes, () => {
-		// A file that is nothing but its directive run has nowhere to put a
-		// preamble: appended, it lands inside the comment; prepended, the
-		// directive stops opening the file. Nothing to count either, so nothing
-		// to declare.
 		it("should leave a file with no coverage sites verbatim", ({ expect }) => {
 			expect.assertions(3);
 
@@ -214,9 +210,6 @@ describe("probe-inserter", () => {
 			expect(result).not.toContain("__cov_s[__i]");
 		});
 
-		// The one case no fixture in `test/fixtures/coverage-pipeline` covers:
-		// a leading mode directive, which the fold has to skip past. The branch
-		// count is what used to grow the shift, so it varies here too.
 		it("should keep every original line at its original line number", ({ expect }) => {
 			expect.assertions(2);
 
@@ -255,8 +248,6 @@ describe("probe-inserter", () => {
 			expect(result).toContain('__cov_file_key = "test.luau"');
 			expect(result).not.toContain("local __cov_f =");
 			expect(result).not.toContain("local __cov_b =");
-			// Pins the statement-only preamble verbatim; the contract test below
-			// pins the shape once every bucket is in play.
 			expect(result).toMatchSnapshot();
 		});
 
@@ -318,16 +309,12 @@ describe("probe-inserter", () => {
 			});
 
 			expect(result).toStartWith(directives);
-			// Below the preamble a directive no longer opens the file, so
-			// Luau stops reading it however it is spaced.
 			expect(result.slice(directives.length)).not.toContain("--!");
 		});
 
 		it("should keep hoisting past a directive Luau does not act on", ({ expect }) => {
 			expect.assertions(1);
 
-			// Luau reads `--!Native` as a hot comment and ignores it, so the
-			// `--!native` behind it still opens the file and still counts.
 			const directives = "--!strict\n--!Native\n--!native\n";
 			const result = insert({
 				fileKey: "test.luau",
@@ -399,8 +386,6 @@ describe("probe-inserter", () => {
 				],
 			};
 
-			// Luau ends the comment at the `\r` and calls what follows code, so
-			// hoisting the whole line would put `__cov_s[1]` above its own table.
 			const result = insert({
 				fileKey: "test.luau",
 				result: collector,
@@ -523,8 +508,6 @@ describe("probe-inserter", () => {
 			expect(result).toContain("__cov_b[1][1] += 1;");
 			expect(result).toContain("__cov_b[1][2] += 1;");
 			expect(result).toContain("__cov_b[1] = {0, 0}");
-			// The generated Luau is executable instrumentation, so keep its exact
-			// shape stable while the assertions document the important pieces.
 			expect(result).toMatchSnapshot();
 		});
 
@@ -640,8 +623,6 @@ describe("probe-inserter", () => {
 		it("should wrap expr-if arms with __cov_br helper", ({ expect }) => {
 			expect.assertions(3);
 
-			// local x = if true then 1 else 2
-			// columns:  1234567890123456789012345678901234
 			const source = "local x = if true then 1 else 2";
 			const collector: CollectorResult<LuauSpan> = {
 				...emptyResult(),
@@ -703,7 +684,6 @@ describe("probe-inserter", () => {
 		it("should wrap all arms of expr-if with elseif", ({ expect }) => {
 			expect.assertions(3);
 
-			// local x = if a then 1 elseif b then 2 else 3
 			const source = "local x = if a then 1 elseif b then 2 else 3";
 			const collector: CollectorResult<LuauSpan> = {
 				...emptyResult(),
@@ -780,9 +760,6 @@ describe("probe-inserter", () => {
 		it("should nest and/or wraps so outer wraps surround inner wraps", ({ expect }) => {
 			expect.assertions(1);
 
-			// `(a and b) and c`: the outer and inner lhs spans both open at
-			// column 11 and close at column 18. The outer wrap must fully
-			// surround the inner one. columns:        1234567890123456789012345
 			const source = "local v = a and b and c";
 			const collector: CollectorResult<LuauSpan> = {
 				...emptyResult(),
@@ -828,9 +805,6 @@ describe("probe-inserter", () => {
 		it("should nest wraps whose colliding opens close on different lines", ({ expect }) => {
 			expect.assertions(1);
 
-			// `(a and b) and c` across two lines: both lhs opens land at line 1
-			// column 11 but the closes are on different lines, so ordering falls
-			// to the line of the wrap's far end.
 			const source = "local v = a\n\tand b and c";
 			const collector: CollectorResult<LuauSpan> = {
 				...emptyResult(),
@@ -859,25 +833,21 @@ describe("probe-inserter", () => {
 					},
 				],
 				wrapProbes: [
-					// outer lhs `a and b`: line 1 col 11 → line 2 col 7
 					{
 						armIndex: 1,
 						branchIndex: 1,
 						exprLocation: { beginColumn: 11, beginLine: 1, endColumn: 7, endLine: 2 },
 					},
-					// outer rhs `c`: line 2
 					{
 						armIndex: 2,
 						branchIndex: 1,
 						exprLocation: { beginColumn: 12, beginLine: 2, endColumn: 13, endLine: 2 },
 					},
-					// inner lhs `a`: line 1 col 11 → col 12
 					{
 						armIndex: 1,
 						branchIndex: 2,
 						exprLocation: { beginColumn: 11, beginLine: 1, endColumn: 12, endLine: 1 },
 					},
-					// inner rhs `b`: line 2
 					{
 						armIndex: 2,
 						branchIndex: 2,
@@ -888,15 +858,12 @@ describe("probe-inserter", () => {
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
-			// The outer open stays outside the inner open on line 1.
 			expect(result).toContain("local v = __cov_br(1, 1, __cov_br(2, 1, a)");
 		});
 
 		it("should keep a point probe outside a wrap opening at the same column", ({ expect }) => {
 			expect.assertions(1);
 
-			// A statement bump and a wrap open landing on the same column: the
-			// bump stays to the left of (outside) the wrap.
 			const source = "0000000000ab";
 			const collector: CollectorResult<LuauSpan> = {
 				...emptyResult(),

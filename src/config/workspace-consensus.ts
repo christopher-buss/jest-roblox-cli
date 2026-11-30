@@ -3,11 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { Config } from "./config-types.ts";
 import type { CliOptions } from "./resolved-config.ts";
 
-/** Where a workspace-wide field value can come from. */
 export interface FieldSources {
-	/** CLI flags; they override every package. */
 	readonly cli: CliOptions;
-	/** Raw config of each selected package. */
 	readonly perPackageConfigs: ReadonlyArray<PackageConfigEntry>;
 }
 
@@ -53,16 +50,6 @@ class WorkspaceConsensusError extends Error {
 	}
 }
 
-/**
- * Read a field from every package and require one shared value.
- *
- * @template T - Field value type.
- * @param perPackageConfigs - Raw config of each selected package.
- * @param spec - Field name and how to read it from a config.
- * @returns The shared value, or `undefined` when no package declares it.
- * @throws {WorkspaceConsensusError} If packages declare different values, or
- *   some declare it and others do not.
- */
 export function computeConsensus<T>(
 	perPackageConfigs: ReadonlyArray<PackageConfigEntry>,
 	spec: ConsensusSpec<T>,
@@ -97,13 +84,6 @@ export function computeConsensus<T>(
 	throw new WorkspaceConsensusError(spec.name, groups, omittedBy);
 }
 
-/**
- * Require packages to agree on a field without reading its value.
- *
- * @param perPackageConfigs - Raw config of each selected package.
- * @param spec - Field name and how to read it from a config.
- * @throws {WorkspaceConsensusError} If the packages do not agree.
- */
 export function assertConsensus(
 	perPackageConfigs: ReadonlyArray<PackageConfigEntry>,
 	spec: ConsensusSpec<unknown>,
@@ -111,21 +91,11 @@ export function assertConsensus(
 	computeConsensus(perPackageConfigs, spec);
 }
 
-/**
- * Resolve a field from the CLI, else package consensus, else its default.
- *
- * @template T - Field value type.
- * @param options - Field sources and the field spec.
- * @returns The resolved value.
- * @throws {WorkspaceConsensusError} If no CLI value is given and the packages
- *   do not agree.
- */
 export function resolveField<T>({
 	cli,
 	perPackageConfigs,
 	spec,
 }: FieldSources & {
-	/** Field name, readers and default. */
 	readonly spec: RequiredFieldSpec<T>;
 }): T {
 	const cliValue = spec.readCli(cli);
@@ -137,21 +107,11 @@ export function resolveField<T>({
 	return consensus ?? spec.default;
 }
 
-/**
- * Resolve a field from the CLI, else package consensus.
- *
- * @template T - Field value type.
- * @param options - Field sources and the field spec.
- * @returns The resolved value, or `undefined` when no source sets it.
- * @throws {WorkspaceConsensusError} If no CLI value is given and the packages
- *   do not agree.
- */
 export function resolveOptionalField<T>({
 	cli,
 	perPackageConfigs,
 	spec,
 }: FieldSources & {
-	/** Field name and readers. */
 	readonly spec: OptionalFieldSpec<T>;
 }): T | undefined {
 	const cliValue = spec.readCli(cli);

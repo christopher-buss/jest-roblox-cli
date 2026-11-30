@@ -32,7 +32,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "    expect(2 + 2).toBe(5);";
 
-		// expect at 4, .toBe starts at 17, 'toBe' at 18 (1-indexed = 19)
 		expect(findExpectationColumn(line)).toBe(19);
 	});
 
@@ -41,7 +40,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "expect(result).toEqual({ a: 1 });";
 
-		// expect at 0, .toEqual starts at 14, 'toEqual' at 15 (1-indexed = 16)
 		expect(findExpectationColumn(line)).toBe(16);
 	});
 
@@ -50,7 +48,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "expect(value).not.toBe(undefined);";
 
-		// .not at 13, .toBe at 17, 'toBe' at 18 (1-indexed = 19)
 		expect(findExpectationColumn(line)).toBe(19);
 	});
 
@@ -59,7 +56,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "expect(x) . toBe(5);";
 
-		// 'toBe' starts at 12 (1-indexed = 13)
 		expect(findExpectationColumn(line)).toBe(13);
 	});
 
@@ -82,7 +78,6 @@ describe(findExpectationColumn, () => {
 
 		const line = '\t\texpect(player.name):toBe("Alice")';
 
-		// tabs at 0,1, expect at 2, ':toBe' at 21, 'toBe' at 22 (1-indexed = 23)
 		expect(findExpectationColumn(line)).toBe(23);
 	});
 
@@ -91,8 +86,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "\t\texpect(foo).toHaveBeenCalled();";
 
-		// tabs at 0,1, expect at 2, '.' at 13, 'toHaveBeenCalled' at 14
-		// (1-indexed = 15)
 		expect(findExpectationColumn(line)).toBe(15);
 	});
 
@@ -101,7 +94,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "            expect.assertions(2);";
 
-		// 'assertions' at 19 (1-indexed = 20)
 		expect(findExpectationColumn(line)).toBe(20);
 	});
 
@@ -110,8 +102,6 @@ describe(findExpectationColumn, () => {
 
 		const line = "\t\texpect.assertions(3);";
 
-		// tabs at 0,1, expect at 2, '.assertions' at 8, 'assertions' at 9
-		// (1-indexed = 10)
 		expect(findExpectationColumn(line)).toBe(10);
 	});
 });

@@ -79,17 +79,11 @@ async function stageAsync({
 }
 
 describe(stageRunAsync, () => {
-	// `buildSourceMapper` reads `<outDir>/x.luau.map` through this config's
-	// `rojoProject`. Only the user's project points at the real `outDir`; a
-	// swapped field degrades every frame to a bare Luau path with no error, so
-	// the whole object is pinned.
 	it("should change only placeFile when coverage rebuilds the place", async ({ expect }) => {
 		expect.assertions(3);
 
 		const { fileSystem } = createMemoryFileSystem();
 		const rootConfig = makeConfig({ collectCoverage: true });
-		// Snapshot before the call, so a field mutated in place cannot move
-		// the oracle along with the value under test.
 		const before = structuredClone(rootConfig);
 
 		const staged = await stageAsync({ fileSystem, rootConfig, seams: makeSeams() });
@@ -261,6 +255,22 @@ describe(stageRunAsync, () => {
 
 		await stageAsync({ fileSystem, rootConfig: makeConfig({ collectCoverage: true }), seams });
 
+		expect(volume.existsSync(BUILD_MANIFEST_PATH)).toBeFalse();
+	});
+
+	it("should write no manifest when the build fails", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		const seams = createRunSeams({
+			prepareCoverage: vi.fn<RunSeams["prepareCoverage"]>(async () => {
+				throw new Error("rojo build failed");
+			}),
+		});
+
+		await expect(
+			stageAsync({ fileSystem, rootConfig: makeConfig({ collectCoverage: true }), seams }),
+		).rejects.toThrow("rojo build failed");
 		expect(volume.existsSync(BUILD_MANIFEST_PATH)).toBeFalse();
 	});
 });

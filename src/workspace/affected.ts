@@ -13,11 +13,8 @@ import { NX_MARKER, TURBO_MARKER } from "./workspace-root.ts";
 
 const JEST_CONFIG_MARKER = /^jest\.config\.[^.]+$/;
 
-/** What the affected walk reads, and what it launches. */
 export interface AffectedContext {
-	/** What runs `turbo` / `nx`. */
 	childProcess: ChildProcessRunner;
-	/** Where the workspace markers are read. */
 	fileSystem: FileSystem;
 }
 
@@ -60,7 +57,6 @@ const nxShowProjectsOutputSchema = type("string[]");
 
 const nxShowProjectOutputSchema = type({ root: "string" });
 
-// Guards `ref` against injection into the cmd.exe line `runTool` builds.
 const validRefPattern = /^[\w./~^-]+$/;
 
 interface TurboPackage {
@@ -68,16 +64,6 @@ interface TurboPackage {
 	relativePath: string;
 }
 
-/**
- * The packages turbo or nx report as affected since `ref`.
- * @param options - Workspace root, ref and process seams.
- * @param options.childProcess - Runner that spawns turbo or nx.
- * @param options.fileSystem - File system that finds the workspace marker.
- * @param options.ref - Git ref to compare against.
- * @param options.workspaceRoot - Workspace root directory.
- * @returns Each affected package with its absolute directory.
- * @throws {Error} When the ref is invalid or turbo or nx fails.
- */
 export function getAffectedPackages({
 	childProcess,
 	fileSystem,
@@ -113,7 +99,6 @@ function hasJestConfig(fileSystem: FileSystem, packageDirectory: string): boolea
 	return fileSystem.readdirSync(packageDirectory).some((entry) => JEST_CONFIG_MARKER.test(entry));
 }
 
-// Strings only because `runTool` passes `encoding: "utf8"`.
 const toolFailureSchema = type({ "stderr?": "string", "stdout?": "string" });
 
 type ToolFailure = typeof toolFailureSchema.infer;

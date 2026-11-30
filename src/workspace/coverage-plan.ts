@@ -2,11 +2,6 @@ import { pickCoverageSettings } from "../config/coverage-settings.ts";
 import type { WorkspaceCoverageOptions } from "../shadow/workspace-prepare.ts";
 import type { prepareWorkspaceCoverageMap } from "./coverage-attach.ts";
 
-/**
- * Select the packages that ran and opted into coverage.
- * @param input - Package contexts, loaded packages and pending entries.
- * @returns The packages to instrument, with their coverage settings.
- */
 export function buildWorkspaceCoveragePlan({
 	contexts,
 	loaded,

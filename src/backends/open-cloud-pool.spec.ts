@@ -96,10 +96,6 @@ describe(drainStealingPoolAsync, () => {
 	it("should launch a replacement task when a worker defers queued work", async ({ expect }) => {
 		expect.assertions(1);
 
-		// Open Cloud rejects a task returning over 4 MiB, so a worker whose
-		// envelope fills up stops early and leaves the rest of the queue.
-		// The deferral must earn exactly one replacement launch, or the
-		// packages it left behind never come back.
 		const runTask = stepTask([deferredAlpha(), settled("beta"), settled("gamma")]);
 
 		await drainStealingPoolAsync({
@@ -115,9 +111,6 @@ describe(drainStealingPoolAsync, () => {
 	it("should stop relaunching once every deferral has been answered", async ({ expect }) => {
 		expect.assertions(1);
 
-		// A replacement that drains the queue ends the chain. Without the
-		// claim on launch, the same deferral could be answered twice and
-		// the wave would keep firing tasks that have nothing left to do.
 		const runTask = stepTask([deferredAlpha(), settled("beta"), settled("gamma"), settled()]);
 
 		await drainStealingPoolAsync({
@@ -133,8 +126,6 @@ describe(drainStealingPoolAsync, () => {
 	it("should bound the replacement chain when every task keeps deferring", async ({ expect }) => {
 		expect.assertions(1);
 
-		// A worker always takes at least one item, so a run can never need
-		// more than one extra task per job.
 		const runTask = stepTask([deferredAlpha()]);
 
 		const results = await drainStealingPoolAsync({
@@ -144,7 +135,6 @@ describe(drainStealingPoolAsync, () => {
 			taskCount: 2,
 		});
 
-		// parallel (2) + one launch per job (2).
 		expect(results).toHaveLength(4);
 	});
 
@@ -195,9 +185,6 @@ describe(drainStealingPoolAsync, () => {
 		const seen: Array<string> = [];
 
 		async function executeAsync(): Promise<ScriptResult> {
-			// Let the polling loop tick once before the task finishes so
-			// the entry is consumed mid-flight rather than only on the
-			// final drain.
 			await new Promise<void>((resolve) => {
 				setImmediate(resolve);
 			});
@@ -370,8 +357,6 @@ describe(drainStealingPoolAsync, () => {
 		const joined = writes.join("");
 
 		expect(joined).toContain("memory-store.sorted-map:read");
-		// Only one warning even though the failing read happens twice (poll
-		// + final drain).
 		expect(writes.filter((line) => line.includes("streaming disabled"))).toHaveLength(1);
 	});
 

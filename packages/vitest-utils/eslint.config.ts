@@ -1,4 +1,4 @@
-import { isentinel } from "@isentinel/eslint-config";
+import { GLOB_SRC, isentinel } from "@isentinel/eslint-config";
 
 const SOURCE_FILES = ["src/**/*.ts"];
 
@@ -51,28 +51,20 @@ export default isentinel(
 		},
 	},
 	{
-		name: "project/jsdoc",
-		files: SOURCE_FILES,
+		name: "project/comment-length",
+		files: [GLOB_SRC],
 		rules: {
-			"jsdoc/require-jsdoc": [
+			"comment-length/limit-single-line-comments": [
 				"error",
 				{
-					checkConstructors: false,
-					contexts: [
-						"TSInterfaceDeclaration",
-						"TSTypeAliasDeclaration",
-						"TSEnumDeclaration",
-						"TSMethodSignature",
-						"TSPropertySignature",
+					maxLength: 82,
+					semanticComments: [
+						"oxlint-disable",
+						"oxlint-enable",
+						"Stryker disable",
+						"Stryker restore",
 					],
-					publicOnly: { ancestorsOnly: true },
-					require: {
-						ArrowFunctionExpression: true,
-						ClassDeclaration: true,
-						FunctionDeclaration: true,
-						FunctionExpression: true,
-						MethodDefinition: true,
-					},
+					tabSize: 4,
 				},
 			],
 		},

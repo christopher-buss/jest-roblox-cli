@@ -195,9 +195,6 @@ describe(atomicWrite, () => {
 		expect(nonce).toHaveLength(8);
 	});
 
-	// Two live writers on one target would otherwise share a temp pathname,
-	// and so would a writer handed a pid the operating system recycled from the
-	// owner whose stray the sweep is on its way to delete.
 	it("should give two writes to one target different temp names", ({ expect }) => {
 		expect.assertions(1);
 
@@ -281,10 +278,6 @@ describe(atomicWrite, () => {
 		);
 	});
 
-	// The sibling's name is the same length as the target's on purpose: the
-	// stamp is read at a fixed offset, so an equal-length name is exactly the
-	// one a sweep that skipped the prefix check would read a valid stamp out of
-	// and delete.
 	it("should leave a sibling target's stray temp file alone", ({ expect }) => {
 		expect.assertions(1);
 
@@ -330,9 +323,6 @@ describe(atomicWrite, () => {
 		);
 	});
 
-	// Only a writer from before the nonce existed leaves one, and that is the
-	// writer a recycled pid can put back behind this very name while the sweep
-	// runs. Whoever the pid names now, the file stays.
 	it("should leave a temp file carrying no nonce alone", ({ expect }) => {
 		expect.assertions(1);
 

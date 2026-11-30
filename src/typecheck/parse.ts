@@ -13,11 +13,6 @@ interface TscErrorDetail {
 	message: string;
 }
 
-/**
- * Parse `tsc` output into diagnostics by file.
- * @param stdout - The compiler's standard output.
- * @returns The diagnostics, grouped by file path.
- */
 export function parseTscOutput(stdout: string): RawErrorsMap {
 	const map: RawErrorsMap = new Map();
 	let previousError: TypeTestDiagnostic | undefined;

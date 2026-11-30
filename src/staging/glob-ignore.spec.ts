@@ -60,10 +60,6 @@ describe(createIgnoreMatcher, () => {
 
 		const matcher = createIgnoreMatcher([]);
 
-		// The saving the fast path exists for: the split asks this of every
-		// file it walks, so a matcher that can only ever answer no must cost
-		// nothing to build or to ask. One shared function is what says the
-		// empty case never reached picomatch, which builds a fresh one.
 		expect(matcher("D:/repo/out/thing.luau")).toBeFalse();
 		expect(matcher).toBe(createIgnoreMatcher([]));
 	});
@@ -76,6 +72,29 @@ describe(createIgnoreMatcher, () => {
 		expect(matcher("D:\\repo\\out\\thing.luau")).toBeTrue();
 		expect(matcher("/repo/out/thing.luau")).toBeTrue();
 		expect(matcher("/repo/src/thing.luau")).toBeFalse();
+	});
+
+	it("should match a drive-anchored pattern only through the drive-letter spelling", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const matcher = createIgnoreMatcher(["D:/repo/out/**"]);
+
+		expect(matcher("D:\\repo\\out\\thing.luau")).toBeTrue();
+		expect(matcher("d:\\repo\\out\\thing.luau")).toBeTrue();
+		expect(matcher("/repo/out/thing.luau")).toBeFalse();
+	});
+
+	it("should match a drive-free pattern against a path that carries a drive letter", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const matcher = createIgnoreMatcher(["/repo/out/**"]);
+
+		expect(matcher("D:\\repo\\out\\thing.luau")).toBeTrue();
+		expect(matcher("D:\\repo\\src\\thing.luau")).toBeFalse();
 	});
 
 	it("should match a path through a dot-directory", ({ expect }) => {

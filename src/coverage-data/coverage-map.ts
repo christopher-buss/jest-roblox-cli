@@ -50,20 +50,15 @@ export interface CoverageMap {
 	statementMap: Record<string, SourceLocation>;
 }
 
-/** Outcome of reading a coverage map file. */
 export type ReadCoverageMapResult =
 	| {
-			/** No file exists at the path. */
-			kind: "missing";
-	  }
-	| {
-			/** The file exists but is not a valid coverage map. */
 			kind: "invalid";
 	  }
 	| {
-			/** The file parsed. */
+			kind: "missing";
+	  }
+	| {
 			kind: "ok";
-			/** The parsed coverage map. */
 			map: CoverageMap;
 	  };
 
@@ -78,20 +73,13 @@ const coverageMapSchema = type({
 	"statementMap": type({ "[string]": spanSchema }),
 }).as<CoverageMap>();
 
-/**
- * Writes a coverage map without a stray sweep.
- * @param options - Destination, filesystem and map.
- */
 export function writeCoverageMap({
 	filePath,
 	fileSystem,
 	map,
 }: {
-	/** Destination of the map file. */
 	filePath: string;
-	/** Filesystem to write to. */
 	fileSystem: FileSystem;
-	/** Map to serialize. */
 	map: CoverageMap;
 }): void {
 	atomicWrite({
@@ -102,13 +90,6 @@ export function writeCoverageMap({
 	});
 }
 
-/**
- * Reads a coverage map file.
- * @param filePath - Where the map JSON is read from.
- * @param fileSystem - Filesystem to read.
- * @returns The parsed map, or why it could not be read.
- * @throws When reading fails for a reason other than a missing file.
- */
 export function readCoverageMap(filePath: string, fileSystem: FileSystem): ReadCoverageMapResult {
 	const contents = readUnlessMissing(filePath, fileSystem);
 	if (contents === undefined) {

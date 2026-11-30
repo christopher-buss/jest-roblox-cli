@@ -1,14 +1,5 @@
 --!nocheck
--- Lute-driven test for the shared runner-result builder: the one seam both
--- runners assemble their `runner` envelope through, so a new result dimension
--- cannot land on one mode and miss the other. The module under test is inlined
--- into the placeholder below by runner-result.spec.ts; the fake `_G`, `require`
--- and `warn` declared here are the upvalues it closes over, so the coverage
--- sink and its jest-side dependencies stay out of Roblox. Any failed assertion
--- calls error(), failing the wrapper spec.
 
--- Shadows the real (readonly, under lute) global so the module's own sink
--- writes land in a table the assertions below can read.
 local _G = {}
 
 local function fail(message: string)
@@ -21,8 +12,6 @@ local function check(condition: boolean, message: string)
 	end
 end
 
--- Jest-side stand-ins. `armedWith` records what the per-test hook was handed,
--- so the tests can tell an arm from a skip.
 local function makeInstance(name: string, children: any?): any
 	local instance = { Name = name, children = children or {} }
 
@@ -38,7 +27,6 @@ local function makeInstance(name: string, children: any?): any
 end
 
 local JestModule = makeInstance("Jest")
--- Shaped like the real package: `circus/state` under a `circus` folder.
 local CircusStateModule = makeInstance("state")
 local CircusModule =
 	makeInstance("JestCircus", { circus = makeInstance("circus", { state = CircusStateModule }) })
@@ -108,8 +96,6 @@ local stubs = {
 	["./last-seen"] = {
 		arm = function(options: any)
 			if lastSeenArmThrows then
-				-- What the circus hook asserts on a jest-runtime that exposes
-				-- no `setGlobalsForRuntime`.
 				error("JestRuntime exposes no setGlobalsForRuntime", 0)
 			end
 
@@ -130,9 +116,6 @@ local stubs = {
 	},
 }
 
--- The vendored package's own export shape: the root re-exports `circus/init`,
--- which forwards the run entry points and the test globals but NOT
--- `addEventHandler`. That symbol only exists on `circus/state`.
 local function require(target: any)
 	if target == CircusModule then
 		return { getState = function() end, resetState = function() end, run = function() end }
@@ -182,8 +165,6 @@ local function reset()
 	siblingsResolve = true
 end
 
--- T1: a run with no extra dimensions carries no `runner` key at all, so the
--- envelope does not grow an empty field per run.
 local function testBareRunHasNoRunnerKey()
 	reset()
 	local payload = RunnerResult.build(JEST_RESULT, {})
@@ -193,8 +174,6 @@ local function testBareRunHasNoRunnerKey()
 	check(payload.runner == nil, "T1: no dimensions means no runner key")
 end
 
--- T1b: the last-seen record arms through the same resolution attribution uses,
--- so both per-file hooks reach the jest clone this run is about to drive.
 local function testLastSeenArmsAgainstThisRunsJest()
 	reset()
 	local watch = RunnerResult.beginLastSeen(JestModule)
@@ -206,10 +185,6 @@ local function testLastSeenArmsAgainstThisRunsJest()
 	check(typeof(lastSeenArmedWith.now()) == "number", "T1b: and a clock to time the record with")
 end
 
--- T1c: a jest whose packages will not resolve leaves a record that says why,
--- rather than failing the run. Attribution fails a run because a silent zero
--- reads there as an answer; this one only describes a run that has already
--- gone wrong, so it must never be the thing that ends one.
 local function testUnresolvableJestStillWatches()
 	reset()
 	siblingsResolve = false
@@ -223,10 +198,6 @@ local function testUnresolvableJestStillWatches()
 	)
 end
 
--- T1d: an arm that throws inside the circus hook is the same answer as one
--- that could not resolve. The hook asserts on the jest-runtime shape it
--- patches, and that assert fires from inside the run. A record that cannot
--- go on has to reach the abort as a reason, never as the run's cause of death.
 local function testAThrowingArmStillWatches()
 	reset()
 	lastSeenArmThrows = true
@@ -239,10 +210,6 @@ local function testAThrowingArmStillWatches()
 	)
 end
 
--- T1e: both runners abandon through one function here rather than each
--- composing the line beside its own watchdog call. It files the line under the
--- capture the run still owns AND returns it for the abort message, because the
--- print `note` makes lands a scheduler turn later, inside the next run's window.
 local function testAbandonNoteIsFiledAndReturned()
 	reset()
 	local note = RunnerResult.noteAbandon({ failure = "nothing armed" })
@@ -256,10 +223,6 @@ local function testAbandonNoteIsFiledAndReturned()
 	)
 end
 
--- T2: coverage attaches the whole sink, even empty: "the run collected
--- coverage and nothing was hit" is not the same answer as "no coverage run".
--- The sink comes off the state, so what a run reports is what that run armed,
--- whatever the global says by the time the payload is assembled.
 local function testCoverageAttachesTheSink()
 	reset()
 	local state = RunnerResult.beginCoverage(JestModule, { coverage = true })
@@ -272,8 +235,6 @@ local function testCoverageAttachesTheSink()
 	check(next(payload.runner.coverage) == nil, "T2: an untouched sink stays empty")
 end
 
--- T3: coverage off leaves the field absent even when a previous run's hits are
--- still sitting in the sink.
 local function testCoverageOffAttachesNothing()
 	reset()
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
@@ -285,8 +246,6 @@ local function testCoverageOffAttachesNothing()
 	check(_G.__jest_roblox_cov["Foo/bar"] ~= nil, "T3: coverage off leaves the sink alone")
 end
 
--- T4: enabling coverage resets the sink, so a run's map holds only its own
--- hits and never a previous package's.
 local function testBeginCoverageResetsTheSink()
 	reset()
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
@@ -295,8 +254,6 @@ local function testBeginCoverageResetsTheSink()
 	check(next(_G.__jest_roblox_cov) == nil, "T4: the sink starts empty")
 end
 
--- T5: per-test attribution arms against this run's jest instance and the
--- records its test files collect ride out on the payload.
 local function testPerTestCoverageAttaches()
 	reset()
 	nextInstallation = {
@@ -315,9 +272,6 @@ local function testPerTestCoverageAttaches()
 	)
 end
 
--- T5b: the hook is armed against `circus/state`, not the JestCircus package
--- root. Regression: the root re-exports `circus/init`, whose exports carry no
--- `addEventHandler`, so arming there registers nothing and throws mid-run.
 local function testPerTestCoverageResolvesCircusState()
 	reset()
 	RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
@@ -334,8 +288,6 @@ local function testPerTestCoverageResolvesCircusState()
 	)
 end
 
--- T6: no per-test flag means no hook, and a run that recorded nothing leaves
--- the field absent rather than encoding an empty list.
 local function testPerTestCoverageAbsentCases()
 	reset()
 	RunnerResult.beginCoverage(JestModule, { coverage = true })
@@ -350,9 +302,6 @@ local function testPerTestCoverageAbsentCases()
 	check(payload.runner.perTestCoverage == nil, "T6: no records means no field")
 end
 
--- T7: a jest whose circus/expect/runtime packages cannot be resolved fails the
--- run. Attribution that quietly produces nothing reads downstream as "no test
--- covered anything", which is a green, wrong answer.
 local function testUnresolvableJestFailsTheRun()
 	reset()
 	siblingsResolve = false
@@ -361,8 +310,6 @@ local function testUnresolvableJestFailsTheRun()
 	check(not ok, "T7: unresolvable attribution fails the run")
 end
 
--- T7b: an install that failed inside a test file's registry surfaces when the
--- run assembles its envelope, rather than reporting partial attribution.
 local function testFailedInstallFailsTheRun()
 	reset()
 	nextInstallation = { failure = "attempt to call a nil value", records = {} }
@@ -376,7 +323,6 @@ local function testFailedInstallFailsTheRun()
 	)
 end
 
--- T8: setup time is reported only when the patch actually measured some.
 local function testSetupSeconds()
 	reset()
 	local timed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0.25 })
@@ -386,7 +332,6 @@ local function testSetupSeconds()
 	check(untimed.runner == nil, "T8: zero setup time is not reported")
 end
 
--- T9: snapshot writes ride out only when the run wrote one.
 local function testSnapshotWrites()
 	reset()
 	local writes = { ["Foo/__snapshots__/bar.snap"] = "exports[[a]] = [[b]]" }
@@ -397,8 +342,6 @@ local function testSnapshotWrites()
 	check(wroteNothing.runner == nil, "T9: an empty write set is not attached")
 end
 
--- T10: timing passes through as the phase builder handed it over, including
--- the nil the builder returns when timing is off.
 local function testTiming()
 	reset()
 	local phases = { jestRunCLI = 1.5, total = 2 }
@@ -409,9 +352,6 @@ local function testTiming()
 	check(untimed.runner == nil, "T10: no timing means no runner key")
 end
 
--- T11: the failure half of the seam. A run that produced no result assembles
--- here too, so the envelope a runner emits when it fails is the one this module
--- decides rather than one hand-rolled at each throw site.
 local function testFailureEnvelope()
 	reset()
 	local payload = RunnerResult.fail("boom")
@@ -422,9 +362,6 @@ local function testFailureEnvelope()
 	check(payload.runner == nil, "T11: no dimensions means no runner key")
 end
 
--- T12: why a run was abandoned rides in the same `runner` block every other
--- dimension does, so the host reads it where it reads the rest instead of from
--- a field of its own on the entry.
 local function testAbandonReason()
 	reset()
 	local payload = RunnerResult.fail("Timed out after 5s, aborting tests", {
@@ -437,9 +374,6 @@ local function testAbandonReason()
 	check(payload.err ~= nil, "T12: the abandon message travels as the cause")
 end
 
--- T13: a failure with dimensions the run did not produce stays as bare as one
--- with none. An empty `runner` block encodes as `[]`, which reads on the host
--- as a populated-but-empty answer rather than as no answer at all.
 local function testFailureWithoutAbandon()
 	reset()
 	local payload = RunnerResult.fail("boom", {})
@@ -447,8 +381,6 @@ local function testFailureWithoutAbandon()
 	check(payload.runner == nil, "T13: an empty dimension set attaches nothing")
 end
 
--- T14: how far a run got and whether its output was being watched ride in that
--- same block, so a failure that produced nothing else still says both.
 local function testPhaseAndCaptureState()
 	reset()
 	local payload = RunnerResult.fail("Exited with code: 1", {
@@ -461,8 +393,6 @@ local function testPhaseAndCaptureState()
 	check(payload.runner.abandon == nil, "T14: a run nothing abandoned names no reason")
 end
 
--- T15: and each rides on its own, so a runner reporting one of them does not
--- have to invent the others.
 local function testEachDimensionRidesAlone()
 	reset()
 	local phaseOnly = RunnerResult.fail("boom", { phase = "staging" })

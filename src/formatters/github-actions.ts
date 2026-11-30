@@ -12,32 +12,15 @@ import { makeRelative } from "./shared.ts";
 
 const SEPARATOR = " · ";
 
-/**
- * Inputs of `resolveGitHubActionsOptions`.
- */
 export interface ResolveGitHubActionsOptions {
-	/**
-	 * Environment the `GITHUB_*` defaults are read from; defaults to
-	 * `process.env`.
-	 */
 	environment?: Record<string, string | undefined>;
-	/**
-	 * Maps Luau failure locations back to TypeScript source.
-	 */
 	sourceMapper: SourceMapper | undefined;
-	/**
-	 * Formatter options from the config, which win over the environment.
-	 */
 	userOptions: GitHubActionsFormatterOptions;
 }
 
-/** The GitHub Actions formatter's settings, every default applied. */
 export interface ResolvedGitHubActions {
-	/** Whether to write `::error` workflow commands. */
 	annotations: boolean;
-	/** GitHub context the annotations and the summary render with. */
 	context: GitHubActionsOptions;
-	/** Where to append the Job Summary; undefined writes none. */
 	jobSummaryPath: string | undefined;
 }
 
@@ -57,23 +40,11 @@ interface GitHubAnnotation {
 	title: string;
 }
 
-/**
- * Render every failure as an `::error` workflow command.
- * @param result - Run result.
- * @param options - Resolved GitHub context and source mapper.
- * @returns The commands joined by newlines.
- */
 export function formatAnnotations(result: JestResult, options: GitHubActionsOptions): string {
 	const annotations = collectAnnotations(result, options);
 	return annotations.map(formatAnnotation).join("\n");
 }
 
-/**
- * Render the Job Summary markdown: counts, then linked failures.
- * @param result - Run result.
- * @param options - Resolved GitHub context and source mapper.
- * @returns The markdown.
- */
 export function formatJobSummary(result: JestResult, options: GitHubActionsOptions): string {
 	const fileLink = createFileLink(options);
 	const lines = ["## Test Results\n", renderStats(result)];
@@ -107,11 +78,6 @@ export function formatJobSummary(result: JestResult, options: GitHubActionsOptio
 	return lines.join("\n");
 }
 
-/**
- * Merge the formatter options over their `GITHUB_*` environment defaults.
- * @param options - Formatter options, environment and source mapper.
- * @returns What to write, and the GitHub context to write it with.
- */
 export function resolveGitHubActions(options: ResolveGitHubActionsOptions): ResolvedGitHubActions {
 	const { environment = process.env, userOptions } = options;
 	const { jobSummary } = userOptions;

@@ -15,11 +15,6 @@ interface TypesLocation {
 	readonly version: string;
 }
 
-/**
- * Publish the type module atomically so concurrent evaluators read a whole file.
- * @param root0 - Versioned home and filesystem.
- * @returns The alias target directory.
- */
 export function writeLuauConfigTypes({
 	fileSystem,
 	homeDirectory,
@@ -30,11 +25,6 @@ export function writeLuauConfigTypes({
 	return directory;
 }
 
-/**
- * Bootstrap a missing alias target before the evaluator opens it.
- * @param location - Versioned home and filesystem.
- * @returns The write failure, when bootstrap fails.
- */
 export function ensureLuauConfigTypes(location: TypesLocation): Error | undefined {
 	const { homeDirectory, version } = location;
 	const directory = path.join(homeDirectory, ...LUAU_CONFIG_TYPES_FOLDERS, version);

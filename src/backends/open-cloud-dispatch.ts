@@ -20,24 +20,35 @@ import type { PreparedStealing } from "./open-cloud-work-stealing.ts";
 
 /** How an Open Cloud run splits its jobs across tasks. */
 export type OpenCloudSharding =
-	| { bail: boolean; kind: "deferrable"; parallel: ParallelOption }
 	| {
-			bail: boolean;
-			kind: "work-stealing";
-			onPackageResult?: StreamingHooks["onPackageResult"] | undefined;
+			/** Fixed buckets, one task per bucket. */
+			kind: "static";
+			/** Requested shard count, or `"auto"`. */
 			parallel: ParallelOption;
 	  }
-	| { kind: "static"; parallel: ParallelOption };
+	| {
+			/** Stop the run after the first failing package. */
+			bail: boolean;
+			/** Each task takes the next unclaimed job until none are left. */
+			kind: "work-stealing";
+			/** Receives each package result as its task streams it. */
+			onPackageResult?: StreamingHooks["onPackageResult"] | undefined;
+			/** Requested shard count, or `"auto"`. */
+			parallel: ParallelOption;
+	  }
+	| {
+			/** Stop the run after the first failing package. */
+			bail: boolean;
+			/** Fixed buckets whose jobs may defer to a later task. */
+			kind: "deferrable";
+			/** Requested shard count, or `"auto"`. */
+			parallel: ParallelOption;
+	  };
 
-/** What a work-stealing run asks the backend to set up. */
 export interface StealingRequest {
-	/** Whether to stop on the first failing package. */
 	bail: boolean;
-	/** One materializer input per job. */
 	inputs: Array<MaterializerInput>;
-	/** Receives each streamed package result, if set. */
 	onPackageResult?: StreamingHooks["onPackageResult"] | undefined;
-	/** Deadline Roblox gives every task of the run, in milliseconds. */
 	taskTimeout: number;
 }
 
@@ -47,33 +58,20 @@ export interface OpenCloudDispatch extends DispatchBase {
 	sharding: OpenCloudSharding;
 }
 
-/** One Open Cloud task to run. */
 export interface TaskRequest {
-	/** Luau source the task runs. */
 	script: string;
-	/** Task timeout, in milliseconds. */
 	timeout: number;
-	/** Place version the task runs against. */
 	version: VersionContext;
 }
 
 type DispatchRequest = OpenCloudDispatch & {
-	/** Runs one task. */
 	readonly executeAsync: (request: TaskRequest) => Promise<ScriptResult>;
-	/** Sets up the queue and script; `undefined` falls back to deferrable. */
 	readonly prepareStealingAsync: (
 		request: StealingRequest,
 	) => Promise<PreparedStealing | undefined>;
-	/** Place version every task runs against. */
 	readonly version: VersionContext;
 };
 
-/**
- * Run the jobs in the shape their sharding names.
- *
- * @param request - Jobs, sharding, and the task runner.
- * @returns The collected entries of the run.
- */
 export async function dispatchJobsAsync(request: DispatchRequest): Promise<DispatchOutcome> {
 	const { sharding } = request;
 	if (sharding.kind === "work-stealing") {

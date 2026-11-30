@@ -11,14 +11,6 @@ interface PlaceBuildOutcome {
 	elapsedMs: number;
 }
 
-/**
- * Build the place when the backend uses one, and report how long it took.
- * @param input - Backend, discovery and staging products.
- * @param input.backend - Backend whose capabilities decide the build.
- * @param input.discovery - Discovered projects, config, seams and profiler.
- * @param input.staged - Staging products; holds the cache root.
- * @returns The build time.
- */
 export async function buildPlaceForBackendAsync({
 	backend,
 	discovery,

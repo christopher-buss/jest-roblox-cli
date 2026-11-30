@@ -16,31 +16,19 @@ import {
 	unreachableRootWarning,
 } from "./root-reachability.ts";
 
-/** How explicit `luauRoots` are checked. */
 export interface ExplicitRootCheck {
-	/** Names the frame in the warning: "the package", "rootDir". */
 	frameName: string;
-	/** Who declared the roots, named in the warning. */
 	subject?: string | undefined;
-	/** Where a dropped root is reported. */
 	warn: (text: string) => void;
 }
 
-/** What one root discovery reads. */
 export interface RootDiscovery {
-	/** Checks on explicit roots; absent before a build. */
 	check: ExplicitRootCheck | undefined;
-	/** The configured `luauRoots`; an empty list asks for auto-detection. */
 	explicit: ReadonlyArray<string> | undefined;
-	/** File system the roots are probed through. */
 	fileSystem: FileSystem;
-	/** Absolute directory the roots are written relative to. */
 	frame: string;
-	/** Accepts a file name that makes its directory a root. */
 	holdsRoot: (name: string) => boolean;
-	/** Matches a frame-relative root to skip. */
 	isIgnored: (relative: string) => boolean;
-	/** Absent when no rojo project could be read. */
 	rojo: RojoTreeInFrame | undefined;
 }
 
@@ -49,11 +37,6 @@ interface RojoTreeInFrame {
 	tree: RojoTreeNode;
 }
 
-/**
- * The explicit `luauRoots` of one frame, or else its Luau-holding rojo mounts.
- * @param discovery - Frame, explicit roots, rojo tree and checks.
- * @returns Roots, or `undefined` when nothing names any.
- */
 export function discoverLuauRoots(discovery: RootDiscovery): Array<PosixRoot> | undefined {
 	if (discovery.explicit !== undefined && discovery.explicit.length > 0) {
 		return discoverExplicitRoots(discovery, discovery.explicit);
@@ -67,11 +50,6 @@ export function discoverLuauRoots(discovery: RootDiscovery): Array<PosixRoot> | 
 	return roots.length > 0 ? roots : undefined;
 }
 
-/**
- * Any `.luau` or `.lua` file, specs included.
- * @param name - Name of the file to test.
- * @returns Whether the file is Luau.
- */
 export function isLuauFile(name: string): boolean {
 	return name.endsWith(".luau") || name.endsWith(".lua");
 }

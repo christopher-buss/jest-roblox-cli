@@ -27,35 +27,21 @@ import { formatStreamingProgressLine } from "./streaming-progress.ts";
 import type { WorkspaceTypecheckPass } from "./typecheck-pass.ts";
 import { validateBasicWorkspaceFlags } from "./validation.ts";
 
-/** Inputs of {@link createWorkspaceLayout}. */
 export interface WorkspaceLayoutInput {
-	/** Parsed command-line options. */
 	cli: CliOptions;
-	/** Builds the stages of a run over loaded packages. */
 	createRunStages?: typeof createWorkspaceRunStages;
-	/** Where the run reads and writes. */
 	fileSystem: FileSystem;
-	/** Stage reporter of the run. */
 	progress: RunProgress;
-	/** Seams the run reaches outside itself through. */
 	seams: RunSeams;
-	/** Profiler of the run. */
 	timing: TimingCollector;
-	/** The `workspace` config block, if any. */
 	workspace?: undefined | WorkspaceConfig;
 }
 
-/** The types the workspace layout works in. */
 export interface WorkspaceLayoutTypes {
-	/** Results of the entries that ran. */
 	dispatched: DispatchedWorkspace;
-	/** Selected tests of every package. */
 	selection: WorkspaceLayoutSelection;
-	/** The staged synthesized place. */
 	staged: StagedWorkspacePlace;
-	/** Per-package Type Test pass. */
 	typecheck: WorkspaceTypecheckPass;
-	/** Loaded packages and the run options they agree on. */
 	units: WorkspaceUnits;
 }
 
@@ -69,11 +55,6 @@ interface WorkspaceUnits extends RunUnits {
 	workspaceRoot: string;
 }
 
-/**
- * The layout of a workspace run, with one unit per package.
- * @param input - CLI options, dependencies, profiler and workspace config.
- * @returns Answers that read each package's own config.
- */
 export function createWorkspaceLayout(
 	input: WorkspaceLayoutInput,
 ): RunLayout<WorkspaceLayoutTypes> {

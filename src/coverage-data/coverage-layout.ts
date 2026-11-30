@@ -7,27 +7,15 @@ import { BUILD_MANIFEST_FILE } from "./build-manifest.ts";
 const SHADOW_DIR = `${WORK_DIRECTORY}/coverage`;
 const PLACE_DIR = `${WORK_DIRECTORY}/place`;
 
-/** Where one run's coverage artifacts live. */
 export interface CoverageLayout {
-	/** The Build Manifest beside the Coverage Manifest. */
 	buildManifestPath: string;
-	/** The Coverage Manifest. */
 	manifestPath: string;
-	/** Where the place and its synthesized project are written. */
 	placeDirectory: string;
-	/** The instrumented place. */
 	placeFile: string;
-	/** Joined onto a `rootDir`-relative path to name it: empty at the cwd. */
 	rootPrefix: string;
-	/** The instrumented shadow tree. */
 	shadowRoot: string;
 }
 
-/**
- * Resolves the coverage artifact paths of a run.
- * @param rootDirectory - The run's `rootDir`.
- * @returns The layout under `rootDir`.
- */
 export function resolveCoverageLayout(rootDirectory: string): CoverageLayout {
 	const rootPrefix =
 		path.relative(process.cwd(), rootDirectory) === "" ? "" : path.resolve(rootDirectory);

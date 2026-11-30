@@ -17,13 +17,26 @@ export interface PreparedWorkStealing {
 	ttlSeconds: number;
 }
 
+/** Inputs of {@link prepareWorkStealingQueueAsync}. */
 interface PrepareWorkStealingOptions {
+	/** Open Cloud base URL; the public one when absent. */
 	baseUrl?: string | undefined;
-	credentials: { apiKey: string; universeId: string };
+	/** Open Cloud access to the queue. */
+	credentials: {
+		/** Open Cloud API key with MemoryStore access. */
+		apiKey: string;
+		/** Universe that owns the queue. */
+		universeId: string;
+	};
+	/** Items to push, one per package. */
 	packages: ReadonlyArray<QueueItem>;
+	/** Longest time one package may run, in seconds. */
 	perPackageTimeoutSeconds: number;
+	/** Builds the queue writer; an Open Cloud writer when absent. */
 	queueFactory?: (queueId: string) => WorkQueueWriter<QueueItem>;
+	/** Item TTL in seconds; a default when absent. */
 	ttlSeconds?: number;
+	/** Makes the queue ID; `randomUUID` when absent. */
 	uuid?: () => string;
 }
 

@@ -91,10 +91,6 @@ describe("narrowRootToUniverse", () => {
 
 		const fileSystem = seed("modules/ecs/world.luau");
 
-		// The universe reaches `world.luau` and the list takes it, so nothing
-		// survives to narrow towards. Dropping the mount here would leave the
-		// place on the original tree, which serves the module the list
-		// excluded. The shadow is the only tree missing it.
 		expect(
 			narrowRootToUniverse(MOUNT, {
 				fileSystem,
@@ -126,9 +122,6 @@ describe("narrowRootToUniverse", () => {
 	it("should read a mount written with a trailing separator", ({ expect }) => {
 		expect.assertions(1);
 
-		// Wide enough that narrowing pays: a mount whose probed directory holds
-		// nearly all of it is taken whole, which would answer `[""]` here for a
-		// reason that has nothing to do with the separator.
 		const fileSystem = seed(
 			"modules/ecs/world.luau",
 			"modules/other/a.luau",
@@ -136,9 +129,6 @@ describe("narrowRootToUniverse", () => {
 			"client/button.luau",
 		);
 
-		// Every walk slices its results against the root it was handed, so a
-		// separator on the end lands each slice a character in and no probe
-		// matches the universe.
 		expect(
 			narrowRootToUniverse(posixRoot(`${MOUNT}/`), {
 				fileSystem,
@@ -181,8 +171,6 @@ describe("narrowRootToUniverse", () => {
 			"client/d.luau",
 		);
 
-		// `modules/ecs` mirrors its whole subtree, so keeping the plugin
-		// directory as a root of its own would copy and mount it twice.
 		expect(
 			narrowRootToUniverse(MOUNT, {
 				fileSystem,
@@ -219,9 +207,6 @@ describe("narrowRootToUniverse", () => {
 	it("should keep the mount whole when a probed file sits directly in it", ({ expect }) => {
 		expect.assertions(1);
 
-		// A second probe two directories down, so the answer cannot come from
-		// there being only one place to narrow to: the mount holding a probe of
-		// its own is what settles it.
 		const fileSystem = seed(
 			"world.luau",
 			"modules/ecs/query.luau",
@@ -243,8 +228,6 @@ describe("narrowRootToUniverse", () => {
 	it("should keep the mount whole when narrowing would shed almost nothing", ({ expect }) => {
 		expect.assertions(1);
 
-		// Ten of eleven files stay, so the roots buy a project node per sibling
-		// and almost no copying.
 		const fileSystem = seed(
 			"a/one.luau",
 			"a/two.luau",
@@ -271,8 +254,6 @@ describe("narrowRootToUniverse", () => {
 	it("should narrow when the retained share lands exactly on the line", ({ expect }) => {
 		expect.assertions(1);
 
-		// Nine of ten files stay, which is the share itself rather than more
-		// than it, so the roots are worth their nodes.
 		const fileSystem = seed(
 			"a/one.luau",
 			"a/two.luau",
@@ -298,8 +279,6 @@ describe("narrowRootToUniverse", () => {
 	it("should count a file kept by any one root, not by all of them", ({ expect }) => {
 		expect.assertions(1);
 
-		// Ten of eleven files stay, split across two roots. Counting only the
-		// files every root holds would read as nothing kept, and narrow.
 		const fileSystem = seed(
 			"a/one.luau",
 			"a/two.luau",
@@ -326,9 +305,6 @@ describe("narrowRootToUniverse", () => {
 	it("should judge the share against the files the shadow would carry", ({ expect }) => {
 		expect.assertions(1);
 
-		// The copy-ignored siblings never reach the shadow either way, so
-		// counting them would make narrowing look like a win when the mount is
-		// already down to the one directory that holds a probe.
 		const fileSystem = seed("a/one.luau", "b/two.luau", "b/three.luau", "b/four.luau");
 
 		expect(
@@ -425,8 +401,6 @@ describe(narrowRootsInFrame, () => {
 			"client/d.luau",
 		);
 
-		// A mount set that names somewhere else entirely: nothing to redirect,
-		// nothing to demote, so the narrowed root would load from source.
 		expect(
 			narrowLuauRoots([MOUNT], {
 				fileSystem,
@@ -450,9 +424,6 @@ describe(narrowRootsInFrame, () => {
 			"client/d.luau",
 		);
 
-		// Nothing to demote means nothing loads the narrowed root, which is
-		// coverage that comes back empty with the shadow built for it. A mount
-		// set this run could not read is the live way to get here.
 		expect(
 			narrowLuauRoots([MOUNT], {
 				fileSystem,
@@ -474,9 +445,6 @@ describe(narrowRootsInFrame, () => {
 			"client/d.luau",
 		);
 
-		// A luauRoot can sit above the mounts (`luauRoots: ["out"]` against
-		// `$path: "out/modules"`), and only a directory the place actually
-		// mounts is one a demote can rewrite.
 		expect(
 			narrowLuauRoots([MOUNT], {
 				fileSystem,

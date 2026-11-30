@@ -6,18 +6,10 @@ import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 
-/**
- * Inputs of {@link withRunLogAsync}.
- * @template T
- */
 export interface RunLogOptions<T> {
-	/** The bootstrap target, used until the run resolves its own. */
 	config: RunLogTarget;
-	/** File system for the log; defaults to Node's. */
 	fileSystem: FileSystem;
-	/** The target the finished run resolved, if it resolved one. */
 	runTarget: (value: T) => RunLogTarget | undefined;
-	/** Streams to copy into the log. */
 	streams: RunLogStreams;
 }
 
@@ -32,14 +24,6 @@ interface RunLogStreams {
 	stdout: RunLogStream;
 }
 
-/**
- * Run `runAsync` with everything it writes to either stream copied to the
- * run log as it is written.
- * @template T
- * @param options - Bootstrap target, file system, run target and streams.
- * @param runAsync - The run whose output the log copies.
- * @returns The result of `runAsync`.
- */
 export async function withRunLogAsync<T>(
 	{ config, fileSystem, runTarget, streams }: RunLogOptions<T>,
 	runAsync: () => Promise<T>,

@@ -152,8 +152,6 @@ describe(processOrRecoverEntry, () => {
 
 		const result = processEntry({ entry: { jestOutput: FAILURE_ENVELOPE } });
 
-		// `hasExecError` is true when failureMessage is set AND testResults
-		// is empty. Aggregate `numFailedTests` is 0 because no tests ran.
 		expect(result.result.success).toBeFalse();
 		expect(result.result.numFailedTests).toBe(0);
 		expect(failureMessageOf(result)).toContain("Exited with code: 1");
@@ -165,8 +163,6 @@ describe(processOrRecoverEntry, () => {
 	}) => {
 		expect.assertions(1);
 
-		// bannerOutput compose only applies to the exit-code-only case
-		// because that's where the real cause is hidden.
 		const result = processEntry({
 			entry: {
 				bannerOutput: JSON.stringify([{ message: "noise", messageType: 0, timestamp: 0 }]),
@@ -274,8 +270,6 @@ describe(processOrRecoverEntry, () => {
 	}) => {
 		expect.assertions(1);
 
-		// `{}` parses as JSON but fails validateJestResult, which throws a
-		// plain Error (not LuauScriptError).
 		expect(() => processEntry({ entry: { jestOutput: "{}" } })).toThrow(/Invalid Jest result/);
 	});
 });

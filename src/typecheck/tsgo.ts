@@ -17,8 +17,6 @@ const MISSING_TSGO_MESSAGE =
 const MISSING_TSGO_HINT =
 	"npm install -D typescript@7, or run without --typecheck/--typecheckOnly.";
 
-// TypeScript's advice for running 7 beside 6 aliases 7 as `@typescript/native`;
-// `@typescript/native-preview` is the nightly package 7 replaced.
 const TSGO_PACKAGES = [
 	{ name: "tsrs", bin: "tsrs", minimumMajor: 0 },
 	{ name: "@typescript/native", bin: "tsc", minimumMajor: 7 },
@@ -37,13 +35,6 @@ const compositeTsconfigSchema = type({
 	},
 });
 
-/**
- * Spawn tsgo over the project and return its output.
- * @param options - The project, tsconfig, timeouts and spawner.
- * @returns The compiler's output.
- * @rejects {ConfigError} When no TypeScript 7 tsgo is installed.
- * @rejects When tsgo fails to start or times out.
- */
 export async function spawnTsgoAsync(options: CheckerSpawnOptions): Promise<string> {
 	const { childProcess, fileSystem, runTimeout, spawnTimeout } = options;
 	const isComposite = isCompositeProject({

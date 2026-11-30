@@ -13,8 +13,6 @@ type ProjectEntry = {
 	jobIndex: number?,
 }
 
--- Per-config, not upfront: nested mounts with stubs present at once make
--- Jest's parent-traversal config lookup resolve the wrong config.
 type RunHooks = {
 	beforeConfig: ((cfg: Config, index: number) -> ())?,
 	afterConfig: ((cfg: Config, index: number) -> ())?,
@@ -31,7 +29,6 @@ function module.runProjects(
 
 	for index, cfg in configs do
 		local outcome = RunOnce.runEntry(callingScript, cfg, {
-			-- VM hosts pass false: the coordinator's batch capture holds these.
 			capture = cfg.runnerCaptureGameOutput ~= false,
 			cleanUp = if afterConfig
 				then function()

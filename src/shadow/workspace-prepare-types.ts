@@ -16,10 +16,7 @@ export interface WorkspacePackageDescriptor {
 /** One package to instrument, with its resolved coverage settings. */
 export type WorkspaceCoveragePackage = CoverageSettings & WorkspacePackageDescriptor;
 
-/** A package's compiled coverage-ignore and copy-ignore gates. */
 export interface PackageIgnore {
-	/** The `coverageCopyIgnorePatterns` gate. */
 	copyMatcher: CopyIgnoreMatcher;
-	/** Returns `true` for a path the coverage ignore patterns exclude. */
 	matcher: (filePath: string) => boolean;
 }

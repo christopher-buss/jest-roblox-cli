@@ -31,92 +31,49 @@ import { toTypeTestPattern } from "../utils/test-file-kind.ts";
 import { createInstancePathResolver } from "./instance-path.ts";
 import { selectProjectFiles } from "./project-files.ts";
 
-/** What an empty run reports; fields match `RunResult`'s for spreading. */
 export interface EmptyRunPolicy {
-	/** Exit code `2` when an empty run fails. */
 	validationExitCode?: 2 | undefined;
-	/** Notice for stderr when an empty run fails. */
 	validationMessage?: string | undefined;
 }
 
-/** A set of projects built from one Rojo tree: the run, or one package. */
 export interface PlanScope {
-	/** Notice for stderr when the scope found no test at all. */
 	emptyMessage: string;
-	/** Whether the scope passes with no tests. */
 	passWithNoTests: boolean;
-	/** Projects of the scope. */
 	projects: Array<PlanProjectInput>;
-	/** Base of the Rojo mounts and the tsconfigs, and the Type Test cwd. */
 	rootDirectory: string;
-	/** Root typecheck config the projects' own resolve over. */
 	typecheck: TypecheckConfig | undefined;
 }
 
-/**
- * Inputs of {@link planTests}.
- * @template S - Scope type the caller plans.
- */
 export interface PlanTestsInput<S extends PlanScope = PlanScope> {
-	/** Typecheck flags of the CLI. */
 	cliTypecheck: TypecheckCliOptions;
-	/** File system to discover on. */
 	fileSystem: FileSystem;
-	/** The same file set scopes discovery and mapped coverage. */
 	partialRun?: (Partial<Pick<RelatedRun, "scope">> & PartialRun) | undefined;
-	/** Scopes to plan. */
 	scopes: Array<S>;
-	/** Base for paths printed in partial-run summaries. */
 	summaryRoot: string;
-	/** Graph construction records its own phase on this collector. */
 	timing?: TimingCollector | undefined;
-	/** Reads a tsconfig. */
 	tsconfigReader: TsconfigReader;
 }
 
-/** One project's selected tests. */
 export interface PlannedProject {
-	/** Job config narrowed to the runtime files. */
 	config: ResolvedConfig;
-	/** The resolved project. */
 	project: ResolvedProjectConfig;
-	/** Runtime test files of the project. */
 	runtimeFiles: Array<string>;
-	/** Resolved typecheck config of the project. */
 	typecheck: ResolvedTypecheckConfig;
-	/** Absolute Type Test files of the project. */
 	typeTestFiles: Array<string>;
 }
 
-/**
- * One scope's selected tests, a planned entry per input project.
- * @template S - Scope type the caller plans.
- */
 export interface PlannedScope<S extends PlanScope = PlanScope> {
-	/** Whether the scope found any test before `testPathPattern`. */
 	hasFoundTests: boolean;
-	/** Planned projects, in input order. */
 	projects: Array<PlannedProject>;
-	/** The planned scope. */
 	scope: S;
-	/** Counted before related selection for the Affected denominator. */
 	totalRuntimeFiles: number;
 }
 
-/**
- * The tests a run selected.
- * @template S - Scope type the caller plans.
- */
 export interface TestsPlan<S extends PlanScope = PlanScope> {
-	/** Totals precede selection; absent for a full run. */
 	affected?: AffectedSummary | undefined;
-	/** Present exactly when the run selected nothing it may run. */
 	emptiness?: EmptyRunPolicy | undefined;
-	/** Planned scopes, in input order. */
 	scopes: Array<PlannedScope<S>>;
-	/** Tsconfig mappings read while planning; the jobs reuse them. */
 	tsconfigCache: TsconfigMappingCache;
-	/** Type Test entries, one per project with Type Tests. */
 	typeTestEntries: Array<TypecheckGroupEntry>;
 }
 
@@ -144,15 +101,8 @@ interface ScopeContext {
 	tsconfigMappings: ReadonlyArray<TsconfigMapping>;
 }
 
-/** What a run that found no test anywhere reports. */
 export const ANY_PROJECT_EMPTY = "No test files found in any project\n";
 
-/**
- * Select each scope's tests, narrow job configs, and judge the empty run.
- * @template S - Scope type the caller plans.
- * @param input - Scopes, CLI typecheck flags, file system and tsconfig reader.
- * @returns The planned scopes, Type Test entries and the empty-run policy.
- */
 export function planTests<S extends PlanScope>(input: PlanTestsInput<S>): TestsPlan<S> {
 	const filterRelated = relatedFilter(input);
 	const tsconfigCache = createTsconfigMappingCache();

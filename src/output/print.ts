@@ -18,19 +18,12 @@ import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import { VERSION } from "../version.ts";
 
-/** What {@link printRunResults} renders. */
 export interface RunPrintContext extends PreDispatchTiming {
-	/** Partial Run only; see {@link AffectedSummary}. */
 	affected?: AffectedSummary | undefined;
-	/** How far a `--bail` run got before it stopped. */
 	bail?: BailSummary | undefined;
-	/** The result of each project. */
 	projectResults: Array<ProjectResult>;
-	/** The projects' results merged; absent when no runtime job ran. */
 	runtime: ExecuteResult | undefined;
-	/** Resolved render settings. */
 	settings: OutputSettings;
-	/** The type-test pass result, when one ran. */
 	typecheckResult?: JestResult | undefined;
 }
 
@@ -38,11 +31,6 @@ interface RuntimePrintContext extends RunPrintContext {
 	runtime: ExecuteResult;
 }
 
-/**
- * Prints the run results with the agent, json or default formatter, in that
- * order of precedence. A run with no runtime job prints the type report alone.
- * @param context - The run's results and settings.
- */
 export function printRunResults(context: RunPrintContext): void {
 	const { runtime, settings, typecheckResult } = context;
 	if (settings.silent) {

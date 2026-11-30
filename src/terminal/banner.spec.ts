@@ -46,8 +46,6 @@ describe(formatBannerBar, () => {
 
 		const result = formatBannerBar({ level: "warn", termWidth: 40, title: "Hi" });
 
-		// Title " Hi " = 4 chars, remaining 36 split into left (18) + right (18)
-		// Total visible chars should equal termWidth
 		expect(stripVTControlCharacters(result)).toHaveLength(40);
 	});
 
@@ -129,7 +127,6 @@ describe(formatBanner, () => {
 		const lines = result.split("\n");
 		const closingLine = lines.findLast((line) => stripVTControlCharacters(line).includes("⎯"));
 
-		// Closing bar should not contain the title
 		expect(stripVTControlCharacters(closingLine!)).not.toContain("Test");
 	});
 

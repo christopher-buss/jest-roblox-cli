@@ -11,17 +11,12 @@ import type { TestSourceResolver } from "./test-source.ts";
 export interface AttributionResult {
 	/** Per Luau file: statement id → ids of the tests that covered it. */
 	coveringTestIds: Record<string, Record<string, Array<string>>>;
-	/** Per Luau file: statement ids hit but credited to no test (ADR-0003). */
+	/** Per Luau file: Static Statement ids, hit but credited to no test. */
 	staticStatementIds: Record<string, Array<string>>;
 	/** Every test the run reported, including those that covered nothing. */
 	tests: Array<TestRecord>;
 }
 
-/**
- * Assemble per-test attribution records from the runner's per-test deltas.
- * @param options - Whole-run hits, per-test deltas and test source resolver.
- * @returns Test records, per-statement covering ids and the static set.
- */
 export function harvestAttribution({
 	cumulative,
 	entries,
@@ -62,12 +57,6 @@ export function harvestAttribution({
 	};
 }
 
-/**
- * Write one harvest's attribution into a coverage manifest.
- * @param manifest - Manifest to write into.
- * @param attribution - Harvested attribution for this run.
- * @returns Copy of the manifest with this run's attribution only.
- */
 export function applyAttribution(
 	manifest: CoverageManifest,
 	attribution: AttributionResult,
@@ -94,12 +83,6 @@ export function applyAttribution(
 	return { ...manifest, files, tests: attribution.tests };
 }
 
-/**
- * Merge two projects' attribution results.
- * @param a - First attribution result.
- * @param b - Second attribution result.
- * @returns Combined attribution.
- */
 export function mergeAttribution(a: AttributionResult, b: AttributionResult): AttributionResult {
 	const coveringTestIds: AttributionResult["coveringTestIds"] = {};
 	for (const source of [a.coveringTestIds, b.coveringTestIds]) {

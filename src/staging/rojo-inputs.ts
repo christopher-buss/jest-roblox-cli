@@ -17,19 +17,12 @@ import type { InputDigestCache } from "../utils/input-digest-cache.ts";
 import { openInputDigestCache } from "../utils/input-digest-cache.ts";
 import { isWithinRoot, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 
-/** What the rojo build input hash reads. */
 export interface RojoInputsOptions {
-	/** Where this walk keeps a digest per file. */
 	digestCacheFile: string;
-	/** Where the inputs are read. */
 	fileSystem: FileSystem;
-	/** Instrumented roots to skip, relative to `rootDirectory`. */
 	luauRoots: Array<string>;
-	/** Project text hashed in place of the file at `rojoProjectPath`. */
 	projectJson?: string | undefined;
-	/** Path of the rojo project file. */
 	rojoProjectPath: string;
-	/** Directory input paths are hashed relative to. */
 	rootDirectory: string;
 }
 
@@ -47,12 +40,6 @@ interface ProjectDigest {
 	hash: string;
 }
 
-/**
- * Hash the rojo build inputs outside the luauRoots; warn and return
- * `undefined` on failure.
- * @param options - Project, roots, digest cache and file system.
- * @returns Hex digest of the inputs, or undefined after a warning.
- */
 export async function tryComputeRojoInputsHashAsync(
 	options: RojoInputsOptions,
 ): Promise<string | undefined> {

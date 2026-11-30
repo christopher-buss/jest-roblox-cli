@@ -24,16 +24,6 @@ const ARRAY_CONFIG_KEYS: ReadonlySet<string> = new Set(
 		.map(({ key }) => key),
 );
 
-/**
- * Read a Luau Config statically, or run it with lute when it holds code.
- *
- * @param filePath - Path to the config file.
- * @param context - File system and lute collaborators; each defaults to the
- *   real one.
- * @returns The evaluated config table.
- * @rejects If the file does not parse, lute fails or the value is not a
- *   table.
- */
 export async function loadLuauConfig(
 	filePath: string,
 	context: Partial<LuteEvaluationContext>,
@@ -55,13 +45,6 @@ export async function loadLuauConfig(
 	return toConfigTable(value, filePath);
 }
 
-/**
- * Find `jest.config.luau` under a project directory.
- *
- * @param options - Base directory, project directory (or file) the config
- *   sits under, and the file system to check.
- * @returns The resolved config path, or `undefined`.
- */
 export function findLuauConfigFile({
 	cwd,
 	directoryOrFile,

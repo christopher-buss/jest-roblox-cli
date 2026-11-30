@@ -16,14 +16,6 @@ interface AbsolutizeOptions {
 	spine: Map<string, string>;
 }
 
-/**
- * Make every `$path` in a package's tree absolute and redirected.
- * @param options - Package descriptor, file system and tree.
- * @param options.descriptor - Package whose redirects and spine apply.
- * @param options.fileSystem - Reads directories under demoted mounts.
- * @param options.node - Tree as the project file wrote it.
- * @returns A copy of the tree with absolute, redirected `$path` values.
- */
 export function absolutizePackagePaths({
 	descriptor,
 	fileSystem,

@@ -1,3 +1,4 @@
+/** Specifier of the virtual module that holds istanbul's html assets. */
 export const ISTANBUL_HTML_ASSETS_ID: "virtual:istanbul-html-assets";
 
 /**

@@ -72,17 +72,12 @@ describe(poolSharedMounts, () => {
 		expect(staged(project, "__shared", key)!.$path).toBe(posixPath(INCLUDE));
 		expect(poolKeyOf(staged(project, "a", "ReplicatedStorage"))).toBe(key);
 		expect(poolKeyOf(staged(project, "b", "ReplicatedStorage"))).toBe(key);
-		// Only the pooled entry still names the path; each marker lost its own.
 		expect(staged(project, "a", "ReplicatedStorage")!.$path).toBeUndefined();
 	});
 
 	it("should keep a marker's own children beside the pool key", ({ expect }) => {
 		expect.assertions(3);
 
-		// The `rbxts_include` shape: the dependency tree every package mounts,
-		// with the generated `node_modules` project hanging off it as a child
-		// of its own. A child describes the node rather than the mount, so it
-		// stays where it was written and only the mount moves.
 		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
 
 		const project = pooledProject(
@@ -116,8 +111,6 @@ describe(poolSharedMounts, () => {
 	it("should declare a class on both halves of what it writes", ({ expect }) => {
 		expect.assertions(2);
 
-		// The pool holds no mount of its own for rojo to infer a class from,
-		// and the marker has to stand where a Folder stood.
 		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
 
 		const project = pooledProject(fileSystem, twoPackagesStaging(folderMount(INCLUDE)));
@@ -132,9 +125,6 @@ describe(poolSharedMounts, () => {
 	] as const)("should %s", ([, node, expected], { expect }) => {
 		expect.assertions(1);
 
-		// Rojo refuses a `$className` unless the `$path` builds a Folder. The
-		// entry is where the mount now lives, so it carries the class; dropping
-		// it would build a ModuleScript under a name declared a Folder.
 		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
 
 		const project = pooledProject(fileSystem, twoPackagesStaging(node));
@@ -162,9 +152,6 @@ describe(poolSharedMounts, () => {
 	it("should pool a mount that declares no class of its own", ({ expect }) => {
 		expect.assertions(1);
 
-		// What a rojo project usually writes: a bare `{ "$path": ... }`, with
-		// the class left to rojo. Only the stage roots synthesis builds carry
-		// an explicit Folder.
 		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
 
 		const project = pooledProject(fileSystem, twoPackagesStaging({ $path: INCLUDE }));
@@ -175,10 +162,6 @@ describe(poolSharedMounts, () => {
 	it("should pool nothing when a package already holds the pool's name", ({ expect }) => {
 		expect.assertions(1);
 
-		// A Luau-only package takes its name from its directory basename, so a
-		// directory named `__shared` stages under the key the pool wants. Its
-		// tree is the run, and the pool is only an optimization, so the pool is
-		// what gives way.
 		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
 		const projectJson = stagedProject({
 			__shared: { $className: "Folder", Include: folderMount(INCLUDE) },
@@ -220,8 +203,6 @@ describe(poolSharedMounts, () => {
 	it("should leave each package's own coverage shadow out of the pool", ({ expect }) => {
 		expect.assertions(3);
 
-		// What a coverage run stages: both packages share `include/`, and each
-		// runs against its own instrumented copy of its own `out`.
 		const { fileSystem } = seed({
 			[path.join(INCLUDE, "runtime.luau")]: "",
 			[path.join(SHADOW, "a/out/main.luau")]: "",
@@ -236,7 +217,6 @@ describe(poolSharedMounts, () => {
 		);
 
 		expect(poolKeyOf(staged(project, "a", "Include"))).toBe(digestOf(INCLUDE));
-		// Untouched, so each keeps the exact text synthesis wrote.
 		expect(staged(project, "a", "Out")!.$path).toBe(path.join(SHADOW, "a/out"));
 		expect(staged(project, "b", "Out")!.$path).toBe(path.join(SHADOW, "b/out"));
 	});
@@ -259,10 +239,6 @@ describe(poolSharedMounts, () => {
 	] as const)("should pool a directory rojo mounts as %s", ([, seeded], { expect }) => {
 		expect.assertions(1);
 
-		// Every `@rbxts/*` package is an `init.luau` directory, so a rule that
-		// pooled plain Folders alone would miss the tree the pool exists for.
-		// The clone the materializer resolves comes from the pooled entry, so
-		// it is that class rather than the marker's Folder.
 		const { fileSystem } = seed({
 			[path.join(INCLUDE, "runtime.luau")]: "",
 			[path.join(path.resolve("/repo"), seeded)]: "",
@@ -276,8 +252,6 @@ describe(poolSharedMounts, () => {
 	it("should leave a mount that is not on disk alone", ({ expect }) => {
 		expect.assertions(1);
 
-		// A stub the run has not generated yet, or a project naming a path that
-		// moved. Nothing to pool, and nothing to fail the build over either.
 		const { fileSystem } = seed();
 		const projectJson = twoPackagesStaging(folderMount(path.resolve("/repo/missing")));
 
@@ -292,9 +266,6 @@ describe(poolSharedMounts, () => {
 		([fileName, contents], { expect }) => {
 			expect.assertions(2);
 
-			// One rule for a mount, whether it names a directory or a file. A
-			// workspace run generates one `jest.config.luau` stub and mounts it
-			// from every package.
 			const stub = path.join(path.resolve("/repo"), fileName);
 			const { fileSystem } = seed({ [stub]: contents });
 
@@ -313,9 +284,6 @@ describe(poolSharedMounts, () => {
 		(fileName, { expect }) => {
 			expect.assertions(1);
 
-			// Rojo builds no Instance for either. A marker naming an entry the
-			// place does not hold fails the materialize, so the rule reads an
-			// allow list rather than guessing.
 			const file = path.join(path.resolve("/repo"), fileName);
 			const { fileSystem } = seed({ [file]: "{}" });
 			const projectJson = twoPackagesStaging({ $path: file }, "Loose");
@@ -353,8 +321,6 @@ describe(poolSharedMounts, () => {
 	it("should key a mount on its path relative to the project directory", ({ expect }) => {
 		expect.assertions(1);
 
-		// The same checkout at two roots: the absolute paths differ, the
-		// relative ones do not, and place reuse hits only if the key agrees.
 		const elsewhere = path.resolve("/elsewhere");
 		const { fileSystem } = seed({
 			[path.join(elsewhere, "include/runtime.luau")]: "",

@@ -58,8 +58,6 @@ export class MemoryStoreJanitor {
 		this.queueId = options.queueId;
 		this.reclaimBudgetSeconds = options.reclaimBudgetSeconds;
 		this.sleep = options.sleep ?? delay;
-		// A caller's sleep reaches both the retry backoff and the reclaim
-		// wait, so one fake clock drives the two timers.
 		this.storage = createStorageClient(options);
 		this.universeId = options.universeId;
 	}

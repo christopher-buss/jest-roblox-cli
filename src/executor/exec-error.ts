@@ -11,15 +11,10 @@ import type { ExecuteResult } from "./executor-types.ts";
 
 const EXIT_CODE_MESSAGE = /^Exited with code: \d+$/;
 
-/** Inputs for `buildExecutionErrorResult`. */
 export interface ExecutionErrorOptions {
-	/** Upload and execution timing the backend reported. */
 	backendTiming: BackendTiming;
-	/** The entry that failed. */
 	entry: ExecErrorEntry;
-	/** The decoded Luau script failure. */
 	error: LuauScriptError;
-	/** Run start time, in epoch milliseconds. */
 	startTime: number;
 }
 
@@ -29,11 +24,6 @@ interface ExecErrorEntry {
 	testFileCount: number;
 }
 
-/**
- * Build a failed result with one exec-error file for a Luau script failure.
- * @param options - The failure, its entry, config and timing.
- * @returns A failed result with one exec-error file.
- */
 export function buildExecutionErrorResult({
 	backendTiming,
 	entry,

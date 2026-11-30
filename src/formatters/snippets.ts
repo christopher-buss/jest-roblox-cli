@@ -26,13 +26,6 @@ interface TsSnippetOptions {
 	tsPath: string;
 }
 
-/**
- * Renders the failure model's snippet sources; a snapshot failure whose
- * sources show nothing falls back to the lone `toMatchSnapshot` call in its
- * test file.
- * @param options - Snippet sources, test file and palette.
- * @returns Snippet lines, or none when no source location is readable.
- */
 export function resolveSourceSnippets({
 	filePath,
 	fileSystem = nodeFileSystem,

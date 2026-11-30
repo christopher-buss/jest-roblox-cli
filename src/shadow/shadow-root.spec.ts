@@ -42,9 +42,6 @@ describe(prepareShadowRoot, () => {
 		expect(readdir.mock.calls.filter(([directory]) => directory === "/source")).toHaveLength(1);
 	});
 
-	// The incremental gate reads the manifest back by this key. Under a root of
-	// `.`, `path.join` drops the segment while a pasted `${root}/` keeps it, and
-	// a mismatched key re-instruments the file on every warm run.
 	it("should key an instrumented file and a mirrored one alike under a current-directory root", ({
 		expect,
 	}) => {
@@ -173,4 +170,40 @@ describe(prepareShadowRoot, () => {
 
 		expect(second.changed).toBeTrue();
 	});
+
+	it.for([
+		{ edited: ["init.spec.luau"], run: "full-cache" },
+		{ edited: ["init.luau", "init.spec.luau"], run: "incremental" },
+	])(
+		"should reconcile shadows when sync already reports a change on the $run path",
+		({ edited }, { expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = createMemoryFileSystem({
+				"init.luau": "local x = 1\n",
+				"init.spec.luau": "return nil\n",
+			});
+			const options = {
+				fileSystem,
+				isCopyIgnored: copyIgnoreMatcher([]),
+				luauRoot: posixRoot("."),
+				shadowDir: "/shadow",
+			};
+			const first = prepareShadowRoot({ ...options, useIncremental: false });
+			for (const file of edited) {
+				volume.writeFileSync(file, "return 1\n");
+			}
+
+			volume.writeFileSync("/shadow/stray.luau", "return nil\n");
+
+			const second = prepareShadowRoot({
+				...options,
+				previousManifest: manifestFrom(first),
+				useIncremental: true,
+			});
+
+			expect(second.changed).toBeTrue();
+			expect(volume.existsSync("/shadow/stray.luau")).toBeFalse();
+		},
+	);
 });

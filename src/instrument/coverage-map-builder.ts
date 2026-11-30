@@ -1,11 +1,6 @@
 import type { CoverageMap } from "../coverage-data/coverage-map.ts";
 import type { CollectorResult } from "./coverage-accumulator.ts";
 
-/**
- * Convert collected probe locations into a coverage map.
- * @param result - Statements, functions and branches found by the collector.
- * @returns Spans keyed by probe index.
- */
 export function buildCoverageMap(result: CollectorResult): CoverageMap {
 	return {
 		branchMap: buildBranchMap(result),

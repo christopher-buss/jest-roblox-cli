@@ -15,10 +15,6 @@ import type { StubConfig } from "./stub-serializer.ts";
 import { serializeToLuau } from "./stub-serializer.ts";
 import type { StubMount } from "./synthesizer-types.ts";
 
-/**
- * Throw when a mount path escapes `rootDirectory`.
- * @param options - Mount fsPath, its project and the root directory.
- */
 export function assertMountContained({
 	fsPath,
 	project,
@@ -43,13 +39,6 @@ export function assertMountContained({
 	}
 }
 
-/**
- * One `jest.config` stub mount per rojo mount.
- * @param options - Cache root and projects.
- * @param options.cacheRoot - Directory that holds the generated stubs.
- * @param options.projects - Projects whose mounts get a stub.
- * @returns One stub mount per project mount.
- */
 export function collectStubMounts({
 	cacheRoot,
 	projects,
@@ -67,11 +56,6 @@ export function collectStubMounts({
 	});
 }
 
-/**
- * Delete leftover generated stubs at known mount paths.
- * @param options - Projects, root directory and file system.
- * @returns The stub paths that were deleted.
- */
 export function cleanLeftoverStubs({
 	fileSystem,
 	projects,
@@ -102,23 +86,15 @@ export function cleanLeftoverStubs({
 	return cleaned;
 }
 
-/**
- * Write a generated stub at every mount of every project.
- * @param options - Projects, root directory, output root and file system.
- */
 export function generateProjectStubs({
 	fileSystem,
 	outputRoot,
 	projects,
 	rootDirectory,
 }: {
-	/** File system to read and write through. */
 	readonly fileSystem: FileSystem;
-	/** Root stubs are written under. */
 	readonly outputRoot: string;
-	/** Projects to write stubs for. */
 	readonly projects: Array<ResolvedProjectConfig>;
-	/** Root the project mount paths are relative to. */
 	readonly rootDirectory: string;
 }): void {
 	const entries: Array<{ config: StubConfig; outputPath: string }> = [];

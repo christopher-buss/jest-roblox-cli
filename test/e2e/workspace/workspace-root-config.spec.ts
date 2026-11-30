@@ -12,16 +12,8 @@ import {
 	runCliAsync,
 } from "#test/helpers/integration/helpers.ts";
 
-// In a workspace run the invocation-directory config is bootstrap only, read
-// for `workspace.root` / `workspace.packages`. This runs the same command
-// twice in the SAME sandbox, bare then with a hostile root config, so
-// printed paths stay byte-identical.
-
 const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace");
 
-// Every field here differs from what the packages resolve, and each one
-// used to reach the run: the report universe, files on disk, printed
-// output, or the exit code.
 const HOSTILE_ROOT_CONFIG = [
 	"export default {",
 	'\tformatters: ["json"],',
@@ -38,9 +30,6 @@ const HOSTILE_ROOT_CONFIG = [
 	"",
 ].join("\n");
 
-// `--no-upload-cache` keeps the two runs comparable: the second would
-// otherwise reuse the place the first uploaded, reporting a cache hit and
-// skipping the Boot Probe. That is run order, not anything the config changed.
 const CLI_ARGUMENTS = [
 	"--workspace",
 	"--packages=@e2e/nested",
@@ -116,9 +105,6 @@ describe("workspace run vs a config at the invocation directory", () => {
 			const hostile = await runWorkspaceAsync(sandbox);
 
 			expect(hostile.stdout).toBe(bare.stdout);
-			// `collectCoverage: true` at the root used to open the pooled
-			// coverage path, whose first act on a run with no pooled data is a
-			// warning on stderr.
 			expect(hostile.stderr).toBe(bare.stderr);
 			expect(hostile.files).toStrictEqual(bare.files);
 			expect(hostile.exitCode).toBe(bare.exitCode);

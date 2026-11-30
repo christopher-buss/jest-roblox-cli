@@ -1,27 +1,4 @@
-// Narrows vitest's own matchers, which accept unconstrained expected values,
-// therefore accept any argument, and its asymmetric matcher factories, which
-// return `any`. Unlike `jest-extended.d.ts` this needs no `paths` swap: the
-// members live on `JestAssertion`, `CustomMatcher` and
-// `AsymmetricMatchersContaining`, all of them *bases* of `Assertion` and
-// `ExpectStatic`, so a merged declaration on the derived interface replaces
-// the inherited member instead of adding an overload beside it.
-//
-// Only an inherited member can be replaced. Redeclaring an own member is
-// TS2717 and the original type wins, which leaves these as vitest ships them:
-// `toHaveBeenCalledExactlyOnceWith`, `toHaveResolvedWith`,
-// `toHaveLastResolvedWith`, `toHaveNthResolvedWith`, `resolves`, `rejects`,
-// `expect.anything`, `expect.any`, and everything under `expect.not`.
-//
-// Each matcher takes its expectation as `E extends <narrowed>` rather than as
-// the narrowed type. `expect.any` and `expect.anything` return `any` and are
-// two of the members that cannot be replaced, so a parameter of the narrowed
-// type would turn every one of their call sites into a `no-unsafe-argument`
-// error. A constraint is not a contextual type, which costs two things: an
-// excess property in an object literal no longer reports, and a call that
-// infers from the parameter (`fromPartial`, a bare arrow) needs its type
-// argument written out.
-
-/* oxlint-disable typescript/no-unnecessary-type-parameters -- see the note above */
+/* oxlint-disable typescript/no-unnecessary-type-parameters -- constraints accept inherited asymmetric matchers without unsafe contextual arguments */
 
 import type { DeeplyAllowMatchers, MockInstance } from "vitest";
 
@@ -36,10 +13,7 @@ import type { DeeplyAllowMatchers, MockInstance } from "vitest";
  *   signature, so every expectation against one would be a false positive.
  * @template T - Type of the value under assertion.
  */
-type Subject<T> =
-	// Both tests are on the whole of `T`, hence the tuple wrappers: a bare
-	// conditional distributes over a union, and `JSONValue` is one.
-	[T] extends [Promise<unknown>] ? unknown : [JSONValue] extends [T] ? unknown : T;
+type Subject<T> = [T] extends [Promise<unknown>] ? unknown : [JSONValue] extends [T] ? unknown : T;
 
 /** `AsymmetricMatcher` itself is not exported; recover it from one that is. */
 type AnyMatcher = Exclude<DeeplyAllowMatchers<symbol>, symbol>;
@@ -63,8 +37,16 @@ type Deep<T> =
 			? AnyMatcher | T | { [K in keyof T]: Deep<T[K]> }
 			: AnyMatcher | T;
 
+/**
+ * What a deep-equality matcher accepts for a subject.
+ * @template T - Type of the value under assertion.
+ */
 type Expected<T> = Deep<Subject<T>>;
 
+/**
+ * Element type of an array subject, else `unknown`.
+ * @template T - Type of the value under assertion.
+ */
 type ArrayElement<T> = Subject<T> extends ReadonlyArray<infer E> ? E : unknown;
 
 /**
@@ -80,6 +62,10 @@ type Contained<T> =
 				? E
 				: unknown;
 
+/**
+ * The function a mock or function subject stands for.
+ * @template T - Type of the value under assertion.
+ */
 type Callable<T> =
 	Subject<T> extends MockInstance<infer P>
 		? P
@@ -87,6 +73,10 @@ type Callable<T> =
 			? Subject<T>
 			: never;
 
+/**
+ * Arguments a call matcher accepts for the subject.
+ * @template T - Type of the value under assertion.
+ */
 type CallArgs<T> =
 	Callable<T> extends (...args: infer A) => any
 		? { [I in keyof A]: Deep<A[I]> }
@@ -94,6 +84,10 @@ type CallArgs<T> =
 			? { [I in keyof A]: Deep<A[I]> }
 			: Array<unknown>;
 
+/**
+ * Return type of the subject's function.
+ * @template T - Type of the value under assertion.
+ */
 type CallReturn<T> = Callable<T> extends (...args: Array<any>) => infer R ? R : unknown;
 
 /**
@@ -121,54 +115,101 @@ type DeepPartial<T> =
 type PropertyValue<T, K> =
 	NonNullable<Subject<T>> extends infer S ? (K extends keyof S ? S[K] : unknown) : unknown;
 
+/** What `toThrow` accepts to match the thrown error. */
 type Thrown =
 	| (abstract new (...args: Array<any>) => Error)
 	| AnyMatcher
 	| Error
 	| RegExp
 	| string
-	| { message: RegExp | string };
+	| {
+			/** Pattern or text the thrown error's message must match. */
+			message: RegExp | string;
+	  };
 
+/** Narrows Vitest matchers to the subject's type. */
 declare module "vitest" {
-	// Narrowing an inherited member is by definition incompatible with the
-	// base's `<E>(expected: E)`, so the merge reports TS2430 here. The
-	// replacement still wins at every call site.
-	// @ts-expect-error -- deliberate narrowing of inherited matchers
+	/**
+	 * Vitest assertions with arguments checked against the subject.
+	 * @template R - Return type of each matcher.
+	 * @template T - Type of the value under assertion.
+	 */
+	// @ts-expect-error -- TS2430: inherited matchers are narrowed on purpose
 	interface Assertion<R, T> {
+		/**
+		 * Check identity with `Object.is`; `expected` must fit the subject's
+		 * type.
+		 */
 		toBe: <E extends Identical<T>>(expected: E) => R;
+		/**
+		 * Check the subject is an instance of a class, abstract classes too.
+		 */
 		toBeInstanceOf: (expected: abstract new (...args: Array<any>) => any) => R;
+		/** Check the subject deeply equals one entry of `sample`. */
 		toBeOneOf: <E extends ReadonlyArray<Expected<T>> | ReadonlySet<Expected<T>>>(
 			sample: E,
 		) => R;
+		/** Check a string, array or iterable subject holds `item`. */
 		toContain: <E extends Contained<T>>(item: E) => R;
+		/** Check an array subject holds an element deeply equal to `item`. */
 		toContainEqual: <E extends Deep<ArrayElement<T>>>(item: E) => R;
+		/** Check deep equality; `expected` must fit the subject's type. */
 		toEqual: <E extends Expected<T>>(expected: E) => R;
+		/** Check a mock was called with arguments that fit its parameters. */
 		toHaveBeenCalledWith: <E extends CallArgs<T>>(...args: E) => R;
+		/** Check a mock's last call had arguments that fit its parameters. */
 		toHaveBeenLastCalledWith: <E extends CallArgs<T>>(...args: E) => R;
+		/**
+		 * Check a mock's `nthCall`-th call had arguments that fit its
+		 * parameters.
+		 */
 		toHaveBeenNthCalledWith: <E extends CallArgs<T>>(nthCall: number, ...args: E) => R;
+		/** Check a mock last returned `value`, typed as its return type. */
 		toHaveLastReturnedWith: <E extends Deep<CallReturn<T>>>(value: E) => R;
+		/** Check a mock's `nthCall`-th call returned `value`. */
 		toHaveNthReturnedWith: <E extends Deep<CallReturn<T>>>(nthCall: number, value: E) => R;
+		/** Check the subject has `property`, typed as that property's value. */
 		toHaveProperty<K extends number | string, E extends Deep<PropertyValue<T, K>>>(
 			property: K,
 			value?: E,
 		): R;
+		/** Check the subject has the property at a key path. */
 		toHaveProperty(property: Array<number | string>, value?: unknown): R;
+		/** Check a mock returned `value` at least once. */
 		toHaveReturnedWith: <E extends Deep<CallReturn<T>>>(value: E) => R;
+		/** Check the subject holds a deep subset that fits its type. */
 		toMatchObject: <E extends Deep<DeepPartial<Subject<T>>>>(expected: E) => R;
+		/** Check `matcher` returns true for the subject. */
 		toSatisfy: (matcher: (value: Subject<T>) => boolean, message?: string) => R;
+		/**
+		 * Check strict deep equality; `expected` must fit the subject's type.
+		 */
 		toStrictEqual: <E extends Expected<T>>(expected: E) => R;
+		/**
+		 * Check a function throws, matching a class, message, pattern or
+		 * error.
+		 */
 		toThrow: <E extends Thrown>(expected?: E) => R;
 	}
 
+	/** Asymmetric matcher factories with typed arguments. */
 	// @ts-expect-error -- deliberate narrowing of inherited matcher factories
 	interface ExpectStatic {
+		/** Match an array that holds every element of `expected`. */
 		arrayContaining: <E = unknown>(expected: ReadonlyArray<Deep<E>>) => AnyMatcher;
+		/** Match a number within `precision` decimal digits of `expected`. */
 		closeTo: (expected: number, precision?: number) => AnyMatcher;
+		/** Match an object that holds every property of `expected`. */
 		objectContaining: <E = any>(expected: Deep<E>) => AnyMatcher;
+		/** Match a value that a Standard Schema accepts. */
 		schemaMatching: (schema: unknown) => AnyMatcher;
+		/** Match a string that holds `expected`. */
 		stringContaining: (expected: string) => AnyMatcher;
+		/** Match a string that matches a pattern or holds a substring. */
 		stringMatching: (expected: RegExp | string) => AnyMatcher;
+		/** Match a value deeply equal to one entry of `sample`. */
 		toBeOneOf: <E>(sample: ReadonlyArray<E> | ReadonlySet<E>) => AnyMatcher;
+		/** Match a value for which `matcher` returns true. */
 		toSatisfy: (matcher: (value: any) => boolean, message?: string) => AnyMatcher;
 	}
 }

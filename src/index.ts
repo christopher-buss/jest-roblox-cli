@@ -1,5 +1,3 @@
-// Config files load this entry through jiti under the `source` condition, so no
-// module it reaches may import a `.luau` file.
 export type {
 	BackendName,
 	Config,

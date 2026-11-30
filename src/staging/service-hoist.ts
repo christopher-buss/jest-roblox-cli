@@ -3,48 +3,25 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 import { ConfigError } from "../config/errors.ts";
 import { isTreeNode } from "./tree-node-guards.ts";
 
-/** One step of a hoisted service's path from the place root. */
 export interface HoistedServiceSegment {
-	/** Instance name of the node at this step. */
 	name: string;
-	/** Class the synthesized node declares when it is created. */
 	serviceClass: string;
 }
 
-/**
- * A service whose `$properties` were lifted out of a package's staged tree.
- */
 export interface HoistedService {
-	/** The lifted `$properties`. */
 	properties: JSONObject;
-	/** Path from the place root; empty names the DataModel. */
 	segments: Array<HoistedServiceSegment>;
 }
 
-/** The services one package lifted, named for conflict reports. */
 export interface PackageHoist {
-	/** Package named in a conflict report. */
 	packageName: string;
-	/** Services lifted from the package's tree. */
 	services: ReadonlyArray<HoistedService>;
 }
 
-/**
- * Whether two JSON values serialize identically.
- * @param left - First value.
- * @param right - Second value.
- * @returns True when their `JSON.stringify` output matches.
- */
 export function isSameValue(left: JSONValue, right: JSONValue): boolean {
 	return JSON.stringify(left) === JSON.stringify(right);
 }
 
-/**
- * Fold every package's hoisted services into one set, keyed by DataModel path.
- * @param hoists - Each package's hoisted services.
- * @returns One service per DataModel path with the merged properties.
- * @throws {ConfigError} When two packages set one property differently.
- */
 export function mergeHoistedServices(hoists: ReadonlyArray<PackageHoist>): Array<HoistedService> {
 	const merged = new Map<string, HoistedService>();
 	const owners = new Map<string, { packageName: string; value: JSONValue }>();
@@ -68,11 +45,6 @@ export function mergeHoistedServices(hoists: ReadonlyArray<PackageHoist>): Array
 	return [...merged.values()];
 }
 
-/**
- * Write the hoisted properties onto real services of the synthesized place.
- * @param tree - Synthesized place tree; mutated.
- * @param hoisted - Merged services to apply.
- */
 export function applyHoistedServices(
 	tree: RojoTreeNode,
 	hoisted: ReadonlyArray<HoistedService>,

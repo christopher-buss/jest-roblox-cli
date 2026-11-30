@@ -8,9 +8,6 @@ import {
 	stubbedModules,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the multi-mode runner under lute with the real Game Output capture,
-// watchdog and result seam, and every other sibling stubbed by the harness.
-// Requires `lute` on PATH (mise, in dev and CI).
 const HARNESS = readHarness("runner");
 const STUBBED = stubbedModules(HARNESS);
 

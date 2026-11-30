@@ -9,16 +9,6 @@ import type { FileSystem } from "../utils/file-system.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import type { PendingEntry } from "./test-selection.ts";
 
-/**
- * Write live project stubs and build the synthesizer descriptors.
- * @param options - Contexts, coverage, pending entries and timing.
- * @param options.contexts - Package contexts to stage.
- * @param options.coverageByPackage - Coverage roots per instrumented package.
- * @param options.fileSystem - File system to write through.
- * @param options.pending - Live entries whose resolved projects get stubs.
- * @param options.timing - Collector for the two phase spans.
- * @returns The descriptors and the time each phase took.
- */
 export function stageWorkspaceStubs({
 	contexts,
 	coverageByPackage,

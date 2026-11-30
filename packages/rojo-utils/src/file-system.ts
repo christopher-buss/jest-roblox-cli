@@ -1,8 +1,5 @@
 import * as nodeFs from "node:fs";
 
-/**
- * Native directory metadata used by the walker without importing a disk host.
- */
 export type DirectoryEntry = nodeFs.Dirent;
 
 /**
@@ -20,5 +17,4 @@ export type FileSystem = Pick<
 	"existsSync" | "readdirSync" | "readFileSync" | "realpathSync" | "statSync"
 >;
 
-/** The real filesystem, and the only one production ever uses. */
 export const nodeFileSystem: FileSystem = nodeFs;

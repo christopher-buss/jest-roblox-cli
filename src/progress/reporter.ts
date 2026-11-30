@@ -31,7 +31,6 @@ interface StageRecord {
 
 const CSI = `${String.fromCharCode(27)}[`;
 const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-// Must cover the markers, label, gaps and duration in render.ts.
 const DETAIL_OVERHEAD = 30;
 const MIN_DETAIL_WIDTH = 8;
 const DEFAULT_FRAME_MS = 90;
@@ -180,7 +179,6 @@ class RunProgressReporter implements RunProgress {
 
 	private guardStreams(): void {
 		for (const stream of this.options.guarded) {
-			// Restore the own reference, not the bound copy.
 			const own = stream.write;
 			const invoke = own.bind(stream);
 			stream.write = (...args: Array<never>): boolean => {
@@ -272,11 +270,6 @@ class RunProgressReporter implements RunProgress {
 	}
 }
 
-/**
- * The reporter a real run uses, bound to stdout.
- * @param overrides - Sink, clock or terminal shape to use instead.
- * @returns The reporter bound to the process streams.
- */
 export function createStdoutRunProgress(overrides: Partial<RunProgressOptions> = {}): RunProgress {
 	return new RunProgressReporter({
 		frameMs: DEFAULT_FRAME_MS,

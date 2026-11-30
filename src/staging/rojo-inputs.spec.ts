@@ -147,8 +147,6 @@ describe(tryComputeRojoInputsHashAsync, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 
-		// Relative to the root and nothing else, so a checkout moved to another
-		// directory reuses its place rather than rebuilding it.
 		volume.mkdirSync("/elsewhere/include", { recursive: true });
 		const projectText = JSON.stringify({
 			name: "test",
@@ -180,8 +178,6 @@ describe(tryComputeRojoInputsHashAsync, () => {
 
 		volume.mkdirSync("/project/include", { recursive: true });
 		volume.writeFileSync("/project/include/a.lua", "x");
-		// Nothing at PROJECT: the caller has not written the project yet, and
-		// hashing it off disk would throw rather than answer.
 		const held = JSON.stringify({
 			name: "test",
 			tree: { $className: "DataModel", Inc: { $path: "include" } },
@@ -190,8 +186,6 @@ describe(tryComputeRojoInputsHashAsync, () => {
 		const first = await hashOfAsync(fileSystem, { luauRoots: [], projectJson: held });
 
 		expect(first).toMatch(/^[a-f0-9]{64}$/);
-		// Same tree, different bytes: the text is the input, not what it parses
-		// to, so a whitespace-only edit still moves the digest.
 		await expect(
 			hashOfAsync(fileSystem, { luauRoots: [], projectJson: `${held} ` }),
 		).resolves.not.toBe(first);
@@ -310,6 +304,41 @@ describe(tryComputeRojoInputsHashAsync, () => {
 		await expect(hashOfAsync(fileSystem)).resolves.not.toBe(before);
 	});
 
+	it("should hash a file nested several directories deep under a mount", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = writeProject({
+			$className: "DataModel",
+			Inc: { $path: "include" },
+		});
+		volume.mkdirSync("/project/include/sub/deep", { recursive: true });
+		volume.writeFileSync("/project/include/sub/deep/a.lua", "-- v1");
+		const before = await hashOfAsync(fileSystem);
+
+		volume.writeFileSync("/project/include/sub/deep/a.lua", "-- v2 is longer");
+
+		await expect(hashOfAsync(fileSystem)).resolves.not.toBe(before);
+	});
+
+	it("should read each real directory once when a symlink loops back into the mount", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = writeProject({
+			$className: "DataModel",
+			Inc: { $path: "include" },
+		});
+		volume.mkdirSync("/project/include/sub", { recursive: true });
+		volume.writeFileSync("/project/include/sub/a.lua", "a");
+		volume.symlinkSync("/project/include/sub", "/project/include/sub/back");
+		const readdir = vi.spyOn(fileSystem.promises, "readdir");
+
+		await hashOfAsync(fileSystem);
+
+		expect(readdir).toHaveBeenCalledTimes(2);
+	});
+
 	it("should read ordinary file stats once while walking a mounted directory", async ({
 		expect,
 	}) => {
@@ -375,8 +404,6 @@ describe(tryComputeRojoInputsHashAsync, () => {
 	it("should change when a file under an absolute mount changes", async ({ expect }) => {
 		expect.assertions(1);
 
-		// Rojo mounts an absolute `$path` as written, so the walk reaches it
-		// there rather than under the project directory.
 		const { fileSystem, volume } = writeProject({
 			$className: "DataModel",
 			Ext: { $path: "/external/out" },
@@ -574,8 +601,6 @@ describe(tryComputeRojoInputsHashAsync, () => {
 		volume.writeFileSync("/project/out/client/button.luau", "-- v1");
 		const before = await hashOfAsync(fileSystem, { luauRoots: ["out/modules/ecs"] });
 
-		// The shadow diff content-hashes the root itself, so re-reading it here
-		// would double the work the narrowing exists to avoid.
 		volume.writeFileSync("/project/out/modules/ecs/world.luau", "-- v2");
 
 		await expect(hashOfAsync(fileSystem, { luauRoots: ["out/modules/ecs"] })).resolves.toBe(

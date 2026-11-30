@@ -313,9 +313,6 @@ describe(prepareArtifactsAsync, () => {
 
 		const bundle = await prepareArtifactsAsync(makeConfig(), harness);
 
-		// The id the coverage run's own file records digest to. The place has
-		// to carry the identity of the build the collector read, and this is
-		// where the two are tied together.
 		expect(bundle.cleanPlace.contentId).toBe(contentIdOf(manifestWithFile()));
 	});
 
@@ -466,8 +463,6 @@ describe(prepareArtifactsAsync, () => {
 	}) => {
 		expect.assertions(1);
 
-		// The manifest is what the Place Content Id is taken over, so a bundle
-		// built without it would carry a place proving less than it claims.
 		const harness = seed(undefined);
 
 		await expect(prepareArtifactsAsync(makeConfig(), harness)).rejects.toThrow(

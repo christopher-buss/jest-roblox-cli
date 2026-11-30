@@ -13,7 +13,6 @@ export interface RequireFileSystem {
 	readFileSync: (filePath: string, encoding: "utf-8") => string;
 }
 
-/** Where an alias points, or why the lookup could not say. */
 export type AliasLookup =
 	| { kind: "found"; path: string }
 	| { kind: "invalid"; reason: string }
@@ -30,27 +29,10 @@ const luaurcSchema = type("string.json.parse").to({
 	"aliases?": "Record<string, string>",
 });
 
-/**
- * Restate a path with forward slashes, the form every resolved path takes.
- *
- * @param value - A path in either separator style.
- * @returns The path with forward slashes.
- */
 export function toPosix(value: string): string {
 	return value.replaceAll("\\", "/");
 }
 
-/**
- * Build an alias lookup over the Luau configuration files. From a directory
- * up to the root, the first directory whose configuration names the alias
- * wins. A directory holds at most one of `.config.luau` and `.luaurc`; a
- * directory with both is ambiguous. Alias names match without regard to case,
- * and a relative alias path is relative to the directory of the file that
- * names it.
- *
- * @param options - The file system and the parser for `.config.luau`.
- * @returns A lookup from a starting directory and an alias name.
- */
 export function createAliasLookup(options: {
 	fileSystem: RequireFileSystem;
 	parser: LuauParser;

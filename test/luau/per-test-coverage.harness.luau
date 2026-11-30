@@ -1,13 +1,4 @@
 --!nocheck
--- Lute-driven test for the per-test coverage hook: its orchestration (snapshot
--- on test_start, diff on test_done, read the matcher state for the test's
--- identity) and where it installs itself (inside each test file's own module
--- registry, never once per run). The module under test is inlined into the
--- placeholder below (with its coverage-attribution dependency already inlined
--- by the spec). Circus and the jest runtime are stood in for, so no Roblox and
--- no engine. But the stand-ins keep the two properties the hook turns on:
--- circus's handler list is module scope, and jest gives every test file a fresh
--- module registry. Any failed assertion calls error(), failing the wrapper spec.
 
 local PerTestCoverage = __MODULE__
 
@@ -35,8 +26,6 @@ local function makeInstance(name: string, parent: any): any
 	return { Name = name, Parent = parent }
 end
 
--- A service-rooted file: the topmost fake (Parent = nil) stands in for `game`
--- and is excluded from the path.
 local function makeFakeFile(): any
 	local root = makeInstance("game", nil)
 	local replicatedStorage = makeInstance("ReplicatedStorage", root)
@@ -58,7 +47,6 @@ local function makeDispatcher()
 	return addEventHandler, dispatch
 end
 
--- T1: a test that covers a statement records its file, name, and delta.
 local function testRecordsCoverage()
 	local addEventHandler, dispatch = makeDispatcher()
 	local state = { currentTestName = "Foo > adds", testPath = makeFakeFile() }
@@ -84,7 +72,6 @@ local function testRecordsCoverage()
 	check(contains(records[1].delta["out/m.luau"].s, 1), "T1: statement 1 attributed")
 end
 
--- T2: a test that covers nothing new produces a record with an empty delta.
 local function testRecordsEmptyTest()
 	local addEventHandler, dispatch = makeDispatcher()
 	local state = { currentTestName = "Foo > noop", testPath = makeFakeFile() }
@@ -98,7 +85,6 @@ local function testRecordsEmptyTest()
 	local records = installation.records
 
 	dispatch({ name = "test_start" })
-	-- nothing changes before test_done
 	dispatch({ name = "test_done" })
 
 	check(#records == 1, "T2: a record for a test that covered nothing")
@@ -106,7 +92,6 @@ local function testRecordsEmptyTest()
 	check(next(records[1].delta) == nil, "T2: empty delta")
 end
 
--- T3: two sequential tests against a cumulative table each get their own delta.
 local function testSequentialTests()
 	local addEventHandler, dispatch = makeDispatcher()
 	local state = { currentTestName = "first", testPath = makeFakeFile() }
@@ -133,9 +118,6 @@ local function testSequentialTests()
 	check(records[2].testCaseId == "second", "T3: second test recorded")
 end
 
--- T4: an error while reading the test identity must not propagate (circus does
--- not guard event handlers) but is recorded on the installation, so the run
--- fails loudly instead of reading as "no test covers this line".
 local function testHandlerRecordsErrors()
 	local addEventHandler, dispatch = makeDispatcher()
 	local cov = {}
@@ -165,11 +147,26 @@ local function testHandlerRecordsErrors()
 	check(installation.failure == "first", "T4: the first failure is kept")
 end
 
--- === A jest that rebuilds its module registry per test file ===
+local function testFailingTestStillRecordsItsDelta()
+	local addEventHandler, dispatch = makeDispatcher()
+	local state = { currentTestName = "Foo > fails", testPath = makeFakeFile() }
+	local cov = {}
+	local installation = { failure = nil, records = {} }
+	PerTestCoverage.install(addEventHandler, function()
+		return state
+	end, function()
+		return cov
+	end, installation)
+	local records = installation.records
 
--- `circus/state`'s dispatch registry, as `circus/combined.lua` builds it:
--- `eventHandlers` is a module-scope list there, so a registry that loads the
--- module afresh gets a list of its own and dispatches only through that one.
+	dispatch({ name = "test_start", test = { errors = {} } })
+	cov["out/m.luau"] = { s = { 1 } }
+	dispatch({ name = "test_done", test = { errors = { "expected 1 to be 2" } } })
+
+	check(#records == 1, "T9: a failing test still records its delta")
+	check(contains(records[1].delta["out/m.luau"].s, 1), "T9: with the statements it hit")
+end
+
 local function makeCircusState()
 	local eventHandlers: { any } = {}
 
@@ -188,16 +185,10 @@ local function makeCircusState()
 	}
 end
 
--- Stands in for the `circus/state` ModuleScript the runner resolves.
 local CIRCUS_STATE_MODULE = { Name = "state" }
 
--- The one bad shape this hook exists to rule out: the JestCircus package root,
--- which re-exports `circus/init` and so carries no `addEventHandler`.
 local CIRCUS_ROOT_MODULE = { Name = "JestCircus" }
 
--- jest-runtime, one instance per test file, each with its own internal module
--- registry. That is what makes a handler installed once before the run reach
--- no test file at all.
 local RuntimeClass = {}
 RuntimeClass.__index = RuntimeClass
 
@@ -221,9 +212,6 @@ function RuntimeClass:setGlobalsForRuntime(globals: any)
 	self.jestGlobals = globals
 end
 
--- One test file the way jest runs it: a fresh runtime, circus's per-file
--- `initialize` loading the state module into that runtime's registry and then
--- calling back through `setGlobalsForRuntime`, then the file's cases.
 local function runTestFile(matcherState: any, coverage: any, filePath: any, cases: { any })
 	local runtime = RuntimeClass.new()
 	local circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
@@ -261,9 +249,6 @@ local function armAgainst(coverage: any, matcherState: any, stateModule: any)
 	})
 end
 
--- T5: a run spanning two test files records every case in both. Regression for
--- the per-run install: the hook has to join the list each file dispatches
--- through, and arming before the run joins none of them.
 local function testInstallsInEveryTestFile()
 	local coverage = {}
 	local matcherState = {}
@@ -290,8 +275,6 @@ local function testInstallsInEveryTestFile()
 	check(second.handlerCount() == 1, "T5: one handler on the second file's list")
 end
 
--- T6: disarming stops the standing patch attributing, so a run that wants no
--- attribution does not keep filling the previous run's accumulator.
 local function testDisarmStopsAttributing()
 	local coverage = {}
 	local matcherState = {}
@@ -307,9 +290,6 @@ local function testDisarmStopsAttributing()
 	check(circus.handlerCount() == 0, "T6: and installs no handler")
 end
 
--- T7: arming against the JestCircus package root (the module that has no
--- `addEventHandler`) reports the failure instead of throwing out of jest's
--- per-file setup, where it would read as a broken test file.
 local function testMissingAddEventHandlerIsReported()
 	local coverage = {}
 	local matcherState = {}
@@ -325,11 +305,6 @@ local function testMissingAddEventHandlerIsReported()
 	PerTestCoverage.disarm()
 end
 
--- T8: two projects of one package arm the same runtime class in turn, because
--- they are separate runs against one materialized clone. Each arm owns its
--- accumulator. The finished one has already been encoded and returned, so
--- appending to it or clearing it rewrites an answer the host has. And the
--- second arm still puts exactly one handler in each of its own files.
 local function testProjectsOfOnePackageKeepSeparateAccumulators()
 	local coverage = {}
 	local matcherState = {}
@@ -364,5 +339,6 @@ testInstallsInEveryTestFile()
 testDisarmStopsAttributing()
 testMissingAddEventHandlerIsReported()
 testProjectsOfOnePackageKeepSeparateAccumulators()
+testFailingTestStillRecordsItsDelta()
 
 print("ALL OK")

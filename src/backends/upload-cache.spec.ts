@@ -162,8 +162,6 @@ describe("upload cache", () => {
 			target: TARGET,
 		});
 
-		// The superseded hash must not still resolve. Otherwise the file grows
-		// without bound and old bytes keep a version alive.
 		expect(
 			readCachedVersion({ fileSystem, hash: stale, rootDirectory: ROOT, target: TARGET }),
 		).toBeUndefined();

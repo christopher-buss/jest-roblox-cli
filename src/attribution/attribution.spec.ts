@@ -180,8 +180,6 @@ describe(harvestAttribution, () => {
 	it("should record the partial coverage of a test that errored mid-run", ({ expect }) => {
 		expect.assertions(2);
 
-		// The runner diffs on failure too, so a test that threw after covering
-		// statement 1 (but before reaching 2 and 3) still attributes statement 1.
 		const result = harvestAttribution({
 			cumulative: {},
 			entries: [
@@ -203,8 +201,6 @@ describe(harvestAttribution, () => {
 	it("should mark statements hit at load but credited to no test as static", ({ expect }) => {
 		expect.assertions(1);
 
-		// Cumulative: statements 0, 1, 2 were all hit during the run. The test
-		// credited only statement 2 to a window, so 0 and 1 ran at module load.
 		const result = harvestAttribution({
 			cumulative: { "out/m.luau": { s: { "0": 1, "1": 1, "2": 1 } } },
 			entries: [
@@ -223,8 +219,6 @@ describe(harvestAttribution, () => {
 	it("should treat every hit in a file with no covering test as static", ({ expect }) => {
 		expect.assertions(1);
 
-		// No per-test deltas, so nothing is credited; statement 1 was never hit
-		// (count 0) and stays out of the static set.
 		const result = harvestAttribution({
 			cumulative: { "out/m.luau": { s: { "0": 1, "1": 0 } } },
 			entries: [],
@@ -338,8 +332,6 @@ describe(applyAttribution, () => {
 	}) => {
 		expect.assertions(3);
 
-		// The detector-regression case: every statement of the file became
-		// module-load code, so this harvest names it under static ids alone.
 		const result = applyAttribution(warmManifest(), {
 			coveringTestIds: {},
 			staticStatementIds: { "out/m.luau": ["0", "1", "2"] },
@@ -436,8 +428,6 @@ describe(mergeAttribution, () => {
 	it("should union static sets but drop any id credited in another project", ({ expect }) => {
 		expect.assertions(1);
 
-		// Statement 5 is static in A but credited to a test in B, so it is not
-		// static across the merged run; 9 is static in both and credited nowhere.
 		const merged = mergeAttribution(
 			{
 				coveringTestIds: { "out/m.luau": { "1": ["a"] } },
@@ -472,9 +462,6 @@ describe(mergeAttribution, () => {
 			},
 		);
 
-		// only-a.luau: present only in A, sorted numerically; only-b.luau:
-		// present only in B; credited.luau: its single static id is credited, so
-		// it drops.
 		expect(merged.staticStatementIds).toStrictEqual({
 			"only-a.luau": ["2", "9"],
 			"only-b.luau": ["3"],

@@ -75,13 +75,9 @@ export interface Styles {
 	timeoutBadge: ColorFunc;
 }
 
-/** Inputs of `formatProjectBadge`. */
 export interface FormatProjectBadgeOptions {
-	/** Named badge color; else one is hashed from `displayName`. */
 	displayColor?: string | undefined;
-	/** Project name shown in the badge. */
 	displayName: string;
-	/** Palette that paints the label. */
 	styles: Styles;
 }
 
@@ -100,22 +96,11 @@ export function createStyles(
 	return { ...(useColor ? COLOR_STYLE_SET : PLAIN_STYLE_SET), slowTestThreshold };
 }
 
-/**
- * Render a duration, colored by the slow-test threshold.
- * @param ms - Duration in milliseconds.
- * @param styles - Palette and threshold.
- * @returns The styled ` <n>ms` text.
- */
 export function formatDuration(ms: number, styles: Styles): string {
 	const colorFunc = ms > styles.slowTestThreshold ? styles.duration.slow : styles.duration.fast;
 	return colorFunc(` ${ms}${styles.dim("ms")}`);
 }
 
-/**
- * Render the `▶ name` project badge.
- * @param options - Project name, color name and palette.
- * @returns The badge text.
- */
 export function formatProjectBadge({
 	displayColor,
 	displayName,
@@ -124,11 +109,6 @@ export function formatProjectBadge({
 	return `▶ ${styles.projectLabel(displayName, displayColor)}`;
 }
 
-/**
- * The no-op color function.
- * @param text - Text to return.
- * @returns `text` unchanged.
- */
 export function identity(text: string): string {
 	return text;
 }

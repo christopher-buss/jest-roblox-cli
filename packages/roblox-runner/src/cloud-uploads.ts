@@ -22,27 +22,13 @@ interface UploadAdapters {
 }
 const UPLOAD_RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
-/**
- * Upload places and binary inputs through their respective SDK and storage
- * transports.
- */
 export class CloudUploads {
 	private readonly options: UploadAdapters;
 
-	/**
-	 * Bind uploads to their SDK, file and presigned-PUT adapters.
-	 * @param options - Credentials, SDK clients, file reader and PUT transport.
-	 */
 	constructor(options: UploadAdapters) {
 		this.options = options;
 	}
 
-	/**
-	 * Allocate with the SDK; PUT bytes only to its returned storage URI.
-	 * @param options - Binary bytes to allocate and PUT to storage.
-	 * @returns Accepted binary-input resource path and elapsed upload time.
-	 * @rejects When slot allocation or the presigned upload fails.
-	 */
 	public async uploadBinaryInputAsync({
 		payload,
 	}: UploadBinaryInputOptions): Promise<UploadBinaryInputResult> {
@@ -71,17 +57,9 @@ export class CloudUploads {
 		return { path: created.data.path, uploadMs: Date.now() - uploadStart };
 	}
 
-	/**
-	 * Save or publish place bytes and return the accepted version.
-	 * @param options - Place file path and save-or-publish selection.
-	 * @returns Accepted place version and elapsed upload time.
-	 * @rejects When the place file cannot be read or its upload is refused.
-	 */
 	public async uploadPlaceAsync(options: UploadPlaceOptions): Promise<UploadPlaceResult> {
 		const uploadStart = Date.now();
 		const { parameters, placeFilePath } = this.createPlaceParameters(options.placeFilePath);
-		// Do not add codes here: an override replaces ocale's defaults and stops
-		// GATEWAY_REJECTED retries.
 		const result =
 			options.publish === true
 				? await this.options.places.publish(parameters, {

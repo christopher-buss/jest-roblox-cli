@@ -73,8 +73,6 @@ describe(resolveSeaExecutable, () => {
 	});
 
 	it("should not publish a copy whose strip failed", ({ expect }) => {
-		// An interrupted strip must not leave a half-written binary where the
-		// next build would take it as finished.
 		expect.assertions(2);
 
 		const memory = seed();

@@ -8,9 +8,6 @@ import {
 	stubbedModules,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the embedded workspace runner under lute with the real Game Output
-// capture module and every other sibling stubbed by the harness. Requires
-// `lute` on PATH (mise, in dev and CI).
 const HARNESS = readHarness("embedded-runner");
 const STUBBED = stubbedModules(HARNESS);
 

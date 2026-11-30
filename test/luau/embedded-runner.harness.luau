@@ -1,11 +1,5 @@
 --!nocheck
 local activeScheduling = 0
--- Lute-driven test for the embedded workspace runner's per-package Game
--- Output capture. The runner and the capture module it shares with runner.luau
--- are inlined into the placeholders below by embedded-runner.spec.ts; the fake
--- `game`, `require` and `warn` declared here are the upvalues both close over,
--- so every other sibling module is a stub defined in this file. Any failed
--- assertion calls error(), failing the wrapper spec.
 
 local function fail(message: string)
 	error(message, 0)
@@ -17,8 +11,6 @@ local function check(condition: boolean, message: string)
 	end
 end
 
--- Fake LogService.MessageOut: `emit` is what the stubbed materializer and Jest
--- call in place of print/warn.
 local listeners = {}
 local MessageOut = {}
 
@@ -37,17 +29,10 @@ local WARNING = { Value = 2 }
 
 local Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
 
--- What the runner asked `task.wait` for, so a test can tell a retry that backed
--- off from one that hammered the API.
 local taskWaits = {}
 
--- Deadlines the watchdog has armed and the clock has not reached; `elapse`
--- below is the clock reaching them. Nothing advances on its own, so a test
--- says exactly when a package runs out of budget.
 local armed = {}
 
--- Faithful enough `task.spawn`: it resumes immediately, so a thunk that never
--- yields finishes before the call returns.
 local task = {
 	wait = function(seconds: number)
 		table.insert(taskWaits, seconds)
@@ -97,8 +82,6 @@ local function emit(message: string, messageType)
 	end
 end
 
--- JSONEncode hands out a token and remembers the value behind it, so the
--- assertions below read the encoded Game Output back without a JSON codec.
 local encoded = {}
 local encodeCount = 0
 local HttpService = {}
@@ -114,14 +97,8 @@ function HttpService:JSONDecode(token)
 	return encoded[token]
 end
 
--- MemoryStore stand-in. `queueItems` is what the work-stealing loop pops;
--- `sortedMaps` is keyed by id so a test can plant a sibling's bail signal.
 local queueItems = {}
 local sortedMaps = {}
--- What the loop removed, so a test can tell a read it settled from one it left
--- standing for the invisibility window to return. `requeueFailures` is how many
--- put-backs the MemoryStore API refuses before it accepts one, and
--- `queuePriority` is what the real queue orders reads by.
 local removedReads = {}
 local requeueFailures = 0
 local queuePriority = {}
@@ -148,8 +125,6 @@ end
 
 local MemoryStoreService = {}
 
--- Highest priority first, insertion order breaking ties: how the real queue
--- orders reads, and what a re-queued item rides to the front of.
 local function popHighestPriority()
 	local best = nil
 	for index, item in queueItems do
@@ -203,28 +178,17 @@ end
 
 local function warn() end
 
--- Shadows the real (readonly, under lute) global the coverage probes write
--- into, so the runner's own sink reset lands in a table this file can read.
 local _G = {}
 
--- Per-package scripted behaviour: whether the materializer or Jest fails, or
--- whether the package prints nothing at all.
 local materializeFails = {}
 local jestFails = {}
 local jestRedTests = {}
 local jestMissing = {}
--- What a package writes to Jest's own stdout on its way out, the way the real
--- "No tests found, exiting with code 1" is written.
 local jestBanners = {}
--- Every materialize and reset, in order, so a fanned-out run can be checked
--- for staging each package once.
 local stagingCalls = {}
--- Stands the RobloxShared package down, so the output tap cannot be installed.
 local sharedIsMissing = false
 local silent = {}
 local jestHangs = {}
--- Parks the way a slow package does: no warning, nothing wrong, just still
--- working. The budget is the only thing that can end it.
 local jestParks = {}
 
 local YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
@@ -235,9 +199,6 @@ local function say(pkg: string, message: string, messageType)
 	end
 end
 
--- The accumulator the per-test coverage hook hands back on install, and the
--- config Jest was last handed, both written by the stubs below and read by
--- the coverage tests.
 local liveRecords: any = nil
 local jestSawConfig: any = nil
 
@@ -255,8 +216,6 @@ local function makeInstance(name: string, children: any?): any
 	return instance
 end
 
--- A service-rooted spec file, for the last-seen record to name a test in. The
--- topmost fake (Parent = nil) stands in for `game` and is left off the path.
 local function makeSpecFile(name: string): any
 	local root = { Name = "game", Parent = nil }
 	local replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
@@ -264,19 +223,12 @@ local function makeSpecFile(name: string): any
 	return { Name = name, Parent = replicatedStorage }
 end
 
--- Expect's matcher state, which is where both per-file hooks read the running
--- test's identity from. Shared across the run the way `_G` shares it.
 local matcherState: any = { currentTestName = nil, testPath = nil }
 
--- jest-runtime's shared class table. Handed back by identity rather than
--- rebuilt per require, because the circus hook patches `setGlobalsForRuntime`
--- on it and a fresh table each time would drop the patch.
 local RuntimeClass: any = {}
 
 function RuntimeClass.setGlobalsForRuntime() end
 
--- One test file's own circus dispatch list, the way jest's per-file module
--- registry gives each file a list of its own.
 local function makeCircusState()
 	local handlers: { any } = {}
 
@@ -292,9 +244,6 @@ local function makeCircusState()
 	}
 end
 
--- What jest does around one test file: a fresh runtime whose registry holds
--- that file's circus state, the `setGlobalsForRuntime` callback circus's
--- `initialize` makes, then the file's cases.
 local function reachTest(fileName: string, caseName: string)
 	local circusState = makeCircusState()
 	local runtime = {
@@ -310,16 +259,12 @@ local function reachTest(fileName: string, caseName: string)
 end
 
 local JestModule = makeInstance("Jest")
--- Shaped like the real package: `addEventHandler` lives on `circus/state`, not
--- on the root the runner resolves first.
 local CircusStateModule = makeInstance("state")
 local CircusModule =
 	makeInstance("JestCircus", { circus = makeInstance("circus", { state = CircusStateModule }) })
 local ExpectModule = makeInstance("Expect")
 local RobloxSharedModule = makeInstance("RobloxShared")
 
--- Shaped like @rbxts-js/roblox-shared's Writeable: a _writeFn the tap swaps
--- out, defaulting to the print that puts the same line in Game Output.
 local function makeWriteable(): any
 	local writeable = { _writeFn = print }
 	function writeable:write(data: string)
@@ -334,11 +279,6 @@ local RobloxSharedExports = {
 }
 local RuntimeModule = makeInstance("JestRuntime")
 
--- `print` reaches `MessageOut` deferred: the engine hands the line to the
--- listeners a scheduler turn later, which for an abandoned package is already
--- inside the NEXT package's capture window. Queued here and flushed as the next
--- package's Jest starts, so this file reproduces the ordering that files a real
--- run's record under the wrong package.
 local writeStdout = print
 local deferredPrints = {}
 local flushedPrints = {}
@@ -361,16 +301,11 @@ local Jest = {
 		check(activeScheduling == 1, "Jest starts with one scheduling owner")
 		return {
 			expect = function()
-				-- The scheduler turn the previous package never got: whatever
-				-- it printed on its way out arrives now, inside this capture.
 				flushPrints()
 				local pkg = config.pkg
 				jestSawConfig = config
 				say(pkg, "jest:" .. pkg, OUTPUT)
 				say(pkg, "warn:" .. pkg, WARNING)
-				-- Stands in for circus reaching a test: the per-file hook goes
-				-- in from the runtime callback, and the record then names the
-				-- case that is running if this package is abandoned.
 				reachTest(pkg .. ".spec", pkg .. " wedges")
 				local banner = jestBanners[pkg]
 				if banner then
@@ -381,9 +316,6 @@ local Jest = {
 					error("jest exploded in " .. pkg, 0)
 				end
 
-				-- What a `WaitForChild` for an instance the stage never had
-				-- does: the engine warns five seconds in, and the thread
-				-- never comes back.
 				if jestHangs[pkg] then
 					emit(YIELD_WARNING, WARNING)
 					coroutine.yield()
@@ -395,9 +327,6 @@ local Jest = {
 					fail("the abandoned package was resumed")
 				end
 
-				-- Stands in for circus firing test_done: real attribution
-				-- lands in the accumulator while Jest runs, one record per
-				-- test, and a probe hit lands in the sink.
 				_G.__jest_roblox_cov["Packages/" .. pkg] = { 1 }
 				if liveRecords ~= nil then
 					table.insert(liveRecords, {
@@ -493,8 +422,6 @@ local stubs = {
 	["../circus-state-release"] = {
 		patch = function() end,
 	},
-	-- Reached through the shared runner-result module, which resolves the
-	-- run's own jest-circus / Expect / jest-runtime packages before arming.
 	["./per-test-coverage"] = {
 		arm = function()
 			liveRecords = {}
@@ -538,42 +465,19 @@ local function require(target)
 	return stub
 end
 
--- The real tap and the real installer that reaches for it, so what a package
--- writes to Jest's stdout here reaches Banner Output the way it does in a run,
--- and a tree the installer cannot find RobloxShared in fails here the same way.
--- Assigned before the modules that require it are inlined below: each of those
--- bodies runs where it is written.
 stubs["../intercept-writeable"] = __INTERCEPT_WRITEABLE_MODULE__
 stubs["./intercept-writeable"] = stubs["../intercept-writeable"]
 stubs["./instance-resolver"] = stubs["../instance-resolver"]
 stubs["../process-capture"] = __PROCESS_CAPTURE_MODULE__
--- The real capture module, so the window under test is the one production
--- runs. Its own `require("./intercept-writeable")` only wants the type.
 stubs["../game-output-capture"] = __CAPTURE_MODULE__
 stubs["./game-output-capture"] = stubs["../game-output-capture"]
--- The real bail module too: it decides when a loop stops taking packages,
--- which is what the bail assertions below are about.
 stubs["./bail"] = __BAIL_MODULE__
--- The real last-seen record, which the result seam below arms: what the abort
--- says about the test it died in is the subject of the assertions below, so a
--- stub here would only assert that a string was concatenated.
 stubs["../last-seen"] = __LAST_SEEN_MODULE__
 stubs["./last-seen"] = stubs["../last-seen"]
--- The real result builder as well: it is the seam both runners assemble their
--- `runner` envelope through, so a workspace run must reach the same fields a
--- multi run does. Its instance-resolver sits at the luau root, not beside the
--- staging runner, so it asks under the path aliased above rather than the one
--- the staging runner asks under.
 stubs["../runner-result"] = __RUNNER_RESULT_MODULE__
--- The real watchdog too: what it does to a package that parks is the subject of
--- the infinite-yield assertion below.
 stubs["../infinite-yield"] = __INFINITE_YIELD_MODULE__
--- And the real budget: what a runner does with an entry that overshoots the
--- return envelope is only worth asserting against the sizes the real module
--- measures. It is pure over strings, so it needs nothing from this file.
 stubs["./result-budget"] = __RESULT_BUDGET_MODULE__
 
--- The shared run core sits at the luau root and asks for its siblings as `./`.
 for key, stub in table.clone(stubs) do
 	local name = string.match(key, "^%.%./(.+)$")
 	if name ~= nil and stubs["./" .. name] == nil then
@@ -585,7 +489,6 @@ stubs["../run-once"] = __RUN_ONCE_MODULE__
 local EmbeddedRunner = __MODULE__
 
 local function entryFor(pkg: string)
-	-- `pkg` rides on the config so the Jest stub knows whose run it is.
 	return { pkg = pkg, project = "unit", config = { pkg = pkg, projects = { "unit" } } }
 end
 
@@ -609,8 +512,6 @@ local function has(messages, wanted: string): boolean
 	return false
 end
 
--- The last-seen line carries an elapsed time this file does not fix, so it is
--- matched on the part that names the test.
 local function hasPart(messages, wanted: string): boolean
 	for _, message in messages do
 		if string.find(message, wanted, 1, true) ~= nil then
@@ -621,16 +522,12 @@ local function hasPart(messages, wanted: string): boolean
 	return false
 end
 
--- An entry whose config carries a budget, in the milliseconds the host sends.
 local function budgetedEntryFor(pkg: string, budgetMs: number)
 	local entry = entryFor(pkg)
 	entry.config.runnerTimeoutMs = budgetMs
 	return entry
 end
 
--- Drives a batch from a thread the harness owns, so a batch that parks on a
--- package can be resumed here the way the elapsed budget resumes it in
--- production. `done` stays false while the batch is parked.
 local function runInThread(fn)
 	local outcome = { done = false }
 	local thread = coroutine.create(function()
@@ -672,9 +569,6 @@ local function stealingPayload(pkgs, payload)
 	return full
 end
 
--- One task against a freshly seeded queue. A test that wants the replacement
--- task the deferral asks for calls `runWorkStealing` again on the queue this
--- one left behind.
 local function runStealing(pkgs, payload)
 	queueItems = {}
 	queuePriority = {}
@@ -688,8 +582,6 @@ local function runStealing(pkgs, payload)
 	return EmbeddedRunner.runWorkStealing({}, stealingPayload(pkgs, payload))
 end
 
--- Each result echoes the job index its config carried, so the CLI pairs it
--- with its job whatever order the results come back in.
 local function testResultsNameTheirJob()
 	local payload = payloadFor({ "a", "b" })
 	payload.entries[1].config.runnerJobIndex = 7
@@ -701,9 +593,6 @@ local function testResultsNameTheirJob()
 	check(payload.entries[1].config.runnerJobIndex == 7, "job index: the payload keeps its index")
 end
 
--- T1: the capture opens before the package is materialized and spans its run,
--- and two packages that each print distinct messages get only their own,
--- including the reset between them, which belongs to neither capture.
 local function testWindowAndNoBleedAcrossPackages()
 	local results = run({ "a", "b" })
 	local a = messagesOf(results[1])
@@ -716,7 +605,6 @@ local function testWindowAndNoBleedAcrossPackages()
 	check(not has(a, "reset") and not has(b, "reset"), "T1: reset output is attributed to neither")
 end
 
--- T2: every record carries the message, its type and a timestamp.
 local function testRecordShape()
 	local results = run({ "a" })
 	local decoded = HttpService:JSONDecode(results[1].gameOutput)
@@ -734,9 +622,6 @@ local function testRecordShape()
 	check(sawWarning, "T2: warning records keep their message type")
 end
 
--- T3: every failure path (a missing stage, a Jest rejection, a runner failure
--- before Jest is even found with no interception installed yet) still returns
--- what was printed on the way down, as a per-package failure.
 local FAILURE_CASES = {
 	{ flags = materializeFails, pkg = "c", wanted = "materialize:c", label = "stage failure" },
 	{ flags = jestFails, pkg = "d", wanted = "warn:d", label = "Jest rejection" },
@@ -755,8 +640,6 @@ local function testFailuresKeepOutput()
 	end
 end
 
--- T4: a package that printed nothing has no Game Output at all, so the
--- envelope does not grow an empty field per silent package.
 local function testSilentPackageHasNoOutput()
 	silent.f = true
 	local results = run({ "f" })
@@ -765,8 +648,6 @@ local function testSilentPackageHasNoOutput()
 	check(results[1].gameOutput == nil, "T4: silent package has no gameOutput")
 end
 
--- T5: --bail stops the sequential walk at the first package whose TESTS
--- failed. Jest itself returned, so nothing errored; only the result did.
 local function testBailStopsTheWalk()
 	jestRedTests.a = true
 	local results, outcome = runBailing({ "a", "b", "c" })
@@ -778,7 +659,6 @@ local function testBailStopsTheWalk()
 	check(not outcome.deferred, "T5: a bail is not a deferral, no replacement task")
 end
 
--- T6: without --bail the same failure changes nothing; every package runs.
 local function testFailureWithoutBailRunsOn()
 	jestRedTests.a = true
 	local results, outcome = run({ "a", "b", "c" })
@@ -788,8 +668,6 @@ local function testFailureWithoutBailRunsOn()
 	check(not outcome.bailed, "T6: no --bail never reports a bail")
 end
 
--- T7: the same stop applies to the work-stealing loop, and the trip is
--- broadcast so siblings draining the same queue see it.
 local function testBailStopsThePopLoop()
 	jestRedTests.a = true
 	local results, outcome = runStealing({ "a", "b", "c" }, { bail = true, bailMapId = "bail-map" })
@@ -802,8 +680,6 @@ local function testBailStopsThePopLoop()
 	check(#queueItems == 2, "T7: the packages it never reached stay in the queue")
 end
 
--- T8: a sibling's signal stops this task before it pops anything at all:
--- the check runs ahead of the read, not after the run.
 local function testSiblingSignalStopsBeforeFirstPop()
 	sortedMaps["sibling-map"] = nil
 	local planted = sortedMapFor("sibling-map")
@@ -816,7 +692,6 @@ local function testSiblingSignalStopsBeforeFirstPop()
 	check(#queueItems == 2, "T8: it leaves the queue untouched")
 end
 
--- T9: the pop loop without --bail drains the queue even when a package fails.
 local function testPopLoopWithoutBailDrains()
 	jestRedTests.a = true
 	local results, outcome = runStealing({ "a", "b" }, {})
@@ -826,8 +701,6 @@ local function testPopLoopWithoutBailDrains()
 	check(not outcome.bailed, "T9: no --bail never reports a bail")
 end
 
--- The workspace shape of a coverage run: the host sets both flags on every
--- entry's config when `collectPerTestCoverage` is on.
 local function coveredEntryFor(pkg: string)
 	return {
 		pkg = pkg,
@@ -854,9 +727,6 @@ local function runnerFieldsOf(result)
 	return HttpService:JSONDecode(result.jestOutput).runner
 end
 
--- T10: a workspace run with per-test attribution on reports the records the
--- hook collected, not just the cumulative sink: the same dimensions a multi
--- run reports, so covering-test narrowing works on both.
 local function testPerTestCoverageReachesTheWire()
 	liveRecords = nil
 	local results = runCovered({ "a" })
@@ -869,8 +739,6 @@ local function testPerTestCoverageReachesTheWire()
 	check(runner.perTestCoverage[1].testCaseId == "covers a", "T10: the record names its test")
 end
 
--- T11: attribution is per-package, like the sink it diffs: package b's
--- records carry none of a's.
 local function testPerTestCoverageIsPerPackage()
 	liveRecords = nil
 	local results = runCovered({ "a", "b" })
@@ -882,8 +750,6 @@ local function testPerTestCoverageIsPerPackage()
 	check(#second == 1 and second[1].testCaseId == "covers b", "T11: b records only its own test")
 end
 
--- T12: both runner-only flags are stripped before Jest.runCLI, so neither
--- reaches Jest's own argv.
 local function testRunnerFlagsAreStripped()
 	liveRecords = nil
 	jestSawConfig = nil
@@ -894,8 +760,6 @@ local function testRunnerFlagsAreStripped()
 	check(jestSawConfig.runnerPerTestCoverage == nil, "T12: the attribution flag is stripped")
 end
 
--- T13: a coverage run without attribution installs no hook and reports no
--- records, so the field stays absent rather than encoding an empty list.
 local function testCoverageWithoutAttribution()
 	liveRecords = nil
 	local entry = coveredEntryFor("a")
@@ -908,9 +772,6 @@ local function testCoverageWithoutAttribution()
 	check(runner.perTestCoverage == nil, "T13: no attribution means no field")
 end
 
--- T14: a package that parks on a yield nothing will ever resolve fails on its
--- own and the batch runs on. Unguarded the task holds that thread until Roblox
--- ends it on the deadline, which names neither the package nor the yield.
 local function testInfiniteYieldFailsOnlyItsPackage()
 	jestHangs.a = true
 	local results = run({ "a", "b" })
@@ -939,9 +800,6 @@ local function testInfiniteYieldFailsOnlyItsPackage()
 	check(second.success == true, "T14: the next package still runs")
 end
 
--- T15: a package still running when its budget elapses is abandoned, and only
--- it. The batch runs on, the next package stages itself afresh, and the report
--- says the budget ran out rather than that the suite threw.
 local function testElapsedBudgetAbandonsOnlyItsPackage()
 	jestParks.a = true
 
@@ -980,8 +838,6 @@ local function testElapsedBudgetAbandonsOnlyItsPackage()
 		"T15: and the test the package was in, got " .. abandoned.err
 	)
 
-	-- The stage is torn down inside the abandoned package's own capture, so
-	-- the reset belongs to it rather than to whatever runs next.
 	check(has(messagesOf(results[1]), "reset"), "T15: the abandoned package tears its stage down")
 
 	local second = HttpService:JSONDecode(results[2].jestOutput)
@@ -993,10 +849,6 @@ local function testElapsedBudgetAbandonsOnlyItsPackage()
 	)
 end
 
--- T15b: the record is filed under the package it is about. Left to the print
--- alone it is not: `MessageOut` delivers deferred, so the line arrives after
--- the abandoned package's capture has closed and inside the next package's,
--- which is where a real run put it.
 local function testTheRecordLandsInTheAbandonedPackagesOutput()
 	deferredPrints = {}
 	flushedPrints = {}
@@ -1024,9 +876,6 @@ local function testTheRecordLandsInTheAbandonedPackagesOutput()
 	)
 end
 
--- T16: a batch whose packages all finish inside their budget names no abandon
--- reason, so the field stays absent rather than riding on every envelope as a
--- reason that did not apply.
 local function testWithinBudgetLeavesTheReasonAbsent()
 	local results = EmbeddedRunner.runEmbedded({}, { entries = { budgetedEntryFor("a", 5000) } })
 
@@ -1035,9 +884,6 @@ local function testWithinBudgetLeavesTheReasonAbsent()
 	check(decoded.runner == nil, "T16: a package within budget names no abandon reason")
 end
 
--- T17: under --bail a package that ran out of budget stops the batch, the same
--- as one whose tests failed. A run that never finished proves nothing about the
--- packages behind it, so there is no case for carrying on.
 local function testElapsedBudgetBailsTheBatch()
 	jestParks.a = true
 
@@ -1060,18 +906,9 @@ local function testElapsedBudgetBailsTheBatch()
 	check(runOutcome.bailed == true, "T17: the task reports the bail")
 end
 
--- The anime-rush shape in miniature: two small packages, then one that
--- overshoots the cap on its own. `measure` counts the pkg field like any other,
--- so a name this long stands in for the entry that carries a coverage payload.
--- Small entries first is what matters: they keep the largest measured low, so
--- the projection lets the worker take the big one.
 local HUGE_PKG = string.rep("z", 5000)
 local SMALL_BUDGET_BYTES = 3000
 
--- T18: an entry measured over the cap is left out of the results and the run
--- says it deferred, so the CLI sends another task to collect it. Committing it
--- would push the envelope past Open Cloud's 4 MiB limit, which loses every
--- package the task ran, not just this one.
 local function testOversizedEntryIsDeferredNotCommitted()
 	local results, outcome = run({ "a", "b", HUGE_PKG }, { resultBudgetBytes = SMALL_BUDGET_BYTES })
 
@@ -1081,9 +918,6 @@ local function testOversizedEntryIsDeferredNotCommitted()
 	check(not outcome.bailed, "T18: a deferral is not a bail")
 end
 
--- T19: an entry larger than the whole budget still goes out, as long as the
--- worker had taken nothing. Refusing it here would leave it for a task that
--- would refuse it in turn, and the run would never finish.
 local function testEntryOverTheWholeBudgetStillGoesOut()
 	local results, outcome = run({ HUGE_PKG, "a" }, { resultBudgetBytes = SMALL_BUDGET_BYTES })
 
@@ -1092,9 +926,6 @@ local function testEntryOverTheWholeBudgetStillGoesOut()
 	check(outcome.deferred, "T19: the entries behind it are deferred")
 end
 
--- T20: the dropped entry is not streamed either. It is going to run again on
--- another task, and a package the CLI has already been told about would print
--- twice and (under --bail) trip the run on a failure no envelope reports.
 local function testDroppedEntryIsNotStreamed()
 	sortedMaps["stream-map"] = nil
 	local results = run({ "a", HUGE_PKG }, {
@@ -1108,10 +939,6 @@ local function testDroppedEntryIsNotStreamed()
 	check(streamed[HUGE_PKG .. "::unit"] == nil, "T20: the dropped entry is not streamed")
 end
 
--- T21: the pop loop drops the same entry, and puts its queue item back so the
--- replacement task finds it. Left as this worker read it, the item stays
--- invisible for the rest of the window and a replacement that boots inside it
--- reads an empty queue. The package would be lost, not retried.
 local function testOversizedEntryGoesBackOnTheQueue()
 	local results, outcome = runStealing(
 		{ "a", "b", HUGE_PKG },
@@ -1125,11 +952,6 @@ local function testOversizedEntryGoesBackOnTheQueue()
 	check(#removedReads == 3, "T21: every read is settled, the put-back one included")
 end
 
--- T22: the replacement task takes the dropped item before anything else, so it
--- meets it with an empty envelope, which accepts an entry of any size. Put back
--- behind the items still queued, the worker that reached it would be carrying
--- results again and could drop it a second time, then a third, until the CLI
--- runs out of launches and the run ends missing that package.
 local function testReplacementTakesTheDroppedItemFirst()
 	local pkgs = { "a", HUGE_PKG, "b", "c" }
 	local options = { resultBudgetBytes = SMALL_BUDGET_BYTES }
@@ -1142,8 +964,6 @@ local function testReplacementTakesTheDroppedItemFirst()
 	check(replacement[1].pkg == HUGE_PKG, "T22: and takes the dropped entry first")
 end
 
--- T23: the put-back names the TTL the CLI seeded the queue with. Only the CLI
--- knows it, and the queue cannot report what is left of the item's own.
 local function testRequeueUsesTheSeededTtl()
 	runStealing(
 		{ "a", "b", HUGE_PKG },
@@ -1153,12 +973,7 @@ local function testRequeueUsesTheSeededTtl()
 	check(#addedTtls == 1 and addedTtls[1] == 120, "T23: the put-back names the payload's TTL")
 end
 
--- T24: a put-back refused on every attempt leaves this worker's read standing
--- instead. The item then comes back when its invisibility window expires, for
--- whichever sibling is still draining; removing the read on top of a failed
--- put-back would take even that away.
 local function testFailedRequeueLeavesTheReadStanding()
-	-- More refusals than the runner has attempts.
 	requeueFailures = 100
 	local results, outcome = runStealing(
 		{ "a", "b", HUGE_PKG },
@@ -1173,10 +988,6 @@ local function testFailedRequeueLeavesTheReadStanding()
 	check(#taskWaits > 0, "T24: it retried before giving up")
 end
 
--- T25: a refused put-back is retried, and the item lands on the retry. Giving up
--- on the first refusal would leave the item invisible for the rest of its
--- window, and the replacement task the deferral asks for reads the queue
--- non-blocking. It boots well inside that window and finds nothing.
 local function testRefusedRequeueIsRetried()
 	requeueFailures = 2
 	local results, outcome = runStealing(
@@ -1194,9 +1005,6 @@ local function testRefusedRequeueIsRetried()
 	check(taskWaits[2] > taskWaits[1], "T25: and backed off further each time")
 end
 
--- T26: a failure names the phase it happened in. The three failure paths stop
--- at three different points, and a report built on an exit code alone cannot
--- tell them apart.
 local PHASE_CASES = {
 	{ flags = materializeFails, pkg = "c", phase = "staging", label = "stage failure" },
 	{ flags = jestMissing, pkg = "e", phase = "resolveJest", label = "runner failure" },
@@ -1218,9 +1026,6 @@ local function testFailuresNameTheirPhase()
 	end
 end
 
--- T27: a package that got as far as Jest says whether its stdout was being
--- watched, so an exit code with no banner attached reads as "Jest wrote
--- nothing" rather than as "nobody was listening".
 local function testFailureReportsWhetherOutputWasWatched()
 	jestFails.a = true
 	local watched = run({ "a" })
@@ -1235,8 +1040,6 @@ local function testFailureReportsWhetherOutputWasWatched()
 	check(unwatchedRunner.captureInstalled == false, "T27: a tap that never went on is too")
 end
 
--- T28: a failure before Jest is reached answers nothing about the tap, rather
--- than answering "not installed" for a tap nothing tried to install.
 local function testFailureBeforeTheTapAnswersNothing()
 	jestMissing.e = true
 	local results = run({ "e" })
@@ -1246,9 +1049,6 @@ local function testFailureBeforeTheTapAnswersNothing()
 	check(runner.captureInstalled == nil, "T28: an unattempted tap reports no answer")
 end
 
--- T29: what Jest writes to its own stdout reaches Banner Output. This is where
--- the cause of an exit lives: "No tests found, exiting with code 1" is written
--- through process.stdout, not through the print LogService hears.
 local function testJestStdoutReachesBannerOutput()
 	jestBanners.a = "No tests found in a"
 	jestFails.a = true
@@ -1266,8 +1066,6 @@ local function testJestStdoutReachesBannerOutput()
 	check(has(written, "No tests found in a"), "T29: carrying what Jest wrote")
 end
 
--- T30: and the tap puts it back where it found it, so the next package's
--- capture starts empty rather than inheriting this one's.
 local function testTheTapIsPutBack()
 	jestBanners.a = "only a said this"
 	local first = run({ "a" })
@@ -1282,9 +1080,6 @@ local function projectEntry(pkg: string, project: string)
 	return { pkg = pkg, project = project, config = { pkg = pkg, projects = { project } } }
 end
 
--- Stands in for the plugin's VM hosts: each entry runs as a host would run it,
--- against the package the coordinator already staged. Records every batch so a
--- test can see which entries were fanned out together.
 local fanOutBatches = {}
 
 local function fanOut(entries)
@@ -1310,8 +1105,6 @@ local function runFannedOut(entries, payload)
 	return EmbeddedRunner.runEmbedded({}, full, fanOut)
 end
 
--- T31: a package's projects go out together, against one staging of it, and
--- come back in request order.
 local function testFanOutStagesEachPackageOnce()
 	local results = runFannedOut({
 		projectEntry("a", "client"),
@@ -1330,8 +1123,6 @@ local function testFanOutStagesEachPackageOnce()
 	check(results[2].project == "server" and results[3].pkg == "b", "T31: in request order")
 end
 
--- T32: the package's Game Output is one capture, filed under its first entry:
--- once projects overlap, a line cannot be told apart by project.
 local function testFanOutFilesThePackageOutputOnce()
 	local results = runFannedOut({ projectEntry("a", "client"), projectEntry("a", "server") })
 	local first = messagesOf(results[1])
@@ -1341,8 +1132,6 @@ local function testFanOutFilesThePackageOutputOnce()
 	check(results[2].gameOutput == nil, "T32: no second copy under a sibling project")
 end
 
--- T33: a package that cannot be staged fails every one of its entries and is
--- never fanned out; the next package still runs.
 local function testFanOutStageFailureFailsThePackage()
 	materializeFails.a = true
 	local results = runFannedOut({
@@ -1361,8 +1150,6 @@ local function testFanOutStageFailureFailsThePackage()
 	check(results[3].pkg == "b", "T33: b still runs")
 end
 
--- T34: --bail lets the failing package finish (its projects already ran
--- together) and takes no further package.
 local function testFanOutBailStopsAtThePackage()
 	jestRedTests.a = true
 	local results, outcome = runFannedOut(
@@ -1376,8 +1163,6 @@ local function testFanOutBailStopsAtThePackage()
 	check(#fanOutBatches == 1, "T34: no package after the failing one")
 end
 
--- T35: a host runs its entry against what is already staged: no staging of its
--- own, and no Game Output capture of its own.
 local function testStagedEntryLeavesStagingAlone()
 	stagingCalls = {}
 	local result = EmbeddedRunner.runStagedEntry({}, projectEntry("a", "client"))
@@ -1387,8 +1172,6 @@ local function testStagedEntryLeavesStagingAlone()
 	check(HttpService:JSONDecode(result.jestOutput).success == true, "T35: the entry ran")
 end
 
--- T36: a host entry that runs out of budget leaves the stage standing: its
--- sibling projects are still running against it on other hosts.
 local function testAbandonedStagedEntryLeavesTheStage()
 	jestParks.a = true
 	stagingCalls = {}

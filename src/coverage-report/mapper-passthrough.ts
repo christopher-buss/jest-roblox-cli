@@ -14,11 +14,6 @@ interface PassthroughOptions {
 	resources: FileResources;
 }
 
-/**
- * Accumulate a file's hits into pending coverage at their Luau spans, with
- * columns shifted to Istanbul's 0-based form.
- * @param options - Raw hits, pending coverage and the file's resources.
- */
 export function passthroughFile(options: PassthroughOptions): void {
 	passthroughFileStatements(options);
 	passthroughFileFunctions(options);

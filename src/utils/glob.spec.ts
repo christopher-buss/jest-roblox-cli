@@ -37,7 +37,6 @@ describe(globSync, () => {
 
 		const result = globSync("**/*.ts", { cwd: CWD, fileSystem });
 
-		// **/ matches zero or more path segments (standard glob semantics)
 		expect(result).toContain("root.ts");
 		expect(result).toContain("src/index.ts");
 		expect(result).not.toContain("src/util.js");
@@ -189,8 +188,6 @@ describe("walk caching", () => {
 		const cache = createGlobCache();
 
 		expect(globSync("**/*.ts", { cache, cwd: CWD, fileSystem })).toStrictEqual(["src/app.ts"]);
-		// The cache was declared for nothing, so its walk keeps everything;
-		// filtering it by the first pattern's leaf would answer this short.
 		expect(globSync("**/*.luau", { cache, cwd: CWD, fileSystem })).toStrictEqual([
 			"src/app.luau",
 		]);
@@ -250,8 +247,6 @@ describe("walk filtering", () => {
 		expect(globSync("*/package.json", { cache, cwd: CWD, fileSystem })).toStrictEqual([
 			"pkg/package.json",
 		]);
-		// The walk keeps only what a declared pattern can match, so the cached
-		// array grows with the packages rather than with the whole checkout.
 		expect(cache.walks.get(CWD)).toStrictEqual(["pkg/package.json"]);
 	});
 
@@ -299,8 +294,6 @@ describe("leaf derivation", () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 
 		volume.fromJSON({ "a.ts": "", "b.txt": "" }, CWD);
-		// One `**` tail among several patterns widens the walk to everything,
-		// because the walk keeps the union of what the patterns match.
 		const cache = createGlobCache(["*.ts", "src/**"]);
 		globSync("*.ts", { cache, cwd: CWD, fileSystem });
 
@@ -316,8 +309,6 @@ describe("leaf derivation", () => {
 		const cache = createGlobCache(["*.ts"]);
 
 		expect(globSync("**/*.ts", { cache, cwd: CWD, fileSystem })).toStrictEqual(["src/a.ts"]);
-		// `src/**` constrains no basename, so reading the `*.ts` walk would
-		// answer it short.
 		expect(globSync("src/**", { cache, cwd: CWD, fileSystem })).toStrictEqual([
 			"src/a.ts",
 			"src/b.txt",

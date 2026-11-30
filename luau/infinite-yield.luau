@@ -37,7 +37,6 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	local waiting: thread? = nil
 	local expiredSeconds: number? = nil
 
-	-- Cleared as it wakes, so a late second wake is a no-op.
 	local function wake()
 		local parked = waiting
 		waiting = nil
@@ -77,7 +76,6 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 		wake()
 	end)
 
-	-- A budget spent before the first yield resumed nobody; read it here.
 	if not finished and warning == nil and expiredSeconds == nil then
 		waiting = coroutine.running()
 		coroutine.yield()
@@ -93,7 +91,6 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	if not finished then
 		-- `onAbandon` must run: closing `worker` alone leaves the executor
 		-- parked in `WaitForChild`, where it can finish over the next package.
-		-- Cleanup cannot change the verdict, so it runs under pcall.
 		local onAbandon = settings.onAbandon
 		if onAbandon ~= nil then
 			pcall(onAbandon)

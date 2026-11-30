@@ -75,8 +75,11 @@ export interface SourceBytes {
  * sequence never contains one.
  */
 export const BYTE_CARRIAGE_RETURN = 0x0d;
+/** The line feed byte. */
 export const BYTE_LINE_FEED = 0x0a;
+/** The space byte. */
 export const BYTE_SPACE = 0x20;
+/** The horizontal tab byte. */
 export const BYTE_TAB = 0x09;
 
 /**
@@ -118,7 +121,7 @@ export function indexSourceBytes(source: string): SourceBytes {
 }
 
 function asUtf16Column(column: number): Utf16Column {
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- brands a column already counted in UTF-16 units
 	return column as Utf16Column;
 }
 
@@ -128,9 +131,6 @@ function createColumnConverter(
 	const convertersByLine = new Map<number, (column: number) => Utf16Column>();
 
 	function converterFor(line: number): (column: number) => Utf16Column {
-		// The trailing newline stays in the mapped text: it changes no column
-		// before it, and dropping a carriage return would shift every column
-		// past it, because the parser counts bytes from the start of the line.
 		const text = readLine(line);
 		if (Buffer.byteLength(text, "utf-8") === text.length) {
 			return asUtf16Column;

@@ -1,9 +1,6 @@
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { FormatOptions } from "./shared.ts";
 
-/**
- * The `FormatOptions` fields every render site reads straight off the config.
- */
 export type ConfigFormatOptions = Pick<
 	FormatOptions,
 	| "collectCoverage"
@@ -15,12 +12,6 @@ export type ConfigFormatOptions = Pick<
 	| "version"
 >;
 
-/**
- * The config-derived half of `FormatOptions`.
- * @param config - Resolved CLI config.
- * @param version - CLI version for the header.
- * @returns The config-derived format options.
- */
 export function toFormatOptions(
 	config: Pick<
 		ResolvedConfig,

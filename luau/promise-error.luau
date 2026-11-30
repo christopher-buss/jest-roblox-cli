@@ -4,7 +4,6 @@ local module = {}
 
 local MAX_PROMISE_ERROR_DEPTH = 64
 
--- Stripped so the CLI banner's `^Exited with code: \d+$` branch matches.
 local PATH_LINE_PREFIX = "^[%w_%.@%-/]+:%d+:%s*"
 
 local function stripPathLinePrefix(message: string): string

@@ -36,19 +36,11 @@ const WORKSPACE_ONLY_FLAGS: ReadonlyArray<{
 	{ name: "--bail", isPresent: (cli) => cli.bail === true },
 ];
 
-/** Inputs of {@link resolveWorkspacePackages}. */
 export interface WorkspacePackagesOptions extends WorkspacePackageSelection {
-	/** Parsed command-line options. */
 	cli: CliOptions;
-	/** Absolute workspace root directory. */
 	workspaceRoot: string;
 }
 
-/**
- * The refusal for a workspace-only flag given without `--workspace`.
- * @param cli - Parsed command-line options.
- * @returns The error message, or `undefined` when the flags are allowed.
- */
 export function refuseWorkspaceOnlyFlags(cli: CliOptions): string | undefined {
 	if (cli.workspace === true) {
 		return undefined;
@@ -58,11 +50,6 @@ export function refuseWorkspaceOnlyFlags(cli: CliOptions): string | undefined {
 	return present === undefined ? undefined : `Error: ${present.name} requires --workspace.\n`;
 }
 
-/**
- * Check the workspace flag combinations.
- * @param cli - Parsed command-line options.
- * @returns Ok, or exit code `2` with the error message.
- */
 export function validateBasicWorkspaceFlags(cli: CliOptions): WorkspaceValidationResult {
 	if (cli.packages !== undefined && cli.affectedSince !== undefined) {
 		return {
@@ -79,17 +66,6 @@ export function validateBasicWorkspaceFlags(cli: CliOptions): WorkspaceValidatio
 	return { ok: true };
 }
 
-/**
- * Resolve the selected packages.
- * @param options - CLI options, workspace root and enumeration inputs.
- * @param options.childProcess - Runs the change detector.
- * @param options.cli - Parsed command-line options.
- * @param options.exclude - Package globs to exclude.
- * @param options.fileSystem - File system to enumerate.
- * @param options.patterns - Package globs to enumerate.
- * @param options.workspaceRoot - Absolute workspace root directory.
- * @returns The selected packages.
- */
 export function resolveWorkspacePackages({
 	childProcess,
 	cli,

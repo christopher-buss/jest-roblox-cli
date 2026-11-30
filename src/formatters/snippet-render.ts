@@ -4,29 +4,11 @@ import { makeRelative } from "./shared.ts";
 
 const SNIPPET_INDENT = "\t";
 
-/**
- * Inputs of `formatSourceSnippet`.
- */
 export interface SourceSnippetOptions {
-	/**
-	 * Path shown in the location header and used to pick syntax highlighting.
-	 */
 	filePath: string;
-	/**
-	 * Language label after the location; omitted when absent.
-	 */
 	language?: string | undefined;
-	/**
-	 * Root the header path is shown relative to; the full path when absent.
-	 */
 	rootDir?: string | undefined;
-	/**
-	 * Lines to show, with the failure line and column.
-	 */
 	snippet: SourceSnippet;
-	/**
-	 * Palette to render with; its highlighter, when set, colors the code.
-	 */
 	styles: Styles;
 }
 
@@ -44,11 +26,6 @@ interface FormatCaretLineOptions {
 	styles: Styles;
 }
 
-/**
- * Render a source snippet with a header, line numbers and a caret.
- * @param options - Snippet, its path, language label and palette.
- * @returns The rendered snippet.
- */
 export function formatSourceSnippet({
 	filePath,
 	language,

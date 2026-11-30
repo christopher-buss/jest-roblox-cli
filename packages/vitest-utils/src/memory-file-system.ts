@@ -27,6 +27,5 @@ export function createMemoryFileSystem(
 	cwd: string = process.cwd(),
 ): MemoryFileSystem {
 	const { fs, vol } = memfs(seed, cwd);
-	// memfs types its API a Node release behind the builtin it mirrors.
 	return { fileSystem: fromAny(fs), volume: vol };
 }

@@ -2,49 +2,17 @@ import type { OpenCloudError } from "@bedrock-rbx/ocale";
 import { ApiError, NetworkError, PollTimeoutError } from "@bedrock-rbx/ocale";
 import type { FailedTask, LuauExecutionTaskRef } from "@bedrock-rbx/ocale/luau-execution";
 
-/**
- * What a poll was given, and where that came from. The default budget is the
- * task deadline plus a boot-lag allowance, and saying so is what stops a
- * timeout reading as "your script was too slow"; an explicit
- * `pollBudget` has no such story to tell.
- */
 export interface PollContext {
-	/**
-	 * A different task booted this version; it does not prove this task
-	 * started.
-	 */
 	readonly bootProven: boolean;
-	/**
-	 * The host added boot allowance rather than using an explicit poll budget.
-	 */
 	readonly hasDefaultBudget: boolean;
-	/**
-	 * Pinned place version; absent when submitting against head.
-	 */
 	readonly placeVersion: number | undefined;
-	/** The whole poll's wall clock, whatever part of it the submit spent. */
 	readonly pollBudgetMs: number;
-	/**
-	 * Fresh observation allowance used when rereading the same task.
-	 */
 	readonly recoveryPollBudgetMs: number;
-	/**
-	 * Original task reference; recovery never submits another task.
-	 */
 	readonly ref: LuauExecutionTaskRef;
-	/** The state the submit answered with. */
 	readonly submittedState: string;
-	/**
-	 * Server execution deadline in seconds, independent of place boot time.
-	 */
 	readonly timeoutSeconds: number;
 }
 
-/**
- * Task log messages carried on a failure, counted from the end. The tail is
- * what explains the failure; a full Jest run's output is megabytes and the
- * error banner is not where anyone reads it.
- */
 export const FAILURE_LOG_TAIL = 20;
 
 const FAILURE_LOG_MESSAGE_LIMIT = 400;
@@ -53,12 +21,6 @@ const TASK_DEADLINE_GRACE_MS = 45_000;
 
 const MAX_TASK_TIMEOUT_SECONDS = 300;
 
-/**
- * The default poll budget outlasts the task deadline and place startup.
- * @param timeout - Execution timeout in milliseconds.
- * @param pollBudget - Explicit host poll allowance, when supplied.
- * @returns Server timeout and independent host polling and recovery budgets.
- */
 export function resolveBudgets(
 	timeout: number,
 	pollBudget: number | undefined,
@@ -78,19 +40,8 @@ export function resolveBudgets(
 	};
 }
 
-/**
- * The task's resource path, which is what the Open Cloud API and the Creator
- * Dashboard both key on. Built from the ref rather than kept as the raw
- * server string because ocale parses the path away on the way in.
- *
- * @param ref - The task reference carried on every task and every submit.
- * @returns The `universes/…/tasks/…` path, omitting segments Roblox left out.
- */
 export function describeTaskRef(ref: LuauExecutionTaskRef): string {
-	// Both optional segments are present on any ref that got this far: ocale's
-	// GET builder rejects a ref missing either, so a task that was polled at all
-	// carries them, including one submitted against head, which Roblox answers
-	// with the version it resolved.
+	// Built from the ref because ocale parses the raw server path away.
 	return (
 		`universes/${ref.universeId}/places/${ref.placeId}` +
 		`/versions/${String(ref.versionId)}` +
@@ -98,26 +49,10 @@ export function describeTaskRef(ref: LuauExecutionTaskRef): string {
 	);
 }
 
-/**
- * A field of a task ocale typed `unknown`, or `undefined` when it is absent.
- * @param task - Original task identity and server result.
- * @param key - Field to read from the observed task.
- * @returns The requested task field, or undefined when absent.
- */
 export function readTaskField(task: unknown, key: string): unknown {
 	return Reflect.get(Object(task), key);
 }
 
-/**
- * Expands a poll that never settled into something actionable. Reaching here
- * is itself the diagnosis, and {@link describeSuspects} says what it means.
- *
- * Everything else is passed through: an API response is already specific.
- *
- * @param err - The error the poll settled on.
- * @param context - The task polled and the deadline it was submitted with.
- * @returns The error to throw, carrying the ocale error as its cause.
- */
 export function toPollError(err: OpenCloudError, context: PollContext): Error {
 	if (!(err instanceof PollTimeoutError)) {
 		return new Error(err.message, { cause: err });
@@ -133,31 +68,10 @@ export function toPollError(err: OpenCloudError, context: PollContext): Error {
 	return new Error(lines.join("\n"), { cause: err });
 }
 
-/**
- * The HTTP status a refusal carried, as a parenthetical, or nothing when the
- * call never reached a response.
- *
- * The status is what separates the causes a caller can act on: a 429 is the
- * per-key create quota and worth a retry, a 401 is the key itself, and a
- * transport failure has no status at all. Written like the PUT's own message
- * so the two halves of one upload read the same way.
- * @param err - Failure returned by the transport.
- * @returns HTTP status suffix for API failures, otherwise an empty string.
- */
 export function describeStatus(err: OpenCloudError): string {
 	return err instanceof ApiError ? ` (HTTP ${String(err.statusCode)})` : "";
 }
 
-/**
- * Expands an upload failure into one diagnostic line. An `ApiError` carries
- * the failing call and how long it was in flight, and a bare `err.message`
- * throws all of that away: `HTTP 502: Request Context Failure` alone says
- * nothing about which request died, or whether it died on the wire or after
- * 30 seconds of upload.
- *
- * @param err - The Open Cloud error the upload returned.
- * @returns The error message, followed by the request context ocale captured.
- */
 export function describeUploadFailure(err: OpenCloudError): string {
 	if (!(err instanceof ApiError) && !(err instanceof NetworkError)) {
 		return err.message;
@@ -171,14 +85,6 @@ export function describeUploadFailure(err: OpenCloudError): string {
 	return `${err.message}${target}${elapsed}`;
 }
 
-/**
- * One log line, prefixed by the severity Roblox assigned it so an `ERROR`
- * stands out from the `print` above it, and truncated so one runaway line
- * cannot push the rest of the tail off the banner.
- *
- * @param message - A structured log message from the task's log page.
- * @returns The formatted, length-capped line.
- */
 export function formatLogMessage({
 	message,
 	messageType,
@@ -193,20 +99,6 @@ export function formatLogMessage({
 	return `[${messageType}] ${body}`;
 }
 
-/**
- * Names a terminal Roblox failure in full: the category code, Roblox's own
- * message, the task the run can be looked up by, and what the script printed
- * before it died.
- *
- * The code is not decoration. `DEADLINE_EXCEEDED` means the script outran its
- * budget and the log tail is where it was stuck; `SCRIPT_ERROR` means it threw
- * and the tail holds the traceback. Reporting `error.message` alone loses that
- * split, and loses the task id entirely.
- *
- * @param task - The `FAILED` task Roblox returned.
- * @param logTail - Formatted log lines, newest last; may be empty.
- * @returns The multi-line failure description.
- */
 export function describeTaskFailure(task: FailedTask, logTail: ReadonlyArray<string>): string {
 	const lines = [
 		`Roblox task failed (${task.error.code}): ${task.error.message}`,

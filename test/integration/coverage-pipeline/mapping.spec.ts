@@ -36,7 +36,6 @@ describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
 		const result = await buildCoverageResultAsync();
 		const resultPaths = Object.keys(result.files);
 
-		// Coverage should be keyed by TypeScript paths, not Luau paths
 		expect(resultPaths.length).toBeGreaterThan(0);
 
 		const nonTsPaths = resultPaths.filter(isUnmappedPath);
@@ -52,7 +51,6 @@ describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
 
 		const result = await buildCoverageResultAsync();
 
-		// Find the example.ts coverage (not example.spec.ts)
 		const exampleCoverage = Object.entries(result.files).find(([filePath]) => {
 			return filePath.endsWith("example.ts");
 		});
@@ -64,7 +62,6 @@ describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
 			(statement) => statement.start.line,
 		);
 
-		// Statements should map to valid TS source lines (1-based, within file)
 		expect(statementLines.every((line) => line >= 1)).toBeTrue();
 	});
 
@@ -82,7 +79,6 @@ describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
 		const [, coverage] = exampleCoverage!;
 		const functionNames = Object.values(coverage.fnMap).map((func) => func.name);
 
-		// example.ts exports greet() and add()
 		expect(functionNames).toContainEqual("greet");
 	});
 
@@ -91,7 +87,6 @@ describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
 
 		const result = await buildCoverageResultAsync();
 
-		// All resolved paths should point to files that actually exist
 		const hasEveryPath = Object.keys(result.files).every((filePath) => existsSync(filePath));
 
 		expect(hasEveryPath).toBeTrue();
@@ -102,7 +97,6 @@ describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
 	}) => {
 		expect.assertions(2);
 
-		// No runtime hits at all: every instrumented file is untested.
 		const result = await buildCoverageResultAsync({});
 
 		const exampleCoverage = Object.entries(result.files).find(([filePath]) => {

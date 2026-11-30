@@ -95,9 +95,7 @@ describe(highlightCode, () => {
 			const source = "() => 1";
 			const result = highlightCode("file.ts", source);
 
-			// The => should be wrapped with ANSI color codes (yellow), not plain
 			expect(result).toContain("=>");
-			// Result should have ANSI escape sequences around =>
 			expect(result).not.toBe(source);
 		});
 
@@ -171,11 +169,9 @@ describe(highlightCode, () => {
 		it("should decode HTML entities in highlighted output", ({ expect }) => {
 			expect.assertions(4);
 
-			// Use code that will produce HTML entities via highlight.js
 			const source = 'if x < 1 then print("hello") end';
 			const result = highlightCode("file.luau", source);
 
-			// Should not contain HTML entities in final output
 			expect(result).not.toContain("&lt;");
 			expect(result).not.toContain("&gt;");
 			expect(result).not.toContain("&amp;");
@@ -204,8 +200,6 @@ describe(highlightCode, () => {
 		it("should keep entities that the source itself contains", ({ expect }) => {
 			expect.assertions(1);
 
-			// highlight.js escapes the ampersand of each entity, so a second
-			// round of decoding would turn these back into '<' and '>'.
 			const source = 'local s = "&lt;tag&gt;"';
 			const result = highlightCode("file.luau", source);
 

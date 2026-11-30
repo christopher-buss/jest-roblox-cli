@@ -187,7 +187,6 @@ describe(PlaceVersionGate, () => {
 				assert(caught instanceof Error);
 
 				expect(caught).toHaveProperty("message", expect.stringContaining(message));
-				// A completed probe has answered; asking again cannot change it.
 				expect(executeScriptAsync).toHaveBeenCalledTimes(2);
 				expect(uploadPlaceAsync).toHaveBeenCalledTimes(2);
 			},

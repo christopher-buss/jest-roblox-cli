@@ -37,14 +37,6 @@ interface RojoContext {
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * The run's luau roots from config, rojo mounts or tsconfig `outDir`, deduped
- * in canonical spelling.
- * @param options - Config, file system and tsconfig reader.
- * @returns Canonical luau roots.
- * @throws {Error} When no source supplies roots or the rojo project is
- *   malformed.
- */
 export function resolveLuauRoots({
 	config,
 	fileSystem,
@@ -65,15 +57,6 @@ export function resolveLuauRoots({
 	);
 }
 
-/**
- * The luau roots this run instruments: the configured or auto-detected ones,
- * narrowed to the directories the coverage universe actually reaches.
- * @param options - Config, file system, copy-ignore gate, rojo project path,
- *   tsconfig reader and universe.
- * @returns Narrowed mounts.
- * @throws {Error} When no roots are found, a root is absolute, or the rojo
- *   project is malformed.
- */
 export function narrowConfiguredRoots({
 	config,
 	fileSystem,

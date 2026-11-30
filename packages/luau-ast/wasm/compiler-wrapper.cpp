@@ -1,6 +1,3 @@
-// Thin WASM wrapper around the official Luau compiler. build-wasm.ts adds
-// three observation calls to the pinned Compiler.cpp so this wrapper can
-// report frame costs without copying the compiler's allocation model.
 #include "Luau/Allocator.h"
 #include "Luau/Ast.h"
 #include "Luau/BytecodeBuilder.h"
@@ -37,8 +34,7 @@ void initFlags()
     if (flagsInitialized)
         return;
 
-    // Match luau-compile's setLuauFlagsDefault rather than the parser
-    // wrapper's broader luau-ast flag policy.
+    // Matches upstream luau-compile's setLuauFlagsDefault.
     for (Luau::FValue<bool>* flag = Luau::FValue<bool>::list; flag; flag = flag->next)
         if (strncmp(flag->name, "Luau", 4) == 0 && !Luau::isAnalysisFlagExperimental(flag->name))
             flag->value = true;
@@ -177,7 +173,7 @@ const char* transfer(std::string output)
     return result;
 }
 
-} // namespace
+}
 
 namespace Luau
 {
@@ -200,13 +196,13 @@ void recordFrameEnd(unsigned int maxRegisters, size_t upvalueCount)
     currentFrame = nullptr;
 }
 
-} // namespace Luau
+}
 
 extern "C"
 {
 
-// Returns a malloc'd NUL-terminated JSON result. Ownership transfers to the
-// caller, which releases it with free_result.
+// Returns a malloc'd NUL-terminated JSON result that the caller frees with
+// free_result.
 const char* compile_with_statistics(const char* src, size_t len, int optimizationLevel, int debugLevel, int bytecodeText)
 {
     initFlags();
@@ -251,4 +247,4 @@ void free_result(const char* ptr)
     free(const_cast<char*>(ptr));
 }
 
-} // extern "C"
+}

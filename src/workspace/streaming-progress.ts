@@ -9,13 +9,6 @@ interface PushPartOptions {
 	parts: Array<string>;
 }
 
-/**
- * Build a single-line per-package status string for the streaming
- * progress sink. Format: `▶ <pkg> N failed | M passed | K skipped (Xms)`.
- * @param entry - Streamed result entry of one package.
- * @param styles - Palette to paint with.
- * @returns The status line.
- */
 export function formatStreamingProgressLine(entry: StreamingResultEntry, styles: Styles): string {
 	const label = composeEntryDisplayName(entry.pkg, entry.project);
 	const elapsed = styles.dim(`(${entry.elapsedMs.toString()}ms)`);

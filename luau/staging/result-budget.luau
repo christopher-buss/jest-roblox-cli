@@ -60,13 +60,6 @@ function module.add(tracker: Tracker, bytes: number)
 	end
 end
 
---[=[
-	Whether an entry of `bytes` still fits the envelope.
-
-	A worker that has taken nothing accepts whatever it is offered. Refusing
-	the first entry would leave it for a successor that would refuse it in
-	turn, so an entry larger than the whole budget would never go out at all.
-]=]
 function module.fits(tracker: Tracker, bytes: number): boolean
 	if tracker.usedBytes == 0 then
 		return true
@@ -75,14 +68,6 @@ function module.fits(tracker: Tracker, bytes: number): boolean
 	return tracker.usedBytes + bytes <= tracker.budgetBytes
 end
 
---[=[
-	Whether the worker should stop taking new queue items.
-
-	The next entry's size is unknown, so the largest one measured so far stands
-	in for it: `fits` asked of a guess. A run whose entries are many small
-	ones followed by one large one defeats that guess, which is why the caller
-	asks again once the entry has been measured.
-]=]
 function module.shouldStop(tracker: Tracker): boolean
 	return not module.fits(tracker, tracker.largestBytes)
 end

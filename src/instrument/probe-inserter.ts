@@ -15,25 +15,16 @@ interface ProbeInfo {
 	text: string;
 }
 
-// Probes apply right-to-left, so a lower rank ends up further right.
 const KIND_RANK = { close: 2, open: 0, point: 1 } satisfies Record<ProbeKind, number>;
 const TRAILING_WHITESPACE = /\s$/;
 
-/**
- * Rewrite Luau source with coverage probes and the counter preamble.
- * @param options - File key, collected coverage sites and source text.
- * @returns The instrumented source, with any directive header kept first.
- */
 export function insertProbes({
 	fileKey,
 	result,
 	source,
 }: {
-	/** Key the counters are stored under. */
 	fileKey: string;
-	/** Coverage sites collected from the source. */
 	result: CollectorResult;
-	/** Luau source text. */
 	source: string;
 }): string {
 	const lines = splitLines(source);

@@ -17,51 +17,18 @@ import {
 import { type FailureContext, type FormatOptions, resolveDisplayPath } from "./shared.ts";
 import { resolveSourceSnippets } from "./snippets.ts";
 
-/**
- * Inputs of `formatFileFailures`.
- */
 export interface FormatFileFailuresOptions {
-	/**
-	 * Shared failure numbering, advanced once per rendered failure.
-	 */
 	failureCtx: FailureContext;
-	/**
-	 * File whose failed tests to render.
-	 */
 	file: TestFileResult;
-	/**
-	 * Format options.
-	 */
 	options: FormatOptions;
-	/**
-	 * Palette to render with.
-	 */
 	styles: Styles;
 }
 
-/**
- * Inputs of `formatExecErrorDetail`.
- */
 export interface FormatExecErrorDetailOptions {
-	/**
-	 * Shared failure numbering, advanced by one.
-	 */
 	failureCtx: FailureContext;
-	/**
-	 * File whose suite threw; `failureMessage` must be set.
-	 */
 	file: TestFileResult;
-	/**
-	 * Root the test file is shown relative to.
-	 */
 	rootDir: string;
-	/**
-	 * Maps the test file to the path it is shown by.
-	 */
 	sourceMapper?: SourceMapper | undefined;
-	/**
-	 * Palette to render with.
-	 */
 	styles: Styles;
 }
 
@@ -151,11 +118,6 @@ export function formatFailure({
 	return lines.map((line) => `  ${line}`).join("\n");
 }
 
-/**
- * Renders every failed test case in one file, advancing the shared counter.
- * @param options - File, format options, palette and shared numbering.
- * @returns The failure blocks joined by newlines.
- */
 export function formatFileFailures({
 	failureCtx,
 	file,
@@ -191,11 +153,6 @@ export function formatFileFailures({
 	return lines.join("\n");
 }
 
-/**
- * Render a file whose suite threw as one numbered failure block.
- * @param options - File, source mapper, palette and shared numbering.
- * @returns The failure block.
- */
 export function formatExecErrorDetail({
 	failureCtx,
 	file,

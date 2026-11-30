@@ -14,12 +14,6 @@ interface ProjectExtras {
 	testsMs: number;
 }
 
-/**
- * Merge per-project results into one result for reporting.
- * @param results - Results to merge; at least one.
- * @returns The merged result.
- * @throws When `results` is empty.
- */
 export function mergeProjectResults(results: Array<ExecuteResult>): ExecuteResult {
 	const [firstResult] = results;
 	assert(firstResult !== undefined, "mergeProjectResults requires at least one result");

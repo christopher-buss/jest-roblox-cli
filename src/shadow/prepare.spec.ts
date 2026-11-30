@@ -337,10 +337,6 @@ describe(prepareCoverageAsync, () => {
 			);
 		});
 
-		// `path.isAbsolute` answers for the host it runs on, so a drive-letter
-		// root reads as a plain relative filename on Linux: the same config
-		// throws on a developer's Windows machine and instruments a root
-		// outside the package in CI.
 		it("should throw for a drive-letter root on any host", async ({ expect }) => {
 			expect.assertions(1);
 
@@ -460,9 +456,6 @@ describe(prepareCoverageAsync, () => {
 			expect.assertions(2);
 
 			const { fileSystem, volume } = seedFilesystem();
-			// The instrumenter writes the prod `.luau` twins itself. Everything
-			// it never emits (spec/test/snap luau and every non-luau rojo file)
-			// reaches the shadow through the mirror sync instead.
 			volume.writeFileSync("out-tsc/test/init.spec.luau", "-- spec");
 			volume.writeFileSync("out-tsc/test/init.meta.json", "{}");
 			const { childProcess, instrumenter } = setupMocks(volume);
@@ -480,9 +473,6 @@ describe(prepareCoverageAsync, () => {
 			expect.assertions(1);
 
 			const { fileSystem, volume } = seedFilesystem();
-			// The one class of shadow entry no file write can bring along. rojo
-			// mounts an empty directory as a Folder, so a shadow that skips it
-			// builds a place missing an Instance the runtime can look up.
 			volume.mkdirSync("out-tsc/test/empty", { recursive: true });
 			const { childProcess, instrumenter } = setupMocks(volume);
 			await prepareRootAsync({ childProcess, fileSystem, instrumenter });
@@ -500,9 +490,6 @@ describe(prepareCoverageAsync, () => {
 			volume.writeFileSync("out-tsc/test/init.d.ts", "export {};");
 			const { childProcess, instrumenter } = setupMocks(volume);
 
-			// Each walk slices its results against the root it was handed, so a
-			// separator left on the end lands the slice a character in and every
-			// relative path comes out mangled.
 			const config = makeConfig({ luauRoots: ["out-tsc/test/"] });
 
 			await prepareCoverageAsync(config, {
@@ -529,10 +516,6 @@ describe(prepareCoverageAsync, () => {
 
 			const config = makeConfig({ luauRoots: ["out-tsc/test/"] });
 
-			// Every reader downstream of this list tests the root as a prefix:
-			// the rojo-inputs hash skips a mount only on `${root}/`, and the
-			// next run compares the recorded roots against its own. A separator
-			// left on the end matches neither.
 			const result = await prepareCoverageAsync(config, {
 				childProcess,
 				fileSystem,
@@ -550,9 +533,6 @@ describe(prepareCoverageAsync, () => {
 			expect.assertions(2);
 
 			const { fileSystem, volume } = seedFilesystem();
-			// One fixture per default. `.luau.map` earns its own: every reader
-			// of a source map opens the one in `outDir`, so the shadow copy is
-			// dead weight, but nothing else here would notice it being copied.
 			volume.writeFileSync("out-tsc/test/init.d.ts", "export {};");
 			volume.writeFileSync("out-tsc/test/init.d.ts.map", "{}");
 			volume.writeFileSync("out-tsc/test/init.luau.map", "{}");
@@ -784,16 +764,9 @@ describe(prepareCoverageAsync, () => {
 
 			const written = readRojoProjectJson(volume);
 
-			// Paths are written relative to the project file's own directory:
-			// rojo matches globIgnorePaths against the path as expressed, so an
-			// absolute one would leave every ignore pattern inert.
-			//
-			// Matching path: the shadow dir, one directory over from the
-			// project file.
 			expect(readNestedProperty(written, "tree", "ReplicatedStorage", "$path")).toBe(
 				"../coverage/out-tsc/test/client",
 			);
-			// Non-matching path: the original source dir, two levels up.
 			expect(readNestedProperty(written, "tree", "ServerScriptService", "$path")).toBe(
 				"../../include",
 			);
@@ -808,9 +781,6 @@ describe(prepareCoverageAsync, () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			// Project file in a `config/` subdirectory mounts `../out` (the
-			// real source root). rootDir stays at the package root, luauRoot
-			// is the rootDir-relative "out".
 			const project = {
 				name: "test",
 				tree: {
@@ -840,10 +810,6 @@ describe(prepareCoverageAsync, () => {
 
 			const parsed = readRojoProjectJson(volume);
 
-			// $path "../out" resolves against "config" → absolute "out";
-			// luauRoot "out" resolves against rootDir "." → absolute "out";
-			// match → redirect to the shadow dir, written relative to the
-			// project file one directory over from it.
 			expect(readNestedProperty(parsed, "tree", "ReplicatedStorage", "$path")).toBe(
 				"../coverage/out",
 			);
@@ -904,10 +870,6 @@ describe(prepareCoverageAsync, () => {
 
 			const written = readRojoProjectJson(volume);
 
-			// The nested $path: "default.project.json" is resolved to $path:
-			// "src", then redirected to the instrumented shadow dir since "src"
-			// matches the configured luauRoot, and written relative to the
-			// project file, which sits one directory over from that shadow dir.
 			expect(
 				readNestedProperty(written, "tree", "ReplicatedStorage", "uuid-generator", "$path"),
 			).toBe("../coverage/src");
@@ -1102,8 +1064,6 @@ describe(prepareCoverageAsync, () => {
 				tsconfigReader: noTsconfig,
 			});
 
-			// Still in the place, just without probes. The runtime has to be
-			// able to require it, the report just never asks about it.
 			expect(result.manifest.nonInstrumentedFiles).toHaveProperty(UNCOVERED_FILE);
 			expect(volume.existsSync(`.jest-roblox/coverage/${UNCOVERED_FILE}`)).toBeTrue();
 		});
@@ -1170,13 +1130,9 @@ describe(prepareCoverageAsync, () => {
 
 			const written = readRojoProjectJson(volume);
 
-			// The redirected root is one directory over from the rewritten
-			// project file.
 			expect(readNestedProperty(written, "tree", "ReplicatedStorage", "$path")).toBe(
 				"../coverage/out-tsc/test",
 			);
-			// The untouched one still points at the original tree, which serves
-			// exactly the bytes its shadow would have.
 			expect(readNestedProperty(written, "tree", "ServerScriptService", "$path")).toBe(
 				"../../out-tsc/vendor",
 			);
@@ -1193,8 +1149,6 @@ describe(prepareCoverageAsync, () => {
 				tsconfigReader: noTsconfig,
 			});
 
-			// The control for the test below: a second run over an untouched
-			// tree must reuse, or "rebuilt" proves nothing there.
 			const second = await prepareCoverageAsync(twoRootConfig(), {
 				childProcess,
 				fileSystem,
@@ -1216,10 +1170,6 @@ describe(prepareCoverageAsync, () => {
 				fileSystem,
 				tsconfigReader: noTsconfig,
 			});
-			// The place mounts this root's source directly, so its bytes are in
-			// the built place, but no shadow record covers them, and the rojo
-			// inputs hash skips whatever the shadow is supposed to be watching.
-			// Something has to notice, or the run serves a stale place.
 			volume.writeFileSync("out-tsc/vendor/dep.luau", "local d = 2");
 
 			const second = await prepareCoverageAsync(twoRootConfig(), {
@@ -1238,10 +1188,6 @@ describe(prepareCoverageAsync, () => {
 
 			const { childProcess, fileSystem, volume } = await seedTwoFilesAsync();
 
-			// The universe reaches `init.luau` and the ignore list takes it, so
-			// the root ends up with nothing to probe for a reason the mount
-			// cannot serve: dropping the shadow here would mount the source and
-			// put the excluded module straight back into the place.
 			const result = await prepareCoverageAsync(
 				makeConfig({
 					collectCoverageFrom: [COVERED_FILE],
@@ -1268,7 +1214,6 @@ describe(prepareCoverageAsync, () => {
 				tsconfigReader: noTsconfig,
 			});
 
-			// Nothing to hold back, and nothing carried forward on a cold run.
 			expect(Object.keys(result.manifest.files).sort()).toStrictEqual(
 				[COVERED_FILE, UNCOVERED_FILE].sort(),
 			);
@@ -1338,8 +1283,6 @@ describe(prepareCoverageAsync, () => {
 				tsconfigReader: noTsconfig,
 			});
 
-			// The previous shadow was wiped, so the skip list carries no
-			// previously-instrumented file forward, only the exclusions.
 			expect(Object.keys(result.manifest.files)).toStrictEqual([COVERED_FILE]);
 		});
 	});
@@ -1372,8 +1315,6 @@ describe(prepareCoverageAsync, () => {
 			volume.mkdirSync(".jest-roblox/coverage", { recursive: true });
 			volume.writeFileSync(
 				".jest-roblox/coverage/coverage-manifest.json",
-				// The digest of the config these scenarios run under. Without it
-				// every incremental case would gate itself onto the cold path.
 				JSON.stringify({
 					buildId: "prev-build-id",
 					copyIgnoreHash: DEFAULT_COPY_IGNORE_HASH,
@@ -1408,24 +1349,20 @@ describe(prepareCoverageAsync, () => {
 		) {
 			seedInto(volume);
 
-			// Seed source files with specified content
 			for (const [filePath, content] of Object.entries(fileContents)) {
 				const directory = filePath.substring(0, filePath.lastIndexOf("/"));
 				volume.mkdirSync(directory, { recursive: true });
 				volume.writeFileSync(filePath, content);
 			}
 
-			// Seed shadow dir with "instrumented" files
 			for (const record of Object.values(previousFiles)) {
 				const shadowPath = record.instrumentedLuauPath;
 				const directory = shadowPath.substring(0, shadowPath.lastIndexOf("/"));
 				volume.mkdirSync(directory, { recursive: true });
 				volume.writeFileSync(shadowPath, "-- instrumented");
-				// Also seed cov-map sidecar
 				volume.writeFileSync(record.coverageMapPath, "{}");
 			}
 
-			// Seed shadow dir with non-instrumented files
 			for (const record of Object.values(previousNonInstrumentedFiles)) {
 				const directory = record.shadowPath.substring(
 					0,
@@ -1435,7 +1372,6 @@ describe(prepareCoverageAsync, () => {
 				volume.writeFileSync(record.shadowPath, "-- old spec content");
 			}
 
-			// Seed previous place file
 			if (previousPlaceFilePath) {
 				volume.mkdirSync(path.dirname(previousPlaceFilePath), { recursive: true });
 				volume.writeFileSync(previousPlaceFilePath, "RBXL");
@@ -1636,7 +1572,6 @@ describe(prepareCoverageAsync, () => {
 			const { childProcess } = setupMocks(volume);
 
 			await seedIncrementalScenarioAsync(fileSystem, { volume });
-			// Add a new source file
 			volume.writeFileSync("out-tsc/test/new.luau", "local y = 1");
 
 			const result = await prepareRootAsync({ childProcess, fileSystem });
@@ -1658,7 +1593,6 @@ describe(prepareCoverageAsync, () => {
 			const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 			await seedDeletedFileScenarioAsync({ fileSystem, volume });
-			// Remove the source file (simulating deletion after previous run)
 			volume.unlinkSync("out-tsc/test/deleted.luau");
 
 			const result = await prepareRootAsync({ childProcess, fileSystem, instrumenter });
@@ -1675,7 +1609,6 @@ describe(prepareCoverageAsync, () => {
 			const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 			await seedDeletedFileScenarioAsync({ fileSystem, volume });
-			// Remove source AND shadow files (simulating prior partial cleanup)
 			volume.unlinkSync("out-tsc/test/deleted.luau");
 			volume.unlinkSync(".jest-roblox/coverage/out-tsc/test/deleted.luau");
 			volume.unlinkSync(".jest-roblox/coverage/out-tsc/test/deleted.cov-map.json");
@@ -2434,8 +2367,6 @@ describe(prepareCoverageAsync, () => {
 					},
 					volume,
 				});
-				// Source file doesn't exist (not in fileContents), but shadow was
-				// seeded
 
 				const result = await prepareRootAsync({ childProcess, fileSystem, instrumenter });
 
@@ -2461,10 +2392,6 @@ describe(prepareCoverageAsync, () => {
 					},
 					volume,
 				});
-				// What the last run left where this run has to put a directory.
-				// The reconcile cannot clear it: it runs after the mirror, and
-				// it only drops entries whose source is gone. This one's source
-				// is still there, just a directory now.
 				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/data", "-- stale file");
 
 				const result = await prepareCoverageAsync(
@@ -2495,8 +2422,6 @@ describe(prepareCoverageAsync, () => {
 					},
 					volume,
 				});
-				// The mirror image of the case above, seeded non-empty: the
-				// whole subtree has to go, not just the entry on the path.
 				volume.mkdirSync(".jest-roblox/coverage/out-tsc/test/data.json", {
 					recursive: true,
 				});
@@ -2516,9 +2441,6 @@ describe(prepareCoverageAsync, () => {
 				expect(result.rebuilt).toBeTrue();
 			});
 
-			// Both carry-forwards check `existsSync`, which says yes to a
-			// directory. A carried record would then hand rojo a Folder under a
-			// file's name, and nothing throws.
 			it("should re-copy when the recorded shadow path became a directory", async ({
 				expect,
 			}) => {
@@ -2572,9 +2494,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// A meta file a prior cold run copied in, whose source was later
-				// deleted. It is neither instrumented nor a spec/test/snap file,
-				// so only reconciling the shadow against source can drop it.
 				volume.writeFileSync(
 					".jest-roblox/coverage/out-tsc/test/init.meta.json",
 					'{"className":"Folder"}',
@@ -2623,10 +2542,6 @@ describe(prepareCoverageAsync, () => {
 				).toBeDefined();
 			});
 
-			// A moved copy-ignore list breaks a warm run three ways: a record
-			// carried for a deleted file, an orphan cov-map at 0%, and a new file
-			// lost because `instrumentable.size` cancelled against a
-			// newly-ignored one. All three come from counts the old list wrote.
 			it("should rebuild cold when the copy-ignore list changed since the manifest", async ({
 				expect,
 			}) => {
@@ -2690,10 +2605,6 @@ describe(prepareCoverageAsync, () => {
 				});
 				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.cov-map.json", "{}");
 
-				// The sidecar is instrumenter output, not a copy, so the list
-				// has no say over it. Deleting it would leave the manifest
-				// record pointing at a missing map, and the report drops that
-				// module without saying so.
 				await prepareCoverageAsync(
 					makeConfig({
 						coverageCopyIgnorePatterns: ["**/*.json"],
@@ -2722,8 +2633,6 @@ describe(prepareCoverageAsync, () => {
 					},
 					volume,
 				});
-				// Copied in by a cold run that predates the exclusion. Both
-				// sources still exist, so only the artifact rule can drop them.
 				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.d.ts", "export {};");
 				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.d.ts.map", "{}");
 
@@ -2772,8 +2681,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// init.luau source is seeded by default; its sidecar must
-				// survive.
 				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.cov-map.json", "{}");
 
 				await prepareCoverageAsync(makeConfig({ luauRoots: ["out-tsc/test"] }), {
@@ -2795,11 +2702,6 @@ describe(prepareCoverageAsync, () => {
 
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
-				// The `foo/index.ts` -> `foo.ts` rename, which turns a source
-				// directory into a sibling file. Unlinking the orphaned
-				// `init.luau` alone leaves an empty `dir/`, and rojo still mounts
-				// that as a Folder named `dir` beside the ModuleScript
-				// `dir.luau`.
 				await seedIncrementalScenarioAsync(fileSystem, {
 					fileContents: {
 						"out-tsc/test/dir.luau": "local x = 1",
@@ -2834,9 +2736,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// `a` is only empty once `a/b/c` and `a/b` are gone, so the prune
-				// has to run bottom-up to reach it in this run rather than the
-				// third one.
 				volume.mkdirSync(".jest-roblox/coverage/out-tsc/test/a/b/c", { recursive: true });
 				volume.writeFileSync(
 					".jest-roblox/coverage/out-tsc/test/a/b/c/gone.luau",
@@ -2861,9 +2760,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// No file write reaches a directory with nothing in it, so the
-				// mirror is the only thing that can notice one appeared, and
-				// rojo builds a Folder for it, so the place has to be rebuilt.
 				volume.mkdirSync("out-tsc/test/empty", { recursive: true });
 
 				const result = await prepareCoverageAsync(
@@ -2883,9 +2779,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// A cold run mirrors empty source directories, and rojo mounts
-				// each as a Folder. A warm run must agree, so an empty shadow
-				// directory survives for as long as its source directory does.
 				volume.mkdirSync("out-tsc/test/empty", { recursive: true });
 				volume.mkdirSync(".jest-roblox/coverage/out-tsc/test/empty", { recursive: true });
 
@@ -2906,9 +2799,6 @@ describe(prepareCoverageAsync, () => {
 
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
-				// The walk never descends into `node_modules`, so it cannot judge
-				// whether that subtree is orphaned. While the parent source is
-				// there, neither is orphaned.
 				await seedIncrementalScenarioAsync(fileSystem, {
 					fileContents: {
 						"out-tsc/test/init.luau": "local x = 1",
@@ -2946,9 +2836,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// Nothing under an orphaned parent can be anything but orphaned,
-				// so the skip must not veto the parent’s removal. Otherwise a
-				// stale `vendor/` survives beside a fresh `vendor.luau`.
 				volume.mkdirSync(".jest-roblox/coverage/out-tsc/test/vendor/node_modules", {
 					recursive: true,
 				});
@@ -3019,9 +2906,6 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				// The prior run also covered a second root, now gone from config.
-				// The per-root reconcile never walks it, so the set-change guard
-				// must cold-rebuild to purge its orphaned shadow subtree.
 				const manifestPath = ".jest-roblox/coverage/coverage-manifest.json";
 				const previous = readCoverageManifestFile(volume, manifestPath);
 				previous.luauRoots = ["out-tsc/test", "out-tsc/extra"];
@@ -3085,7 +2969,6 @@ describe(prepareCoverageAsync, () => {
 				volume.mkdirSync("out-tsc/test", { recursive: true });
 				volume.writeFileSync("out-tsc/test/init.luau", "local x = 1");
 
-				// Seed a manifest WITHOUT nonInstrumentedFiles
 				volume.mkdirSync(".jest-roblox/coverage", { recursive: true });
 				volume.writeFileSync(
 					".jest-roblox/coverage/coverage-manifest.json",
@@ -3169,7 +3052,6 @@ describe(prepareCoverageAsync, () => {
 
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
-				// Multi-root: previous manifest has a spec in packages/core/out
 				seedPackageRoots(volume);
 				volume.writeFileSync("packages/core/out/init.spec.luau", "-- core spec");
 
@@ -3216,8 +3098,6 @@ describe(prepareCoverageAsync, () => {
 					tsconfigReader: noTsconfig,
 				});
 
-				// Core spec should still be tracked (not pruned by utils root
-				// processing)
 				expect(
 					result.manifest.nonInstrumentedFiles["packages/core/out/init.spec.luau"],
 				).toBeDefined();
@@ -3253,8 +3133,6 @@ describe(prepareCoverageAsync, () => {
 
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
-				// Previous manifest has init.luau as instrumented source
-				// Now the file has been renamed to init.spec.luau
 				await seedIncrementalScenarioAsync(fileSystem, {
 					fileContents: {
 						"out-tsc/test/helper.spec.luau": "-- was a source file",
@@ -3265,12 +3143,9 @@ describe(prepareCoverageAsync, () => {
 
 				const result = await prepareRootAsync({ childProcess, fileSystem, instrumenter });
 
-				// New spec file should be tracked as non-instrumented
 				expect(
 					result.manifest.nonInstrumentedFiles["out-tsc/test/helper.spec.luau"],
 				).toBeDefined();
-				// Source file should still be in instrumented files (carried
-				// forward)
 				expect(result.manifest.files["out-tsc/test/init.luau"]).toBeDefined();
 			});
 		});
@@ -3310,9 +3185,6 @@ describe(prepareCoverageAsync, () => {
 			const { fileSystem, volume } = seedFilesystem();
 			const { childProcess, instrumenter } = setupMocks(volume);
 			const config = makeConfig({ luauRoots: ["out-tsc/test"] });
-			// The hook is the stub bake, which a non-coverage run pays too.
-			// Frozen clock apart from the hook, so whatever it costs is the whole
-			// difference between the two phases.
 			const clock = movableClockCollector(1_000);
 			const run = vi.fn<ShadowBake["run"]>(() => {
 				clock.advance(90);
@@ -3476,9 +3348,6 @@ describe(toCoverageArtifacts, () => {
 
 describe("narrowing to the coverage universe", () => {
 	function seedNarrowableRoot(volume: MemoryVolume): void {
-		// Rooted at the invocation directory, which is what `rootDir` is in a
-		// real single-mode run: the mount the demote rewrites has to resolve to
-		// the same directory the shadow walk reads.
 		volume.mkdirSync(process.cwd(), { recursive: true });
 		volume.writeFileSync(
 			"default.project.json",
@@ -3520,9 +3389,6 @@ describe("narrowing to the coverage universe", () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 
 		seedNarrowableRoot(volume);
-		// Asserted through a file the mirror owns: the instrumenter is mocked
-		// here, and no pass copies a root wholesale, so a probed `.luau` has
-		// nothing writing it into the shadow.
 		volume.writeFileSync("out/modules/ecs/world.spec.luau", "-- spec");
 		const { childProcess, instrumenter } = setupMocks(volume);
 		const config = makeConfig({
@@ -3649,8 +3515,6 @@ describe("narrowing to the coverage universe", () => {
 			tsconfigReader: noTsconfig,
 		});
 
-		// The place mounts the spine in `out`'s place, so anything baked into
-		// the mirror would never reach it.
 		expect(layouts[0]!.mountedDirectory("out")).toBe(".jest-roblox/coverage/.spine/out/.self");
 		expect(layouts[0]!.mountedDirectory("out/modules/ecs")).toBe(
 			".jest-roblox/coverage/out/modules/ecs",
@@ -3703,9 +3567,6 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 	};
 
 	function seedMultiMountRoot(volume: MemoryVolume): void {
-		// Rooted at the invocation directory, which is what `rootDir` is in a
-		// real single-mode run: the mounts the stubs are keyed on have to
-		// resolve to the same directories the shadow walk reads.
 		volume.mkdirSync(process.cwd(), { recursive: true });
 		volume.writeFileSync(
 			"default.project.json",
@@ -3808,17 +3669,11 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 		const { prepareAsync, volume } = setupBakedRun({ absent: "game.Workspace" });
 		await prepareAsync();
 
-		// What an earlier run left in the mount the bake creates: a loose file
-		// beside the stub and a directory under it, neither with a source twin
-		// and neither the bake's.
 		volume.mkdirSync(".jest-roblox/coverage/out/absent/stale", { recursive: true });
 		volume.writeFileSync(".jest-roblox/coverage/out/absent/stale/old.luau", "local old = 1");
 		volume.writeFileSync(".jest-roblox/coverage/out/absent/loose.luau", "local loose = 1");
 		const second = await prepareAsync();
 
-		// Sparing what the bake owns must not spare what sits beside it: a
-		// stale file rojo would still mount is what the sweep exists for, and
-		// the place has to be rebuilt around its absence.
 		expect(volume.existsSync(absentStub)).toBeTrue();
 		expect(volume.existsSync(".jest-roblox/coverage/out/absent/loose.luau")).toBeFalse();
 		expect(volume.existsSync(".jest-roblox/coverage/out/absent/stale")).toBeFalse();
@@ -3833,9 +3688,6 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 		const { prepareAsync, volume } = setupBakedRun({ absent: "game.Workspace" });
 		await prepareAsync();
 
-		// Rojo mounts an empty directory as a Folder, so one left in the shadow
-		// is a node in the place: a change the run has to report even though
-		// no file went with it.
 		volume.mkdirSync(".jest-roblox/coverage/out/absent/hollow", { recursive: true });
 		const second = await prepareAsync();
 
@@ -3859,8 +3711,6 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 		);
 		const second = await prepareAsync();
 
-		// An entry that survives the sweep is still in the place the last build
-		// produced, so reporting it gone would rebuild over a lie.
 		expect(second.rebuilt).toBeFalse();
 		expect(volume.existsSync(hollow)).toBeTrue();
 	});
@@ -3900,8 +3750,6 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 			tsconfigReader: noTsconfig,
 		});
 
-		// The directory is as stale as the stub in it once nothing bakes, so
-		// sparing owned files must not spare the ones nothing owns.
 		expect(hasBaked).toBeTrue();
 		expect(volume.existsSync(".jest-roblox/coverage/out/absent")).toBeFalse();
 	});
@@ -3921,9 +3769,6 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 			tsconfigReader: noTsconfig,
 		});
 
-		// studio-cli's plugin materializes `jest.config` at runtime, so a stub
-		// an earlier coverage run baked into the shared shadow would collide
-		// with it.
 		expect(hasBaked).toBeTrue();
 		expect(volume.existsSync(sharedStub)).toBeFalse();
 	});

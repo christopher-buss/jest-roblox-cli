@@ -42,43 +42,24 @@ if not RunService:IsRunning() then
 	end
 end
 
--- Written by `scripts/stamp-plugin-version.ts` at build time, and absent from a
--- tree served straight out of source control. Diagnostic only; see the same
--- lookup in `init.server.luau`.
 local versionOk, PluginVersion =
 	pcall(require, script.Parent:FindFirstChild(Protocol.studio.pluginVersionModule) :: any)
 if not versionOk or typeof(PluginVersion) ~= "string" then
 	PluginVersion = "unknown"
 end
 
--- The Plugin Key `studio-cli` stamps into its Managed Plugin. A Manual Plugin
--- carries none, so it never matches a run that asks for one.
 local keyOk, PluginKey =
 	pcall(require, script.Parent:FindFirstChild(Protocol.studio.pluginKeyModule) :: any)
 if not keyOk or typeof(PluginKey) ~= "string" then
 	PluginKey = nil
 end
 
--- Set by whichever installed copy of the plugin can serve this run. Studio
--- injects a run-mode runner for *every* installed copy, and they all reach
--- `EndTest` for the same run: without a claim, a stale copy's refusal lands
--- first and loses the run for a Studio that also has a working copy. Held on
--- ReplicatedStorage rather than the DataModel because the plugin already
--- carries an attribute there, so the surface is known to work.
 local RUN_CLAIM_ATTRIBUTE = "JestRobloxRunClaimed"
 
--- How long a copy that cannot serve the run waits for a copy that can. Only
--- ever waited out in full when this is the sole installed copy, in which case
--- the mismatch is the run's real cause and has to be reported.
 local MISMATCH_DEFER_SECONDS = 3
 
--- How long to wait for the actor hosts to bind their message handler. They
--- bind as the run-mode session starts, so this only absorbs the gap between
--- plugin scripts starting; a host still un-ready is one that failed to load,
--- and the run goes ahead without it.
 local HOST_READY_TIMEOUT_SECONDS = 10
 
--- Set by each host once its `BindToMessage` is live.
 local HOST_READY_ATTRIBUTE = Protocol.studio.vmHostReadyAttribute
 
 local NIL_RELAY_WAIT_SECONDS = Protocol.studio.nilRelayWaitSeconds
@@ -139,9 +120,7 @@ end
 
 local usesSideChannel = false
 
--- Every result (success or failure) echoes `protocolVersion` so the studio-cli
--- host can detect a stale plugin: one predating this echo omits the field and
--- the host rejects it as a version mismatch.
+-- The CLI rejects a reply with no protocolVersion echo as a stale plugin.
 local function endTest(jestOutput: string, gameOutput: string?): ()
 	local result = {
 		jestOutput = jestOutput,
@@ -187,10 +166,6 @@ if typeof(testArgs) ~= "table" or testArgs.test ~= true then
 	return
 end
 
--- Version handshake: reject a missing or mismatched `protocolVersion` before
--- running anything, mirroring the WebSocket `version_mismatch` path. The error
--- envelope still echoes our version (via endTest), so the CLI surfaces the
--- upgrade message either through this error or the version echo.
 local clientVersion = if typeof(testArgs.protocolVersion) == "number"
 	then testArgs.protocolVersion
 	else nil
@@ -213,10 +188,8 @@ elseif requestedKey ~= nil and requestedKey ~= PluginKey then
 end
 
 if mismatchMessage ~= nil then
-	-- Defer to any installed copy that can serve this run before reporting.
-	-- Reporting straight away is what makes a stale copy fatal to a Studio
-	-- that also has a working one: `EndTest` is first-past-the-post, and
-	-- refusing costs nothing while running the suite takes seconds.
+	-- `EndTest` is first-past-the-post: defer to a copy that can serve the run
+	-- before reporting, or a stale copy's refusal wins.
 	local deadline = os.clock() + MISMATCH_DEFER_SECONDS
 	repeat
 		if ReplicatedStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil then
@@ -250,14 +223,8 @@ local function encode(value: any): string
 	return HttpService:JSONEncode(value)
 end
 
---[[
-	The actor hosts that have bound their message handler, up to `limit`.
-
-	Level-triggered on purpose: a host signals readiness by setting an
-	attribute, not by firing an event, so a host that bound before this runs is
-	still seen. Sorted by name so slice 1 always lands on host1, so the dispatch
-	is deterministic even though the DataModel child order need not be.
-]]
+-- Level-triggered: readiness is an attribute, so a host that bound before this
+-- runs is still seen. Sorted by name so slice 1 always lands on host1.
 local function collectReadyHosts(limit: number): { Actor }
 	local folder = script.Parent:FindFirstChild("vmHosts")
 	if folder == nil then
@@ -294,12 +261,6 @@ local function collectReadyHosts(limit: number): { Actor }
 	return ready
 end
 
---[[
-	One round trip to the VM hosts: each host gets `payloadFor` of its slice,
-	and `readAnswer` turns what a host fires back into the request index it
-	answers and the answer itself, or no index, for an answer this exchange
-	did not ask for.
-]]
 type HostExchange = {
 	expected: number,
 	hosts: { Actor },
@@ -310,16 +271,8 @@ type HostExchange = {
 	waitSeconds: number,
 }
 
---[[
-	Send each host its slice and collect the answers by request index. Returns
-	once every index has answered or `waitSeconds` has passed; an index still
-	missing is a host that died or never answered.
-
-	The main thread does the waiting because `StudioTestService:EndTest` must be
-	called from the run-mode runner's own thread: called from inside the
-	BindableEvent handler it fails with "can only be called from the server
-	DataModel of a running Studio play session".
-]]
+-- The main thread waits: `StudioTestService:EndTest` fails when called from
+-- inside the BindableEvent handler.
 local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
 	local results = script.Parent.vmHosts.results :: BindableEvent
 	local received: { [number]: any } = {}
@@ -351,15 +304,8 @@ local function missingError(waitSeconds: number): string
 		.. "s)"
 end
 
---[[
-	The fan-out a workspace run hands the embedded runner: one staged package's
-	entries split across the hosts, returned in the order they were given. An
-	entry no host answered for comes back as an ExecutionError.
-
-	A host that misses the deadline is still running, so it takes no further
-	package, and each package's answers carry its batch number: a late answer
-	from an earlier package must not fill a slot in this one.
-]]
+-- A host past the deadline is still running, so it takes no further package,
+-- and answers carry their batch number so a late one cannot fill this batch.
 local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 	local waitSeconds = VmParallel.resolveHostDeadlineSeconds(runBudgetMs)
 	local live = table.clone(hosts)
@@ -427,11 +373,6 @@ local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 	end
 end
 
--- Dispatch by payload shape. A `workspace` payload drives the staged
--- materializer (clone each package from the mega-place's `__pkg_stage`, run,
--- reset) via the shared single-process embedded runner: the same code OCALE
--- runs, minus the MemoryStore queue. Otherwise the existing single-/multi-
--- project configs path runs `Runner.runProjects`.
 if testArgs.workspace ~= nil then
 	local embeddedOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
@@ -442,8 +383,6 @@ if testArgs.workspace ~= nil then
 		return
 	end
 
-	-- Experimental: each package's projects run across the VM hosts once the
-	-- package is staged. No host ready leaves the run sequential.
 	local fanOut = nil
 	local vmParallel = testArgs.workspace.vmParallel
 	local hostLimit = if typeof(vmParallel) == "number"
@@ -465,7 +404,6 @@ if testArgs.workspace ~= nil then
 		return
 	end
 
-	-- `bailed` tells the CLI the missing entries were skipped under --bail.
 	endTest(HttpService:JSONEncode(Envelope.task(entriesOrErr, outcome)), "[]")
 	return
 end
@@ -477,8 +415,6 @@ if testArgs.configs == nil then
 end
 
 local configs = {}
--- An empty list skips injection for that config: the CLI leaves out mounts
--- whose source tree already has a user-authored `jest.config.luau`.
 local runtimeStubMounts: { { string } } = {}
 for index, entry in testArgs.configs do
 	configs[index] = entry.config
@@ -499,14 +435,6 @@ end
 
 local GameOutputCapture = require(script.Parent.shared["game-output-capture"])
 
---[[
-	Run the configs across `requested` Luau VMs and return the entries in
-	request order plus the run's batch-scoped game output.
-
-	Returns nil when no host was available, which leaves the caller on the
-	plain sequential path rather than failing a run the session can still
-	serve.
-]]
 local function runInVmHosts(requested: number): ({ any }?, string?)
 	local hosts = collectReadyHosts(math.min(requested, #configs))
 	if #hosts == 0 then
@@ -514,10 +442,6 @@ local function runInVmHosts(requested: number): ({ any }?, string?)
 		return nil, nil
 	end
 
-	-- One capture for the whole batch, owned here. `LogService.MessageOut`
-	-- reports every message to every listener with no source identity, so
-	-- under parallel "which project printed this" is unanswerable; the hosts
-	-- capture nothing and the CLI labels this as batch-scoped.
 	local stopCapture = GameOutputCapture.start()
 
 	local slices = VmParallel.planSlices({
@@ -526,10 +450,6 @@ local function runInVmHosts(requested: number): ({ any }?, string?)
 		mounts = runtimeStubMounts,
 	})
 
-	-- Bounded by the budget the CLI sent rather than a constant of our own:
-	-- the wait exists to turn a dead host into ExecutionError entries the CLI
-	-- can render, and a wait outlasting the CLI's timeout delivers none of them
-	-- (studio-cli has killed Studio by then).
 	local waitSeconds = VmParallel.resolveHostDeadlineSeconds(testArgs.runBudgetMs)
 	local received = exchangeWithHosts({
 		expected = #configs,
@@ -570,17 +490,10 @@ local function runInVmHosts(requested: number): ({ any }?, string?)
 	return entries, stopCapture()
 end
 
--- Experimental in-session parallelism, off unless the CLI asked for it. A
--- count of one is the sequential path by definition, so only a real split
--- takes the branch.
 local vmParallel = if typeof(testArgs.vmParallel) == "number" then testArgs.vmParallel else 0
 if vmParallel > 1 and #configs > 1 then
 	local entries, gameOutput = runInVmHosts(vmParallel)
 	if entries ~= nil then
-		-- `gameOutputScope` reports what this run did rather than what it was
-		-- asked to do: the fallback below runs the sequential path, where each
-		-- project owns its capture again, and the CLI groups the output by
-		-- this field rather than by the flag it sent.
 		endTest(
 			HttpService:JSONEncode(Envelope.task(entries, { batch = true })),
 			gameOutput or "[]"
@@ -589,16 +502,10 @@ if vmParallel > 1 and #configs > 1 then
 	end
 end
 
--- The hooks let `Runner.runProjects` inject each config's `jest.config`
--- ModuleScripts just-in-time and destroy them before the next config runs, so
--- nested-project mounts (e.g. `ReplicatedStorage` and `ReplicatedStorage/Foo`)
--- never have stubs in DataModel simultaneously, which would let Jest's
--- parent-traversal config lookup resolve the wrong project's config.
 local hooks, cleanupAllStubs = StubHooks.create(runtimeStubMounts)
 
 local runOk, entriesOrErr = pcall(Runner.runProjects, script, configs, hooks)
--- Defensive: also clear `_G` even if every afterConfig hook already cleaned
--- per-config. Belt-and-suspenders against a hook-call that yielded early.
+-- Also clears `_G` when every afterConfig hook already ran, in case one yielded early.
 cleanupAllStubs()
 if not runOk then
 	endWithError("Runner.runProjects threw: " .. tostring(entriesOrErr))

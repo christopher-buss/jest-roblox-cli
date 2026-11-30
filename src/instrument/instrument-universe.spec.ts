@@ -209,8 +209,6 @@ describe(createInstrumentUniverse, () => {
 		const uncovered = writeCompiled(volume, { luauRelative: "src/ui/button.luau" });
 		const universe = universeFor(fileSystem, { include: ["src/ecs/**/*.luau"] });
 
-		// A hand-written Luau project has no source map, and the mapper keys
-		// such a file on its own path, so the same path decides the gate.
 		expect(universe.includes(covered)).toBeTrue();
 		expect(universe.includes(uncovered)).toBeFalse();
 	});
@@ -276,9 +274,6 @@ describe(createInstrumentUniverse, () => {
 		const luauPath = under("out/ecs/systems/move.luau");
 		volume.mkdirSync(path.posix.dirname(luauPath), { recursive: true });
 		volume.writeFileSync(luauPath, "return nil\n");
-		// A directory where the sidecar belongs stands in for any read that
-		// fails for a reason other than absence. Unlike an absent sidecar, this
-		// says nothing about the file's origin, so it must not be read as one.
 		volume.mkdirSync(`${luauPath}.map`);
 
 		expect(
@@ -301,8 +296,6 @@ describe(createInstrumentUniverse, () => {
 			luauPath,
 		});
 
-		// The package's config writes `src/**/*.ts` for its own sources, and
-		// the package sits nowhere near the invocation directory.
 		expect(
 			universeFor(fileSystem, { include: ["src/**/*.ts"], rootDir: PACKAGE_ROOT }).includes(
 				luauPath,
@@ -369,8 +362,6 @@ describe(createInstrumentUniverse, () => {
 
 		const { fileSystem } = createMemoryFileSystem();
 
-		// Re-anchoring the same globs selects a different set of files, and
-		// nothing else would invalidate the shadow copies left by the old one.
 		const here = universeFor(fileSystem, { include: ["src/**/*.ts"], rootDir: PACKAGE_ROOT });
 		const elsewhere = universeFor(fileSystem, {
 			include: ["src/**/*.ts"],

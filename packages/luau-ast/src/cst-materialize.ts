@@ -27,11 +27,8 @@ export interface CstSuccess {
 /** The lossless tree or errors returned by CST parsing. */
 export type CstParseResult = CstFailure | CstSuccess;
 
-/** The serializer payload paired with the source it describes. */
 export interface MaterializeOptions {
-	/** The position-only tree from `parse_to_cst_json`. */
 	json: string;
-	/** The source that tree was parsed from. */
 	source: string;
 }
 
@@ -52,21 +49,6 @@ interface ScannedTrivia {
 
 type Position = [number, number, number, number];
 
-/**
- * Turn the wasm's position-only tree into a {@link CstRoot}: every token
- * position becomes a {@link Token} with its text sliced from the source, and
- * the gap between consecutive tokens becomes trivia, split Lute's way:
- * trailing on the previous token up to and including the first newline,
- * leading on the next token after it.
- *
- * The gap pass doubles as the gap detector. Two tokens may only be separated
- * by whitespace and comments; anything else means the serializer skipped or
- * misplaced a token, which is a defect reported as an error naming the two
- * tokens and the offending bytes.
- *
- * @param options - The source and the tree JSON.
- * @returns The tree, or the defect.
- */
 export function materializeCst(options: MaterializeOptions): CstParseResult {
 	const bytes = indexSourceBytes(options.source);
 	const placed: Array<PlacedToken> = [];
@@ -82,6 +64,8 @@ export function materializeCst(options: MaterializeOptions): CstParseResult {
 	root.eof = createToken("", bytes.rangeToSpan(end));
 	placed.push({ range: end, token: root.eof });
 
+	// Splits trivia the way Lute does: trailing through the first newline, then
+	// leading.
 	const defect = attachTrivia(placed, bytes);
 	if (defect !== undefined) {
 		return { errors: [defect], ok: false };
@@ -127,8 +111,6 @@ function materializeInPlace(
 		return token;
 	}
 
-	// The parsed containers are reused: each slot is overwritten with its
-	// rebuilt value through a widened view of the same object.
 	if (Array.isArray(value)) {
 		const list: Array<unknown> = value;
 		for (const [index, element] of value.entries()) {
@@ -153,8 +135,6 @@ function splitTrivia(
 		return;
 	}
 
-	// A newline inside a block comment does not split: the comment stays
-	// whole on the side it started.
 	const newline = items.findIndex(
 		(item) => item.kind === "whitespace" && item.text.includes("\n"),
 	);
@@ -211,7 +191,6 @@ function scanComment(gap: string, cursor: number): Trivia | undefined {
 		return { kind: "comment", text: gap.slice(cursor, newline === -1 ? gap.length : newline) };
 	}
 
-	// The opener is `--[`, the level's `=`s, then `[`.
 	const close = `]${"=".repeat(block[0].length - 4)}]`;
 	const closeIndex = gap.indexOf(close, cursor + block[0].length);
 	if (closeIndex === -1) {

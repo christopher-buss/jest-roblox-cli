@@ -325,8 +325,6 @@ describe("fromPath", () => {
 			"src/mod.luau": "return {}",
 		});
 
-		// Mounts under the parent key "Pkg", not the nested project's own
-		// name "IgnoredName".
 		expect(
 			fromProject({ directory, fileSystem }).getRbxPathFromFilePath(
 				path.join(directory, "src/mod.luau"),
@@ -356,8 +354,6 @@ describe("fromPath", () => {
 		expect(
 			state.filePathToRbxPathMap.some(([filePath]) => filePath === projectFile),
 		).toBeFalse();
-		// The nested project file is walked, so cache invalidation tracks
-		// edits to it (RojoResolverCache keys on walkedConfigFiles).
 		expect([...resolver.walkedConfigFiles]).toContain(projectFile);
 	});
 
@@ -759,19 +755,16 @@ describe("walker parity snapshot", () => {
 		}
 
 		return {
-			// Partitions order matters: parseConfig/parsePath unshift, and
-			// getRbxPathFromFilePath returns the first descendant match. Don't
-			// sort.
 			filePathToRbxPathMap: state.filePathToRbxPathMap.map(([file, rbxPath]) => [
 				strip(file),
 				rbxPath,
 			]),
 			isGame: state.isGame,
+			// Don't sort: getRbxPathFromFilePath returns the first partition that
+			// matches, so the snapshot pins partition order.
 			partitions: state.partitions.map((partition) => {
 				return { fsPath: strip(partition.fsPath), rbxPath: partition.rbxPath };
 			}),
-			// walkedConfigFiles / walkedDirs come from Sets used only for cache
-			// invalidation; sort for stability across traversal-order changes.
 			walkedConfigFiles: state.walkedConfigFiles.map(strip).toSorted(),
 			walkedDirs: state.walkedDirs.map(strip).toSorted(),
 			warnings: state.warnings,

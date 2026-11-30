@@ -110,8 +110,6 @@ describe("gap detector", () => {
 	}) => {
 		expect.assertions(1);
 
-		// The name token points at the `=`, so `x` falls into the gap between
-		// `local` and `=` with whitespace on both sides.
 		const result = parseWithPayload(
 			{ fileName: "skipped.luau" },
 			localStatement({ name: "[0,8,0,9]" }),

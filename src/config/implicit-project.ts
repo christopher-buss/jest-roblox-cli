@@ -15,11 +15,8 @@ import type { ResolvedProjectConfig } from "./projects.ts";
 import type { TypecheckConfig } from "./resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "./resolved-config.ts";
 
-/** Inputs of {@link buildImplicitProject}. */
 export interface BuildImplicitProjectOptions extends ImplicitProjectSeams {
-	/** Root config without `projects`. */
 	config: ResolvedConfig;
-	/** Rojo tree; `undefined` on a `--typecheckOnly` run. */
 	rojoTree: RojoTreeNode | undefined;
 }
 
@@ -28,14 +25,6 @@ interface ImplicitProjectSeams {
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * Build the one project a config without `projects` collapses to.
- * @param options - Config, Rojo tree and seams.
- * @param options.config - Root config without `projects`.
- * @param options.rojoTree - Rojo tree; `undefined` with `--typecheckOnly`.
- * @returns One project over the derived mounts and runtime globs.
- * @throws {ConfigError} When a Rojo tree is given and no root maps to a mount.
- */
 export function buildImplicitProject({
 	config,
 	rojoTree,
@@ -75,7 +64,6 @@ function deriveProjectMounts(
 	luauRoots: ReadonlyArray<PosixRoot>,
 	rojoTree: RojoTreeNode,
 ): Array<Mount> {
-	// `findInTree` matches exact strings, so the roots must arrive canonical.
 	const mounts = luauRoots.flatMap((fsPath) => {
 		const dataModelPath = findInTree({
 			currentDataModelPath: "",

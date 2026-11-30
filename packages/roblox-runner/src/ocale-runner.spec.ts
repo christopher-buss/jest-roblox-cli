@@ -180,8 +180,6 @@ describe(OcaleRunner, () => {
 			expect.assertions(2);
 
 			const http = createFakeHttpClient();
-			// Four consecutive 429s exhaust the bedrock default budget
-			// (maxRetries 3 = 4 attempts); maxRetries 5 grants a 5th attempt.
 			http.mockApiError({ message: "Rate limited", statusCode: 429 });
 			http.mockApiError({ message: "Rate limited", statusCode: 429 });
 			http.mockApiError({ message: "Rate limited", statusCode: 429 });
@@ -426,8 +424,6 @@ describe(OcaleRunner, () => {
 				}),
 				status: 200,
 			});
-			// No log page queued: the fake throws on the follow-up read, which
-			// must not replace the failure being reported.
 
 			const runner = makeRunner(http);
 
@@ -468,8 +464,6 @@ describe(OcaleRunner, () => {
 		it("should pass through an API error the poll returns", async ({ expect }) => {
 			expect.assertions(1);
 
-			// A 404 mid-poll is authoritative: ocale stops the loop and hands
-			// it back, and there is nothing to add to it.
 			const http = createFakeHttpClient();
 			http.mockResponse({ body: taskBody({ state: "QUEUED" }), status: 200 });
 			http.mockApiError({ message: "Task not found", statusCode: 404 });
@@ -551,11 +545,6 @@ describe(OcaleRunner, () => {
 		}) => {
 			expect.assertions(2);
 
-			// Roblox starts the task deadline when the script starts running,
-			// not when the task is created, so a terminal state always lands
-			// after the deadline has elapsed on the host's clock. A poll budget
-			// equal to the deadline reads that as a timeout and loses the error
-			// Roblox wrote.
 			const http = createFakeHttpClient();
 			http.mockResponse({ body: taskBody({ state: "QUEUED" }), status: 200 });
 			mockProcessing(http, POLLS_PER_DEADLINE + 1);
@@ -658,9 +647,6 @@ describe(OcaleRunner, () => {
 		}) => {
 			expect.assertions(3);
 
-			// A caller that wants a wall-clock answer ("did this boot at all?")
-			// has no use for the grace, which exists so Roblox’s own verdict on a
-			// running script is observable.
 			const caught = await exhaustPollAsync({
 				pollBudget: 5000,
 				script: "return 1",
@@ -675,9 +661,6 @@ describe(OcaleRunner, () => {
 		it("should not blame the place when the caller has proven it boots", async ({ expect }) => {
 			expect.assertions(3);
 
-			// A caller that ran a script against this version seconds ago has
-			// ruled the place out already. Repeating the guess would send the
-			// reader to Studio to look at a place that demonstrably loads.
 			const caught = await exhaustPollAsync({
 				bootProven: true,
 				script: "return 1",
@@ -929,8 +912,6 @@ describe(OcaleRunner, () => {
 		}) => {
 			expect.assertions(2);
 
-			// A submit answered after the whole task deadline leaves the poll
-			// no time for a single read, so there is no state to report.
 			let clock = 1_000_000;
 			vi.spyOn(Date, "now").mockImplementation(() => clock);
 

@@ -15,8 +15,6 @@ import { nodeFileSystem } from "../utils/file-system.ts";
 import { isSupportedLuteVersion, SUPPORTED_LUTE_MAJOR } from "../utils/lute-version.ts";
 import { ensureLuauConfigTypes } from "./luau-config-type.ts";
 
-// The tuple keeps a comma after the binary literal, past PRIVATE_NAMES in
-// .standalone/sync.sh.
 const [DEFAULT_BINARY, RUN_SUBCOMMAND] = ["lute", "run"] as const;
 const BINARY_VARIABLE = "JEST_ROBLOX_LUTE_PATH";
 const CONFIG_DIRECTORY_ALIAS = "luau-config-directory";
@@ -37,29 +35,18 @@ const bootstrapValueSchema = scope({
 	.type("value")
 	.as<LuauLiteral>();
 
-/** The collaborators a lute config run reaches. */
 export interface LuteEvaluationContext {
-	/** Runs lute. */
 	childProcess: ChildProcessRunner;
-	/** Environment that names the lute binary. */
 	environment: NodeJS.ProcessEnv;
-	/** Writes the type module and the bootstrap folder. */
 	fileSystem: FileSystem;
-	/** Home folder that holds the Luau Config type module. */
 	homeDirectory: string;
-	/** Parent of the bootstrap folder. */
 	temporaryDirectory: string;
 }
 
-/** A Luau Config the static evaluator could not read. */
 export interface LuteEvaluationRequest {
-	/** Absolute path of the Luau Config. */
 	readonly configFile: string;
-	/** The first syntax the static evaluator could not read. */
 	readonly unreadable: {
-		/** Line of the syntax. */
 		readonly line: number;
-		/** Kind of the syntax. */
 		readonly syntax: string;
 	};
 }
@@ -70,10 +57,6 @@ interface LuteRun {
 	readonly stdout: string;
 }
 
-/**
- * The real collaborators, with the home and temporary folders read now.
- * @returns The context of this process.
- */
 export function nodeLuteEvaluationContext(): LuteEvaluationContext {
 	return {
 		childProcess: nodeChildProcessRunner,
@@ -84,14 +67,6 @@ export function nodeLuteEvaluationContext(): LuteEvaluationContext {
 	};
 }
 
-/**
- * Run a Luau Config through `lute run` on a bootstrap in a temporary folder.
- *
- * @param request - Config file and the syntax that needs lute.
- * @param context - Collaborators the run reaches.
- * @returns The value the config returns.
- * @rejects If lute is missing or unsupported, or the config fails in lute.
- */
 export async function evaluateLuauConfigWithLute(
 	request: LuteEvaluationRequest,
 	context: LuteEvaluationContext,

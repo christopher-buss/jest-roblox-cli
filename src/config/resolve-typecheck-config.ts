@@ -16,49 +16,28 @@ export interface TypecheckConfig {
 	tsconfig?: string | undefined;
 }
 
-/** CLI flags that map onto `test.typecheck.{enabled,only,tsconfig}`. */
 export interface TypecheckCliOptions {
-	/** `--typecheck`. */
 	enabled?: boolean | undefined;
-	/** `--typecheckOnly`. */
 	only?: boolean | undefined;
-	/** `--typecheckTsconfig`. */
 	tsconfig?: string | undefined;
 }
 
-/** The typecheck sources merged by `resolveTypecheckConfig`. */
 export interface TypecheckLayers {
-	/** CLI flags; highest precedence. */
 	cli?: TypecheckCliOptions | undefined;
-	/** Per-project `test.typecheck`. */
 	project?: TypecheckConfig | undefined;
-	/** Root `test.typecheck`; lowest precedence. */
 	root?: TypecheckConfig | undefined;
 }
 
-/** Typecheck settings after layer precedence is applied. */
 export interface ResolvedTypecheckConfig {
-	/** Whether the typecheck pass runs; true whenever `only` is. */
 	enabled: boolean;
-	/** Globs removed from the typecheck file set. */
 	exclude?: Array<string> | undefined;
-	/** Whether errors outside test files are ignored. */
 	ignoreSourceErrors?: boolean | undefined;
-	/** Typecheck file globs; unset means the caller derives them. */
 	include?: Array<string> | undefined;
-	/** Whether only the typecheck pass runs. */
 	only: boolean;
-	/** Milliseconds to wait for the tsgo process to start. */
 	spawnTimeout?: number | undefined;
-	/** Custom tsconfig used for type checking. */
 	tsconfig?: string | undefined;
 }
 
-/**
- * The typecheck CLI flags, in config shape.
- * @param cli - Parsed CLI options.
- * @returns The flags as `test.typecheck` fields.
- */
 export function toTypecheckCliOptions(cli: {
 	typecheck?: boolean | undefined;
 	typecheckOnly?: boolean | undefined;
@@ -67,12 +46,6 @@ export function toTypecheckCliOptions(cli: {
 	return { enabled: cli.typecheck, only: cli.typecheckOnly, tsconfig: cli.typecheckTsconfig };
 }
 
-/**
- * Merge typecheck layers per field: CLI > project > root > default.
- *
- * @param layers - CLI, project and root typecheck settings.
- * @returns The resolved typecheck config.
- */
 export function resolveTypecheckConfig({
 	cli = {},
 	project = {},

@@ -8,8 +8,6 @@ import {
 	stubbedModules,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the workspace return-envelope budget under lute. Pure module, no
-// dependencies to inline. Requires `lute` on PATH (mise, in dev and CI).
 const HARNESS = readHarness("result-budget");
 const STUBBED = stubbedModules(HARNESS);
 const MODULE_SOURCE = readLuauTree("staging/result-budget.luau", STUBBED);

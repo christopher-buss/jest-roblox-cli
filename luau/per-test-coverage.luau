@@ -31,7 +31,6 @@ function module.install(
 	local before: any = nil
 
 	-- pcall: circus does not guard handlers; a throw rejects the run.
-	-- runner-result raises the recorded failure once the run is over.
 	addEventHandler(function(_self: any, event: { name: string })
 		local ok, err = pcall(function()
 			if event.name == "test_start" then

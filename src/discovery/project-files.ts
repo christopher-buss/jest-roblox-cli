@@ -12,35 +12,21 @@ import type { InstancePathResolver } from "./instance-path.ts";
 import { narrowForLuauRun } from "./narrow-by-files.ts";
 import { classifyTestFiles, filterByTestPathPattern } from "./test-files.ts";
 
-/** The files one project runs, and its config narrowed to them. */
 export interface ProjectSelection {
-	/** Project config narrowed to the runtime files. */
 	config: ResolvedConfig;
-	/** Counted before testPathPattern to preserve empty-run validation. */
 	discovered: number;
-	/** Runtime test files the project has before the `related` filter. */
 	runtimeCandidateCount: number;
-	/** Runtime test files the project runs. */
 	runtimeFiles: Array<string>;
-	/** Type Test files the project checks. */
 	typeTestFiles: Array<string>;
 }
 
-/** Inputs of {@link selectProjectFiles}. */
 export interface ProjectSelectionInput {
-	/** File system to discover on. */
 	fileSystem: FileSystem;
-	/** Filter of a `related` run; absent on any other run. */
 	filterRelated: RelatedFileFilter | undefined;
-	/** Shared across project discovery to avoid repeating filesystem walks. */
 	globCache?: GlobCache | undefined;
-	/** Project to select files for. */
 	project: ResolvedProjectConfig;
-	/** Positional files that apply to this project. */
 	projectCliFiles: Array<string> | undefined;
-	/** Places a file under the project's Rojo mounts. */
 	toInstancePath: InstancePathResolver;
-	/** Resolved typecheck config of the project. */
 	typecheck: ResolvedTypecheckConfig;
 }
 
@@ -51,13 +37,6 @@ interface ProjectFiles {
 	typeTestFiles: Array<string>;
 }
 
-/**
- * Discover one project's test files, apply its excludes and the `related`
- * filter, and narrow its config to the runtime files that remain.
- *
- * @param input - Project, filters, typecheck config and file system.
- * @returns The selected files and the narrowed config.
- */
 export function selectProjectFiles(input: ProjectSelectionInput): ProjectSelection {
 	const { filterRelated, project, toInstancePath, typecheck } = input;
 	const discoveryConfig = buildDiscoveryConfig(project, typecheck);

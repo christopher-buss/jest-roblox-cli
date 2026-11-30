@@ -104,8 +104,7 @@ export function indexCst(root: CstNode): CstIndex {
 
 function at<Value>(values: ReadonlyArray<Value>, ordinal: number): Value {
 	const value = values[ordinal];
-	// Stryker disable next-line ConditionalExpression: every read uses an
-	// ordinal the build wrote
+	// Stryker disable next-line ConditionalExpression: every read uses an ordinal the build wrote
 	assert(value !== undefined, "an index ordinal is in range");
 	return value;
 }

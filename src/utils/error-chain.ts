@@ -2,27 +2,16 @@ import { PermissionError, PollTimeoutError } from "@bedrock-rbx/ocale";
 
 import { plural } from "../terminal/plural.ts";
 
-/** One link of an error's cause chain, flattened for display. */
 export interface ChainEntry {
-	/** The error's constructor name. */
 	readonly name: string;
-	/** The Node error code, such as `ENOENT`. */
 	readonly code?: string | undefined;
-	/** Response body head an Open Cloud error captured. */
 	readonly details?: string | undefined;
-	/** The Node `errno`, as a string. */
 	readonly errno?: string | undefined;
-	/** The error message. */
 	readonly message: string;
-	/** HTTP method of the failing request, when the error names one. */
 	readonly method?: string | undefined;
-	/** The API key scopes a `PermissionError` says are missing. */
 	readonly requiredScopes?: ReadonlyArray<string> | undefined;
-	/** HTTP status from an Open Cloud `ApiError`. */
 	readonly statusCode?: number | undefined;
-	/** The system call a Node IO error names. */
 	readonly syscall?: string | undefined;
-	/** URL of the failing request, when the error names one. */
 	readonly url?: string | undefined;
 }
 
@@ -38,20 +27,10 @@ interface ErrorDetails extends Error {
 
 const MAX_DEPTH = 5;
 
-/**
- * True when a poll that never settled is somewhere under this failure.
- * @param err - The failure to inspect.
- * @returns Whether anything in its cause chain is a `PollTimeoutError`.
- */
 export function isPollTimeout(err: unknown): boolean {
 	return errorChain(err).some((entry) => entry instanceof PollTimeoutError);
 }
 
-/**
- * Flatten an error and its causes, nearest first, for display.
- * @param err - The thrown value.
- * @returns One entry per `Error` in the chain, at most five.
- */
 export function walkErrorChain(err: unknown): Array<ChainEntry> {
 	const entries: Array<ChainEntry> = [];
 	for (const current of errorChain(err)) {
@@ -73,11 +52,6 @@ export function walkErrorChain(err: unknown): Array<ChainEntry> {
 	return entries;
 }
 
-/**
- * Explain which API key scopes to add.
- * @param scopes - The missing scopes; empty when unknown.
- * @returns The message naming the scopes to add.
- */
 export function formatMissingScopes(scopes: ReadonlyArray<string>): string {
 	if (scopes.length === 0) {
 		return "API key has insufficient scopes. Add via Creator Dashboard.";

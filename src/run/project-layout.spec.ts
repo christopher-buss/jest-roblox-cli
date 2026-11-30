@@ -594,10 +594,6 @@ describe(runProjectLayoutAsync, () => {
 		expect(result.projectResults).toBeEmpty();
 	});
 
-	// Workspace mode passes its volume down to project resolution, and the two
-	// modes are meant to answer alike. Left off here, `createFsClassifier`
-	// stats the real disk to decide which rojo mounts are directories, so a
-	// project resolves against the developer's checkout rather than the run's.
 	it("should resolve projects against the run's filesystem, not the real one", async ({
 		expect,
 	}) => {
@@ -957,8 +953,6 @@ describe(runProjectLayoutAsync, () => {
 		const { config, fileSystem, volume } = setupDefaults();
 		const recorded = recordingTimingCollector();
 		const backend = makeBackend("open-cloud");
-		// Studio skips the place build (it uses the runtime injector).
-		// Place build only runs for open-cloud + no-coverage.
 		mocks.openBackend.mockReturnValueOnce(backend);
 		seedProjectFiles(volume);
 
@@ -978,9 +972,6 @@ describe(runProjectLayoutAsync, () => {
 			names: recorded.names,
 			records: recorded.records,
 		}).toStrictEqual({
-			// The backend leads: staging decides whether the place holds
-			// the run's code, and only the backend answers that. The plan
-			// leads both, so a run with nothing to do reaches neither.
 			asyncNames: ["resolveAllProjects", "resolveBackend", "rojoBuild", "runProjects"],
 			names: [
 				"loadRojoTree",
@@ -1056,8 +1047,6 @@ describe(runProjectLayoutAsync, () => {
 		expect.assertions(2);
 
 		const { config, fileSystem, volume } = setupDefaults({ collectCoverage: true });
-		// Frozen: the stub sweep must contribute nothing, so the only staging
-		// left is the place build the coverage bake reports.
 		const clock = movableClockCollector(1_000);
 		mocks.prepareCoverage.mockResolvedValue(
 			fromAny(makeCoverageResult({ instrumentMs: 120, stagingMs: 250 })),
@@ -1083,8 +1072,6 @@ describe(runProjectLayoutAsync, () => {
 		const { config, fileSystem, volume } = setupDefaults();
 		seedProjectFiles(volume);
 
-		// Studio backend: no place build, so the stub sweep is the whole of
-		// staging.
 		mocks.resolveAllProjects.mockResolvedValue([makeResolvedProject()]);
 		const clock = movableClockCollector(1_000);
 		const slowFileSystem: FileSystem = {
@@ -1115,10 +1102,6 @@ describe(runProjectLayoutAsync, () => {
 		mocks.openBackend.mockReturnValue(makeBackend("open-cloud"));
 		seedProjectFiles(volume);
 
-		// The build is synchronous, so the only way to give it a measurable
-		// duration is to move the clock from inside it. Two counters, moved by
-		// different amounts: a phase duration comes off the collector's clock,
-		// while `startTime` stamps the wall clock the "Start at" line renders.
 		const clock = movableClockCollector(0);
 		let wallMs = 1_000;
 		vi.spyOn(Date, "now").mockImplementation(() => wallMs);
@@ -1142,8 +1125,6 @@ describe(runProjectLayoutAsync, () => {
 		});
 
 		expect(result.stagingMs).toBe(250);
-		// The dispatch window must open after the build, or the reported total
-		// would count the build twice.
 		expect(result.projectResults[0]!.result.timing.startTime).toBe(1_900);
 	});
 
@@ -1235,7 +1216,6 @@ describe(runProjectLayoutAsync, () => {
 		expect.assertions(3);
 
 		const { config, fileSystem } = setupDefaults();
-		// Don't seed any test files
 
 		const result = await runClientAsync(config, fileSystem);
 
@@ -1250,7 +1230,6 @@ describe(runProjectLayoutAsync, () => {
 		expect.assertions(2);
 
 		const { config, fileSystem } = setupDefaults({ passWithNoTests: true });
-		// Don't seed any test files
 
 		const result = await runClientAsync(config, fileSystem);
 
@@ -1279,7 +1258,6 @@ describe(runProjectLayoutAsync, () => {
 		volume.mkdirSync("/test/src/server", { recursive: true });
 		volume.writeFileSync("/test/src/server/b.spec.ts", "");
 
-		// Both projects produce the same type-test file via deduplication.
 		mocks.resolveAllProjects.mockResolvedValue([
 			makeResolvedProject({
 				displayName: "client",
@@ -1316,9 +1294,6 @@ describe(runProjectLayoutAsync, () => {
 
 		seedClientTypeTests(volume, { runtime: true });
 
-		// A rendezvous: each side proceeds only once the other has started, so
-		// the run completes solely when the two overlap. A strictly-after pass
-		// would leave one side awaiting a signal that never fires (it hangs).
 		let signalRuntimeStarted!: () => void;
 		let signalTypecheckStarted!: () => void;
 		const runtimeStarted = new Promise<void>((resolve) => {
@@ -1513,8 +1488,6 @@ describe(runProjectLayoutAsync, () => {
 			timing: recorded.timing,
 		});
 
-		// The type-only short-circuit runs pure-local tsgo: no backend resolved,
-		// no place built, no Roblox jobs dispatched.
 		expect(volume.existsSync(cacheStubPath("out/client"))).toBeFalse();
 		expect(result.projectResults).toBeEmpty();
 		expect(result.typecheckResult).toBeDefined();
@@ -1581,7 +1554,6 @@ describe(runProjectLayoutAsync, () => {
 		const { config, fileSystem, volume } = setupDefaults({
 			typecheck: { enabled: true, only: true },
 		});
-		// No spec-d files seeded, so the project produces no Type Tests.
 		mocks.resolveAllProjects.mockResolvedValue([
 			makeResolvedProject({
 				displayName: "client",
@@ -1606,7 +1578,6 @@ describe(runProjectLayoutAsync, () => {
 			passWithNoTests: true,
 			typecheck: { enabled: true, only: true },
 		});
-		// No spec-d files seeded, so the project produces no Type Tests.
 		mocks.resolveAllProjects.mockResolvedValue([
 			makeResolvedProject({
 				displayName: "client",
@@ -1802,7 +1773,6 @@ describe(runProjectLayoutAsync, () => {
 		expect.assertions(4);
 
 		const { config, fileSystem, volume } = setupDefaults();
-		// No project files seeded, so the plan is empty.
 		mocks.openBackend.mockThrow(new Error("backend unavailable"));
 
 		const result = await runMultiProjectAsync({
@@ -1819,8 +1789,6 @@ describe(runProjectLayoutAsync, () => {
 		expect(result.projectResults).toHaveLength(0);
 	});
 
-	// The studio-cli backend exposes no `close` hook. `makeBackend` always
-	// defines one, so these two pin the optional-chain at each call site.
 	it("should tolerate a backend without a close hook", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -1900,9 +1868,6 @@ describe(runProjectLayoutAsync, () => {
 		).toStrictEqual(["client/a.spec"]);
 	});
 
-	// Regression: a basename pattern runs every namesake test file, so a repo
-	// naming each test `index.spec.ts` cannot run just one. The forwarded pattern
-	// carries the path below the Rojo mount instead.
 	it("should narrow to the instance sub-path so a namesake file is left out", async ({
 		expect,
 	}) => {

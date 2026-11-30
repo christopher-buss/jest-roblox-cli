@@ -7,8 +7,6 @@ import { relativizeProjectPaths } from "./relativize-paths.ts";
 const PROJECT_DIR = path.resolve("/repo/.jest-roblox/workspace");
 const OUT_DIR = path.resolve("/repo/out/client");
 
-// A rojo project is keyed by instance names the fixture dictates, so it is read
-// through one schema rather than an assertion per test.
 const projectSchema = type({
 	"globIgnorePaths?": "string[]",
 	"name?": "string",

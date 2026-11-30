@@ -15,11 +15,6 @@ import {
 } from "#test/helpers/integration/fake-open-cloud.ts";
 import { skipOnQuotaAsync } from "#test/setup/quota-skip.ts";
 
-// Each assertion runs twice through the CLI's own Open Cloud client: once
-// against the in-process fake, once against live `apis.roblox.com` (gated by
-// JEST_ROBLOX_LIVE=1 plus credentials). If the fake drifts from the live wire,
-// one branch fails.
-
 const TASK_TIMEOUT_MS = 10_000;
 const TASK_TEST_TIMEOUT_MS = MAXIMUM_SUBMIT_MS + 120_000;
 
@@ -66,8 +61,6 @@ describe.for(cases)("open Cloud contract ($name)", ({ settleTaskAsync, testCase 
 			const { expect } = context;
 
 			const runner = await testCase.createRunnerAsync([
-				// Fake-only: the fake wraps `jestOutput` into the envelope. Live
-				// runs the script, which returns the envelope itself.
 				{ jestOutput: JSON.stringify(buildPassingJestPayload()) },
 			]);
 			const result = await settleTaskAsync(

@@ -10,8 +10,6 @@ export interface SourcemapNode {
 	filePaths?: Array<string>;
 }
 
-// A scope rather than a bare `type`, because the node refers to itself and
-// only an alias can carry that.
 const sourcemapNodeSchema = scope({
 	sourcemapNode: {
 		"name": "string",
@@ -20,17 +18,7 @@ const sourcemapNodeSchema = scope({
 	},
 }).export().sourcemapNode;
 
-/**
- * What rojo would build, read without building it. `sourcemap` names every
- * Instance the project resolves to, and `--include-non-scripts` is what makes
- * the Folders a duplicate mount shows up as visible.
- * @param projectPath - Rojo project file.
- * @returns Sourcemap root.
- */
 export function readSourcemap(projectPath: string): SourcemapNode {
-	// `--absolute` because the synthesized project sits in `.jest-roblox` while
-	// its `$path`s point back at the packages, and rojo cannot express one
-	// relative to the other.
 	const output = cp.execFileSync(
 		"rojo",
 		["sourcemap", projectPath, "--absolute", "--include-non-scripts"],
@@ -39,24 +27,10 @@ export function readSourcemap(projectPath: string): SourcemapNode {
 	return sourcemapNodeSchema.assert(JSON.parse(output));
 }
 
-/**
- * Every Instance in the tree carrying `name`, however deep.
- * @param node - Tree root.
- * @param name - Instance name.
- * @returns Matching nodes.
- */
 export function namedNodes(node: SourcemapNode, name: string): Array<SourcemapNode> {
 	return collectNodes(node, (candidate) => candidate.name === name);
 }
 
-/**
- * Every Instance rojo would build from a path on disk. Counting these is what
- * says a mount was built once: a marker names the pooled entry rather than the
- * path, so it reads as an Instance with no file behind it.
- * @param node - Tree root.
- * @param filePath - Path on disk.
- * @returns Nodes built from `filePath`.
- */
 export function nodesBuiltFrom(node: SourcemapNode, filePath: string): Array<SourcemapNode> {
 	const target = samePath(filePath);
 	return collectNodes(node, (candidate) => {
@@ -69,14 +43,6 @@ export function childNames(node: SourcemapNode): Array<string> {
 	return children.map((child) => child.name);
 }
 
-/**
- * The Instance at a path of names below `node`, or `undefined` when the walk
- * runs out. The absolute path compiled test output writes is a walk like this
- * one, so a stage that answers it is a stage whose requires resolve.
- * @param node - Node to start from.
- * @param names - Instance names to walk.
- * @returns The node, or `undefined`.
- */
 export function descend(node: SourcemapNode, ...names: Array<string>): SourcemapNode | undefined {
 	return names.reduce<SourcemapNode | undefined>(
 		(current, name) => (current?.children ?? []).find((child) => child.name === name),

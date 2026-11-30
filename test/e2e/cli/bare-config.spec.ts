@@ -26,10 +26,6 @@ async function runPassingOpenCloudAsync(sandbox: string) {
 	return { result, server };
 }
 
-// A bare `test:` config with no `projects` must run end to end, with its
-// synthesized project carrying a generated `jest.config` stub. The live
-// both-mounts run in `test/e2e/live/pipeline.spec.ts` covers the Luau runner
-// reading that stub, so this asserts locally against the fake backend.
 describe("bare no-projects config", () => {
 	it.skipIf(!rojoOnPath())(
 		"should synthesize a project from the rojo tree and give it a generated stub",
@@ -37,14 +33,8 @@ describe("bare no-projects config", () => {
 			expect.assertions(11);
 
 			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
-			// The stub the runner requires, at the synthesized project's mount.
-			// Canonical location is the cache; the source tree stays clean.
 			const cacheStubPath = path.join(sandbox, ".jest-roblox/cache/src/jest.config.luau");
 
-			// `.jest-roblox/` is a gitignored artifact that fixture-path specs
-			// leave behind; a sandbox that copied it would pass every assertion
-			// below with stub generation broken. This pins the
-			// `createFixtureSandbox` filter.
 			expect(fs.existsSync(cacheStubPath), "sandbox starts with no stub").toBeFalse();
 
 			fs.writeFileSync(path.join(sandbox, "src/typed.spec-d.luau"), "--!strict\n");
@@ -59,11 +49,6 @@ describe("bare no-projects config", () => {
 				"generated stub for the synthesized root",
 			).toBeTrue();
 
-			// The marker prefix is what makes it a *generated* stub: the
-			// workspace runner's pre-flight cleanup keys off this exact string,
-			// and a user-authored file must never carry it. The `displayName`
-			// alongside it is the evidence that a project was synthesized at
-			// all, rather than the run finding nothing to name.
 			const stub = fs.readFileSync(cacheStubPath, "utf-8");
 
 			expect(stub, "stub is generated, not user-authored").toStartWith(
@@ -75,8 +60,6 @@ describe("bare no-projects config", () => {
 				"no stub in the source mount",
 			).toBeFalse();
 
-			// Guards against a short-circuit: without this, a run that discovered
-			// nothing and exited 0 would satisfy the assertions above.
 			expect(server.uploadCount, "place was built and dispatched").toBe(1);
 
 			const dispatched = server.requests.map((request) => request.script).join("\n");
@@ -92,18 +75,12 @@ describe("bare no-projects config", () => {
 		RUN_TIMEOUT_MS + 5000,
 	);
 
-	// The explicit-`luauRoots` branch of `resolveLuauRootsWithRojo`; the case
-	// above takes the Rojo-derived fallback. Only this branch can name a root
-	// the tree does not mount, which is the error it exists to raise.
 	it.skipIf(!rojoOnPath())(
 		"should synthesize from an explicit luauRoots rather than the rojo tree",
 		async ({ expect }) => {
 			expect.assertions(3);
 
 			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
-			// One config, not two: the loader would otherwise have to choose
-			// between the fixture's `.luau` and this `.ts`, and which wins is
-			// not what this case is about.
 			fs.rmSync(path.join(sandbox, "jest.config.luau"));
 			fs.writeFileSync(
 				path.join(sandbox, "jest.config.ts"),

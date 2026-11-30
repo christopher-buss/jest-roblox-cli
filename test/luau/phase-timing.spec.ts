@@ -7,8 +7,6 @@ import {
 	spawnHarness,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the shared `runner.timing` envelope builder under lute. Pure module, no
-// dependencies to inline. Requires `lute` on PATH (mise, in dev and CI).
 const MODULE_SOURCE = readLuauModule("phase-timing.luau");
 const HARNESS = readHarness("phase-timing");
 

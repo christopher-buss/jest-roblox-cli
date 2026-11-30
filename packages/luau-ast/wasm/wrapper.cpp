@@ -1,4 +1,4 @@
-// Thin WASM wrapper around the official Luau parser, modeled on CLI/src/Ast.cpp.
+// Modeled on upstream Luau CLI/src/Ast.cpp.
 #include "Luau/Ast.h"
 #include "Luau/AstJsonEncoder.h"
 #include "Luau/Common.h"
@@ -16,17 +16,12 @@
 #include <unordered_map>
 #include <vector>
 
-// Defined in Analysis, which this build does not link; AstJsonEncoder reads them.
 LUAU_FASTFLAGVARIABLE(LuauExperimentalIfLocalAnalysis)
 LUAU_FASTFLAGVARIABLE(LuauExperimentalWhileLocalAnalysis)
 
 static bool flagsInitialized = false;
 
-// Force-enable every Luau* bool FFlag, same as upstream's luau-ast CLI
-// (CLI/src/Ast.cpp). Deliberate: the AST this module emits stays identical to
-// what `luau-ast` at the pinned version prints, so upstream output is always a
-// reference to diff against. Parser fixes upstream gates behind flags arrive
-// when the pin moves, not when upstream flips a default.
+// Force-enables every Luau* bool FFlag, as upstream CLI/src/Ast.cpp does.
 static void initFlags()
 {
     if (flagsInitialized)
@@ -37,33 +32,14 @@ static void initFlags()
     flagsInitialized = true;
 }
 
-// Result prefixes shared with src/wasm-runtime.ts: a parse failure carries
-// newline-separated messages, a serializer defect carries one message.
 static const char PARSE_ERROR_MARKER = '\x01';
 static const char DEFECT_MARKER = '\x02';
 
-// One-shot test hook (see inject_cst_fault): the next CST serialization
-// closes one container too many, so the writer's own guard fires.
 static bool cstFaultArmed = false;
 
 namespace
 {
 
-// Position-only concrete syntax tree. Every node is a JSON object whose keys
-// sit in lexical order; a token is [beginLine, beginColumn, endLine,
-// endColumn], 0-based with UTF-8 byte columns. No token text and no trivia
-// cross the boundary: the TypeScript side slices both from the source it
-// already holds (src/cst-materialize.ts).
-//
-// Every token the parser records a position for is written from that
-// position. A token it does not record (a `declare` signature's parentheses,
-// a type group's opening paren) is found in the source instead: tokens are
-// written in lexical order, so the next non-trivia bytes after the last token
-// written are that token. Node locations the parser gets wrong or does not
-// record are derived from the tokens written between `begin` and `end`.
-//
-// Every write is guarded. The first failure is recorded and every later write
-// is a no-op, so a serializer bug surfaces as a message rather than a trap.
 struct CstWriter
 {
     std::string out;
@@ -73,9 +49,7 @@ struct CstWriter
     std::string failure;
     const char* src;
     size_t len;
-    // Byte offset of each line's first byte.
     std::vector<size_t> lineStarts;
-    // End of the last token written.
     Luau::Position lastEnd{0, 0};
 
     CstWriter(const Luau::CstNodeMap& cst, const char* src, size_t len)
@@ -101,9 +75,6 @@ struct CstWriter
             failure = message;
     }
 
-    // ---- JSON plumbing ----
-
-    // The root object is the one value written outside a container.
     void sep()
     {
         if (failed())
@@ -226,8 +197,6 @@ struct CstWriter
         span(location.begin, location.end);
     }
 
-    // ---- source scanning ----
-
     size_t offsetOf(Luau::Position position)
     {
         if (position.line >= lineStarts.size())
@@ -244,8 +213,6 @@ struct CstWriter
         return Luau::Position{unsigned(line), unsigned(offset - lineStarts[line])};
     }
 
-    // The first byte at or after `offset` that is neither whitespace nor
-    // part of a comment. The source parsed, so a block comment is closed.
     size_t skipTrivia(size_t offset)
     {
         while (offset < len)
@@ -281,7 +248,6 @@ struct CstWriter
         return offset;
     }
 
-    // The byte after the `]=*]` matching a long bracket of `level` equals.
     size_t closeLongBracket(size_t offset, size_t level)
     {
         while (offset < len)
@@ -305,7 +271,6 @@ struct CstWriter
         return len;
     }
 
-    // Where the next token after the last one written starts.
     size_t nextOffset()
     {
         return skipTrivia(offsetOf(lastEnd));
@@ -328,8 +293,6 @@ struct CstWriter
         return offset < len ? src[offset] : '\0';
     }
 
-    // Where `text` sits after the last token written; a different next
-    // token is a defect.
     Luau::Position find(const char* text)
     {
         size_t offset = nextOffset();
@@ -344,9 +307,6 @@ struct CstWriter
         return positionOf(offset);
     }
 
-    // ---- tokens ----
-
-    // Every token is written here, so lastEnd tracks the walk.
     void tokenValue(Luau::Position begin, Luau::Position end)
     {
         span(begin, end);
@@ -359,8 +319,6 @@ struct CstWriter
         tokenValue(begin, end);
     }
 
-    // A token of `length` bytes starting at `begin`, spanning lines if the
-    // bytes do.
     void tok(const char* name, Luau::Position begin, size_t length)
     {
         if (failed())
@@ -373,13 +331,11 @@ struct CstWriter
         token(name, begin, positionOf(offsetOf(begin) + length));
     }
 
-    // A keyword or fixed punctuation whose length is the literal's.
     void keyword(const char* name, Luau::Position begin, const char* text)
     {
         tok(name, begin, strlen(text));
     }
 
-    // A token the parser records no position for.
     void seek(const char* name, const char* text)
     {
         Luau::Position begin = find(text);
@@ -387,8 +343,6 @@ struct CstWriter
             keyword(name, begin, text);
     }
 
-    // A keyword or punctuation the parser records a position for on some
-    // paths only.
     void keywordAt(const char* name, Luau::Position begin, const char* text)
     {
         if (has(begin))
@@ -402,7 +356,6 @@ struct CstWriter
         token(name, location.begin, location.end);
     }
 
-    // A closing delimiter: `length` bytes ending where `location` ends.
     void tokEnd(const char* name, Luau::Location location, size_t length)
     {
         if (failed())
@@ -415,7 +368,6 @@ struct CstWriter
         token(name, Luau::Position{location.end.line, location.end.column - unsigned(length)}, location.end);
     }
 
-    // CST data the parser attaches on some paths only.
     template<typename T>
     T* tryCstOf(Luau::AstNode* node)
     {
@@ -432,8 +384,6 @@ struct CstWriter
         return data;
     }
 
-    // ---- nodes ----
-
     void begin(const char* type, Luau::Location location)
     {
         openObj();
@@ -443,8 +393,6 @@ struct CstWriter
         span(location);
     }
 
-    // A node whose location is derived from its tokens: it starts at the
-    // next token and `end` closes it after the last one written.
     Luau::Position begin(const char* type)
     {
         openObj();
@@ -470,8 +418,6 @@ struct CstWriter
         return id;
     }
 
-    // A name that resolves to a local carries its binding; any other name is
-    // a global.
     void nameRef(Luau::AstLocal* local, const char* name, Luau::Position position)
     {
         Luau::Location location{position, after(position, strlen(name))};
@@ -486,8 +432,6 @@ struct CstWriter
         tokLoc("name", location);
         closeObj();
     }
-
-    // ---- types ----
 
     void type(Luau::AstType* node)
     {
@@ -551,8 +495,6 @@ struct CstWriter
             Luau::CstTypeGroup* data = cstOf<Luau::CstTypeGroup>(n, "type group");
             if (!data)
                 return;
-            // The parser records the closing paren only; a group folded out
-            // of a type argument's `(T)` even takes the inner type's span.
             Luau::Position start = begin("TypeGroup");
             seek("open", "(");
             key("inner");
@@ -564,8 +506,6 @@ struct CstWriter
             fail("cst writer: unmodelled type at line " + std::to_string(node->location.begin.line + 1));
     }
 
-    // A bare name (`nil` among them) may carry no CST data; a prefix or an
-    // argument list always does.
     void typeReference(Luau::AstTypeReference* n)
     {
         Luau::CstTypeReference* data = nullptr;
@@ -599,8 +539,6 @@ struct CstWriter
         end(start);
     }
 
-    // `read` or `write` before a table type member; the parser records its
-    // position for table types but not for extern types.
     void access(Luau::AstTableAccess access, std::optional<Luau::Location> location)
     {
         if (access == Luau::AstTableAccess::ReadWrite)
@@ -609,7 +547,6 @@ struct CstWriter
         keywordAt("access", location ? location->begin : Luau::Position::missing(), text);
     }
 
-    // Bytes of a string literal whose contents the lexer recorded.
     static size_t stringLength(const Luau::CstExprConstantString* info)
     {
         if (info->quoteStyle == Luau::CstExprConstantString::QuoteStyle::QuotedRaw)
@@ -617,8 +554,6 @@ struct CstWriter
         return info->sourceString.size + 2;
     }
 
-    // Positions of a table type member's delimiters: recorded for table
-    // types, missing (and so sought) for extern type bodies.
     struct MemberDelimiters
     {
         Luau::Position open = Luau::Position::missing();
@@ -627,7 +562,6 @@ struct CstWriter
         Luau::Position separator = Luau::Position::missing();
     };
 
-    // `[K]: V`
     void indexerMember(const Luau::AstTableIndexer* indexer, const MemberDelimiters& at)
     {
         Luau::Position start = begin("TypeTableItem");
@@ -644,7 +578,6 @@ struct CstWriter
         end(start);
     }
 
-    // `name: T`, or `["name"]: T` when `bracketed`.
     void propertyMember(Luau::AstTableAccess propAccess, std::optional<Luau::Location> accessLocation, bool bracketed, Luau::Location name, Luau::AstType* value, const MemberDelimiters& at)
     {
         Luau::Position start = begin("TypeTableItem");
@@ -673,8 +606,6 @@ struct CstWriter
         openArr();
         if (data->isArray)
         {
-            // `{ T }` desugars to an indexer whose key is a synthesized
-            // `number` reference with an empty span.
             if (!n->indexer)
             {
                 fail("cst writer: array type without an indexer at line " + std::to_string(n->location.begin.line + 1));
@@ -726,7 +657,6 @@ struct CstWriter
         end(start);
     }
 
-    // `name: T`, `T`, or a method's bare `self`.
     void functionTypeArgument(const Luau::AstArgumentName* name, Luau::Position colon, Luau::AstType* annotation)
     {
         Luau::Position start = begin("FunctionTypeArgument");
@@ -742,8 +672,6 @@ struct CstWriter
         end(start);
     }
 
-    // `(a: T, U, ...V)`: names and colons run parallel to the types, and the
-    // tail pack follows the last comma.
     void functionTypeArguments(
         const Luau::AstTypeList& list,
         Luau::AstArray<std::optional<Luau::AstArgumentName>> names,
@@ -762,7 +690,6 @@ struct CstWriter
         }
     }
 
-    // `...` with its `: T` annotation, on a function or a signature.
     void varargTail(Luau::Position vararg, Luau::Position colon, Luau::AstTypePack* annotation)
     {
         keywordAt("vararg", vararg, "...");
@@ -798,9 +725,6 @@ struct CstWriter
         end(start);
     }
 
-    // The members of a union or intersection already begun. The parser
-    // stores `T?` as a part with no separator, so each member carries the
-    // separator before it; a leading `|` is the first member's.
     void composite(Luau::Position start, Luau::AstArray<Luau::AstType*> types, Luau::Position leading, Luau::AstArray<Luau::Position> separators)
     {
         key("items");
@@ -840,9 +764,6 @@ struct CstWriter
             Luau::CstTypePackExplicit* data = cstOf<Luau::CstTypePackExplicit>(n, "explicit type pack");
             if (!data)
                 return;
-            // Parens are absent when a single type stands for the pack. A
-            // return pack of one type and a tail, `(T, ...U)`, has them but
-            // the parser records neither.
             bool parens = has(data->openParenthesesPosition) || (n->typeList.types.size == 1 && n->typeList.tailType);
             Luau::Position start = begin("TypePackExplicit");
             if (parens)
@@ -868,8 +789,6 @@ struct CstWriter
         }
         else if (auto n = node->as<Luau::AstTypePackVariadic>())
         {
-            // A function's `...: T` annotation is a variadic pack without
-            // the ellipsis: that token belongs to the parameter list.
             Luau::Position start = begin("TypePackVariadic");
             if (peekByte() == '.')
                 seek("ellipsis", "...");
@@ -934,11 +853,6 @@ struct CstWriter
         end(start);
     }
 
-    // ---- punctuated lists: [{"node": X, "separator": Token}, ...] ----
-
-    // A list whose separators went unrecorded (a `declare` signature) has
-    // one between each pair of items, and one after the last when a tail
-    // follows.
     template<typename F>
     void punctuated(const char* name, size_t count, Luau::AstArray<Luau::Position> separators, const char* separator, F each, bool trailing = false)
     {
@@ -1027,7 +941,6 @@ struct CstWriter
         });
     }
 
-    // Delimiter positions are recorded except on a `declare function`.
     void generics(
         Luau::AstArray<Luau::AstGenericType*> types,
         Luau::AstArray<Luau::AstGenericTypePack*> packs,
@@ -1065,8 +978,6 @@ struct CstWriter
         end(start);
     }
 
-    // Whether an attribute was written `@name` on its own rather than inside
-    // a bracketed list.
     bool bare(Luau::AstAttr* attr)
     {
         if (!cst.find(attr))
@@ -1083,8 +994,6 @@ struct CstWriter
         Luau::Position start = begin("Attribute");
         if (isBare)
         {
-            // One lexeme, `@name`, split so the name reads the same as in a
-            // list.
             keyword("at", attr->location.begin, "@");
             token("name", after(attr->location.begin, 1), attr->location.end);
         }
@@ -1093,8 +1002,6 @@ struct CstWriter
             tok("name", attr->location.begin, strlen(attr->name.value));
             if (auto data = tryCstOf<Luau::CstParametrizedAttr>(attr))
             {
-                // `@[deprecated { use = "x" }]` passes its argument without
-                // parens.
                 if (has(data->openParenPosition))
                     tok("open", data->openParenPosition, 1);
                 exprs("arguments", attr->args, data->argsCommaPositions);
@@ -1107,10 +1014,6 @@ struct CstWriter
         end(start);
     }
 
-    // Attributes in source order, each bare or grouped into its bracketed
-    // list. The parser records list delimiters for functions only; elsewhere
-    // (a `declare`, an extern type method) the source decides where a list
-    // ends.
     void attrs(Luau::AstArray<Luau::AstAttr*> list, Luau::AstArray<Luau::CstAttrList*> lists)
     {
         if (list.size == 0)
@@ -1156,8 +1059,6 @@ struct CstWriter
         closeArr();
     }
 
-    // ---- blocks and functions ----
-
     void block(const char* name, Luau::AstStatBlock* block)
     {
         key(name);
@@ -1170,8 +1071,6 @@ struct CstWriter
         closeObj();
     }
 
-    // Everything after the `function` keyword (and, for statements, the
-    // name): generics, parameters, return annotation, block, `end`.
     void functionBody(Luau::AstExprFunction* function)
     {
         Luau::CstExprFunction* data = cstOf<Luau::CstExprFunction>(function, "function");
@@ -1196,8 +1095,6 @@ struct CstWriter
         keyword("end", function->body->location.end, "end");
         closeObj();
     }
-
-    // ---- expressions ----
 
     void expr(Luau::AstExpr* node)
     {
@@ -1255,8 +1152,6 @@ struct CstWriter
             begin("Call", n->location);
             key("callee");
             expr(n->func);
-            // The parser allocates the instantiation record for every method
-            // call; only a written `<<...>>` fills its positions in.
             if (data->explicitTypes && has(data->explicitTypes->leftArrow1Position))
                 typeArguments(n->typeArguments, *data->explicitTypes);
             if (has(data->openParens))
@@ -1424,9 +1319,6 @@ struct CstWriter
         }
         else if (auto n = node->as<Luau::AstExprInterpString>())
         {
-            // Parts alternate string segments and expressions. A segment
-            // carries its delimiters and the whitespace inside the braces,
-            // so the segments and expressions tile the whole literal.
             begin("InterpString", n->location);
             key("parts");
             openArr();
@@ -1457,14 +1349,10 @@ struct CstWriter
             fail("cst writer: unmodelled expression at line " + std::to_string(node->location.begin.line + 1));
     }
 
-    // ---- statements ----
-
     void stat(Luau::AstStat* node)
     {
         if (failed())
             return;
-        // statBody leaves the node object open so the semicolon lands last,
-        // and returns a start for a statement whose location is derived.
         Luau::Position derived = statBody(node);
         if (node->hasSemicolon)
             tokEnd("semicolon", node->location, 1);
@@ -1474,18 +1362,12 @@ struct CstWriter
             closeObj();
     }
 
-    // Whether a `declare` signature's return pack was written or is the
-    // empty pack the parser synthesizes at the next token.
     bool synthesizedReturn(Luau::AstTypePack* pack)
     {
         auto explicitPack = pack->as<Luau::AstTypePackExplicit>();
         return explicitPack && explicitPack->typeList.types.size == 0 && !explicitPack->typeList.tailType && !cst.find(pack);
     }
 
-    // `(self, a: T, ...: U): R` on a `declare function` or an extern type
-    // method: the parser records the names' positions and nothing else, so
-    // `names[i]` is the i-th annotated parameter and every delimiter is
-    // sought.
     void signature(
         bool hasSelf,
         const Luau::AstTypeList& params,
@@ -1550,7 +1432,6 @@ struct CstWriter
             end(start);
             return;
         }
-        // A `["name"]` property's location starts at the bracket.
         MemberDelimiters at;
         bool bracketed = byteAt(prop.location.begin) == '[';
         if (bracketed)
@@ -1675,7 +1556,6 @@ struct CstWriter
             if (!data)
                 return derived;
             begin("Local", n->location);
-            // `local` and `const` are both five bytes.
             if (n->isExported && n->keywordLocation)
             {
                 keyword("export", n->location.begin, "export");
@@ -1771,9 +1651,6 @@ struct CstWriter
                 return derived;
             begin("LocalFunction", n->location);
             attrs(n->func->attributes, data->attrLists);
-            // `export function f` parses as an exported local function whose
-            // keyword position is the `export`; `local` and `const` are both
-            // five bytes.
             if (n->name->isExported)
                 keyword("export", data->localKeywordPosition, "export");
             else
@@ -1822,8 +1699,6 @@ struct CstWriter
         }
         else if (auto n = node->as<Luau::AstStatDeclareFunction>())
         {
-            // The parser runs the location on to the next token and records
-            // no delimiter positions; the tokens decide both.
             derived = begin("DeclareFunction");
             attrs(n->attributes, {});
             keyword("declare", n->location.begin, "declare");
@@ -1834,8 +1709,6 @@ struct CstWriter
         }
         else if (auto n = node->as<Luau::AstStatDeclareExternType>())
         {
-            // The location starts at the name; `declare extern type` and
-            // everything inside the body but the names go unrecorded.
             derived = begin("DeclareExternType");
             seek("declare", "declare");
             seek("extern", "extern");
@@ -1871,8 +1744,6 @@ struct CstWriter
         return derived;
     }
 
-    // The end-of-file token is the TypeScript side's to add: it already
-    // knows the source length.
     void root(Luau::AstStatBlock* rootBlock)
     {
         begin("Root", rootBlock->location);
@@ -1888,7 +1759,6 @@ struct CstWriter
     }
 };
 
-// Copy `text` into a malloc'd NUL-terminated buffer the caller frees.
 char* transfer(const std::string& text)
 {
     char* result = static_cast<char*>(malloc(text.size() + 1));
@@ -1921,14 +1791,13 @@ std::string parseErrors(const Luau::ParseResult& parseResult)
     return out;
 }
 
-} // namespace
+}
 
 extern "C"
 {
 
-// Returns a malloc'd NUL-terminated string. On success it is the AST JSON; on
-// parse error it starts with "\x01" and carries newline-separated messages.
-// Ownership transfers to the caller: free with free_result.
+// Each result is a malloc'd NUL-terminated string that the caller frees with
+// free_result.
 const char* parse_to_json(const char* src, size_t len)
 {
     Luau::Allocator allocator;
@@ -1940,9 +1809,6 @@ const char* parse_to_json(const char* src, size_t len)
     return transfer(Luau::toJson(parseResult.root, parseResult.commentLocations));
 }
 
-// Same contract as parse_to_json, but the payload is the position-only tree
-// CstWriter describes, and a serializer defect starts with "\x02" and carries
-// one message.
 const char* parse_to_cst_json(const char* src, size_t len)
 {
     Luau::Allocator allocator;
@@ -1955,7 +1821,6 @@ const char* parse_to_cst_json(const char* src, size_t len)
     try
     {
         CstWriter writer(parseResult.cstNodeMap, src, len);
-        // The tree JSON is a small constant multiple of the source length.
         writer.out.reserve(len * 8);
         writer.root(parseResult.root);
         if (writer.failed())
@@ -1968,8 +1833,6 @@ const char* parse_to_cst_json(const char* src, size_t len)
     }
 }
 
-// Test hook: the next parse_to_cst_json call trips the writer's own guard,
-// proving a defect comes back as a message rather than a trap.
 void inject_cst_fault()
 {
     cstFaultArmed = true;
@@ -1980,4 +1843,4 @@ void free_result(const char* ptr)
     free(const_cast<char*>(ptr));
 }
 
-} // extern "C"
+}

@@ -8,14 +8,8 @@ import { HEADER } from "./stub-files.ts";
 
 const SKIP_FIELDS: ReadonlySet<string> = new Set(["exclude", "include"]);
 
-/** Project test config fields written into a generated Luau stub. */
 export type StubConfig = Partial<UndefinedTolerant<ProjectTestConfig>>;
 
-/**
- * Serialize a stub config to Luau.
- * @param config - Stub fields; skips `include`, `exclude` and undefined.
- * @returns Luau source of a stub that returns the config table.
- */
 export function serializeToLuau(config: StubConfig): string {
 	let output = `${HEADER}return {\n`;
 

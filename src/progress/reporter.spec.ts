@@ -182,8 +182,6 @@ describe("createStdoutRunProgress with injected options", () => {
 		progress.describe("build", "12.4 MB");
 		done();
 
-		// The whole run of writes: a detail must reach the closing line without
-		// printing a line of its own in the append-only shape.
 		expect(writes).toStrictEqual([" → build place\n", " ✓ build place  12.4 MB  0ms\n"]);
 	});
 
@@ -245,8 +243,6 @@ describe("createStdoutRunProgress with injected options", () => {
 		progress.reveal({ color: false });
 		writeForeignLine();
 
-		// No cursor movement anywhere: a replayed line is already scrollback,
-		// and erasing it would take a line of someone else's output with it.
 		expect(writes.join("")).not.toContain(ESC);
 	});
 
@@ -280,8 +276,6 @@ describe("createStdoutRunProgress with injected options", () => {
 
 		const { progress, writes } = createHarness({ width: 40 });
 		progress.reveal({ color: false });
-		// The clamp keeps a row inside the terminal, so the widest detail that
-		// still fits must survive untouched while one character more must not.
 		progress.begin("upload", "0123456789");
 		progress.begin("boot", "01234567890");
 
@@ -298,7 +292,6 @@ describe("createStdoutRunProgress with injected options", () => {
 		const settled = writes.length;
 		progress.finish();
 
-		// Nothing was still open, so the end of the run has nothing to add.
 		expect(writes).toHaveLength(settled);
 	});
 
@@ -337,9 +330,6 @@ describe("createStdoutRunProgress with injected options", () => {
 			progress.note("boot", "version 88");
 			progress.finish();
 
-			// Everything past the last stage is the run's own output. A stage
-			// printed into the middle of it says a second time what the results
-			// and the coverage report already say.
 			expect(writes).toHaveLength(settled);
 		});
 
@@ -352,8 +342,6 @@ describe("createStdoutRunProgress with injected options", () => {
 			const settled = writes.length;
 			writeForeignLine();
 
-			// No erase and no redraw: the block is scrollback now, and moving
-			// the cursor back over it would eat the line above whatever prints.
 			expect(writes.slice(settled)).toStrictEqual([`${FOREIGN_LINE}\n`]);
 		});
 
@@ -375,8 +363,6 @@ describe("createStdoutRunProgress with injected options", () => {
 
 			done();
 
-			// Nothing pending before the run even ends: the block is finished
-			// with the terminal, so it must not repaint over what prints next.
 			expect(vi.getTimerCount()).toBe(0);
 		});
 
@@ -450,8 +436,6 @@ describe("createStdoutRunProgress with injected options", () => {
 
 			progress.finish();
 
-			// Nothing pending: a run that ended must not keep the process awake
-			// or repaint over whatever prints next.
 			expect(vi.getTimerCount()).toBe(0);
 		});
 
@@ -482,7 +466,6 @@ describe("createStdoutRunProgress with injected options", () => {
 			const settled = writes.length;
 			vi.advanceTimersByTime(80);
 
-			// One stage of the two is still open, so the block still moves.
 			expect(writes.length).toBeGreaterThan(settled);
 		});
 
@@ -496,7 +479,6 @@ describe("createStdoutRunProgress with injected options", () => {
 			advance(2000);
 			progress.describe("tests", "42 projects");
 
-			// 2s since the stage opened, not the 22s since the run did.
 			expect(writes.at(-1)).toBe(`${ERASE_ONE_ROW} ⠋ run tests    42 projects  2.0s\n`);
 		});
 
@@ -525,9 +507,6 @@ describe("createStdoutRunProgress with injected options", () => {
 			progress.begin("instrument");
 			progress.begin("build");
 
-			// One row was drawn, so one row is erased. The row `build` adds is
-			// not on screen yet, and counting it would eat the line above the
-			// block.
 			expect(writes.at(-1)).toBe(
 				`${ERASE_ONE_ROW} ⠋ instrument   0ms\n ⠋ build place  0ms\n`,
 			);

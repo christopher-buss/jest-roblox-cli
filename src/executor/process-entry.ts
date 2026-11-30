@@ -29,7 +29,6 @@ import { buildProjectSourceMap, resolveTestFilePaths } from "./project-source-ma
 import { writeSnapshots } from "./snapshot-writer.ts";
 import { calculateTestsMs } from "./timing-spans.ts";
 
-/** Post-processing context for a raw backend entry, minus its config. */
 export type EntryContext = Except<ProcessProjectOptions, "config">;
 
 interface ProcessProjectOptions {
@@ -48,13 +47,6 @@ interface ProjectArtifacts {
 	sourceMapper: SourceMapper | undefined;
 }
 
-/**
- * Process one backend entry into an `ExecuteResult`. A Luau script failure
- * becomes a failed exec-error result instead of a throw.
- * @param options - The shared context, the job and its raw backend entry.
- * @returns The processed or recovered result.
- * @throws Any error other than a `LuauScriptError`.
- */
 export function processOrRecoverEntry({
 	context,
 	job,

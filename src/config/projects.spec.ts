@@ -573,9 +573,6 @@ describe("project resolution", () => {
 	it("should skip undefined project override values", async ({ expect }) => {
 		expect.assertions(1);
 
-		// `testTimeout: undefined` cannot be expressed under
-		// exactOptionalPropertyTypes, but a hand-written config can still
-		// deliver it at runtime, which is the path under test.
 		const project: ProjectTestConfig = fromAny({
 			...makeProject({ displayName: "client", outDir: "out/client" }),
 			testTimeout: undefined,
@@ -699,7 +696,6 @@ describe("project resolution", () => {
 
 		const project = makeProject({
 			displayName: "cli-only",
-			// src/Cli must NOT match $path src/Client.
 			include: ["src/Cli/**/*.spec.luau"],
 		});
 
@@ -766,8 +762,6 @@ describe("project resolution", () => {
 
 		const result = await resolveProject({ kinds, project, rojoTree: tree, rootConfig });
 
-		// The file-valued Constants.luau is not eligible; the exact-lookup
-		// match on src/shared wins.
 		expect(result.rojoMounts).toStrictEqual([
 			{ dataModelPath: "ReplicatedStorage/shared", fsPath: "src/shared" },
 		]);
@@ -843,7 +837,6 @@ describe("project resolution", () => {
 
 		const project = makeProject({
 			displayName: "shared",
-			// Both roots expand to the same mount under src/Shared.
 			include: ["src/**/*.spec.luau", "src/Shared/**/*.test.luau"],
 		});
 

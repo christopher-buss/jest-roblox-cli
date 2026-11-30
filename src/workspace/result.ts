@@ -16,7 +16,6 @@ import { composeEntryDisplayName } from "../utils/display-name.ts";
 import type { WorkspaceProjectResult } from "./coverage-attach.ts";
 import type { WorkspaceRunnerOutput } from "./typecheck-pass.ts";
 
-/** Result of a workspace run that tested nothing. */
 export const EMPTY_RESULT: RunResult = {
 	coverageMs: 0,
 	projectResults: [],
@@ -29,15 +28,6 @@ interface PackageEntry {
 	settings: CoverageUnitSettings;
 }
 
-/**
- * Build the final `RunResult` from the runner's output.
- * @param options - Runner output, run and CLI options, coverage folder.
- * @param options.mapCoverage - Maps raw hits onto source files.
- * @param options.output - Output of the workspace runner.
- * @param options.runOptions - Consensus-resolved run options.
- * @param options.workspaceRoot - Absolute workspace root directory.
- * @returns The workspace-run result.
- */
 export function buildWorkspaceResult({
 	changedFiles,
 	mapCoverage,
@@ -46,13 +36,9 @@ export function buildWorkspaceResult({
 	workspaceRoot,
 }: {
 	changedFiles?: ReadonlyArray<string> | undefined;
-	/** Maps raw hits onto source files. */
 	mapCoverage: CoverageMapper;
-	/** Output of the workspace runner. */
 	output: WorkspaceRunnerOutput;
-	/** Consensus-resolved run options. */
 	runOptions: WorkspaceRunOptions;
-	/** Absolute workspace root directory. */
 	workspaceRoot: string;
 }): RunResult {
 	const projectResults: Array<ProjectResult> = results.map((entry) => {

@@ -13,17 +13,11 @@ import type { LoadedPackage } from "./package-loader.ts";
 import type { PackageInfo } from "./package-resolver.ts";
 import { loadPackageRojoTree } from "./package-rojo-tree.ts";
 
-/** A loaded package with its cache root and resolved projects. */
 export interface PackageContext {
-	/** Directory under the run cache that holds the package's stubs. */
 	cacheRoot: string;
-	/** Descriptor the synthesizer mounts the package from. */
 	descriptor: WorkspacePackageDescriptor;
-	/** Package name and directory. */
 	info: PackageInfo;
-	/** Package config merged with the CLI options. */
 	pkgConfig: ResolvedConfig;
-	/** Projects the package runs. */
 	projects: Array<ResolvedProjectConfig>;
 }
 
@@ -34,18 +28,6 @@ interface PackageReaders {
 	tsconfigReader: TsconfigReader;
 }
 
-/**
- * Resolve each loaded package's projects and setup files.
- * @param options - Cache directory, loaded packages and reader seams.
- * @param options.cacheDirectory - Run cache directory.
- * @param options.childProcess - Runs lute for a Luau Config that holds code.
- * @param options.createSetupResolver - Builds the setup-file resolver.
- * @param options.fileSystem - File system to read through.
- * @param options.loaded - Loaded packages.
- * @param options.tsconfigReader - Reads each project's tsconfig.
- * @returns One context per loaded package, in order.
- * @rejects When a package's projects fail to resolve.
- */
 export async function resolvePackageContextsAsync({
 	cacheDirectory,
 	childProcess,
@@ -54,17 +36,11 @@ export async function resolvePackageContextsAsync({
 	loaded,
 	tsconfigReader,
 }: {
-	/** Run cache directory; each package gets a directory below it. */
 	cacheDirectory: string;
-	/** How a Luau Config that holds code runs lute. */
 	childProcess: ChildProcessRunner;
-	/** Rojo resolver factory. */
 	createSetupResolver: SetupResolverFactory;
-	/** Where each package's rojo project is read from. */
 	fileSystem: FileSystem;
-	/** Loaded packages to resolve. */
 	loaded: Array<LoadedPackage>;
-	/** Tsconfig reader. */
 	tsconfigReader: TsconfigReader;
 }): Promise<Array<PackageContext>> {
 	const contexts: Array<PackageContext> = [];

@@ -351,8 +351,6 @@ describe("managed plugin install", () => {
 		const fileSystem: FileSystem = {
 			...disk,
 			rmSync: (target, rmOptions) => {
-				// The other run's sweep, landing between this one's listing and
-				// its delete.
 				disk.rmSync(target, { force: true });
 				disk.rmSync(target, rmOptions);
 			},

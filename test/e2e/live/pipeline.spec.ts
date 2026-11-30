@@ -41,8 +41,6 @@ const gameOutputEntrySchema = type({
 	messageType: "number",
 	timestamp: "number",
 });
-// Multi-project runs write the grouped Aggregated Game Output shape:
-// `[{ project, entries }]` (no package for a single-config run).
 const gameOutputSchema = type({
 	"entries": gameOutputEntrySchema.array(),
 	"package?": "string",
@@ -60,10 +58,6 @@ function readSharedMount(sandbox: string): object | undefined {
 }
 
 describe("live pipeline", () => {
-	// One both-mounts run checks four things: results merge per displayName,
-	// injected `jest.config` stubs load, native `warn(...)` reaches
-	// `--gameOutput`, and coverage maps back to `.ts` keys. After editing
-	// fixture sources, recompile the fixture as its README says.
 	it.runIf(IS_LIVE)(
 		"should run both mounts, capture game output, and report coverage in one run",
 		async ({ expect, skip }) => {
@@ -94,16 +88,10 @@ describe("live pipeline", () => {
 			skip(quotaNote !== undefined, quotaNote);
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
-			// Four shared tests (one bare `it`, one nested, two `each` rows) plus
-			// four server ones (`server-thing` and the three same-basename
-			// `index.spec` files the narrowing regression needs).
 			expect(result.stdout, "both mounts ran").toContain("8 passed");
 			expect(result.stdout, "shared mount reported").toContain("live-place-shared");
 			expect(result.stdout, "server mount reported").toContain("live-place-server");
 
-			// Refactor invariant: auto-stubs never land in source mount paths.
-			// The cache stub at `.jest-roblox/cache/<mount>/jest.config.luau`
-			// is canonical; the source-tree mount must stay clean.
 			expect(
 				fs.existsSync(path.join(sandbox, "out/shared/jest.config.luau")),
 				"no stub in the shared source mount",
@@ -141,8 +129,6 @@ describe("live pipeline", () => {
 				(entry) => Object.values(entry.s).some((count) => count > 0),
 			);
 
-			// A Shared Place run builds its code into the place: the shared
-			// mount is served from the instrumented shadow.
 			expect(readSharedMount(sandbox), "the place mounts the code").toStrictEqual({
 				$path: "../coverage/out/shared",
 			});
@@ -150,9 +136,6 @@ describe("live pipeline", () => {
 		CLI_RUN_TIMEOUT_MS + VITEST_CLEANUP_ALLOWANCE_MS,
 	);
 
-	// The patched jest-circus reads a test's call site off a Luau stack whose
-	// depth differs per entry path. Only the artifacts path persists
-	// attribution, so this drives `prepareArtifactsAsync` in its own upload.
 	it.runIf(IS_LIVE)(
 		"should record each test's own it( line and range hash, whichever way it was declared",
 		async (context) => {
@@ -216,10 +199,6 @@ describe("live pipeline", () => {
 		RECOVERY_DEADLINE_MS + VITEST_CLEANUP_ALLOWANCE_MS,
 	);
 
-	// A positional file is forwarded to Jest-on-Roblox as a pattern. Three
-	// mounted specs compile to `init.spec`, so "1 passed" holds only if the
-	// pattern carries the mount's name and the path below it. This is the only
-	// live check of the FS to Instance normalization.
 	it.runIf(IS_LIVE)(
 		"should run only the named file when a namesake shares its basename",
 		async ({ expect, skip }) => {

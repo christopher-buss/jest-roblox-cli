@@ -17,39 +17,18 @@ import type { LoadedPackage } from "./package-loader.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import type { PendingEntry } from "./test-selection.ts";
 
-/** Signature of the coverage prepare pass, injectable for tests. */
 export type PrepareCoverage = typeof prepareWorkspaceCoverage;
 
-/** One project's result, with its coverage manifest when instrumented. */
 export interface WorkspaceProjectResult {
-	/** The package's coverage manifest, when instrumented. */
 	coverageManifest?: CoverageManifest | undefined;
-	/** Present whenever `coverageManifest` is. */
 	coverageSettings?: CoverageUnitSettings | undefined;
-	/** Color of the project label; absent for the default. */
 	displayColor?: string | undefined;
-	/** Project display name. */
 	displayName: string;
-	/** Package name. */
 	pkg: string;
-	/** Execution result of the project. */
 	result: ExecuteResult;
-	/** Package root directory. */
 	rootDir?: string | undefined;
 }
 
-/**
- * Instrument the packages that will run and opted into coverage.
- * @param options - Contexts, loaded packages, pending entries and seams.
- * @param options.contexts - Package contexts whose configs opt in.
- * @param options.fileSystem - File system to read and write through.
- * @param options.loaded - Loaded packages that supply the descriptors.
- * @param options.pending - Entries whose packages will run.
- * @param options.prepareCoverage - Coverage prepare pass.
- * @param options.timing - Collector for the `prepareCoverage` span.
- * @param options.cacheDirectory - Directory the package shadows are written under.
- * @returns Coverage per package name, and the time the pass took.
- */
 export function prepareWorkspaceCoverageMap({
 	cacheDirectory,
 	contexts,
@@ -78,14 +57,6 @@ export function prepareWorkspaceCoverageMap({
 	});
 }
 
-/**
- * Pair each result with its pending entry and its package's coverage.
- * @param options - Coverage map, pending entries and results.
- * @param options.coverageByPackage - Coverage per instrumented package.
- * @param options.pending - Entries in dispatch order; `jobIndex` indexes them.
- * @param options.results - Execution results of the jobs that ran.
- * @returns One project result per execution result, in order.
- */
 export function attachCoverageManifests({
 	coverageByPackage,
 	pending,

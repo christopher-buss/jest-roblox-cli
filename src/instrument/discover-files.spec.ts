@@ -33,9 +33,6 @@ describe(discoverRootFiles, () => {
 		expect(result).toStrictEqual(new Set(["init.luau", "shared/player.luau"]));
 	});
 
-	// Every spelling here names the same directory. A walk that slices the
-	// root's own length off each file offsets every name, which surfaces as an
-	// ENOENT on a file that never existed.
 	it.for(["out/../out", "out/.", "out//", "out/./"])(
 		"should name walked files the same for a root spelled %s",
 		async (luauRoot, { expect }) => {
@@ -53,9 +50,6 @@ describe(discoverRootFiles, () => {
 		},
 	);
 
-	// A file-system root is the one root that already ends in a separator, so
-	// a walk that writes its own doubles it. Reachable in workspace mode,
-	// where roots are absolute and no check refuses this one.
 	it("should walk a file-system root without doubling the separator", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -169,8 +163,6 @@ describe(discoverRootFiles, () => {
 		volume.writeFileSync("out/player.luau", "");
 		volume.writeFileSync("out/vendor/dep.luau", "");
 
-		// Neither probed nor mirrored: the instrumenter reads this same split,
-		// so a path missing here is a path nothing writes into the shadow.
 		const result = discoverRootFiles(posixRoot("out"), {
 			fileSystem,
 			isCopyIgnored: createCopyIgnoreMatcher(["**/vendor/**", "vendor"]),
@@ -197,9 +189,6 @@ describe(discoverRootFiles, () => {
 		expect(result.excluded).toStrictEqual(new Set(["ui/button.luau"]));
 	});
 
-	// The universe names files as `path.join` writes them: the bare name under
-	// `.`. A root that pastes its own `.` on the front misses the universe, so
-	// every probe demotes to a mirrored copy and the run reports no coverage.
 	it("should split prod files by the universe under a current-directory root", async ({
 		expect,
 	}) => {

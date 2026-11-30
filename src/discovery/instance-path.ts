@@ -13,18 +13,12 @@ import {
 
 const INDEX_STEM = /(^|\/)index(\.[^/]*)?$/;
 
-/** Maps a test file to its Jest Instance path, or undefined. */
 export type InstancePathResolver = (file: string) => string | undefined;
 
-/** Inputs for building an `InstancePathResolver`. */
 export interface InstancePathOptions {
-	/** Base the mounts and tsconfig mappings are relative to. */
 	mountBase: string;
-	/** Rojo mounts that map filesystem directories to Instances. */
 	mounts: ReadonlyArray<Mount>;
-	/** Base discovery relativized its files against. */
 	rootDirectory: string;
-	/** `rootDir`→`outDir` rewrites for a roblox-ts project. */
 	tsconfigMappings?: ReadonlyArray<TsconfigMapping> | undefined;
 }
 
@@ -33,24 +27,11 @@ interface MountPrefix {
 	instanceName: string;
 }
 
-/**
- * Strips the extension and applies the roblox-ts `index` → `init` rename.
- *
- * @param filePath - Source file path.
- * @returns The path with its extension stripped and an `index` stem renamed.
- */
 export function toInstanceStem(filePath: string): string {
 	const stripped = stripTsExtension(filePath);
 	return isTsSource(filePath) ? stripped.replace(INDEX_STEM, "$1init$2") : stripped;
 }
 
-/**
- * Builds a resolver from test file path to Jest Instance path.
- *
- * @param options - Mounts, bases and tsconfig mappings.
- * @returns A resolver that gives the Instance path of a file, or undefined
- *   when no mount owns it.
- */
 export function createInstancePathResolver({
 	mountBase,
 	mounts,

@@ -13,14 +13,16 @@ export interface RunProgress {
 	/** Records a stage that was over before it could be announced. */
 	note: (id: StageId, detail: string) => void;
 	/** Lets output through; call only after the run header is out. */
-	reveal: (options: { color: boolean }) => void;
+	reveal: (options: {
+		/** Whether the block may use ANSI color. */
+		color: boolean;
+	}) => void;
 }
 
 function noOp(): void {
-	// Deliberately empty.
+	// Disabled progress uses inert callbacks.
 }
 
-/** Shared reporter for runs that announce nothing: the programmatic API. */
 export const NOOP_RUN_PROGRESS: RunProgress = {
 	begin: () => noOp,
 	describe: noOp,

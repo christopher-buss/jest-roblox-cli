@@ -36,9 +36,6 @@ export interface DispatchPlan {
 	workspace?: undefined | WorkspaceDispatch;
 }
 
-/**
- * How the run spreads its jobs: bail, sessions, VMs and the workspace shape.
- */
 export type DispatchKnobs = Pick<DispatchPlan, "bail" | "parallel" | "vmParallel" | "workspace">;
 
 /** What a workspace run hands the backend. */
@@ -47,14 +44,6 @@ interface WorkspaceDispatch {
 	onPackageResult?: StreamingHooks["onPackageResult"] | undefined;
 }
 
-/**
- * Fit the plan to the backend's own request type and run it.
- *
- * @param backend - Backend that runs the jobs.
- * @param plan - What the run planned to dispatch.
- * @returns Raw entries and timing of the run.
- * @rejects When the plan has no jobs.
- */
 export async function dispatchAsync(backend: Backend, plan: DispatchPlan): Promise<BackendResult> {
 	const [first, ...rest] = plan.jobs;
 	if (first === undefined) {

@@ -51,11 +51,6 @@ Examples:
   jest-roblox --coverage              Run tests with coverage instrumentation
   jest-roblox --no-coverage           Skip coverage instrumentation for this run`;
 
-/**
- * The `--help` page, one line group per flag in the option registry.
- *
- * @returns The help text.
- */
 export function renderHelp(): string {
 	const sections = SECTION_ORDER.map((section) => {
 		const lines = OPTION_ROWS.flatMap(({ cli }) => {

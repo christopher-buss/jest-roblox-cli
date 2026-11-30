@@ -24,7 +24,6 @@ const PACKAGE_NAME = "@scope/package";
 const PACKAGE_DIR = path.resolve("/workspace/packages/package");
 const PACKAGE_PROJECT = path.join(PACKAGE_DIR, "default.project.json");
 const PLACE_BYTES = "RBXL-BYTES";
-// memfs keys its volume by the POSIX spelling with the drive letter stripped.
 const CACHE_KEY = "/cache";
 const SHADOW_KEY = "/workspace/.jest-roblox/workspace/@scope-package/coverage";
 
@@ -142,8 +141,6 @@ describe(stageWorkspacePlaceAsync, () => {
 		const { childProcess, execFile, fileSystem, volume } = seed();
 		const project = makeProject();
 		const context = makeContext(project);
-		// The two staging phases each report their own span, and the caller
-		// sums them: coverage, the stub sweep, the stub write, and the build.
 		const timing = fakeTimingCollector(35);
 		const coverage = makeCoverage();
 		const prepareCoverage = fakePrepareCoverage(coverage);

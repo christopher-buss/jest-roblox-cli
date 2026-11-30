@@ -11,10 +11,8 @@ import {
 	runSeaBundleAsync,
 } from "#test/helpers/integration/helpers.ts";
 
-// Regression (jest-roblox-cli#6): `istanbul-reports` loads reporters with
-// `require(path.join(__dirname, 'lib', name))`, which the standalone binary
-// cannot resolve, so every `--coverage` run died before its report. These
-// specs drive the bundle, the only place a reporter must be bundled.
+// Regression (jest-roblox-cli#6): `istanbul-reports` requires reporters by a
+// runtime path the standalone binary cannot resolve.
 
 const LUAU_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/luau-project");
 
@@ -76,11 +74,6 @@ describe("sea bundle coverage reporters", () => {
 		async ({ expect }) => {
 			expect.assertions(4);
 
-			// `lcov` is half of the default reporter set and builds an
-			// `HtmlReport` of its own, which copies css/js/png assets from
-			// `<istanbul-reports>/lib/html/assets` at report time. Those files
-			// are no more present beside the binary than the reporter modules
-			// are, so the default run needs them carried too.
 			const { result, sandbox } = await runCoverageAsync(["text", "lcov"]);
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);

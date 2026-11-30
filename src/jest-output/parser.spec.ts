@@ -69,6 +69,14 @@ describe(extractLuauTimingFromOutput, () => {
 		expect(extractLuauTimingFromOutput(output)).toBeUndefined();
 	});
 
+	it("should ignore a numeric timing payload", ({ expect }) => {
+		expect.assertions(1);
+
+		const output = JSON.stringify({ runner: { timing: 17 } });
+
+		expect(extractLuauTimingFromOutput(output)).toBeUndefined();
+	});
+
 	it("should extract timing from complete JSON containing an unmatched brace in a string", ({
 		expect,
 	}) => {
@@ -128,8 +136,6 @@ describe(parseJestOutput, () => {
 	it("should reject output that is valid JSON but not an object", ({ expect }) => {
 		expect.assertions(1);
 
-		// Without the `{` the fast path would hand this to the schema, which
-		// reports a shape error naming no output.
 		expect(() => parseJestOutput("[1,2]")).toThrow("No valid Jest result JSON found");
 	});
 
@@ -444,10 +450,6 @@ describe(parseJestOutput, () => {
 	it("should stop walking the parent chain at null rather than dereferencing it", ({
 		expect,
 	}) => {
-		// `typeof null === "object"` in JS, so a null parent must not be
-		// treated as a traversable level, otherwise the walker
-		// dereferences null and throws a TypeError that swallows the
-		// real error message.
 		expect.assertions(1);
 
 		const output = JSON.stringify({
@@ -468,11 +470,6 @@ describe(parseJestOutput, () => {
 	it("should extract trailing message from a multi-frame Promise trace in ExecutionError.error", ({
 		expect,
 	}) => {
-		// Regression: when Jest's process.exit(1) chains through the
-		// Promise machinery, the encoded `err.error` ends up as the upstream
-		// Promise.Error __tostring blob with the actual cause buried in the
-		// final trace line ("...nodeUtils:25: Exited with code: 1"). Pulling
-		// the trace verbatim gives users garbage; we want the trailing message.
 		expect.assertions(1);
 
 		const promiseTrace = [
@@ -504,12 +501,6 @@ describe(parseJestOutput, () => {
 	it("should extract trailing message when err is a top-level Promise-trace string", ({
 		expect,
 	}) => {
-		// Regression: workspace materializer (luau/staging/entry.luau) encodes
-		// Jest-side failures as { success: false, err: tostring(promiseError) }
-		// (a *string* err, not the { kind: "ExecutionError" } object shape
-		// produced by runner.luau's runProjects). stringifyError must also
-		// detect Promise traces in that top-level string form, otherwise the
-		// multi-frame __tostring blob leaks into the banner.
 		expect.assertions(1);
 
 		const promiseTrace = [
@@ -537,8 +528,6 @@ describe(parseJestOutput, () => {
 	});
 
 	it("should extract a no-space cause line from a Promise trace", ({ expect }) => {
-		// Luau `error(msg, 0)` emits `path:N:msg` with no space after the
-		// second colon; the cause regex must accept that shape.
 		expect.assertions(1);
 
 		const promiseTrace = [
@@ -563,8 +552,6 @@ describe(parseJestOutput, () => {
 	it("should fall back to raw error text when Promise trace has no recoverable cause line", ({
 		expect,
 	}) => {
-		// Defensive: if every line looks like a trace header/separator, we
-		// keep the raw text so we never silently swallow context.
 		expect.assertions(1);
 
 		const headerOnly = [
@@ -598,10 +585,6 @@ describe(parseJestOutput, () => {
 	});
 
 	it("should strip a path:line prefix from a single-line top-level err string", ({ expect }) => {
-		// promise-error.luau walks to a leaf whose .error is `<path>:<line>:
-		// <msg>`. The CLI banner's exit-code branch (`^Exited with code: \d+$`)
-		// fires only on the bare cause, so stringifyError must surface the
-		// trailing message.
 		expect.assertions(1);
 
 		const output = JSON.stringify({
@@ -630,9 +613,6 @@ describe(parseJestOutput, () => {
 	});
 
 	it("should leave a multi-line top-level err untouched by the path:line strip", ({ expect }) => {
-		// Multi-line errors carry context worth preserving (e.g. a stack frame
-		// list); the strip only fires for the single-line `<path>:<line>: <msg>`
-		// shape that promise-error.luau emits as a normalized leaf.
 		expect.assertions(1);
 
 		const multiLine = "ReplicatedStorage.Foo:10: outer\n  at frame:1\n  at frame:2";
@@ -644,10 +624,6 @@ describe(parseJestOutput, () => {
 	it("should fall through unchanged when a top-level err looks like a Promise trace but has no cause line", ({
 		expect,
 	}) => {
-		// Defensive branch: a string that matches the `-- Promise.Error(` header
-		// but carries no `:N:` cause line (e.g. a malformed/partial trace from
-		// an unexpected encoder) must return as-is rather than collapse to an
-		// empty string, preserving whatever context the producer did emit.
 		expect.assertions(1);
 
 		const headerOnly = "-- Promise.Error(ExecutionError) --";
@@ -659,12 +635,6 @@ describe(parseJestOutput, () => {
 	it("should surface a clean materializer assertion as the LuauScriptError message", ({
 		expect,
 	}) => {
-		// Regression: when `luau/staging/entry.luau` pcall-wraps the
-		// `Materializer.materialize` hand-off and the staged pkg ServerStorage
-		// folder is missing, the envelope shape is
-		// `{success:false, err:"TaskScript:N: ServerStorage.__pkg_stage
-		// missing"}`. The parser must strip the TaskScript prefix so the user
-		// sees the bare assertion message, not the escaped TaskScript:NNN frame.
 		expect.assertions(1);
 
 		const output = JSON.stringify({
@@ -881,6 +851,23 @@ End of output
 
 		expect(extractLuauTimingFromOutput(payload)).toBeUndefined();
 		expect(snapshotWrites).toBeUndefined();
+	});
+
+	it("should ignore a string snapshot-writes payload", ({ expect }) => {
+		expect.assertions(1);
+
+		const payload = JSON.stringify({
+			numFailedTests: 0,
+			numPassedTests: 1,
+			numPendingTests: 0,
+			numTotalTests: 1,
+			runner: { snapshotWrites: "invalid" },
+			startTime: 0,
+			success: true,
+			testResults: [],
+		});
+
+		expect(parseJestOutput(payload).snapshotWrites).toBeUndefined();
 	});
 
 	it("should extract snapshot summary from wrapped results", ({ expect }) => {
@@ -1402,10 +1389,6 @@ End of output
 	it("should throw a LuauScriptError on ExecutionError so backend can attach gameOutput", ({
 		expect,
 	}) => {
-		// Regression: this branch previously threw a plain Error, so
-		// open-cloud's `err instanceof LuauScriptError` check skipped attaching
-		// gameOutput and the CLI banner showed nothing about which module
-		// failed.
 		expect.assertions(2);
 
 		const output = JSON.stringify({
@@ -1570,8 +1553,6 @@ End of output
 	it("should stringify null error via JSON.stringify", ({ expect }) => {
 		expect.assertions(1);
 
-		// null is not a string and not an object with .message, so stringifyError
-		// falls through to JSON.stringify(null) which returns "null"
 		const rawOutput = '{"err":null,"success":false}';
 
 		expect(() => parseJestOutput(rawOutput)).toThrowWithMessage(Error, "null");
@@ -1682,9 +1663,6 @@ describe("abandon reason", () => {
 		expect(error.timedOut).toBeUndefined();
 	});
 
-	// The block is read with the same leniency every other runner field gets:
-	// a producer that drifts drops the dimension rather than failing the parse
-	// and losing the cause the report is actually about.
 	it("should ignore an abandon reason it does not know", ({ expect }) => {
 		expect.assertions(2);
 
@@ -1723,8 +1701,6 @@ describe("the phase and capture state a failed run reports", () => {
 		expect(thrownFrom(failureWith({ phase: "runCLI" })).phase).toBe("runCLI");
 	});
 
-	// Same leniency the abandon reason gets: a producer that drifts drops the
-	// dimension rather than reporting a phase spelled as nothing at all.
 	it.for([undefined, "", 7] as const)("should drop a phase of %j", (phase, { expect }) => {
 		expect.assertions(1);
 

@@ -22,13 +22,6 @@ interface IncrementalStateInputs {
 	previousManifest: CoverageManifest;
 }
 
-/**
- * Checks whether every file in this root is unchanged.
- * @param options - Root, file system, copy-ignore matcher and previous manifest.
- * @param rootFiles - Files already discovered in the root; walked here when
- *   undefined and needed.
- * @returns Cache state and the files to skip.
- */
 export function computeIncrementalState(
 	{ fileSystem, isCopyIgnored, luauRoot, previousManifest }: IncrementalStateInputs,
 	rootFiles: RootFiles | undefined,

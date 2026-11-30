@@ -34,11 +34,6 @@ const PARSE_OPTIONS: Record<string, ParseArgsOptionDescriptor> = Object.fromEntr
 	}),
 );
 
-/**
- * Parse the CLI argument list into options.
- * @param args - Arguments after the executable and script path.
- * @returns The parsed CLI options.
- */
 export function parseArgs(args: Array<string>): CliOptions {
 	const { positionals, values } = nodeParseArgs({
 		allowPositionals: true,

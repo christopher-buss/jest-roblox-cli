@@ -79,10 +79,6 @@ describe.skipIf(!rojoOnPath())("workspace place shared mounts", () => {
 
 		const root = readSourcemap(projectPath);
 
-		// A spine level whose mount still contained the level below it would
-		// build that level twice, once auto-mounted through the `$path` and
-		// once as the explicit child the demote hangs beside it, and
-		// whichever copy a require resolved first decided what it could see.
 		expect(namedNodes(root, "modules")).toHaveLength(1);
 		expect(childNames(namedNodes(root, "modules")[0]!)).toIncludeSameMembers([
 			"ecs",

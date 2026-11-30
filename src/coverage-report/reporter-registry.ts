@@ -17,8 +17,6 @@ import TextReport from "istanbul-reports/lib/text/index.js";
 import type { CoverageReporter } from "../config/config-types.ts";
 import { writeIstanbulHtmlAssets } from "./html-assets.ts";
 
-// Static imports, not `istanbulReports.create(name)`: its dynamic require
-// escapes the bundle.
 const REPORTER_FACTORIES = {
 	"clover": (options) => new CloverReport(options),
 	"cobertura": (options) => new CoberturaReport(options),

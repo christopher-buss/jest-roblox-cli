@@ -16,10 +16,6 @@ describe(rethrowOversizedResult, () => {
 	it("should explain an oversized return that splitting cannot fix", ({ expect }) => {
 		expect.assertions(2);
 
-		// Open Cloud names neither the cause nor a way out, and it rejects
-		// the whole task. Every package that task ran is lost with it. A
-		// run reaching here is either single-task or has one package whose
-		// own results exceed the cap, so the remedy has to be spelled out.
 		const cause = new Error(
 			"Return results too large. Please reduce return result length to 4194304. Current size: 5908004",
 		);

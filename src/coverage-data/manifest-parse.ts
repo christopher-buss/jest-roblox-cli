@@ -9,19 +9,35 @@ import { nodeFileSystem } from "../utils/file-system.ts";
  * @template T - Manifest shape on success.
  */
 export type ParsedManifest<T> =
-	| { actual: unknown; expected: number; kind: "version-mismatch" }
-	| { kind: "invalid"; summary: string }
-	| { kind: "malformed-json" }
-	| { kind: "missing" }
-	| { kind: "ok"; manifest: T };
+	| {
+			/** No manifest file exists. */
+			kind: "missing";
+	  }
+	| {
+			/** The file does not match the schema. */
+			kind: "invalid";
+			/** Schema errors, as text. */
+			summary: string;
+	  }
+	| {
+			/** The file is not valid JSON. */
+			kind: "malformed-json";
+	  }
+	| {
+			/** The manifest passed the version and schema checks. */
+			kind: "ok";
+			/** The validated manifest. */
+			manifest: T;
+	  }
+	| {
+			/** Version the file holds. */
+			actual: unknown;
+			/** Version the caller reads. */
+			expected: number;
+			/** The file has another on-disk format version. */
+			kind: "version-mismatch";
+	  };
 
-/**
- * Reads a text file, treating a missing file as absent.
- * @param filePath - File to read.
- * @param fileSystem - File system to read through.
- * @returns The file contents, or undefined when the file does not exist.
- * @throws When reading fails for a reason other than a missing file.
- */
 export function readUnlessMissing(filePath: string, fileSystem: FileSystem): string | undefined {
 	try {
 		return fileSystem.readFileSync(filePath, "utf-8");
@@ -47,9 +63,13 @@ export function parseVersionedManifest<T>({
 	fileSystem = nodeFileSystem,
 	schema,
 }: {
+	/** On-disk format version the caller reads. */
 	expectedVersion: number;
+	/** Path of the manifest file. */
 	filePath: string;
+	/** File system to read from. Defaults to the real one. */
 	fileSystem?: FileSystem;
+	/** Validates the parsed JSON. */
 	schema: (data: JSONValue) => T | type.errors;
 }): ParsedManifest<T> {
 	const contents = readUnlessMissing(filePath, fileSystem);

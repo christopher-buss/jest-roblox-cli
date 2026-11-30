@@ -40,10 +40,6 @@ describe("utf16-columns", () => {
 			expect<CollectorResult<LuauSpan>>(converted).toStrictEqual(result);
 		});
 
-		// `local a = "∞" 1`: the closing quote is byte column 15 and UTF-16
-		// column 13, because U+221E is three bytes and one UTF-16 unit. The
-		// column math itself belongs to `indexSourceBytes` and is covered
-		// there; what these cases pin is which fields this file reaches.
 		it("should convert both columns of a statement span", ({ expect }) => {
 			expect.assertions(2);
 
@@ -90,8 +86,6 @@ describe("utf16-columns", () => {
 			expect<number>(converted.branches[0]!.arms[0]!.bodyFirstColumn).toBe(34);
 		});
 
-		// `bodyFirstLine`/`bodyFirstColumn` of 0 is the "wrap probe, not point
-		// probe" sentinel. It names no position, so it must survive untouched.
 		it("should leave the wrap-probe sentinel at zero", ({ expect }) => {
 			expect.assertions(1);
 

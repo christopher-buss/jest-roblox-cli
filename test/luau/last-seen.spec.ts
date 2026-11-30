@@ -8,10 +8,6 @@ import {
 	stubbedModules,
 } from "#test/helpers/integration/lute-harness.ts";
 
-// Drives the last-seen record under lute. Its circus-hook and data-model-path
-// dependencies are inlined in place of the relative requires, then the whole
-// module is inlined into the harness the same way the runner welds it. Requires
-// `lute` on PATH (mise, in dev and CI).
 const HARNESS = readHarness("last-seen");
 const STUBBED = stubbedModules(HARNESS);
 const MODULE_SOURCE = readLuauTree("last-seen.luau", STUBBED);

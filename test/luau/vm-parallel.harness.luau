@@ -1,10 +1,4 @@
 --!nocheck
--- Lute-driven test for the coordinator's dispatch arithmetic: which configs go
--- to which VM host, and how the entries the hosts send back become one
--- request-ordered array. Pure table math over an injected `encode`, no
--- Roblox, no jest. The module under test is inlined into the placeholder below
--- by vm-parallel.spec.ts. Any failed assertion calls error(), failing the
--- wrapper spec.
 
 local VmParallel = __MODULE__
 
@@ -25,9 +19,6 @@ local function checkList(actual: { number }, expected: { number }, message: stri
 	end
 end
 
--- Stands in for `HttpService:JSONEncode`, which the module takes as a
--- dependency so its planning half runs outside Roblox. Renders only the fields
--- the CLI reads back off a failure entry.
 local function encode(value: any): string
 	return "err=" .. tostring(value.err) .. ";success=" .. tostring(value.success)
 end
@@ -36,8 +27,6 @@ local function entry(jestOutput: string): any
 	return { bannerOutput = "[]", elapsedMs = 1, jestOutput = jestOutput }
 end
 
--- T1: configs alternate across hosts, so consecutive (and typically
--- similarly-sized) projects do not stack on one VM.
 local function testRoundRobinSplit()
 	local slices = VmParallel.planSlices({ configCount = 5, hostCount = 2 })
 
@@ -46,8 +35,6 @@ local function testRoundRobinSplit()
 	checkList(slices[2], { 2, 4 }, "T1: host 2 takes the even configs")
 end
 
--- T2: more hosts than configs plans no empty slice: the coordinator
--- dispatches to exactly as many hosts as it can use.
 local function testMoreHostsThanConfigs()
 	local slices = VmParallel.planSlices({ configCount = 2, hostCount = 4 })
 
@@ -56,7 +43,6 @@ local function testMoreHostsThanConfigs()
 	checkList(slices[2], { 2 }, "T2: second host takes one config")
 end
 
--- T3: a single host is the sequential slice.
 local function testSingleHost()
 	local slices = VmParallel.planSlices({ configCount = 3, hostCount = 1 })
 
@@ -64,8 +50,6 @@ local function testSingleHost()
 	checkList(slices[1], { 1, 2, 3 }, "T3: the one host takes every config")
 end
 
--- T4: hosts finish in whatever order their projects end; the envelope is in
--- the order the CLI asked for.
 local function testRequestOrder()
 	local ordered = VmParallel.finalizeEntries({
 		configCount = 3,
@@ -79,9 +63,6 @@ local function testRequestOrder()
 	check(ordered[3].jestOutput == "third", "T4: third config third")
 end
 
--- T5: a host that died leaves its configs unanswered. Each gap becomes a
--- failure entry, so the envelope stays parallel to the configs and the
--- hosts that did answer still report.
 local function testMissingEntriesBecomeFailures()
 	local ordered = VmParallel.finalizeEntries({
 		configCount = 2,
@@ -99,7 +80,6 @@ local function testMissingEntriesBecomeFailures()
 	check(ordered[2].jestOutput == "second", "T5: the answered config is untouched")
 end
 
--- T6: an unanswered config with no stated reason still says what happened.
 local function testMissingEntryDefaultReason()
 	local ordered = VmParallel.finalizeEntries({ configCount = 1, encode = encode, received = {} })
 
@@ -109,10 +89,6 @@ local function testMissingEntryDefaultReason()
 	)
 end
 
--- T12: the coordinator's wait has to end before the CLI stops listening, or
--- the partial failure entries it exists to deliver never reach anyone.
--- It takes a share of the run budget the CLI sent, leaving the rest for Studio
--- to boot and for the result to travel back.
 local function testHostDeadlineFitsTheRunBudget()
 	local seconds = VmParallel.resolveHostDeadlineSeconds(300000)
 
@@ -120,27 +96,18 @@ local function testHostDeadlineFitsTheRunBudget()
 	check(seconds >= 200, "T12: it still spends most of the budget running tests")
 end
 
--- T13: a budget so small that its share would be unusable still waits long
--- enough for a run to finish and report.
 local function testHostDeadlineFloorsAtAUsableWait()
 	local seconds = VmParallel.resolveHostDeadlineSeconds(1000)
 
 	check(seconds >= 30, "T13: a tiny budget still gets a usable wait")
 end
 
--- T14: no budget in the payload falls back to the CLI's own default rather
--- than waiting indefinitely.
 local function testHostDeadlineWithoutABudget()
 	local seconds = VmParallel.resolveHostDeadlineSeconds(nil)
 
 	check(seconds == VmParallel.resolveHostDeadlineSeconds(300000), "T14: default budget is 300s")
 end
 
--- T8: two configs whose stub mounts nest must run on one host. Their
--- `jest.config` stubs would otherwise sit in the DataModel at the same time,
--- and Jest's parent-traversal config lookup resolves the wrong one: the
--- hazard the coordinator's just-in-time injection exists to avoid. On one host
--- they run sequentially, injected and cleaned up one at a time.
 local function testNestedMountsShareAHost()
 	local slices = VmParallel.planSlices({
 		configCount = 2,
@@ -152,7 +119,6 @@ local function testNestedMountsShareAHost()
 	checkList(slices[1], { 1, 2 }, "T8: both configs land on the same host")
 end
 
--- T9: the same mount twice is the same collision (one leaf, one `jest.config`).
 local function testIdenticalMountsShareAHost()
 	local slices = VmParallel.planSlices({
 		configCount = 2,
@@ -164,8 +130,6 @@ local function testIdenticalMountsShareAHost()
 	checkList(slices[1], { 1, 2 }, "T9: both configs land on the same host")
 end
 
--- T10: nesting is by path segment, not by string prefix: `Foo` does not
--- contain `Foobar`, so those two projects still overlap across hosts.
 local function testSiblingMountsDoNotShareAHost()
 	local slices = VmParallel.planSlices({
 		configCount = 2,
@@ -178,8 +142,6 @@ local function testSiblingMountsDoNotShareAHost()
 	checkList(slices[2], { 2 }, "T10: second host takes the second config")
 end
 
--- T11: grouping must not strand a host. Two of three configs nest, so the
--- third still gets a host of its own and the run keeps two VMs busy.
 local function testGroupingLeavesNoHostIdle()
 	local slices = VmParallel.planSlices({
 		configCount = 3,
@@ -196,7 +158,6 @@ local function testGroupingLeavesNoHostIdle()
 	checkList(slices[2], { 2 }, "T11: the independent config runs alongside")
 end
 
--- T7: the shape the CLI parses for a project that could not run at all.
 local function testFailureEntry()
 	local built = VmParallel.failureEntry({ encode = encode, message = "host threw" })
 
@@ -207,8 +168,6 @@ local function testFailureEntry()
 	check(built.gameOutput == nil, "T7: no per-project game output under parallel")
 end
 
--- T15: a workspace entry that could not run still names its package,
--- project and job index, which is what the CLI pairs a result by.
 local function testWorkspaceErrorEntry()
 	local built = VmParallel.workspaceErrorEntry(
 		{ config = { runnerJobIndex = 4 }, pkg = "a", project = "client" },

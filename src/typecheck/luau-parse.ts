@@ -7,11 +7,6 @@ const LUAU_HEADER =
 	/^(?<filePath>.+?):(?<line>\d+):(?<column>\d+)-\d+(?::\d+)?: \(\w+\) (?<code>\w+): (?<message>.*)$/;
 const TYPE_FUNCTION_PREFIX = /^'[^']+' type function errored at runtime: \[string "[^"]*"\]:\d+: /;
 
-/**
- * Parse the Luau type checker's output into diagnostics by file.
- * @param stdout - The checker's standard output.
- * @returns The diagnostics, grouped by file path.
- */
 export function parseLuauOutput(stdout: string): RawErrorsMap {
 	const map: RawErrorsMap = new Map();
 	let previous: TypeTestDiagnostic | undefined;

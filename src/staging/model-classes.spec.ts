@@ -207,8 +207,6 @@ describe(readDeclaredClasses, () => {
 	it("should report nothing for a malformed file rather than throwing", ({ expect }) => {
 		expect.assertions(1);
 
-		// rojo reads the same bytes moments later, and its error says far more
-		// about what is wrong than a second parser's would.
 		expect(readDeclaredClasses(...memoryFile("a.model.json", "{not json"))).toStrictEqual([]);
 	});
 
@@ -314,8 +312,6 @@ describe(readDeclaredClasses, () => {
 	it("should stop at the first chunk after the class table", ({ expect }) => {
 		expect.assertions(1);
 
-		// Everything past `PROP` is property data (the bulk of a game-sized
-		// model), and none of it names a class.
 		const model = Buffer.concat([
 			binaryHeader(),
 			chunk("INST", instancePayload("Workspace")),
@@ -329,9 +325,6 @@ describe(readDeclaredClasses, () => {
 	it("should stop at a chunk whose body is truncated", ({ expect }) => {
 		expect.assertions(1);
 
-		// The header claims more bytes than the file holds. Decompressing the
-		// partly-zeroed buffer would yield an arbitrary class name rather than
-		// simply a missing one.
 		const truncated = Buffer.alloc(16);
 		truncated.write("INST", 0, "ascii");
 		truncated.writeUInt32LE(0, 4);

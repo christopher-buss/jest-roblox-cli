@@ -20,6 +20,7 @@ import {
 import type { RojoTree, RojoWalk } from "./rojo-walker.ts";
 import { walkRojoConfig, walkRojoTree } from "./rojo-walker.ts";
 
+/** The script kinds a file can map to. */
 export const RbxType = {
 	LocalScript: 2,
 	ModuleScript: 0,
@@ -48,6 +49,9 @@ const DEFAULT_ISOLATED_CONTAINERS: Array<RbxPath> = [
 const CLIENT_CONTAINERS: Array<RbxPath> = [["StarterPack"], ["StarterGui"], ["StarterPlayer"]];
 const SERVER_CONTAINERS: Array<RbxPath> = [["ServerStorage"], ["ServerScriptService"]];
 
+/**
+ * Where an import and its target sit relative to the isolated game containers.
+ */
 export const FileRelation = {
 	InToIn: 3,
 	InToOut: 2,
@@ -58,6 +62,7 @@ export const FileRelation = {
 /** Import visibility across isolated game containers. */
 export type FileRelation = (typeof FileRelation)[keyof typeof FileRelation];
 
+/** The execution sides a DataModel service can imply. */
 export const NetworkType = {
 	Client: 1,
 	Server: 2,
@@ -105,6 +110,7 @@ export class RojoResolver {
 	private walkedDirectoriesInternal = new Set<string>();
 	private warnings = new Array<string>();
 
+	/** True when the Rojo tree is a DataModel (a game, not a model). */
 	public isGame = false;
 
 	/**
@@ -190,7 +196,15 @@ export class RojoResolver {
 	 * @returns A resolver holding mappings discovered below the supplied base directory.
 	 */
 	public static fromTree(
-		{ basePath, tree }: { basePath: string; tree: RojoTree },
+		{
+			basePath,
+			tree,
+		}: {
+			/** The directory the tree's mounts are written against. */
+			basePath: string;
+			/** The in-memory project tree. */
+			tree: RojoTree;
+		},
 		fileSystem: FileSystem = nodeFileSystem,
 	): RojoResolver {
 		return RojoResolver.fromWalk(walkRojoTree({ basePath, tree }, fileSystem));
@@ -221,7 +235,6 @@ export class RojoResolver {
 			return FileRelation.OutToIn;
 		}
 
-		// !fileContainer && !moduleContainer
 		return FileRelation.OutToOut;
 	}
 
@@ -294,7 +307,6 @@ export class RojoResolver {
 			return SUB_EXT_TYPE_MAP.get(subExtension) ?? RbxType.Unknown;
 		}
 
-		// non-script exts cannot use .server, .client, etc.
 		return RbxType.ModuleScript;
 	}
 

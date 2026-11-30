@@ -126,8 +126,6 @@ function createLuauParser(runtime: WasmRuntime): LuauParser {
 			return { errors: decodeErrors(raw), ok: false };
 		}
 
-		// A defect names the file once, here, whether the serializer
-		// or the gap detector found it.
 		const result = raw.startsWith(DEFECT_MARKER)
 			? { errors: [raw.slice(DEFECT_MARKER.length)], ok: false as const }
 			: materializeCst({ json: raw, source });

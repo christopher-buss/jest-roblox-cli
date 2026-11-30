@@ -15,15 +15,10 @@ import {
 } from "./model-classes.ts";
 import { PINNED_PARENT_CLASSES } from "./pinned-parent-classes.ts";
 
-/** A model a staged `$path` would mount with a class the engine pins. */
 export interface PinnedMount {
-	/** Name rojo gives the offending instance. */
 	name: string;
-	/** Name of the mounted instance; `undefined` when the mount offends. */
 	childName: string | undefined;
-	/** Absolute path to the offending file or directory. */
 	source: string;
-	/** The tree node whose `$path` reaches it. */
 	target: RojoTreeNode;
 }
 
@@ -34,15 +29,6 @@ interface Walk {
 	scanned: Set<string>;
 }
 
-/**
- * Every staged mount that brings in a class the engine pins to one parent.
- * @param options - The stage tree and what the project ignores.
- * @param options.fileSystem - Reads the mounted files and directories.
- * @param options.globIgnorePaths - Patterns the project drops.
- * @param options.stage - Stage node whose `$path` mounts are scanned.
- * @returns The offending mounts, each scanned source once.
- * @throws {ConfigError} When a pinned class sits below a mount's top level.
- */
 export function findPinnedMounts({
 	fileSystem,
 	globIgnorePaths,

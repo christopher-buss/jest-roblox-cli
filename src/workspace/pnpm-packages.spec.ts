@@ -173,4 +173,29 @@ describe("pnpm-workspace.yaml negation semantics", () => {
 			pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT }).map((info) => info.name),
 		).toStrictEqual(["pkg-a"]);
 	});
+
+	it("should not trim a packages entry, as pnpm does not", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem({
+			[path.join(ROOT, "packages/a/package.json")]: '{"name":"pkg-a"}',
+			[YAML_PATH]: 'packages:\n  - " packages/*"\n',
+		});
+
+		expect(pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT })).toBeEmpty();
+	});
+
+	it("should keep the root when a negation names it", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem({
+			[path.join(ROOT, "package.json")]: '{"name":"root"}',
+			[path.join(ROOT, "packages/a/package.json")]: '{"name":"pkg-a"}',
+			[YAML_PATH]: 'packages:\n  - "!."\n  - "!*"\n  - packages/*\n',
+		});
+
+		expect(
+			pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT }).map((info) => info.name),
+		).toStrictEqual(["root", "pkg-a"]);
+	});
 });

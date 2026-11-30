@@ -146,8 +146,6 @@ describe(resolvePackages, () => {
 		);
 	});
 
-	// pnpm reads the root manifest as a workspace project whether or not
-	// `packages:` lists `.`, so a repo that omits it still runs its root tests.
 	it("should resolve the workspace root even when packages: does not list it", ({ expect }) => {
 		expect.assertions(1);
 
@@ -208,9 +206,6 @@ describe(resolvePackages, () => {
 		}).toThrow(/not found/);
 	});
 
-	// Verified against pnpm 11.17 (`pnpm ls -r --depth -1`): pnpm does not trim
-	// its `packages:` entries, so neither of these is an exclusion. Each is a
-	// positive pattern that matches nothing, and the package survives.
 	it("should read a padded exclusion as a pattern that matches nothing", ({ expect }) => {
 		expect.assertions(1);
 
@@ -438,8 +433,6 @@ describe(resolvePackages, () => {
 			);
 		});
 
-		// The snapshot is machine-written, but two packages can still share a
-		// name in it, and the resolver has no way to pick between them.
 		it("should reject two snapshot projects that share a name", ({ expect }) => {
 			expect.assertions(1);
 
@@ -730,8 +723,6 @@ describe(resolvePackages, () => {
 			}).toThrow(/not found/);
 		});
 
-		// `matchUnderPatterns` serves both sources, so an exclusion means the
-		// same thing in `workspace.packages` as it does in `packages:`.
 		it("should drop packages an exclusion pattern removes", ({ expect }) => {
 			expect.assertions(2);
 
@@ -760,10 +751,6 @@ describe(resolvePackages, () => {
 			}).toThrow(/not found/);
 		});
 
-		// The pnpm path adds the root whatever the patterns say, so a blank entry
-		// selecting it there is invisible. Here it is not: nothing else puts the
-		// root in the list, so an unguarded blank entry hands back a package the
-		// config never named.
 		it("should ignore a blank pattern rather than let it select the root", ({ expect }) => {
 			expect.assertions(1);
 
@@ -885,8 +872,6 @@ describe(enumerateWorkspacePackages, () => {
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
-		// Enumeration skips it; naming it keeps failing downstream on the
-		// missing config rather than reading as a package that does not exist.
 		expect(
 			resolveOne({ name: "@halcyon/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/bar"));
@@ -1000,9 +985,6 @@ describe("workspace enumeration edge cases", () => {
 		}).toThrow(/Duplicate package name.*core/s);
 	});
 
-	// Asserted through the config-glob source, which has no floor. The pnpm
-	// source seats the workspace root whatever the patterns say, so the root
-	// comes back there whether the guard ran or not.
 	it("should skip a blank pattern rather than selecting the root", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1029,8 +1011,6 @@ describe("workspace enumeration edge cases", () => {
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - a/b/*\n",
 		});
 
-		// The jest.config sweep globs from the root rather than from the pnpm
-		// patterns, so a package nested below them is still gated correctly.
 		expect(
 			enumerateWorkspacePackages(ROOT, { fileSystem }).map((info) => info.name),
 		).toStrictEqual(["@halcyon/deep"]);
@@ -1071,8 +1051,6 @@ describe("workspace enumeration walk sharing", () => {
 		expect.assertions(2);
 
 		const { enumerated, readdir } = enumerateAppsAndLibs();
-		// Four directories under the root, visited once each: two patterns and
-		// two leaves (package.json, jest.config.*) share one walk.
 		const directoriesWalked = new Set(readdir.mock.calls.map(([target]) => String(target)));
 
 		expect(enumerated).toHaveLength(2);
@@ -1081,10 +1059,6 @@ describe("workspace enumeration walk sharing", () => {
 });
 
 describe("workspace pattern-list handling", () => {
-	// Through the config-glob source, for the reason the bare-`!` spec below
-	// gives: `path.posix.join("", leaf)` is the bare leaf, so an entry naming
-	// nothing selects the root, which a source that always carries the root
-	// would hide.
 	it("should not let an empty entry select the root package", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1115,8 +1089,6 @@ describe("workspace pattern-list handling", () => {
 				'packages:\n  - "!packages/a"\n  - "!packages/b"\n  - packages/*\n',
 		});
 
-		// `pkg-c` clears both negations; `pkg-a` and `pkg-b` each clear one.
-		// Requiring every negation to pass is what drops them.
 		expect(
 			enumerateWorkspacePackages(ROOT, { fileSystem }).map((info) => info.name),
 		).toStrictEqual(["pkg-c"]);
@@ -1129,8 +1101,6 @@ describe("workspace pattern-list handling", () => {
 		const directoriesWalked = new Set(readdir.mock.calls.map(([target]) => String(target)));
 
 		expect(found).toHaveLength(2);
-		// The cache this path builds itself must still be declared for the
-		// leaf, or each pattern falls back to a walk of its own.
 		expect(readdir).toHaveBeenCalledTimes(directoriesWalked.size);
 	});
 
@@ -1153,9 +1123,6 @@ describe("workspace pattern-list handling", () => {
 	});
 });
 
-// Both filters live downstream of the source fork, so neither can depend on
-// which source answered. A source that gated itself would make `exclude` and
-// the jest.config requirement intermittent the day a third source is added.
 describe("workspace enumeration filters are source-independent", () => {
 	it("should require a jest.config from the config-glob source too", ({ expect }) => {
 		expect.assertions(1);
@@ -1210,8 +1177,6 @@ describe("workspace enumeration filters are source-independent", () => {
 });
 
 describe("workspace.exclude glob shapes", () => {
-	// The shape the README documents. It needs a trailing `**` to reach a
-	// package nested below the excluded directory rather than beside it.
 	it("should drop packages at any depth below a trailing doublestar", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1234,9 +1199,6 @@ describe("workspace.exclude glob shapes", () => {
 		expect(enumerated.map((info) => info.name)).toStrictEqual(["@halcyon/core"]);
 	});
 
-	// Asserted through the config-glob source on purpose. A bare `!` yields the
-	// bare leaf and deletes the root package, but the pnpm source prepends the
-	// root unconditionally and would hide that.
 	it("should ignore a bare ! rather than delete the root package", ({ expect }) => {
 		expect.assertions(1);
 
