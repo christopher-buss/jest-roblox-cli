@@ -269,19 +269,18 @@ describe("normalized parser output", () => {
 		expect(() => parserForPayload(payload).parse("source")).toThrow("unrecognized JSON shape");
 	});
 
-	it("should normalize suffix locations while preserving escaped Infinity strings and numeric signs", ({
+	it("should normalize suffix locations and decode overflowing numbers to signed infinities", ({
 		expect,
 	}) => {
 		expect.assertions(1);
 
 		const payload =
-			'{"root":{"type":"AstStatBlock","location":"2,3 - 4,5","body":[],"indexLocation":"5,6 - 7,8","label":"escaped \\"Infinity\\" and Infinite","values":[Infinity,-Infinity,0]},"commentLocations":[]}';
+			'{"root":{"type":"AstStatBlock","location":"2,3 - 4,5","body":[],"indexLocation":"5,6 - 7,8","values":[1e999,-1e999,0]},"commentLocations":[]}';
 
 		expect(parserForPayload(payload).parse("source")).toMatchObject({
 			ok: true,
 			root: {
 				indexLocation: { beginColumn: 7, beginLine: 6, endColumn: 9, endLine: 8 },
-				label: 'escaped "Infinity" and Infinite',
 				location: { beginColumn: 4, beginLine: 3, endColumn: 6, endLine: 5 },
 				values: [Infinity, -Infinity, 0],
 			},

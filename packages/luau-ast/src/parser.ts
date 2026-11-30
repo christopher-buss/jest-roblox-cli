@@ -91,25 +91,6 @@ function decodeErrors(raw: string): Array<string> {
 		.filter((line) => line.length > 0);
 }
 
-function sanitizeNonFinite(json: string): string {
-	// Stryker disable next-line ConditionalExpression,BlockStatement: same JSON
-	// Stryker disable next-line StringLiteral: an empty probe always scans
-	if (!json.includes("Infinity")) {
-		return json;
-	}
-
-	let isInString = false;
-	return json.replaceAll(JSON_ESCAPE_QUOTE_OR_INFINITY, (token) => {
-		if (token === '"') {
-			isInString = !isInString;
-		}
-
-		return token === "Infinity" && !isInString ? "1e999" : token;
-	});
-}
-
-const JSON_ESCAPE_QUOTE_OR_INFINITY = /\\[\s\S]|"|Infinity/g;
-
 function isRawParseOutput(
 	value: JSONValue,
 ): value is JSONValue & { commentLocations: Array<CommentSpan>; root: AstStatBlock } {
@@ -132,7 +113,7 @@ function decodeResult(raw: string): ParseResult {
 		return { errors: decodeErrors(raw), ok: false };
 	}
 
-	const parsed = JSON.parse(sanitizeNonFinite(raw));
+	const parsed = JSON.parse(raw);
 	normalizeSpans(parsed);
 	assert(isRawParseOutput(parsed), "wasm wrapper returned an unrecognized JSON shape");
 	return { comments: parsed.commentLocations, ok: true, root: parsed.root };

@@ -104,6 +104,22 @@ const COMPILER_INSTRUMENTATION = [
 	},
 ] satisfies Array<{ needle: string; replacement: string }>;
 
+const INDEX_NAME_WRITER = "    void write(class AstExprIndexName* node)";
+const INDEX_NAME_VISITOR = "    bool visit(class AstExprIndexName* node) override";
+
+const AST_JSON_ENCODER_PATCHES = [
+	{
+		needle: INDEX_NAME_WRITER,
+		replacement: `${AST_EXPR_INSTANTIATE_WRITER}${INDEX_NAME_WRITER}`,
+	},
+	{
+		needle: INDEX_NAME_VISITOR,
+		replacement: `${AST_EXPR_INSTANTIATE_VISITOR}${INDEX_NAME_VISITOR}`,
+	},
+	{ needle: 'writeRaw("-Infinity");', replacement: 'writeRaw("-1e999");' },
+	{ needle: 'writeRaw("Infinity");', replacement: 'writeRaw("1e999");' },
+] satisfies Array<{ needle: string; replacement: string }>;
+
 function capture(command: string, args: Array<string>): string {
 	return execFileSync(command, args, { encoding: "utf8", windowsHide: true });
 }
@@ -153,33 +169,33 @@ function cppSources(sourceDirectory: string): Array<string> {
 	);
 }
 
-function insertBefore(source: string, anchor: string, insertion: string): string {
-	const index = source.indexOf(anchor);
-	if (!source.includes(anchor) || source.slice(index + anchor.length).includes(anchor)) {
-		throw new Error(`expected one AstJsonEncoder anchor: ${anchor.trim()}`);
+function replaceExactlyOnce(source: string, needle: string, replacement: string): string {
+	const first = source.indexOf(needle);
+	if (first === -1 || source.includes(needle, first + needle.length)) {
+		throw new Error(`expected one patch point for ${JSON.stringify(needle)}`);
 	}
 
-	return `${source.slice(0, index)}${insertion}${source.slice(index)}`;
+	return source.slice(0, first) + replacement + source.slice(first + needle.length);
+}
+
+function patchSource(
+	upstreamPath: string,
+	patches: Array<{ needle: string; replacement: string }>,
+	patchedRoot: string,
+): string {
+	let source = fs.readFileSync(upstreamPath, "utf8");
+	for (const { needle, replacement } of patches) {
+		source = replaceExactlyOnce(source, needle, replacement);
+	}
+
+	const patchedPath = path.join(patchedRoot, path.basename(upstreamPath));
+	fs.writeFileSync(patchedPath, source);
+	return patchedPath;
 }
 
 function patchAstJsonEncoder(luauSource: string, temporaryRoot: string): string {
-	const filePath = path.join(temporaryRoot, "AstJsonEncoder.cpp");
-	const encoderPath = path.join(luauSource, "Analysis/src/AstJsonEncoder.cpp");
-	const upstream = fs.readFileSync(encoderPath, "utf8");
-
-	const withWriter = insertBefore(
-		upstream,
-		"    void write(class AstExprIndexName* node)",
-		AST_EXPR_INSTANTIATE_WRITER,
-	);
-	const patched = insertBefore(
-		withWriter,
-		"    bool visit(class AstExprIndexName* node) override",
-		AST_EXPR_INSTANTIATE_VISITOR,
-	);
-
-	fs.writeFileSync(filePath, patched);
-	return filePath;
+	const encoderPath = path.join(luauSource, "Analysis", "src", "AstJsonEncoder.cpp");
+	return patchSource(encoderPath, AST_JSON_ENCODER_PATCHES, temporaryRoot);
 }
 
 function compileWasm(wasmBuild: WasmBuild): void {
@@ -220,27 +236,9 @@ function compileParser(luauSource: string, astJsonEncoder: string): void {
 	});
 }
 
-function replaceExactlyOnce(source: string, needle: string, replacement: string): string {
-	const first = source.indexOf(needle);
-	if (first === -1 || source.includes(needle, first + needle.length)) {
-		throw new Error(
-			`expected one compiler instrumentation point for ${JSON.stringify(needle)}`,
-		);
-	}
-
-	return source.slice(0, first) + replacement + source.slice(first + needle.length);
-}
-
 function instrumentCompiler(luauSource: string, temporaryRoot: string): string {
-	const upstreamPath = path.join(luauSource, "Compiler", "src", COMPILER_SOURCE_NAME);
-	let source = fs.readFileSync(upstreamPath, "utf8");
-	for (const { needle, replacement } of COMPILER_INSTRUMENTATION) {
-		source = replaceExactlyOnce(source, needle, replacement);
-	}
-
-	const instrumentedPath = path.join(temporaryRoot, COMPILER_SOURCE_NAME);
-	fs.writeFileSync(instrumentedPath, source);
-	return instrumentedPath;
+	const compilerPath = path.join(luauSource, "Compiler", "src", COMPILER_SOURCE_NAME);
+	return patchSource(compilerPath, COMPILER_INSTRUMENTATION, temporaryRoot);
 }
 
 function compileCompiler(luauSource: string, instrumentedCompiler: string): void {

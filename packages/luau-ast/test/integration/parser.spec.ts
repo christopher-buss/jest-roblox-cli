@@ -137,58 +137,25 @@ describe("parse", () => {
 		]);
 	});
 
-	it("should survive the encoder's bare Infinity for overflowing literals", ({ expect }) => {
+	it("should decode overflowing literals to signed infinities", ({ expect }) => {
 		expect.assertions(1);
 
 		const parser = loadLuauParser();
 
-		const result = parser.parse("local a = 1e999");
+		const result = parser.parse("return 1e999, -1e999");
 
 		assert(result.ok);
 		const [statement] = result.root.body;
-		assert(statement!.type === "AstStatLocal");
-		const [value] = statement.values;
-		assert(value!.type === "AstExprConstantNumber");
+		assert(statement!.type === "AstStatReturn");
 
-		expect(value.value).toBe(Infinity);
-	});
-
-	it("should leave the word Infinity alone inside string constants", ({ expect }) => {
-		expect.assertions(1);
-
-		const parser = loadLuauParser();
-
-		const result = parser.parse('local s = "to Infinity!"');
-
-		assert(result.ok);
-		const [statement] = result.root.body;
-		assert(statement!.type === "AstStatLocal");
-		const [value] = statement.values;
-		assert(value!.type === "AstExprConstantString");
-
-		expect(value.value).toBe("to Infinity!");
-	});
-
-	it("should track escaped quotes when scanning for bare Infinity", ({ expect }) => {
-		expect.assertions(2);
-
-		const parser = loadLuauParser();
-
-		const result = parser.parse('local s = "she said \\"Infinity\\"" local a = 1e999');
-
-		assert(result.ok);
-		const [stringStatement, numberStatement] = result.root.body;
-		assert(stringStatement!.type === "AstStatLocal");
-		const [stringValue] = stringStatement.values;
-		assert(stringValue!.type === "AstExprConstantString");
-
-		expect(stringValue.value).toBe('she said "Infinity"');
-
-		assert(numberStatement!.type === "AstStatLocal");
-		const [numberValue] = numberStatement.values;
-		assert(numberValue!.type === "AstExprConstantNumber");
-
-		expect(numberValue.value).toBe(Infinity);
+		expect(statement.list).toMatchObject([
+			{ type: "AstExprConstantNumber", value: Infinity },
+			{
+				expr: { type: "AstExprConstantNumber", value: Infinity },
+				op: "Minus",
+				type: "AstExprUnary",
+			},
+		]);
 	});
 
 	it("should parse explicit type instantiations", ({ expect }) => {
