@@ -1,39 +1,51 @@
-import type { HttpClient } from "@bedrock-rbx/ocale";
+import type { HttpClient, HttpRequest } from "@bedrock-rbx/ocale";
 import { ApiError, NetworkError } from "@bedrock-rbx/ocale";
 
-export const DEFAULT_BASE_URL = "https://apis.roblox.com";
+import type { OpenCloudConnection } from "./client-options.ts";
+
+const DEFAULT_BASE_URL = "https://apis.roblox.com";
 
 /**
- * Minimal fetch transport for the Open Cloud endpoints the ocale SDK does not
- * model: the universe-wide `memory-store:flush` and the messaging publish.
- * Both are single calls against a fixed URL, so neither earns a generated
- * client, but both need the SDK's own failure classification or their callers
- * cannot tell a refusal from a dropped connection: non-2xx ⇒ `ApiError`
- * failure, thrown fetch ⇒ `NetworkError` failure.
+ * Send one request to an Open Cloud endpoint the ocale SDK does not model: the
+ * universe-wide `memory-store:flush` and the messaging publish. Both are single
+ * calls against a fixed URL, so neither earns a generated client, but both need
+ * the SDK's own failure classification or their callers cannot tell a refusal
+ * from a dropped connection: non-2xx ⇒ `ApiError` failure, thrown fetch ⇒
+ * `NetworkError` failure. An injected transport receives the API key as the
+ * request credential.
  *
  * A request carrying no body sends none and declares no content type, so an
  * endpoint that takes no arguments posts nothing rather than an empty JSON
  * document.
- * @returns HTTP transport using the global fetch.
+ * @param connection - Key, optional transport and optional endpoint override.
+ * @param request - The request to send.
+ * @returns The classified result.
  */
-export function createFetchHttpClient(): HttpClient {
-	return {
-		request: async (request, config) => {
-			try {
-				const response = await fetch(
-					`${config.baseUrl}${request.url}`,
-					toRequestInit(request, config.apiKey),
-				);
-				return await classifyResponseAsync(response);
-			} catch (err) {
-				const message = err instanceof Error ? err.message : String(err);
-				return {
-					err: new NetworkError(message, { cause: err }),
-					success: false,
-				};
-			}
-		},
-	};
+export async function requestOpenCloudAsync(
+	connection: OpenCloudConnection,
+	request: HttpRequest,
+): ReturnType<HttpClient["request"]> {
+	const baseUrl = connection.baseUrl ?? DEFAULT_BASE_URL;
+	if (connection.httpClient !== undefined) {
+		return connection.httpClient.request(request, {
+			baseUrl,
+			credential: { apiKey: connection.apiKey, kind: "apiKey" },
+		});
+	}
+
+	try {
+		const response = await fetch(
+			`${baseUrl}${request.url}`,
+			toRequestInit(request, connection.apiKey),
+		);
+		return await classifyResponseAsync(response);
+	} catch (err) {
+		const message = err instanceof Error ? err.message : String(err);
+		return {
+			err: new NetworkError(message, { cause: err }),
+			success: false,
+		};
+	}
 }
 
 async function classifyResponseAsync(

@@ -133,8 +133,8 @@ describe("submit throttling", () => {
 		const waits: Array<number> = [];
 		const server = await startThrottleServerAsync(throttle, onTestFinished);
 		const client = new LuauExecutionClient({
-			apiKey: "test-key",
 			baseUrl: server.baseUrl,
+			credential: { apiKey: "test-key", kind: "apiKey" },
 			maxRetries: 1,
 			sleep: async (ms) => {
 				waits.push(ms);

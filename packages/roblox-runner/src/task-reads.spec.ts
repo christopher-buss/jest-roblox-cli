@@ -17,7 +17,11 @@ const REF = {
 };
 function makeReads() {
 	const http = createFakeHttpClient();
-	const client = new LuauExecutionClient({ apiKey: "key", httpClient: http, maxRetries: 0 });
+	const client = new LuauExecutionClient({
+		credential: { apiKey: "key", kind: "apiKey" },
+		httpClient: http,
+		maxRetries: 0,
+	});
 	return { client, http, reads: new TaskReads(client) };
 }
 

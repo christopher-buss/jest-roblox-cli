@@ -185,8 +185,8 @@ importers:
   .:
     dependencies:
       '@bedrock-rbx/ocale':
-        specifier: 0.3.4
-        version: 0.3.4
+        specifier: 0.5.2
+        version: 0.5.2
       '@jridgewell/trace-mapping':
         specifier: 0.3.31
         version: 0.3.31
@@ -451,8 +451,8 @@ importers:
   packages/roblox-runner:
     dependencies:
       '@bedrock-rbx/ocale':
-        specifier: 0.3.4
-        version: 0.3.4
+        specifier: 0.5.2
+        version: 0.5.2
       arktype:
         specifier: 3.0.0-beta.1
         version: 3.0.0-beta.1
@@ -882,8 +882,8 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@bedrock-rbx/ocale@0.3.4':
-    resolution: {integrity: sha512-tbhbx7K4fXSC/v8ByWL9oCdHq3WRT1zXuTNs/3OvkXNZfe0t1qYFns/A9ZELdv96JXsGgCBRqcpzSEZzrM3sVQ==}
+  '@bedrock-rbx/ocale@0.5.2':
+    resolution: {integrity: sha512-+MPwuRHdS7wJXUVES9F55dbPCGK/R+aSP0gtWzz/vIfiNUe5yH3SjCTZrSCD2iyTA+/cewOg+kIUKhww3yOqxw==}
     engines: {bun: '>=1.3.0', node: '>=24.12.0'}
 
   '@better-typescript-lib/decorators@2.12.0':
@@ -6257,7 +6257,7 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@bedrock-rbx/ocale@0.3.4': {}
+  '@bedrock-rbx/ocale@0.5.2': {}
 
   '@better-typescript-lib/decorators@2.12.0(typescript@6.0.3)':
     dependencies:

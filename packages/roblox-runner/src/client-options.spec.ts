@@ -23,8 +23,8 @@ describe(createClientOptions, () => {
 				sleep,
 			}),
 		).toStrictEqual({
-			apiKey: "key",
 			baseUrl: "http://localhost",
+			credential: { apiKey: "key", kind: "apiKey" },
 			httpClient,
 			maxRetries: 0,
 			sleep,
@@ -36,7 +36,7 @@ describe(createClientOptions, () => {
 
 		const options = createClientOptions("key", undefined);
 
-		expect(Object.keys(options).sort()).toStrictEqual(["apiKey", "httpClient"]);
+		expect(Object.keys(options).sort()).toStrictEqual(["credential", "httpClient"]);
 		expect(options.httpClient.request).toBeTypeOf("function");
 	});
 
@@ -46,7 +46,7 @@ describe(createClientOptions, () => {
 		const httpClient = createFakeHttpClient();
 
 		expect(createClientOptions("other", { httpClient })).toStrictEqual({
-			apiKey: "other",
+			credential: { apiKey: "other", kind: "apiKey" },
 			httpClient,
 		});
 	});
@@ -69,8 +69,8 @@ describe(createStorageClient, () => {
 			"/cloud/v2/universes/123/memory-store/queues/queue/items:discard",
 		);
 		expect(http.requests[0]!.config).toMatchObject({
-			apiKey: "storage-key",
 			baseUrl: "https://storage.example",
+			credential: { apiKey: "storage-key", kind: "apiKey" },
 		});
 	});
 });

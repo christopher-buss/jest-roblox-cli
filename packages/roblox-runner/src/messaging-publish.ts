@@ -2,7 +2,7 @@ import type { HttpClient, OpenCloudError } from "@bedrock-rbx/ocale";
 import { ApiError } from "@bedrock-rbx/ocale";
 
 import type { OpenCloudConnection } from "./client-options.ts";
-import { createFetchHttpClient, DEFAULT_BASE_URL } from "./open-cloud-fetch.ts";
+import { requestOpenCloudAsync } from "./open-cloud-fetch.ts";
 
 /** Transport and topic for a message delivered to running tasks. */
 export interface PublishMessageOptions extends OpenCloudConnection {
@@ -30,18 +30,11 @@ const PUBLISH_SCOPE = "universe-messaging-service:publish";
  * @rejects When the publish request fails or the server refuses it.
  */
 export async function publishMessageAsync(options: PublishMessageOptions): Promise<void> {
-	const httpClient = options.httpClient ?? createFetchHttpClient();
-	const result = await httpClient.request(
-		{
-			body: { message: options.message, topic: options.topic },
-			method: "POST",
-			url: `/cloud/v2/universes/${options.universeId}:publishMessage`,
-		},
-		{
-			apiKey: options.apiKey,
-			baseUrl: options.baseUrl ?? DEFAULT_BASE_URL,
-		},
-	);
+	const result = await requestOpenCloudAsync(options, {
+		body: { message: options.message, topic: options.topic },
+		method: "POST",
+		url: `/cloud/v2/universes/${options.universeId}:publishMessage`,
+	});
 	if (!result.success) {
 		throw new Error(
 			`Failed to publish to topic ${options.topic} on universe ${options.universeId}: ` +

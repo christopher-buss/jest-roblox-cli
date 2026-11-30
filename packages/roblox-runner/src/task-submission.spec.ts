@@ -47,7 +47,11 @@ interface SubmissionOptions {
 
 function makeSubmission(httpClient: HttpClient, options?: SubmissionOptions): TaskSubmission {
 	const { capacityWaitAsync, ...clientOverrides } = options ?? { sleep: createFakeSleep() };
-	const clientOptions = { apiKey: CREDENTIALS.apiKey, httpClient, ...clientOverrides };
+	const clientOptions = {
+		credential: { apiKey: CREDENTIALS.apiKey, kind: "apiKey" } as const,
+		httpClient,
+		...clientOverrides,
+	};
 	return new TaskSubmission({
 		capacityWaitAsync,
 		clientOptions,
@@ -499,9 +503,13 @@ describe("unbudgeted creates", () => {
 		expect(http.requests).toHaveLength(1);
 	});
 
-	it("should stop resending edge refusals at the configured retry count", async ({ expect }) => {
+	it("should stop resending edge refusals at the configured retry count", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
+		useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		for (let attempt = 0; attempt < 3; attempt += 1) {
 			http.mockError(
@@ -513,13 +521,23 @@ describe("unbudgeted creates", () => {
 		}
 
 		acceptTask(http);
-		const sleep = createFakeSleep();
+		const waits: Array<number> = [];
+		async function recordedSleepAsync(
+			milliseconds: number,
+			signal?: AbortSignal,
+		): Promise<void> {
+			waits.push(milliseconds);
+			await sleepAsync(milliseconds, signal);
+		}
 
-		await expect(
-			submitScriptAsync(makeSubmission(http, { maxRetries: 2, sleep })),
-		).rejects.toMatchObject({ name: "TaskQuotaError" });
+		const submitted = submitScriptAsync(
+			makeSubmission(http, { maxRetries: 2, sleep: recordedSleepAsync }),
+		).catch((err) => err);
+		await vi.advanceTimersByTimeAsync(30_000);
+
+		await expect(submitted).resolves.toMatchObject({ name: "TaskQuotaError" });
 		expect(http.requests).toHaveLength(3);
-		expect(sleep.waits).toStrictEqual([1000, 1000]);
+		expect(waits).toStrictEqual([1000, 1000]);
 	});
 
 	it("should retain the SDK retry count for an unbudgeted idempotent create", async ({

@@ -19,9 +19,12 @@ const PARAMETERS = {
 };
 
 async function dequeueAsync(http: FakeHttpClient): ReturnType<typeof dequeueOrEmptyAsync> {
-	return dequeueOrEmptyAsync(new StorageClient({ apiKey: "test-key", httpClient: http }), {
-		...PARAMETERS,
-	});
+	return dequeueOrEmptyAsync(
+		new StorageClient({ credential: { apiKey: "test-key", kind: "apiKey" }, httpClient: http }),
+		{
+			...PARAMETERS,
+		},
+	);
 }
 
 describe(dequeueOrEmptyAsync, () => {
@@ -97,7 +100,10 @@ describe(dequeueOrEmptyAsync, () => {
 
 		const http = createFakeHttpClient();
 		http.mockResponse({ body: validDequeueBody({ queueItems: [] }), status: 200 });
-		const storage = new StorageClient({ apiKey: "test-key", httpClient: http });
+		const storage = new StorageClient({
+			credential: { apiKey: "test-key", kind: "apiKey" },
+			httpClient: http,
+		});
 
 		const read = await dequeueOrEmptyAsync(storage, {
 			...PARAMETERS,

@@ -127,8 +127,8 @@ function resolveStorageClient(options: StreamingResultClientOptions): StorageCli
 
 	const clientOptions: OpenCloudClientOptions = pickBy(
 		{
-			apiKey: options.credentials.apiKey,
 			baseUrl: options.baseUrl,
+			credential: { apiKey: options.credentials.apiKey, kind: "apiKey" } as const,
 		},
 		isDefined,
 	);

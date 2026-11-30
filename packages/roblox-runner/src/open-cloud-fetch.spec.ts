@@ -1,13 +1,11 @@
 import { describe, it, vi } from "vitest";
 
-import { createFetchHttpClient } from "./open-cloud-fetch.ts";
-
-const CONFIG = { apiKey: "test-key", baseUrl: "https://apis.roblox.com" };
+import { requestOpenCloudAsync } from "./open-cloud-fetch.ts";
 
 async function requestAsync(body?: { topic: string }) {
-	return createFetchHttpClient().request(
+	return requestOpenCloudAsync(
+		{ apiKey: "test-key", universeId: "123" },
 		{ method: "POST", url: "/cloud/v2/universes/123:doThing", ...(body ? { body } : {}) },
-		CONFIG,
 	);
 }
 

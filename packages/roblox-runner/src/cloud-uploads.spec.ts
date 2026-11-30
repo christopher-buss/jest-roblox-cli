@@ -22,7 +22,7 @@ function makeUploads(
 ) {
 	const http = createFakeHttpClient();
 	const options = {
-		apiKey: "key",
+		credential: { apiKey: "key", kind: "apiKey" } as const,
 		httpClient: http,
 		maxRetries: overrides.maxRetries ?? 0,
 		sleep: createFakeSleep(),

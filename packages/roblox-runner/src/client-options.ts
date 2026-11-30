@@ -49,7 +49,7 @@ export function createClientOptions(
 	options: ClientOptions | undefined,
 ): ResolvedClientOptions {
 	let clientOptions: ResolvedClientOptions = {
-		apiKey,
+		credential: { apiKey, kind: "apiKey" },
 		httpClient: options?.httpClient ?? createFetchHttpClient(),
 	};
 	if (options?.baseUrl !== undefined) {

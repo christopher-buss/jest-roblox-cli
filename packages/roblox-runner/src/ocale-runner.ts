@@ -1,5 +1,4 @@
 import type { OpenCloudError, Result } from "@bedrock-rbx/ocale";
-import { PollTimeoutError, RequestDeadlineExceededError } from "@bedrock-rbx/ocale";
 import type { LuauExecutionTask } from "@bedrock-rbx/ocale/luau-execution";
 import { LuauExecutionClient } from "@bedrock-rbx/ocale/luau-execution";
 import { PlacesClient } from "@bedrock-rbx/ocale/places";
@@ -159,15 +158,6 @@ export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
 			signal: context.observationSignal,
 			timeoutMs: Math.max(0, context.deadlineMs - Date.now()),
 		});
-		// A read the deadline cut off is the same stall as a spent poll budget.
-		if (!result.success && result.err instanceof RequestDeadlineExceededError) {
-			const timedOut = new PollTimeoutError(result.err.message, {
-				cause: result.err,
-				timeoutMs: context.pollBudgetMs,
-			});
-			return this.toScriptResultAsync({ err: timedOut, success: false }, context);
-		}
-
 		return this.toScriptResultAsync(result, context);
 	}
 

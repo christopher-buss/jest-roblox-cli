@@ -1,5 +1,5 @@
 import { ApiError, RateLimitError } from "@bedrock-rbx/ocale";
-import type { HttpRequest } from "@bedrock-rbx/ocale";
+import type { HttpRequest, RequestConfig } from "@bedrock-rbx/ocale";
 import { createFakeHttpClient } from "@bedrock-rbx/ocale/testing";
 
 import { assert, describe, it, type TestContext, vi } from "vitest";
@@ -12,7 +12,10 @@ import {
 const PREFIX =
 	"universes/123/places/456/versions/1/luau-execution-sessions/11111111-1111-4111-8111-111111111111/tasks/";
 const SUBMIT_URL = "/cloud/v2/universes/123/places/456/luau-execution-session-tasks";
-const CONFIG = { apiKey: "key", baseUrl: "https://apis.roblox.com" };
+const CONFIG = {
+	baseUrl: "https://apis.roblox.com",
+	credential: { apiKey: "key", kind: "apiKey" },
+} satisfies RequestConfig;
 
 function capacityError(refs: ReadonlyArray<string>, remaining = 3): RateLimitError {
 	return new RateLimitError("Rate limited", {
