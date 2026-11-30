@@ -1,4 +1,9 @@
-import { ApiError, PollTimeoutError, RateLimitError } from "@bedrock-rbx/ocale";
+import {
+	ApiError,
+	PollTimeoutError,
+	RateLimitError,
+	RequestDeadlineExceededError,
+} from "@bedrock-rbx/ocale";
 import {
 	createFakeHttpClient,
 	createFakeSleep,
@@ -123,10 +128,14 @@ function makeAdvancingRunner(http: FakeHttpClient): OcaleRunner {
 	);
 }
 
-function withUnansweredReads(http: FakeHttpClient): Pick<FakeHttpClient, "request"> {
+function withUnansweredReads(
+	http: FakeHttpClient,
+	onRead: () => void,
+): Pick<FakeHttpClient, "request"> {
 	return {
 		request: async (request, config) => {
 			if (request.method === "GET") {
+				onRead();
 				await new Promise((resolve) => {
 					config.signal?.addEventListener("abort", resolve, { once: true });
 				});
@@ -606,9 +615,15 @@ describe(OcaleRunner, () => {
 
 			const http = createFakeHttpClient();
 			http.mockResponse({ body: taskBody({ state: "PROCESSING" }), status: 200 });
+			let clock = 1_000_000;
+			vi.spyOn(Date, "now").mockImplementation(() => clock);
 			const runner = new OcaleRunner(
 				{ apiKey: "test-key", placeId: "456", universeId: "123" },
-				{ httpClient: withUnansweredReads(http) },
+				{
+					httpClient: withUnansweredReads(http, () => {
+						clock += 10;
+					}),
+				},
 			);
 
 			const caught = await runner
@@ -617,7 +632,9 @@ describe(OcaleRunner, () => {
 
 			assert(caught instanceof Error);
 
-			expect(caught.cause).toBeInstanceOf(PollTimeoutError);
+			assert(caught.cause instanceof PollTimeoutError);
+
+			expect(caught.cause.cause).toBeInstanceOf(RequestDeadlineExceededError);
 			expect(caught.message).toContain("within 0s");
 		});
 
