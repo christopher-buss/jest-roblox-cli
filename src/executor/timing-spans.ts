@@ -1,5 +1,6 @@
 import type { BackendTiming, RawBackendEntry } from "../backends/interface.ts";
 import { extractLuauTimingFromOutput } from "../jest-output/parser.ts";
+import { TOTAL_PHASE } from "../protocol/runner.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TestFileResult } from "../types/jest-result-types.ts";
 
@@ -45,7 +46,7 @@ export function calculateTestsMs(testResults: Array<TestFileResult>): number {
 
 function recordLuauPhases(timing: TimingCollector, luauTiming: Record<string, number>): void {
 	for (const [phase, seconds] of Object.entries(luauTiming)) {
-		if (phase !== "total") {
+		if (phase !== TOTAL_PHASE) {
 			timing.record(`luau.${phase}`, seconds * 1000);
 		}
 	}

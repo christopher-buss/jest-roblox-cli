@@ -7,7 +7,7 @@ import {
 	RunnerErrorCode,
 	RunnerPhase,
 } from "./runner-error.ts";
-import { RUNNER_KEYS } from "./runner.ts";
+import { RUNNER_KEYS, TOTAL_PHASE } from "./runner.ts";
 import {
 	NESTED_PINNED_CLASSES,
 	RUN_CONTEXT_ATTRIBUTE,
@@ -55,6 +55,7 @@ const LUAU_PROTOCOL = {
 	phases: RunnerPhase,
 	runner: {
 		keys: RUNNER_KEYS,
+		totalPhase: TOTAL_PHASE,
 	},
 	stagedPlace: {
 		nestedPinnedClasses: NESTED_PINNED_CLASSES,

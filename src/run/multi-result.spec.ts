@@ -117,10 +117,8 @@ describe(buildMultiRunResult, () => {
 			input({ cliFiles: ["src/direct.spec.ts"] }),
 		);
 
-		const resolvedRoot = path.resolve("/repo").replaceAll("\\", "/");
-
-		expect(coverageDisplayFilter!(`${resolvedRoot}/src/direct.ts`)).toBeTrue();
-		expect(coverageDisplayFilter!(`${resolvedRoot}/src/other.ts`)).toBeFalse();
+		expect(coverageDisplayFilter!("/repo/src/direct.ts")).toBeTrue();
+		expect(coverageDisplayFilter!("/repo/src/other.ts")).toBeFalse();
 	});
 });
 

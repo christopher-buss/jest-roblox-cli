@@ -20,7 +20,6 @@ function defineSlots<const Table extends SlotTable>(
 }
 
 export const CST_SLOTS: SlotTable = defineSlots({
-	// The order `parse_to_cst_json` in wasm/wrapper.cpp writes.
 	Assign: ["variables", "equals", "values", "semicolon"],
 	Attribute: ["at", "name", "open", "arguments", "close"],
 	AttributeList: ["open", "items", "close"],

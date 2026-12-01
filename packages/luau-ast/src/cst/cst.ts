@@ -37,7 +37,7 @@ export type { Token, Trivia } from "./token.ts";
 export { isToken } from "./token.ts";
 
 /**
- * Every node kind the serializer emits; `cst-kinds.spec.ts` keeps it in step.
+ * Every node kind the serializer emits.
  */
 export const CST_NODE_KINDS = [
 	"Assign",

@@ -26,6 +26,14 @@ export function resolveUniverseAnchor(rootDirectory?: string): PosixRoot {
 	return toPosixRoot(toAnchorNamespace(rootDirectory ?? cwd, cwd));
 }
 
+export function coverageIgnoreMatcher(patterns: Array<string>): (filePath: string) => boolean {
+	return picomatch(patterns, { contains: true, nonegate: true });
+}
+
+export function coverageKeyOf(filePath: string, base: string): string {
+	return toAnchorNamespace(filePath, normalizeWindowsPath(base));
+}
+
 export function createCoverageUniverseMatcher(
 	filter: CoverageUniverseFilter,
 ): (filePath: string) => boolean {
@@ -38,13 +46,13 @@ export function createCoverageUniverseMatcher(
 
 	const isIncluded = includePatterns.length > 0 ? createGlobMatcher(includePatterns) : undefined;
 	const isExcluded = createGlobMatcher(excludePatterns);
-	const isIgnored = createIgnoreMatcher(filter.ignore);
+	const isIgnored = filter.ignore && coverageIgnoreMatcher(filter.ignore);
 
 	const anchor = resolveUniverseAnchor(filter.rootDir);
 	const anchorPrefix = rootPrefix(anchor);
-	const cwd = normalizeWindowsPath(process.cwd());
+	const cwd = process.cwd();
 	return (filePath) => {
-		const absolute = toAnchorNamespace(filePath, cwd);
+		const absolute = coverageKeyOf(filePath, cwd);
 		// Stryker disable next-line MethodExpression: same path
 		const relativePath = absolute.startsWith(anchorPrefix)
 			? absolute.slice(anchorPrefix.length)
@@ -86,9 +94,9 @@ export function narrowCoverageToFiles<T>({
 }): {
 	files: Record<string, T>;
 } {
-	const cwd = normalizeWindowsPath(process.cwd());
+	const cwd = process.cwd();
 	function toRealKey(file: string): string {
-		const key = toAnchorNamespace(file, cwd);
+		const key = coverageKeyOf(file, cwd);
 		try {
 			return normalizeWindowsPath(realpath(key));
 		} catch {
@@ -109,14 +117,6 @@ function toAnchorNamespace(filePath: string, cwd: string): string {
 	return path.posix.normalize(
 		isAbsolutePath(normalized) ? normalized : path.posix.join(cwd, normalized),
 	);
-}
-
-function createIgnoreMatcher(
-	patterns?: Array<string>,
-): ((filePath: string) => boolean) | undefined {
-	return patterns === undefined
-		? undefined
-		: picomatch(patterns, { contains: true, nonegate: true });
 }
 
 function createGlobMatcher(patterns: Array<string>): (filePath: string) => boolean {

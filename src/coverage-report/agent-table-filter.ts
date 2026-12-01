@@ -1,5 +1,6 @@
-import * as path from "node:path";
+import process from "node:process";
 
+import { coverageKeyOf } from "../coverage-data/coverage-universe.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { sourceTwinOf } from "../utils/test-file-kind.ts";
 import type { MappedCoverageResult } from "./mapper-types.ts";
@@ -11,12 +12,8 @@ export function sourceTwinFilter(
 	testFiles: ReadonlyArray<string>,
 	rootDirectory: string,
 ): CoverageDisplayPredicate {
-	const twins = new Set(
-		testFiles.map((file) => {
-			const absolute = normalizeWindowsPath(path.resolve(rootDirectory, file));
-			return sourceTwinOf(absolute);
-		}),
-	);
+	const base = coverageKeyOf(rootDirectory, process.cwd());
+	const twins = new Set(testFiles.map((file) => sourceTwinOf(coverageKeyOf(file, base))));
 
 	return (candidate) => twins.has(candidate);
 }
@@ -35,10 +32,10 @@ export function narrowMappedForAgentTable(
 	mapped: MappedCoverageResult,
 	predicate: CoverageDisplayPredicate,
 ): MappedCoverageResult {
+	const cwd = process.cwd();
 	const files = Object.fromEntries(
 		Object.entries(mapped.files).filter(([filePath]) => {
-			// Path resolution must match `filterCoverageUniverse`.
-			return predicate(normalizeWindowsPath(path.resolve(filePath)));
+			return predicate(coverageKeyOf(filePath, cwd));
 		}),
 	);
 

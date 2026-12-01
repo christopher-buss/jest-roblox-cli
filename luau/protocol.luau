@@ -39,6 +39,7 @@ return {
 			"runnerTimeoutMs",
 			"runnerTiming",
 		},
+		totalPhase = "total",
 	},
 	stagedPlace = {
 		nestedPinnedClasses = {

@@ -22,6 +22,7 @@ function emptySeams(): Pick<BuildImplicitProjectOptions, "fileSystem" | "tsconfi
 
 function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
 	return fromAny({
+		coveragePathIgnorePatterns: [],
 		luauRoots: ["out/shared"],
 		rootDir: "/pkg",
 		testMatch: ["**/*.spec.ts", "**/*.spec.tsx"],

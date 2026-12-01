@@ -5,6 +5,8 @@ import { describe, it } from "vitest";
 import { posixPath } from "#test/helpers/posix-path.ts";
 import type { MappedCoverageResult, MappedFileCoverage } from "../coverage-report/mapper-types.ts";
 import {
+	coverageIgnoreMatcher,
+	coverageKeyOf,
 	createCoverageUniverseMatcher,
 	filterCoverageUniverse,
 	narrowCoverageToFiles,
@@ -35,6 +37,32 @@ function resultFor(...filePaths: Array<string>): MappedCoverageResult {
 function keys(result: MappedCoverageResult): Array<string> {
 	return Object.keys(result.files).sort();
 }
+
+describe(coverageKeyOf, () => {
+	it("should keep absolute POSIX and drive-letter keys", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(coverageKeyOf("/repo/src/a.ts", "/elsewhere")).toBe("/repo/src/a.ts");
+		expect(coverageKeyOf("D:\\repo\\src\\a.ts", "/elsewhere")).toBe("D:/repo/src/a.ts");
+	});
+
+	it("should join a relative path onto the base", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(coverageKeyOf("src\\a.ts", "D:\\repo")).toBe("D:/repo/src/a.ts");
+	});
+});
+
+describe(coverageIgnoreMatcher, () => {
+	it("should match a pattern anywhere in the path", ({ expect }) => {
+		expect.assertions(2);
+
+		const isIgnored = coverageIgnoreMatcher(["node_modules"]);
+
+		expect(isIgnored("src/node_modules/a.luau")).toBeTrue();
+		expect(isIgnored("src/a.luau")).toBeFalse();
+	});
+});
 
 describe(filterCoverageUniverse, () => {
 	it("should apply ignores with an explicitly unrestricted include", ({ expect }) => {

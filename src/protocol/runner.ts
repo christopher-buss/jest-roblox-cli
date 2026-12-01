@@ -24,3 +24,5 @@ const RUNNER_KEY_SET = {
 } satisfies Record<keyof RunnerArgv, true>;
 
 export const RUNNER_KEYS: ReadonlyArray<string> = Object.keys(RUNNER_KEY_SET).sort();
+
+export const TOTAL_PHASE = "total";

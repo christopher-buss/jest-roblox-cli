@@ -3,9 +3,9 @@ import { tryLoadRojoProject } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
 import process from "node:process";
-import picomatch from "picomatch";
 
 import type { ResolvedConfig } from "../config/resolved-config.ts";
+import { coverageIgnoreMatcher } from "../coverage-data/coverage-universe.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
@@ -120,12 +120,7 @@ function findRawLuauRoots({
 		fileSystem,
 		frame: config.rootDir,
 		holdsRoot: isLuauFile,
-		isIgnored: (relative) => {
-			// Must match Jest's coveragePathIgnorePatterns substring semantics.
-			return picomatch.isMatch(relative, config.coveragePathIgnorePatterns, {
-				contains: true,
-			});
-		},
+		isIgnored: coverageIgnoreMatcher(config.coveragePathIgnorePatterns),
 		rojo: loaded && { rojoDirectory: loaded.rojoDirectory, tree: loaded.project.tree },
 	});
 	if (roots !== undefined) {

@@ -7,7 +7,6 @@ import process from "node:process";
 import type { Mock } from "vitest";
 import { describe, it, vi } from "vitest";
 
-import { posixPath } from "#test/helpers/posix-path.ts";
 import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts";
 import { movableClockCollector } from "#test/helpers/unit/movable-clock.ts";
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
@@ -759,7 +758,7 @@ describe(runProjectLayoutAsync, () => {
 				}),
 			);
 
-			const twin = posixPath(path.resolve("/test", "src/client/a.ts"));
+			const twin = "/test/src/client/a.ts";
 
 			expect(result.coverageDisplayFilter!(twin)).toBeTrue();
 		});
@@ -774,7 +773,7 @@ describe(runProjectLayoutAsync, () => {
 
 			const result = await runClientServerAsync({ config, fileSystem });
 
-			const twin = posixPath(path.resolve("/test", "src/client/a.ts"));
+			const twin = "/test/src/client/a.ts";
 
 			expect(result.coverageDisplayFilter!(twin)).toBeTrue();
 		});

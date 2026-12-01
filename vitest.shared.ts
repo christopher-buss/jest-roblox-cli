@@ -7,7 +7,6 @@ import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config
 export const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-process-start";
 
 const MACHINE_BUDGET_SOURCE = resolve(
-	// sync.sh copies this file to the jest-roblox mirror without the setup.
 	import.meta.dirname,
 	"libs/vitest-utils/src/machine-budget.ts",
 );

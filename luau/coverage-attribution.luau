@@ -1,5 +1,4 @@
 --!strict
--- `s` is the wire key; it must match `RawFileCoverage` on the TypeScript side.
 type FileHitCounts = { s: { number } }
 type HitTableByFile = { [string]: FileHitCounts }
 

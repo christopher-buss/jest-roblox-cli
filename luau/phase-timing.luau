@@ -1,6 +1,4 @@
 --!strict
--- Phase names are a wire contract with `extractLuauTiming` in
--- jest-output/parser.ts.
 local module = {}
 
 export type Phase = {

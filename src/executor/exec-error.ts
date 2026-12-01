@@ -4,7 +4,7 @@ import type { LuauScriptError } from "../jest-output/luau-script-error.ts";
 import type { GameOutputEntry } from "../protocol/game-output.ts";
 import type { RunnerPhase } from "../protocol/runner-error.ts";
 import { EXEC_ERROR_FILE_PATH } from "../types/exec-error-file.ts";
-import type { JestResult } from "../types/jest-result-types.ts";
+import type { ExecErrorTestFileResult, JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import { composeEntryDisplayName } from "../utils/display-name.ts";
 import type { ExecuteResult } from "./executor-types.ts";
@@ -142,7 +142,6 @@ function buildExecErrorJestResult({
 	error: LuauScriptError;
 	startTime: number;
 }): JestResult {
-	// Shape must match what `hasExecError` detects.
 	return {
 		numFailedTests: 0,
 		numPassedTests: 0,
@@ -159,7 +158,7 @@ function buildExecErrorJestResult({
 				testFilePath: EXEC_ERROR_FILE_PATH,
 				testResults: [],
 				timedOut: error.timedOut,
-			},
+			} satisfies ExecErrorTestFileResult,
 		],
 	};
 }

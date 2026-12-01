@@ -2,7 +2,6 @@ import * as path from "node:path";
 import process from "node:process";
 import { describe, it } from "vitest";
 
-import { posixPath } from "#test/helpers/posix-path.ts";
 import {
 	narrowMappedForAgentTable,
 	projectRootFilter,
@@ -11,7 +10,7 @@ import {
 import type { MappedCoverageResult, MappedFileCoverage } from "./mapper-types.ts";
 
 function abs(relative: string): string {
-	return posixPath(path.resolve("/repo", relative));
+	return path.posix.join("/repo", relative);
 }
 
 function createMappedFile(filePath: string): MappedFileCoverage {
@@ -87,6 +86,18 @@ describe(sourceTwinFilter, () => {
 		expect(keep(abs("src/foo.ts"))).toBeTrue();
 	});
 
+	it("should keep twins under POSIX and drive-letter roots as coverage keys them", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const posix = sourceTwinFilter(["src/foo.test.ts"], "/repo");
+		const drive = sourceTwinFilter(["src/foo.test.ts"], "D:/repo");
+
+		expect(posix("/repo/src/foo.ts")).toBeTrue();
+		expect(drive("D:/repo/src/foo.ts")).toBeTrue();
+	});
+
 	it("should keep a file with no test marker as its own twin", ({ expect }) => {
 		expect.assertions(1);
 
@@ -159,6 +170,21 @@ describe(narrowMappedForAgentTable, () => {
 		const narrowed = narrowMappedForAgentTable(result, keep);
 
 		expect(Object.keys(narrowed.files)).toStrictEqual([relativeKey]);
+	});
+
+	it("should pass absolute POSIX and drive-letter keys to the predicate unchanged", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const keys = ["/repo/src/foo.ts", "D:/repo/src/foo.ts"];
+		const seen: Array<string> = [];
+		narrowMappedForAgentTable(createResult(keys), (candidate) => {
+			seen.push(candidate);
+			return true;
+		});
+
+		expect(seen).toStrictEqual(keys);
 	});
 
 	it("should return an empty universe when nothing matches", ({ expect }) => {

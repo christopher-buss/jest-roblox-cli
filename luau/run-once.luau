@@ -193,7 +193,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 					seconds = t_resolveSetupFiles - t_resolveSetupFiles0,
 				},
 				{ name = "jestRunCLI", seconds = t_jestRunCLI - t_jestRunCLI0 },
-				{ name = "total", seconds = os.clock() - t0 },
+				{ name = Protocol.runner.totalPhase, seconds = os.clock() - t0 },
 			}),
 		}))
 	end, {

@@ -11,11 +11,7 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { hashString } from "../utils/hash.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 
-/**
- * Which compiled Luau files to probe. Must agree with
- * `filterCoverageUniverse`: both ask `createCoverageUniverseMatcher` about the
- * same source path.
- */
+/** Which compiled Luau files to probe. */
 export interface InstrumentUniverse {
 	/** Stable digest of the patterns, for the incremental cache. */
 	digest: string;

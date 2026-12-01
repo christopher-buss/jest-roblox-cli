@@ -2,8 +2,6 @@
 local json = require("@std/json")
 local process = require("@std/process")
 
--- src/config/luau-config-lute.ts fills the placeholders below when it
--- writes this file.
 local VALUE_SENTINEL = "__VALUE_SENTINEL__"
 local ERROR_SENTINEL = "__ERROR_SENTINEL__"
 
