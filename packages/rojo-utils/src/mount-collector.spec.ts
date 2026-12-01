@@ -2,7 +2,7 @@ import { describe, it, vi } from "vitest";
 
 import type { PathClassifier, PathKind } from "./mount-collector.ts";
 import { collectMounts, listMounts, pruneAncestors } from "./mount-collector.ts";
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 function allDirectories(): PathKind {
 	return "directory";

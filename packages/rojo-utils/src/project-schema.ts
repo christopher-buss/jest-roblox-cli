@@ -1,6 +1,6 @@
 import { type, type Type } from "arktype";
 
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 export const treeSchema: Type<RojoTreeNode> = type({
 	"$className?": "string",

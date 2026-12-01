@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
 import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import { combineSourceMappers } from "../source-mapper/index.ts";
 import { mergeJestResults } from "../types/jest-result-merge.ts";

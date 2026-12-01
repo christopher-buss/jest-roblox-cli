@@ -20,7 +20,6 @@ import type { BuildManifest, BuildManifestArtifact } from "../coverage-data/buil
 import type { CoverageManifest } from "../coverage-data/manifest.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import type { WorkspaceCoveragePackage } from "./workspace-prepare-types.ts";
 import type { WorkspaceCoverageOptions } from "./workspace-prepare.ts";
 import { emitWorkspaceBuildManifests, prepareWorkspaceCoverage } from "./workspace-prepare.ts";
 
@@ -102,7 +101,7 @@ const FOO_SHADOW = posixPath(
 const FOO_MANIFEST_PATH = path.join(FOO_SHADOW, "coverage-manifest.json");
 
 type LoosePackage = Except<
-	PartialBy<WorkspaceCoveragePackage, keyof CoverageSettings>,
+	PartialBy<WorkspaceCoverageOptions["packages"][number], keyof CoverageSettings>,
 	"rootDir"
 > & {
 	rootDir?: string | undefined;

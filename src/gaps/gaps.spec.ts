@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
 import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
-import type { GapRecord } from "./gap-types.ts";
+import type { GapRecord } from "./gaps.ts";
 import { applyFailureGaps, applyGapRecord, listBlocked } from "./gaps.ts";
 
 const FILE = "ServerScriptService/PkgLute/gap.spec";

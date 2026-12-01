@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 
-import type { SourceLocation } from "../coverage-data/coverage-map.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
+import type { CoverageMap, SourceLocation } from "../coverage-data/coverage-map.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import { resolveSourcePath } from "../coverage-data/source-path.ts";
 import { fileStatementsFor, pendingListFor, pushPendingBranch } from "./mapper-pending.ts";
-import type {
-	PendingCoverage,
-	PendingStatement,
-	PositionResolver,
-	SourceMapped,
-} from "./mapper-types.ts";
+import type { PendingCoverage, PendingStatement } from "./mapper-pending.ts";
+import type { PositionResolver } from "./mapper.ts";
+
+export interface SourceMapped {
+	coverageMap: CoverageMap;
+	resolvePosition: PositionResolver;
+	sourceMapDirectory: string;
+}
 
 interface MappedPosition {
 	column: number;

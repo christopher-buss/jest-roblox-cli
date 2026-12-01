@@ -2,21 +2,42 @@ import { PLACE_CONTENT_ID_NAME, PLACE_CONTENT_ID_SERVICE } from "@isentinel/robl
 import { loadRojoProject } from "@isentinel/rojo-utils";
 import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
+import type { Except } from "type-fest";
+
 import { ConfigError } from "../config/errors.ts";
 import { RUN_CONTEXT_ATTRIBUTE, STAGE_KEY } from "../protocol/staged-place.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { absolutizePackagePaths } from "./absolutize-paths.ts";
 import { readDeclaredGlobIgnorePaths, withReplacedConfigs } from "./glob-ignore.ts";
+import type { PathRedirect } from "./path-redirect.ts";
 import type { HoistedService, PackageHoist } from "./service-hoist.ts";
 import { applyHoistedServices, isSameValue, mergeHoistedServices } from "./service-hoist.ts";
 import { transformToFolder } from "./stage-transform.ts";
 import { injectStubMounts } from "./stub-injection.ts";
-import type {
-	PackageDescriptor,
-	PackageSynthesisInput,
-	UnwrappedPackageSynthesisInput,
-} from "./synthesizer-types.ts";
+import type { StubMount } from "./stubs.ts";
 import { isProperties, isTreeNode } from "./tree-node-guards.ts";
+
+export interface PackageDescriptor {
+	name: string;
+	redirects?: ReadonlyArray<PathRedirect> | undefined;
+	rojoProjectPath: string;
+	spine?: ReadonlyArray<PathRedirect> | undefined;
+	stubMounts?: Array<StubMount> | undefined;
+}
+
+export type UnwrappedPackageDescriptor = Except<PackageDescriptor, "name">;
+
+export type PackageSynthesisInput = UnwrappedPackageSynthesisInput | WrappedPackageSynthesisInput;
+
+interface UnwrappedPackageSynthesisInput {
+	packages: Array<UnwrappedPackageDescriptor>;
+	wrap: false;
+}
+
+interface WrappedPackageSynthesisInput {
+	packages: Array<PackageDescriptor>;
+	wrap?: true | undefined;
+}
 
 interface SynthesizeOptions {
 	contentId?: string | undefined;

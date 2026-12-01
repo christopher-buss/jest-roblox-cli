@@ -1,4 +1,13 @@
-import type { ParsedStack } from "./source-mapper-types.ts";
+export interface StackFrame {
+	column?: number | undefined;
+	dataModelPath: string;
+	line: number;
+}
+
+export interface ParsedStack {
+	frames: Array<StackFrame>;
+	message: string;
+}
 
 const FRAME_REGEX = /\[string "([^"]+)"\]:(\d+)(?::(\d+))?/g;
 

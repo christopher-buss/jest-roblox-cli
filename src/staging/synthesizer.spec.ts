@@ -10,7 +10,7 @@ import { posixPath } from "#test/helpers/posix-path.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { configErrorLike } from "#test/helpers/unit/run-config-error.ts";
 import type { PathRedirect } from "./path-redirect.ts";
-import type { PackageDescriptor } from "./synthesizer-types.ts";
+import type { PackageDescriptor } from "./synthesizer.ts";
 import { synthesize } from "./synthesizer.ts";
 
 const DRIVE_LETTER_PREFIX = /^[A-Za-z]:/;

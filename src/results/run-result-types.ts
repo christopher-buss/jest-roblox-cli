@@ -2,7 +2,7 @@ import type { CoverageReporter } from "../config/config-types.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { CoverageArtifacts } from "../coverage-data/build-manifest.ts";
 import type { CoverageDisplayPredicate } from "../coverage-report/agent-table-filter.ts";
-import type { MappedCoverageResult } from "../coverage-report/mapper-types.ts";
+import type { MappedCoverageResult } from "../coverage-report/mapper.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { BailSummary } from "../types/bail-summary-types.ts";
 import type { JestResult } from "../types/jest-result-types.ts";

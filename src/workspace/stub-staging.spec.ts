@@ -10,9 +10,9 @@ import { fakeTimingCollector, phaseNamesOf } from "#test/helpers/unit/fake-timin
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { STUB_FILENAME } from "#test/helpers/unit/run-constants.ts";
 import type { ResolvedProjectConfig } from "../config/projects.ts";
-import type { WorkspacePackageDescriptor } from "../shadow/workspace-prepare-types.ts";
 import type { WorkspacePackageCoverage } from "../shadow/workspace-prepare.ts";
-import type { PackageDescriptor } from "../staging/synthesizer-types.ts";
+import type { WorkspacePackageDescriptor } from "../shadow/workspace-roots.ts";
+import type { PackageDescriptor } from "../staging/synthesizer.ts";
 import type { TimedPhase, TimingCollector } from "../timing/orchestration-collector.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import { stageWorkspaceStubs } from "./stub-staging.ts";

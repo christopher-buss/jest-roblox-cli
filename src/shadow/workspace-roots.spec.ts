@@ -7,13 +7,13 @@ import { describe, it, vi } from "vitest";
 
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
-import type { PackageIgnore, WorkspacePackageDescriptor } from "./workspace-prepare-types.ts";
+import type { WorkspacePackageDescriptor } from "./workspace-roots.ts";
 import { narrowPackageRoots } from "./workspace-roots.ts";
 
 const PACKAGE_DIRECTORY = path.resolve("/repo/packages/foo");
 const PROJECT_PATH = path.join(PACKAGE_DIRECTORY, "test.project.json");
 
-function noIgnore(): PackageIgnore {
+function noIgnore(): Parameters<typeof narrowPackageRoots>[0]["ignore"] {
 	return {
 		copyMatcher: copyIgnoreMatcher([]),
 		matcher: () => false,

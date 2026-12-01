@@ -6,7 +6,7 @@ import { ConfigError } from "../config/errors.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { STUB_FILENAMES } from "./stub-files.ts";
-import type { StubMount } from "./synthesizer-types.ts";
+import type { StubMount } from "./stubs.ts";
 import { isTreeNode } from "./tree-node-guards.ts";
 
 const STUB_INJECTION_KEY = "jest.config";

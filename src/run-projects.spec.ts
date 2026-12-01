@@ -20,7 +20,7 @@ import type { OpenCloudDispatch } from "./backends/open/cloud/dispatch.ts";
 import type { StreamingHooks } from "./backends/open/cloud/pool.ts";
 import type { StudioDispatch } from "./backends/plugin-payload.ts";
 import type { ResolvedConfig } from "./config/resolved-config.ts";
-import type { RawCoverageData } from "./coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "./coverage-data/raw-coverage.ts";
 import type { PerTestCoverageEntry } from "./protocol/coverage.ts";
 import type { SnapshotWrites } from "./protocol/runner-fields.ts";
 import { type FormattedExecuteResult, runProjectsAsync } from "./run-projects.ts";

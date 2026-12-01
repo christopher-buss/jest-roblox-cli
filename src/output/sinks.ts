@@ -18,6 +18,7 @@ import {
 	writeGameOutput,
 	writeGroupedGameOutput,
 } from "../game-output/game-output.ts";
+import type { PackageGameOutput } from "../game-output/game-output.ts";
 import type {
 	OutputSettings,
 	ProjectResult,
@@ -25,7 +26,6 @@ import type {
 	UnitTypecheckResult,
 } from "../results/run-result-types.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
-import type { PackageGameOutput } from "../types/game-output-types.ts";
 import { mergeResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { FileSystem } from "../utils/file-system.ts";

@@ -1,4 +1,4 @@
-import type { RawCoverageData, RawFileCoverage } from "./coverage-types.ts";
+import type { RawCoverageData, RawFileCoverage } from "./raw-coverage.ts";
 
 export function mergeRawCoverage(
 	target: RawCoverageData | undefined,

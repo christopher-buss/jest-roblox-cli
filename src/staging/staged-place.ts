@@ -8,7 +8,7 @@ import { ROJO_BUILD_SPAN } from "../timing/span-names.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { buildPlaceAsync, type PlaceReuseOptions } from "./place-builder.ts";
-import type { PackageSynthesisInput } from "./synthesizer-types.ts";
+import type { PackageSynthesisInput } from "./synthesizer.ts";
 
 export type StagedPlaceOptions = PackageSynthesisInput & {
 	cacheDirectory: string;

@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { captureError } from "#test/helpers/unit/errors";
 import { mapFsPathToDataModel, mapFsRootToDataModel } from "./path-mapper.ts";
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 function makeRojoTree(): RojoTreeNode {
 	return {

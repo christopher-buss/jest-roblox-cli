@@ -10,7 +10,7 @@ import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
 import type { ResolvedProjectConfig } from "../config/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { PrepareCoverageResult } from "../shadow/prepare-types.ts";
+import type { PrepareCoverageResult } from "../shadow/prepare.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { RunSeams } from "./seams.ts";
 import { stageRunAsync } from "./staging.ts";

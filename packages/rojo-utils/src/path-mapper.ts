@@ -1,6 +1,6 @@
 import { collectPaths } from "./mount-paths.ts";
-import type { RojoTreeNode } from "./rojo-types.ts";
 import { findInTree } from "./tree-mapper.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 const TRAILING_SLASH = /\/$/;
 

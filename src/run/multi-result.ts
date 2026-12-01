@@ -4,9 +4,9 @@ import { pickCoverageSettings } from "../config/coverage-settings.ts";
 import { collectProjectRoots } from "../config/filter-projects-by-files.ts";
 import type { ResolvedProjectConfig } from "../config/projects.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
 import type { CoverageManifest } from "../coverage-data/manifest.ts";
 import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import {
 	type CoverageDisplayPredicate,
 	projectRootFilter,

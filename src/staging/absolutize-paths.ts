@@ -7,7 +7,7 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import type { PathRedirect } from "./path-redirect.ts";
 import { redirectPath } from "./path-redirect.ts";
-import type { UnwrappedPackageDescriptor } from "./synthesizer-types.ts";
+import type { UnwrappedPackageDescriptor } from "./synthesizer.ts";
 import { isTreeNode } from "./tree-node-guards.ts";
 
 interface AbsolutizeOptions {

@@ -4,7 +4,7 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { findExpectationColumn } from "./column-finder.ts";
 import type { PathResolver } from "./path-resolver.ts";
-import type { StackFrame } from "./source-mapper-types.ts";
+import type { StackFrame } from "./stack-parser.ts";
 import type { V3Mapper } from "./v-3-mapper.ts";
 
 export interface MappedFrame {

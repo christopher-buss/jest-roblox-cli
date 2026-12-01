@@ -9,7 +9,7 @@ import {
 	pendingListFor,
 	pushPendingBranch,
 } from "./mapper-pending.ts";
-import type { PendingBranch } from "./mapper-types.ts";
+import type { PendingBranch } from "./mapper-pending.ts";
 
 const span = { end: { column: 4, line: 2 }, start: { column: 0, line: 1 } };
 

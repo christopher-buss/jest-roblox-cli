@@ -2,6 +2,7 @@ import * as crypto from "node:crypto";
 import * as path from "node:path";
 import picomatch from "picomatch";
 
+import type { CoverageSettings } from "../config/coverage-settings.ts";
 import type { BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
 import {
 	BUILD_MANIFEST_FILE,
@@ -23,7 +24,7 @@ import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import type { CoverageRoot } from "./coverage-root.ts";
 import type { NarrowedMount } from "./narrow-roots.ts";
 import { createCoverageManifest, prepareShadowTree, type ShadowTree } from "./shadow-tree.ts";
-import type { WorkspaceCoveragePackage } from "./workspace-prepare-types.ts";
+import type { WorkspacePackageDescriptor } from "./workspace-roots.ts";
 import { narrowPackageRoots } from "./workspace-roots.ts";
 
 /** One package's instrumented roots and their manifest. */
@@ -59,6 +60,9 @@ export interface WorkspaceCoverageOptions {
 	/** Reads each package tsconfig for compiled output roots. */
 	tsconfigReader?: TsconfigReader;
 }
+
+/** One package to instrument, with its resolved coverage settings. */
+type WorkspaceCoveragePackage = CoverageSettings & WorkspacePackageDescriptor;
 
 interface PackagePaths {
 	manifestPath: string;

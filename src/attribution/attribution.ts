@@ -1,9 +1,9 @@
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
 import type {
 	CoverageManifest,
 	InstrumentedFileRecord,
 	TestRecord,
 } from "../coverage-data/manifest.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { TestSourceResolver } from "./test-source.ts";
 

@@ -1,6 +1,6 @@
 import { type } from "arktype";
 
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import { normalizeRawCoverage } from "../coverage-data/raw-coverage.ts";
 import { type PerTestCoverageEntry, perTestCoverageSchema } from "../protocol/coverage.ts";
 import { RunnerAbandon, RunnerErrorCode } from "../protocol/runner-error.ts";

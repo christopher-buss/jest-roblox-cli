@@ -1,6 +1,6 @@
 import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
-import type { GapRecord } from "../gaps/gap-types.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
+import type { GapRecord } from "../gaps/gaps.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { EnvelopeEntry } from "../protocol/envelope.ts";

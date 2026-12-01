@@ -5,7 +5,36 @@ import type { FileSystem } from "./file-system.ts";
 import { nodeFileSystem } from "./file-system.ts";
 import { treeSchema } from "./project-schema.ts";
 import { resolveNestedProjects } from "./rojo-tree.ts";
-import type { LoadedRojoProject, RojoProject } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
+
+/**
+ * The validated fields understood by this library; other fields remain on raw.
+ */
+export interface RojoProject {
+	/**
+	 * The root instance name used when this project is nested under a
+	 * directory.
+	 */
+	name: string;
+	/** Optional Rojo server port retained from the project file. */
+	servePort?: number | undefined;
+	/** Root instance metadata and child instances. */
+	tree: RojoTreeNode;
+}
+
+/**
+ * Result of `loadRojoProject`: the validated narrow shape plus the original
+ * parsed JSON. Callers that need top-level fields beyond name/servePort/tree
+ * (gameId, placeId, globIgnorePaths, etc.) read them from `raw` rather than
+ * re-parsing the project file.
+ */
+export interface LoadedRojoProject extends RojoProject {
+	/**
+	 * Original parsed object, including fields outside the validated
+	 * interface.
+	 */
+	raw: JSONObject;
+}
 
 const PROJECT_FILE_SUFFIX = ".project.json";
 

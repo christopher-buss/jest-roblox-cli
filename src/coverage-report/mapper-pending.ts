@@ -2,13 +2,38 @@ import assert from "node:assert/strict";
 
 import type { SourceLocation } from "../coverage-data/coverage-map.ts";
 import type {
-	FileStatements,
 	MappedCoverageResult,
 	MappedFileCoverage,
-	PendingBranch,
-	PendingCoverage,
-	PendingFunction,
-} from "./mapper-types.ts";
+	MappedPosition,
+	MappedSpan,
+} from "./mapper.ts";
+
+export interface PendingStatement {
+	end: MappedPosition;
+	hitCount: number;
+	start: MappedPosition;
+}
+
+export type FileStatements = Map<number, Array<PendingStatement>>;
+
+export interface PendingBranch {
+	armHitCounts: Array<number>;
+	loc: MappedSpan;
+	locations: Array<MappedSpan>;
+	type: string;
+}
+
+export interface PendingCoverage {
+	branches: Map<string, Array<PendingBranch>>;
+	functions: Map<string, Array<PendingFunction>>;
+	statements: Map<string, FileStatements>;
+}
+
+interface PendingFunction {
+	name: string;
+	hitCount: number;
+	loc: MappedSpan;
+}
 
 interface PushPendingBranchOptions {
 	armHitCounts: Array<number>;

@@ -8,7 +8,7 @@ import { nodeFileSystem } from "../utils/file-system.ts";
 import { findExpectationColumn } from "./column-finder.ts";
 import { createFrameMapper, createLineMapper, type MappedFrame } from "./frame-mapper.ts";
 import { createPathResolver, luauInitToIndex } from "./path-resolver.ts";
-import type { StackFrame } from "./source-mapper-types.ts";
+import type { StackFrame } from "./stack-parser.ts";
 import { parseStack } from "./stack-parser.ts";
 import { createV3Mapper } from "./v-3-mapper.ts";
 

@@ -13,7 +13,14 @@ import {
 } from "./stub-files.ts";
 import type { StubConfig } from "./stub-serializer.ts";
 import { serializeToLuau } from "./stub-serializer.ts";
-import type { StubMount } from "./synthesizer-types.ts";
+
+/** A generated `jest.config` stub and where it mounts. */
+export interface StubMount {
+	/** Absolute path of the stub file. */
+	absStubPath: string;
+	/** Slash-joined DataModel path of the node that receives the stub. */
+	dataModelPath: string;
+}
 
 export function assertMountContained({
 	fsPath,

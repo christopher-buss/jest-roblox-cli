@@ -8,14 +8,17 @@ import type { UnitTypecheckResult } from "../results/run-result-types.ts";
 import type { RunRefusal, StagedInputs, TestSelection } from "../run/pipeline.ts";
 import { attachCoverageManifests, type WorkspaceProjectResult } from "./coverage-attach.ts";
 import { prepareWorkspaceDispatch } from "./dispatch.ts";
-import { type OpenedWorkspaceRun, openWorkspaceRunAsync } from "./open-run.ts";
+import {
+	type OpenedWorkspaceRun,
+	openWorkspaceRunAsync,
+	type RunWorkspaceOptions,
+} from "./open-run.ts";
 import {
 	type StagedWorkspacePlace,
 	stageWorkspacePlaceAsync,
 	synthesizedPlaceFile,
 } from "./place-staging.ts";
 import { EMPTY_RESULT } from "./result.ts";
-import type { RunWorkspaceOptions } from "./run-stage-types.ts";
 import type { PendingEntry, TypeTestProject, WorkspaceTestSelection } from "./test-selection.ts";
 import {
 	runWorkspaceTypecheckPassAsync,

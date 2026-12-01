@@ -2,8 +2,8 @@
 /* eslint-disable flawless/prefer-ending-with-an-expect -- the host test measures rather than asserts. */
 import { describe, it } from "vitest";
 
-import type { RawCoverageData } from "#src/coverage-data/coverage-types.ts";
 import { mergeRawCoverage } from "#src/coverage-data/merge-raw-coverage.ts";
+import type { RawCoverageData } from "#src/coverage-data/raw-coverage.ts";
 
 const ENTRIES_PER_FILE = 40;
 

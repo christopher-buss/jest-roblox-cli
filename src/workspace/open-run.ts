@@ -1,13 +1,46 @@
 import * as path from "node:path";
 
+import type { CliOptions, WorkspaceRunOptions } from "../config/resolved-config.ts";
+import type { SetupResolverFactory } from "../config/setup-resolver.ts";
+import type { ExecuteJobs } from "../executor/executor.ts";
+import type { RunProgress } from "../progress/run-progress.ts";
 import { resolvePartialRun } from "../related/partial-run.ts";
 import { runPreflight } from "../staging/preflight.ts";
+import type { TimingCollector } from "../timing/orchestration-collector.ts";
+import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
+import type { RunTypecheck } from "../typecheck/runner.ts";
+import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../utils/work-directory.ts";
+import type { PrepareCoverage } from "./coverage-attach.ts";
+import type { LoadedPackage, WorkspacePackage } from "./package-loader.ts";
 import { loadWorkspacePackages } from "./package-loader.ts";
 import { resolvePackageContextsAsync } from "./project-contexts.ts";
-import type { OpenedWorkspace, RunWorkspaceOptions } from "./run-stage-types.ts";
+import type { StreamingAggregatorOnEntry } from "./streaming-aggregator.ts";
 import { selectWorkspaceTests, type WorkspaceTestSelection } from "./test-selection.ts";
+
+export interface RunWorkspaceOptions {
+	childProcess: ChildProcessRunner;
+	cli: CliOptions;
+	createSetupResolver: SetupResolverFactory;
+	cwd: string;
+	fileSystem: FileSystem;
+	onStreamingResult?: StreamingAggregatorOnEntry | undefined;
+	packages: Array<WorkspacePackage>;
+	prepareCoverage: PrepareCoverage;
+	progress: RunProgress;
+	runOptions: WorkspaceRunOptions;
+	runProjects: ExecuteJobs;
+	runTypecheck: RunTypecheck;
+	timing: TimingCollector;
+	tsconfigReader: TsconfigReader;
+	workspaceRoot: string;
+}
+
+interface OpenedWorkspace {
+	cacheDirectory: string;
+	loaded: Array<LoadedPackage>;
+}
 
 const WORKSPACE_CACHE_DIRECTORY = path.join(WORK_DIRECTORY, "workspace");
 

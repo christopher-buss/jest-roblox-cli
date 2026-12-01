@@ -8,7 +8,7 @@ import { describe, it, type Mock, type TestContext, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { createMemoryReportEnvironment } from "#test/helpers/unit/memory-report-context.ts";
-import type { MappedCoverageResult, MappedFileCoverage } from "./mapper-types.ts";
+import type { MappedCoverageResult, MappedFileCoverage } from "./mapper.ts";
 import type { createReporter as registryReporter } from "./reporter-registry.ts";
 import { checkThresholds, generateReports, printCoverageHeader } from "./reporter.ts";
 

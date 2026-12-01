@@ -2,7 +2,7 @@ import * as path from "node:path";
 
 import type { NonInstrumentedFileRecord } from "../coverage-data/manifest.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
-import type { StubMount } from "../staging/synthesizer-types.ts";
+import type { StubMount } from "../staging/stubs.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import {

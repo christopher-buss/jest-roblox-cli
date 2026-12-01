@@ -1,7 +1,7 @@
 import { fromExact } from "@total-typescript/shoehorn";
 
 import type { StudioDispatch } from "#src/backends/plugin-payload.ts";
-import type { RawCoverageData } from "#src/coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "#src/coverage-data/raw-coverage.ts";
 import type { ConfiguredJob } from "#src/executor/executor-types.ts";
 import type { JestResult } from "#src/types/jest-result-types.ts";
 

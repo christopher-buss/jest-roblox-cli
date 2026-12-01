@@ -3,7 +3,7 @@ import process from "node:process";
 import { coverageKeyOf } from "../coverage-data/coverage-universe.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { sourceTwinOf } from "../utils/test-file-kind.ts";
-import type { MappedCoverageResult } from "./mapper-types.ts";
+import type { MappedCoverageResult } from "./mapper.ts";
 
 /** Decides whether a source file shows in the agent text table. */
 export type CoverageDisplayPredicate = (normalizedAbsolutePath: string) => boolean;

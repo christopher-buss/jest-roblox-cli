@@ -5,7 +5,7 @@ import type { FileSystem } from "./file-system.ts";
 import { nodeFileSystem } from "./file-system.ts";
 import { isAbsoluteMount, resolveMountPath, resolveNativeMountPath } from "./mount-paths.ts";
 import { treeSchema } from "./project-schema.ts";
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 import { isOptionalPath, isRojoTreeNode } from "./tree-node.ts";
 
 const nestedProjectSchema = type({ tree: treeSchema });

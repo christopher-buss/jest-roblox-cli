@@ -2,16 +2,84 @@ import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
 
 import * as path from "node:path";
 
+import type { CoverageMap } from "../coverage-data/coverage-map.ts";
 import { readCoverageMap } from "../coverage-data/coverage-map.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
 import { readUnlessMissing } from "../coverage-data/manifest-parse.ts";
 import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { nodeFileSystem } from "../utils/file-system.ts";
 import { passthroughFile } from "./mapper-passthrough.ts";
 import { buildMappedResult, createPendingCoverage } from "./mapper-pending.ts";
 import { mapSourceMappedFile } from "./mapper-source-mapped.ts";
-import type { FileResources, MappedCoverageResult, PositionResolver } from "./mapper-types.ts";
+
+/** A position in a source file. */
+export interface MappedPosition {
+	/** Column of the position. */
+	column: number;
+	/** Line of the position. */
+	line: number;
+}
+
+/** A range in a source file. */
+export interface MappedSpan {
+	/** Where the range ends. */
+	end: MappedPosition;
+	/** Where the range starts. */
+	start: MappedPosition;
+}
+
+/** Istanbul-shaped coverage for one source file. */
+export interface MappedFileCoverage {
+	/** Per-arm hit counts, keyed by branch id. */
+	b: Record<string, Array<number>>;
+	/** Branch spans and arm locations, keyed by branch id. */
+	branchMap: Record<
+		string,
+		{
+			/** Span from the first arm's start to the last arm's end. */
+			loc: MappedSpan;
+			/** One span per arm, in arm order. */
+			locations: Array<MappedSpan>;
+			/** Istanbul branch kind. */
+			type: string;
+		}
+	>;
+	/** Hit counts, keyed by function id. */
+	f: Record<string, number>;
+	/** Function names and spans, keyed by function id. */
+	fnMap: Record<
+		string,
+		{
+			/** Span of the function. */
+			loc: MappedSpan;
+			/** Function name as reported. */
+			name: string;
+		}
+	>;
+	/** Source file path the coverage belongs to. */
+	path: string;
+	/** Hit counts, keyed by statement id. */
+	s: Record<string, number>;
+	/** Statement spans, keyed by statement id. */
+	statementMap: Record<string, MappedSpan>;
+}
+
+/** Mapped coverage for every source file. */
+export interface MappedCoverageResult {
+	/** Per-file coverage, keyed by source path. */
+	files: Record<string, MappedFileCoverage>;
+}
+
+/** Maps a generated position back to its original source position. */
+export type PositionResolver = (position: GeneratedPosition) => OriginalPosition;
+
+export interface FileResources {
+	coverageMap: CoverageMap;
+	resolvePosition: PositionResolver | undefined;
+	sourceKey: string;
+	sourceMapDirectory: string;
+}
 
 /**
  * Inputs to {@link mapCoverageToTypeScript}.
@@ -28,6 +96,33 @@ export interface CoverageMappingOptions {
 }
 
 export type CoverageMapper = typeof mapCoverageToTypeScript;
+
+/** The source position a generated position maps to, or all nulls when none. */
+type OriginalPosition =
+	| {
+			/** Column in the source file. */
+			column: number;
+			/** Line in the source file. */
+			line: number;
+			/** Source file, or null when the map names none. */
+			source: null | string;
+	  }
+	| {
+			/** No mapping. */
+			column: null;
+			/** No mapping. */
+			line: null;
+			/** No mapping. */
+			source: null;
+	  };
+
+/** A position in the generated Luau file. */
+interface GeneratedPosition {
+	/** Column in the generated file. */
+	column: number;
+	/** Line in the generated file. */
+	line: number;
+}
 
 /** Builds a position resolver from a raw source map. */
 type TraceMapFactory = (rawSourceMap: string) => PositionResolver;

@@ -1,12 +1,8 @@
 import type { SourceLocation } from "../coverage-data/coverage-map.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import { fileStatementsFor, pendingListFor, pushPendingBranch } from "./mapper-pending.ts";
-import type {
-	FileResources,
-	PendingBranch,
-	PendingCoverage,
-	PendingStatement,
-} from "./mapper-types.ts";
+import type { PendingBranch, PendingCoverage, PendingStatement } from "./mapper-pending.ts";
+import type { FileResources } from "./mapper.ts";
 
 interface PassthroughOptions {
 	fileCoverage: RawCoverageData[string];

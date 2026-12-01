@@ -27,7 +27,7 @@ import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { WorkspaceProjectResult } from "./coverage-attach.ts";
 import type { WorkspaceLayoutInput } from "./layout.ts";
 import { createWorkspaceLayout } from "./layout.ts";
-import type { RunWorkspaceOptions } from "./run-stage-types.ts";
+import type { RunWorkspaceOptions } from "./open-run.ts";
 import type { createWorkspaceRunStages, WorkspaceRunStages } from "./run-stages.ts";
 import type { WorkspaceRunnerOutput } from "./typecheck-pass.ts";
 

@@ -1,6 +1,6 @@
 import { assert, describe, it } from "vitest";
 
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import { LuauScriptError } from "../jest-output/luau-script-error.ts";
 import type { EnvelopeEntry } from "../protocol/envelope.ts";
 import type { SnapshotWrites } from "../protocol/runner-fields.ts";

@@ -11,7 +11,7 @@ import { createPassingResult } from "#test/helpers/unit/executor-spec-results.ts
 import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { RawBackendEntry } from "../backends/interface.ts";
-import type { GapRecord } from "../gaps/gap-types.ts";
+import type { GapRecord } from "../gaps/gaps.ts";
 import type { ConfiguredJob, ExecuteResult } from "./executor-types.ts";
 import { type EntryContext, processOrRecoverEntry } from "./process-entry.ts";
 

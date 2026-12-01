@@ -41,7 +41,7 @@ import type {
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import type { PrepareCoverageResult } from "./prepare-types.ts";
+import type { PrepareCoverageResult } from "./prepare.ts";
 import { prepareCoverageAsync, toCoverageArtifacts } from "./prepare.ts";
 import type { ShadowBake, ShadowLayout } from "./spine.ts";
 

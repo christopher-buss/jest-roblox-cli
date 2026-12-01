@@ -3,7 +3,7 @@ import process from "node:process";
 import { describe, it } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
-import type { MappedCoverageResult, MappedFileCoverage } from "../coverage-report/mapper-types.ts";
+import type { MappedCoverageResult, MappedFileCoverage } from "../coverage-report/mapper.ts";
 import {
 	coverageIgnoreMatcher,
 	coverageKeyOf,

@@ -1,4 +1,4 @@
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 import { isRojoTreeNode, unwrapPath } from "./tree-node.ts";
 
 /** Filesystem classification supplied by the host, without disk access here. */

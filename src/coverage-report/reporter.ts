@@ -11,7 +11,7 @@ import { plural } from "../terminal/plural.ts";
 import { readTerminalColumns } from "../terminal/width.ts";
 import { type CoverageDisplayPredicate, narrowMappedForAgentTable } from "./agent-table-filter.ts";
 import { buildCoverageMap } from "./istanbul-coverage-map.ts";
-import type { MappedCoverageResult } from "./mapper-types.ts";
+import type { MappedCoverageResult } from "./mapper.ts";
 import { createReporter } from "./reporter-registry.ts";
 
 /** Inputs of {@link generateReports}. */

@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
-import type { RojoTreeNode } from "./rojo-types.ts";
 import { findInTree, matchNodePath } from "./tree-mapper.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 describe(matchNodePath, () => {
 	it("should match an optional $path exactly", ({ expect }) => {

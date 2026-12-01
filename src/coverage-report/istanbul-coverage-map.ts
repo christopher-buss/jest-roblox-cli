@@ -1,7 +1,7 @@
 import istanbulCoverage from "istanbul-lib-coverage";
 import * as path from "node:path";
 
-import type { MappedCoverageResult, MappedFileCoverage } from "./mapper-types.ts";
+import type { MappedCoverageResult, MappedFileCoverage } from "./mapper.ts";
 
 type FileCoverageData = istanbulCoverage.FileCoverageData;
 

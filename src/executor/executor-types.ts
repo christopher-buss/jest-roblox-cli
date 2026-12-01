@@ -1,7 +1,7 @@
 import type { AttributionResult } from "../attribution/attribution.ts";
 import type { ProjectJob } from "../backends/interface.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";

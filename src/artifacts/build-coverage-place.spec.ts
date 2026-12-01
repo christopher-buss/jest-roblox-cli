@@ -10,7 +10,7 @@ import { basenameSetupResolver } from "#test/helpers/unit/setup-resolver.ts";
 import type { ResolvedProjectConfig } from "../config/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { RunSeams } from "../run/seams.ts";
-import type { PrepareCoverageResult } from "../shadow/prepare-types.ts";
+import type { PrepareCoverageResult } from "../shadow/prepare.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { buildCoveragePlaceAsync } from "./build-coverage-place.ts";
 

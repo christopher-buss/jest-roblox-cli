@@ -1,6 +1,6 @@
 import type { WorkspaceRunOptions } from "../config/resolved-config.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
 import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { CoverageMapper } from "../coverage-report/mapper.ts";
 import { toCoverageUnit } from "../results/coverage-unit.ts";
 import type { CoverageUnitSettings } from "../results/coverage-unit.ts";

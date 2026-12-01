@@ -31,8 +31,8 @@ import type { JestResult } from "../types/jest-result-types.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { PrepareCoverage, WorkspaceProjectResult } from "./coverage-attach.ts";
+import type { RunWorkspaceOptions } from "./open-run.ts";
 import type { PackageInfo } from "./package-resolver.ts";
-import type { RunWorkspaceOptions } from "./run-stage-types.ts";
 import { createWorkspaceRunStages } from "./run-stages.ts";
 import type { WorkspaceRunnerOutput } from "./typecheck-pass.ts";
 

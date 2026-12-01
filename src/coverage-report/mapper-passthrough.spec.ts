@@ -5,9 +5,9 @@ import { describe, it } from "vitest";
 import { emptyPending, pendingResult } from "#test/helpers/unit/coverage-instr-pending.ts";
 import { createCoverageMap } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import type { CoverageMapFile } from "#test/helpers/unit/coverage-spec-mapper.ts";
-import type { RawCoverageData } from "../coverage-data/coverage-types.ts";
+import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import { passthroughFile } from "./mapper-passthrough.ts";
-import type { MappedFileCoverage } from "./mapper-types.ts";
+import type { MappedFileCoverage } from "./mapper.ts";
 
 function twoArmIfMap(): CoverageMapFile {
 	return createCoverageMap(

@@ -15,7 +15,7 @@ import {
 } from "./place-reuse.ts";
 import { relativizeProjectPaths } from "./relativize-paths.ts";
 import { poolSharedMounts, SHARED_POOL_PASS_VERSION } from "./shared-pool.ts";
-import type { PackageSynthesisInput } from "./synthesizer-types.ts";
+import type { PackageSynthesisInput } from "./synthesizer.ts";
 import { synthesize } from "./synthesizer.ts";
 
 const PINNED_SHADOW_DIR = "pinned-shadow";

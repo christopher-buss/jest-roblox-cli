@@ -7,7 +7,13 @@ import { pickCoverageSettings } from "../config/coverage-settings.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { requireRojoProject } from "../config/rojo-project.ts";
 import { toBuildManifestFiles } from "../coverage-data/build-manifest.ts";
-import type { BuildManifestProject, CoverageArtifacts } from "../coverage-data/build-manifest.ts";
+import type {
+	BuildManifestArtifact,
+	BuildManifestFileRecord,
+	BuildManifestProject,
+	CoverageArtifacts,
+} from "../coverage-data/build-manifest.ts";
+import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
 import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
 import type { CoverageManifest } from "../coverage-data/manifest.ts";
 import { writeManifest } from "../coverage-data/manifest.ts";
@@ -27,16 +33,33 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 import { toPathRedirects } from "./coverage-root.ts";
 import { narrowConfiguredRoots } from "./luau-roots.ts";
-import type {
-	CoverageInputs,
-	InstrumentedCoverage,
-	PrepareCoverageResult,
-} from "./prepare-types.ts";
+import type { NarrowedMount } from "./narrow-roots.ts";
+import type { ShadowTree } from "./shadow-tree.ts";
 import { createCoverageManifest, prepareShadowTree } from "./shadow-tree.ts";
 import { createShadowLayout } from "./spine.ts";
 import type { ShadowBake } from "./spine.ts";
 
 const INPUT_DIGEST_PATH = `${WORK_DIRECTORY}/input-digests`;
+
+/** What a coverage run's preparation produced. */
+export interface PrepareCoverageResult {
+	/** Shared UUID for the sibling Build + Coverage manifests. */
+	buildId: string;
+	/** The instrumented place this run resolved (built fresh or reused). */
+	coveragePlace: BuildManifestArtifact;
+	/** SHA-256 of each compiled `.luau`, for the caller's Build Manifest. */
+	files: Record<string, BuildManifestFileRecord>;
+	/** Host time spent instrumenting into the shadow tree. */
+	instrumentMs: number;
+	/** The Coverage Manifest this run wrote. */
+	manifest: CoverageManifest;
+	/** Path of the instrumented place file. */
+	placeFile: string;
+	/** Whether the place was rebuilt this run rather than reused. */
+	rebuilt: boolean;
+	/** Host time spent on the stub bake, reuse gate and place build. */
+	stagingMs: number;
+}
 
 /** Injectable seams and run inputs for {@link prepareCoverageAsync}. */
 export interface PrepareCoverageOptions {
@@ -56,6 +79,20 @@ export interface PrepareCoverageOptions {
 	timing?: TimingCollector | undefined;
 	/** How a tsconfig is read. Defaults to the real one. */
 	tsconfigReader: TsconfigReader;
+}
+
+interface CoverageInputs {
+	fileSystem: FileSystem;
+	layout: CoverageLayout;
+	narrowed: Array<NarrowedMount>;
+	rojoInputsHash: string | undefined;
+	rojoProjectPath: string;
+	universe: InstrumentUniverse | undefined;
+}
+
+interface InstrumentedCoverage {
+	inputs: CoverageInputs;
+	shadow: ShadowTree;
 }
 
 interface CoverageInputSources {

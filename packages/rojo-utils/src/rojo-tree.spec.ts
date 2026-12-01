@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import { captureError } from "#test/helpers/unit/errors";
 import { makeFileSystem } from "#test/helpers/unit/file-system";
 import { resolveNestedProjects, resolveNestedProjectSources } from "./rojo-tree.ts";
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 function makeNestedDirectoryProject(): ReturnType<typeof makeFileSystem> {
 	return makeFileSystem({

@@ -8,7 +8,7 @@ import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
 import { makeExecuteResult } from "#test/helpers/unit/spec-results.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { CoverageManifest } from "../coverage-data/manifest.ts";
-import type { MappedCoverageResult } from "../coverage-report/mapper-types.ts";
+import type { MappedCoverageResult } from "../coverage-report/mapper.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { PartialRun } from "../related/partial-run.ts";
 import type { ProjectResult } from "../results/run-result-types.ts";

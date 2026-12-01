@@ -7,7 +7,7 @@ import {
 	rebaseTreePaths,
 	resolveMountPath,
 } from "./mount-paths.ts";
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 
 describe(collectPaths, () => {
 	it("should filter object metadata and optional-looking child properties", ({ expect }) => {

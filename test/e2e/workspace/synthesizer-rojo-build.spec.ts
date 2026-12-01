@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { describe, inject, it, type TestContext } from "vitest";
 
 import { buildPlaceAsync } from "#src/staging/place-builder.ts";
-import type { PackageDescriptor } from "#src/staging/synthesizer-types.ts";
+import type { PackageDescriptor } from "#src/staging/synthesizer.ts";
 import { nodeChildProcessRunner } from "#src/utils/child-process.ts";
 import { nodeFileSystem } from "#src/utils/file-system.ts";
 import {

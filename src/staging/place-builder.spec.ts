@@ -20,7 +20,7 @@ import {
 	type BuildPlaceOptions,
 	type PlaceReuseOptions,
 } from "./place-builder.ts";
-import type { PackageDescriptor, UnwrappedPackageDescriptor } from "./synthesizer-types.ts";
+import type { PackageDescriptor, UnwrappedPackageDescriptor } from "./synthesizer.ts";
 
 type ComputeInputsKey = NonNullable<PlaceReuseOptions["computeInputsKey"]>;
 

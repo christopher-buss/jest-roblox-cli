@@ -1,6 +1,6 @@
 import { join, relative } from "node:path";
 
-import type { RojoTreeNode } from "./rojo-types.ts";
+import type { RojoTreeNode } from "./tree-node.ts";
 import { isOptionalPath, isRojoTreeNode } from "./tree-node.ts";
 
 const ABSOLUTE_MOUNT = /^(?:[/\\]|[A-Za-z]:[/\\])/;

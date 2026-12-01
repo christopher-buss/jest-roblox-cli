@@ -3,7 +3,7 @@ import { toPathRedirects } from "../shadow/coverage-root.ts";
 import type { WorkspacePackageCoverage } from "../shadow/workspace-prepare.ts";
 import { stageProjectStubs } from "../staging/stage-stubs.ts";
 import { collectStubMounts } from "../staging/stubs.ts";
-import type { PackageDescriptor } from "../staging/synthesizer-types.ts";
+import type { PackageDescriptor } from "../staging/synthesizer.ts";
 import type { TimedPhase, TimingCollector } from "../timing/orchestration-collector.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { PackageContext } from "./project-contexts.ts";
