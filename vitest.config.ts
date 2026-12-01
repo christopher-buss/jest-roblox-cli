@@ -145,7 +145,13 @@ export const unitProject = {
 		},
 		deps: sharedUnitProject.test.deps,
 		env: {
+			COLUMNS: "",
 			GITHUB_ACTIONS: "",
+			JEST_ROBLOX_OCALE_MAX_RETRIES: "",
+			JEST_ROBLOX_OPEN_CLOUD_BASE_URL: "",
+			JEST_ROBLOX_PLACE_ID: "",
+			JEST_ROBLOX_STUDIO_DISCOVERY: "",
+			JEST_ROBLOX_UNIVERSE_ID: "",
 		},
 		exclude: [
 			"src/**/__fixtures__/**",
@@ -229,6 +235,7 @@ export default mergeConfig(
 						},
 						env: {
 							GITHUB_ACTIONS: "",
+							JEST_ROBLOX_LUTE_PATH: "",
 							JITI_ALIAS: JITI_SOURCE_ALIAS,
 						},
 						include: ["test/integration/**/*.spec.ts"],
