@@ -1,7 +1,11 @@
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 
-import { type PartialStrykerOptions, sharedConfig } from "./stryker.shared.config.ts";
+import {
+	type PartialStrykerOptions,
+	sharedConfig,
+	vitestOptions,
+} from "./stryker.shared.config.ts";
 
 const CPU_SHARE = 0.75;
 const MAX_CONCURRENCY = 12;
@@ -33,9 +37,7 @@ const config: PartialStrykerOptions = {
 	],
 	timeoutMS: 10_000,
 	tsconfigFile: "tsconfig.json",
-	vitest: {
-		configFile: join(import.meta.dirname, "vitest.stryker.config.ts"),
-	},
+	vitest: vitestOptions(join(import.meta.dirname, "vitest.stryker.config.ts")),
 };
 
 export default config;

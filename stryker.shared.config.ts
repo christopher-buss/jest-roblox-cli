@@ -32,6 +32,14 @@ export const strykerPlugins: Array<ValuePlugin<PluginKind.Ignore>> = [
 	}),
 ];
 
+/** The `vitest` options a project's config sets. */
+export interface VitestRunnerOptions {
+	/** The Vitest config file Stryker runs. */
+	configFile: string;
+	/** Whether mutant runs reuse the Vitest pool worker. */
+	reuseWorkers?: boolean;
+}
+
 /**
  * The `break` threshold a run should enforce, given a package's own floor.
  *
@@ -42,6 +50,16 @@ export const strykerPlugins: Array<ValuePlugin<PluginKind.Ignore>> = [
  */
 export function scopedBreak(floor: number): null | number {
 	return process.env["MUTATE_SCOPED"] === undefined ? floor : null;
+}
+
+/**
+ * The `vitest` options for a project's config.
+ *
+ * @param configFile - The Vitest config file Stryker runs.
+ * @returns The options for the config's `vitest` key.
+ */
+export function vitestOptions(configFile: string): VitestRunnerOptions {
+	return { configFile };
 }
 
 /** Stryker options every project's config starts from. */
