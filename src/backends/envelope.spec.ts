@@ -87,7 +87,7 @@ describe("envelope entries", () => {
 					elapsedMs: 5,
 					jestOutput: '{"a":1}',
 					jobIndex: 0,
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "client",
 				},
 			],

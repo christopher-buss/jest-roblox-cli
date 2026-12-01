@@ -53,7 +53,7 @@ function makeWorkspaceResult(overrides: Partial<RunResult> = {}): RunResult {
 	return {
 		coverageMs: 0,
 		output: fromAny({ formatters: ["default"], rootDir: "/test", verbose: false }),
-		projectResults: [makeProjectResult("@halcyon/foo")],
+		projectResults: [makeProjectResult("@acme/foo")],
 		stagingMs: 0,
 		...overrides,
 	};

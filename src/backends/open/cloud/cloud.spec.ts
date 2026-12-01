@@ -641,9 +641,9 @@ describe(OpenCloudBackend, () => {
 			stub.setExecute(() => {
 				return scriptResult(
 					envelope([
-						{ gameOutput: "11", jestOutput: successJest(), pkg: "@halcyon/foo" },
-						{ gameOutput: "22", jestOutput: successJest(), pkg: "@halcyon/bar" },
-						{ gameOutput: "33", jestOutput: successJest(), pkg: "@halcyon/baz" },
+						{ gameOutput: "11", jestOutput: successJest(), pkg: "@acme/foo" },
+						{ gameOutput: "22", jestOutput: successJest(), pkg: "@acme/bar" },
+						{ gameOutput: "33", jestOutput: successJest(), pkg: "@acme/baz" },
 					]),
 				);
 			});
@@ -651,9 +651,9 @@ describe(OpenCloudBackend, () => {
 			const backend = createBackend({ runner: stub.runner });
 			const { rawResults } = await backend.runTestsAsync(
 				jobsOptions([
-					job({ displayName: "@halcyon/foo" }),
-					job({ displayName: "@halcyon/bar" }),
-					job({ displayName: "@halcyon/baz" }),
+					job({ displayName: "@acme/foo" }),
+					job({ displayName: "@acme/bar" }),
+					job({ displayName: "@acme/baz" }),
 				]),
 			);
 

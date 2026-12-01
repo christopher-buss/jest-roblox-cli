@@ -11,8 +11,8 @@ function entry(overrides: Partial<StreamingResultEntry> = {}): StreamingResultEn
 		numFailedTests: 0,
 		numPassedTests: 3,
 		numPendingTests: 0,
-		pkg: "@halcyon/foo",
-		project: "@halcyon/foo",
+		pkg: "@acme/foo",
+		project: "@acme/foo",
 		success: true,
 		...overrides,
 	};
@@ -23,7 +23,7 @@ describe(formatStreamingProgressLine, () => {
 		expect.assertions(1);
 
 		expect(formatStreamingProgressLine(entry(), createPlainStyles())).toBe(
-			"▶ @halcyon/foo  3 passed (1234ms)",
+			"▶ @acme/foo  3 passed (1234ms)",
 		);
 	});
 
@@ -39,7 +39,7 @@ describe(formatStreamingProgressLine, () => {
 				}),
 				createPlainStyles(),
 			),
-		).toBe("▶ @halcyon/foo  2 failed | 1 passed (1234ms)");
+		).toBe("▶ @acme/foo  2 failed | 1 passed (1234ms)");
 	});
 
 	it("should append the project name when it differs from the package", ({ expect }) => {
@@ -47,7 +47,7 @@ describe(formatStreamingProgressLine, () => {
 
 		expect(
 			formatStreamingProgressLine(entry({ project: "client" }), createPlainStyles()),
-		).toContain("@halcyon/foo › client");
+		).toContain("@acme/foo › client");
 	});
 
 	it("should include skipped tests in the breakdown when present", ({ expect }) => {
@@ -58,7 +58,7 @@ describe(formatStreamingProgressLine, () => {
 				entry({ numPassedTests: 2, numPendingTests: 1 }),
 				createPlainStyles(),
 			),
-		).toBe("▶ @halcyon/foo  2 passed | 1 skipped (1234ms)");
+		).toBe("▶ @acme/foo  2 passed | 1 skipped (1234ms)");
 	});
 
 	it("should render '0 tests' when the result has no passed/failed/skipped", ({ expect }) => {
@@ -69,7 +69,7 @@ describe(formatStreamingProgressLine, () => {
 				entry({ numFailedTests: 0, numPassedTests: 0, numPendingTests: 0 }),
 				createPlainStyles(),
 			),
-		).toBe("▶ @halcyon/foo  0 tests (1234ms)");
+		).toBe("▶ @acme/foo  0 tests (1234ms)");
 	});
 
 	it("should paint the arrow, each count and the elapsed time through the palette", ({
@@ -88,7 +88,7 @@ describe(formatStreamingProgressLine, () => {
 		);
 
 		expect(out).toBe(
-			"<location>▶</location> @halcyon/foo  <fail>1 failed</fail> | <pass>1 passed</pass> | <pending>1 skipped</pending> <dim>(1234ms)</dim>",
+			"<location>▶</location> @acme/foo  <fail>1 failed</fail> | <pass>1 passed</pass> | <pending>1 skipped</pending> <dim>(1234ms)</dim>",
 		);
 	});
 });

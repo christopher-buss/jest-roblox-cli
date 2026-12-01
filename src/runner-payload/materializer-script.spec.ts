@@ -16,7 +16,7 @@ describe(generateMaterializerScript, () => {
 		expect.assertions(1);
 
 		const script = generateMaterializerScript([
-			{ config: createArgv(), pkg: "@halcyon/foo", project: "core" },
+			{ config: createArgv(), pkg: "@acme/foo", project: "core" },
 		]);
 
 		expect(script).toMatch(/\),\s*"\[\]"\s*--#endregion\s*$/);
@@ -28,12 +28,12 @@ describe(generateMaterializerScript, () => {
 		const script = generateMaterializerScript([
 			{
 				config: createArgv(),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "core",
 			},
 		]);
 
-		expect(script).toContain('"pkg":"@halcyon/foo"');
+		expect(script).toContain('"pkg":"@acme/foo"');
 		expect(script).toContain('"project":"core"');
 		expect(script).toContain("Jest.runCLI");
 	});
@@ -42,13 +42,13 @@ describe(generateMaterializerScript, () => {
 		expect.assertions(2);
 
 		const script = generateMaterializerScript([
-			{ config: createArgv(), pkg: "@halcyon/foo", project: "core" },
+			{ config: createArgv(), pkg: "@acme/foo", project: "core" },
 			{
 				config: createArgv(),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "integration",
 			},
-			{ config: createArgv(), pkg: "@halcyon/foo", project: "e2e" },
+			{ config: createArgv(), pkg: "@acme/foo", project: "e2e" },
 		]);
 
 		const corePosition = script.indexOf('"project":"core"');
@@ -65,20 +65,20 @@ describe(generateMaterializerScript, () => {
 		const script = generateMaterializerScript([
 			{
 				config: createArgv(),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "alpha",
 			},
-			{ config: createArgv(), pkg: "@halcyon/bar", project: "beta" },
+			{ config: createArgv(), pkg: "@acme/bar", project: "beta" },
 			{
 				config: createArgv(),
-				pkg: "@halcyon/bar",
+				pkg: "@acme/bar",
 				project: "gamma",
 			},
 		]);
 
-		const fooPosition = script.indexOf('"pkg":"@halcyon/foo"');
-		const firstBarPosition = script.indexOf('"pkg":"@halcyon/bar"');
-		const lastBarPosition = script.lastIndexOf('"pkg":"@halcyon/bar"');
+		const fooPosition = script.indexOf('"pkg":"@acme/foo"');
+		const firstBarPosition = script.indexOf('"pkg":"@acme/bar"');
+		const lastBarPosition = script.lastIndexOf('"pkg":"@acme/bar"');
 
 		expect(fooPosition).toBeGreaterThanOrEqual(0);
 		expect(fooPosition).toBeLessThan(firstBarPosition);
@@ -89,7 +89,7 @@ describe(generateMaterializerScript, () => {
 		expect.assertions(1);
 
 		const script = generateMaterializerScript([
-			{ config: createArgv(), pkg: "@halcyon/foo", project: "core" },
+			{ config: createArgv(), pkg: "@acme/foo", project: "core" },
 		]);
 
 		expect(script).toContain('"entries":[');
@@ -101,7 +101,7 @@ describe(generateMaterializerScript, () => {
 		const script = generateMaterializerScript([
 			{
 				config: createArgv({ testMatch: ["**/*.spec"] }),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "core",
 			},
 		]);
@@ -117,7 +117,7 @@ describe(generateMaterializerScript, () => {
 				config: createArgv({
 					jestPath: "ReplicatedStorage/Packages/_Index/Jest",
 				}),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "core",
 			},
 		]);
@@ -135,7 +135,7 @@ describe(generateMaterializerScript, () => {
 				config: createArgv({
 					setupFilesAfterEnv: ["ReplicatedStorage/Pkg/Shared/setup"],
 				}),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "core",
 			},
 		]);
@@ -150,7 +150,7 @@ describe(generateMaterializerScript, () => {
 		expect.assertions(2);
 
 		const script = generateMaterializerScript([
-			{ config: createArgv(), pkg: "@halcyon/foo", project: "core" },
+			{ config: createArgv(), pkg: "@acme/foo", project: "core" },
 		]);
 
 		expect(script).toContain("__jest_roblox_cov");
@@ -165,7 +165,7 @@ describe(generateMaterializerScript, () => {
 		const script = generateMaterializerScript([
 			{
 				config: createArgv({ jestPath: "boom]=]bad" }),
-				pkg: "@halcyon/foo",
+				pkg: "@acme/foo",
 				project: "core",
 			},
 		]);
@@ -182,7 +182,7 @@ describe(generateWorkStealingScript, () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -192,13 +192,13 @@ describe(generateWorkStealingScript, () => {
 
 		expect(script).toContain('"queueId":"queue-uuid-1"');
 		expect(script).toContain('"invisibilityWindowSeconds":90');
-		expect(script).toContain('"pkg":"@halcyon/foo"');
+		expect(script).toContain('"pkg":"@acme/foo"');
 	});
 
 	it("should embed the queue TTL only when one is given", ({ expect }) => {
 		expect.assertions(2);
 
-		const inputs = [{ config: createArgv(), pkg: "@halcyon/foo", project: "core" }];
+		const inputs = [{ config: createArgv(), pkg: "@acme/foo", project: "core" }];
 
 		const script = generateWorkStealingScript({
 			inputs,
@@ -220,7 +220,7 @@ describe(generateWorkStealingScript, () => {
 	it("should embed a result budget only when one is given", ({ expect }) => {
 		expect.assertions(2);
 
-		const inputs = [{ config: createArgv(), pkg: "@halcyon/foo", project: "core" }];
+		const inputs = [{ config: createArgv(), pkg: "@acme/foo", project: "core" }];
 
 		expect(
 			generateWorkStealingScript({
@@ -246,12 +246,12 @@ describe(generateWorkStealingScript, () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "alpha",
 				},
 				{
 					config: createArgv(),
-					pkg: "@halcyon/bar",
+					pkg: "@acme/bar",
 					project: "beta",
 				},
 			],
@@ -259,8 +259,8 @@ describe(generateWorkStealingScript, () => {
 			queueId: "queue-uuid-2",
 		});
 
-		expect(script.indexOf('"pkg":"@halcyon/foo"')).toBeLessThan(
-			script.indexOf('"pkg":"@halcyon/bar"'),
+		expect(script.indexOf('"pkg":"@acme/foo"')).toBeLessThan(
+			script.indexOf('"pkg":"@acme/bar"'),
 		);
 	});
 
@@ -273,7 +273,7 @@ describe(generateWorkStealingScript, () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -293,7 +293,7 @@ describe(generateWorkStealingScript, () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -313,7 +313,7 @@ describe(generateWorkStealingScript, () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -334,7 +334,7 @@ describe("generateMaterializerScript with streaming", () => {
 			[
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -353,7 +353,7 @@ describe("bail payload", () => {
 			[
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -371,7 +371,7 @@ describe("bail payload", () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -391,7 +391,7 @@ describe("bail payload", () => {
 			inputs: [
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -409,7 +409,7 @@ describe("bail payload", () => {
 			[
 				{
 					config: createArgv(),
-					pkg: "@halcyon/foo",
+					pkg: "@acme/foo",
 					project: "core",
 				},
 			],
@@ -423,7 +423,7 @@ describe("bail payload", () => {
 		expect.assertions(1);
 
 		const script = generateMaterializerScript([
-			{ config: createArgv(), pkg: "@halcyon/foo", project: "core" },
+			{ config: createArgv(), pkg: "@acme/foo", project: "core" },
 		]);
 
 		expect(script).not.toContain('"bail":');
@@ -437,10 +437,10 @@ describe(toMaterializerEntry, () => {
 		const argv = createArgv();
 
 		expect(
-			toMaterializerEntry({ argv, displayName: "core", pkg: "@halcyon/foo" }, 3),
+			toMaterializerEntry({ argv, displayName: "core", pkg: "@acme/foo" }, 3),
 		).toStrictEqual({
 			config: { ...argv, runnerJobIndex: 3 },
-			pkg: "@halcyon/foo",
+			pkg: "@acme/foo",
 			project: "core",
 		});
 	});

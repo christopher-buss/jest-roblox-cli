@@ -17,8 +17,8 @@ import type { PackageInfo } from "./package-resolver.ts";
 const ROOT = path.resolve("/repo");
 const FOO_DIR = path.join(ROOT, "packages/foo");
 const BAR_DIR = path.join(ROOT, "packages/bar");
-const FOO_INFO = { name: "@halcyon/foo", packageDirectory: FOO_DIR };
-const BAR_INFO = { name: "@halcyon/bar", packageDirectory: BAR_DIR };
+const FOO_INFO = { name: "@acme/foo", packageDirectory: FOO_DIR };
+const BAR_INFO = { name: "@acme/bar", packageDirectory: BAR_DIR };
 const WORKSPACE_FILE = { [path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n" };
 
 type PackageConfigs = Readonly<Record<string, ResolvedConfig>>;
@@ -30,9 +30,9 @@ function packageJson(json: JSONObject): string {
 function seedFooPackage(): Record<string, string> {
 	return {
 		[path.join(FOO_DIR, "jest.config.ts")]: "export default {}",
-		[path.join(FOO_DIR, "package.json")]: packageJson({ name: "@halcyon/foo" }),
+		[path.join(FOO_DIR, "package.json")]: packageJson({ name: "@acme/foo" }),
 		[path.join(FOO_DIR, "test.project.json")]: packageJson({
-			name: "@halcyon/foo-test",
+			name: "@acme/foo-test",
 			tree: { $className: "DataModel", ReplicatedStorage: { Pkg: { $path: "src" } } },
 		}),
 	};
@@ -113,8 +113,8 @@ describe(openWorkspaceRunAsync, () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 		volume.fromJSON({
-			[path.join(BAR_DIR, "package.json")]: packageJson({ name: "@halcyon/bar" }),
-			[path.join(FOO_DIR, "package.json")]: packageJson({ name: "@halcyon/foo" }),
+			[path.join(BAR_DIR, "package.json")]: packageJson({ name: "@acme/bar" }),
+			[path.join(FOO_DIR, "package.json")]: packageJson({ name: "@acme/foo" }),
 			[path.join(FOO_DIR, "test.project.json")]: packageJson({
 				name: "foo-test",
 				tree: { $className: "DataModel" },
@@ -128,7 +128,7 @@ describe(openWorkspaceRunAsync, () => {
 
 		expect(opened).toBeUndefined();
 		expect(stderr).toHaveBeenCalledWith("Pre-flight validation failed:\n");
-		expect(stderr).toHaveBeenCalledWith(expect.stringMatching(/@halcyon\/bar/));
+		expect(stderr).toHaveBeenCalledWith(expect.stringMatching(/@acme\/bar/));
 	});
 
 	it("should defer malformed rojo project to preflight without crashing ensure-paths", async ({
@@ -139,7 +139,7 @@ describe(openWorkspaceRunAsync, () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 		volume.fromJSON({
-			[path.join(FOO_DIR, "package.json")]: packageJson({ name: "@halcyon/foo" }),
+			[path.join(FOO_DIR, "package.json")]: packageJson({ name: "@acme/foo" }),
 			[path.join(FOO_DIR, "test.project.json")]: "not valid json {{",
 			...WORKSPACE_FILE,
 		});
@@ -169,7 +169,7 @@ describe(openWorkspaceRunAsync, () => {
 
 		expect(opened!.cacheDirectory).toBe(path.join(ROOT, ".jest-roblox", "workspace"));
 		expect(opened!.selection.pending.map((entry) => entry.job.pkg)).toStrictEqual([
-			"@halcyon/foo",
+			"@acme/foo",
 		]);
 	});
 });

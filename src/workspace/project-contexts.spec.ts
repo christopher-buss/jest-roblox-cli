@@ -35,11 +35,11 @@ function noTsconfig(): TsconfigReader {
 function loadedPackage(overrides: Partial<ResolvedConfig>): LoadedPackage {
 	return {
 		descriptor: {
-			name: "@halcyon/pkg",
+			name: "@acme/pkg",
 			packageDirectory: PACKAGE_DIRECTORY,
 			rojoProjectPath: ROJO_PROJECT_PATH,
 		},
-		info: { name: "@halcyon/pkg", packageDirectory: PACKAGE_DIRECTORY },
+		info: { name: "@acme/pkg", packageDirectory: PACKAGE_DIRECTORY },
 		pkgConfig: {
 			...createResolvedConfig(),
 			rojoProject: ROJO_PROJECT_PATH,

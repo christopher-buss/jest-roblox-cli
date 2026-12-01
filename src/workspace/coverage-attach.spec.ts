@@ -16,7 +16,7 @@ import {
 } from "./coverage-attach.ts";
 import type { PendingEntry } from "./test-selection.ts";
 
-const PACKAGE_NAME = "@halcyon/example";
+const PACKAGE_NAME = "@acme/example";
 
 const WORKSPACE_ROOT = path.resolve("/repo");
 const PACKAGE_DIRECTORY = path.join(WORKSPACE_ROOT, "packages", "example");
@@ -111,7 +111,7 @@ describe(prepareWorkspaceCoverageMap, () => {
 			cacheDirectory: "/workspace/.jest-roblox/workspace",
 			contexts: [
 				fromAny({
-					info: { name: "@halcyon/without-coverage" },
+					info: { name: "@acme/without-coverage" },
 					pkgConfig: { collectCoverage: false },
 				}),
 				fromAny({

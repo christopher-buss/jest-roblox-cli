@@ -9,7 +9,7 @@ type RunProgressOptions = NonNullable<Parameters<typeof createStdoutRunProgress>
 
 const ESC = String.fromCharCode(27);
 const ERASE_ONE_ROW = `${ESC}[1A${ESC}[0J`;
-const FOREIGN_LINE = "▶ @halcyon/inventory  12 passed";
+const FOREIGN_LINE = "▶ @acme/inventory  12 passed";
 
 function createHarness(overrides: Partial<RunProgressOptions> = {}) {
 	const writes: Array<string> = [];

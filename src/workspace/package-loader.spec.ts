@@ -24,7 +24,7 @@ describe(loadPackageConfigsAsync, () => {
 
 		const config = packageConfig();
 		const loadPackageConfig = vi.fn<PackageConfigLoader>(async () => config);
-		const info = { name: "@halcyon/example", packageDirectory: "/repo/packages/example" };
+		const info = { name: "@acme/example", packageDirectory: "/repo/packages/example" };
 		const { fileSystem } = createMemoryFileSystem();
 		const childProcess = createLuteChildProcess({ version: "1.0.1" });
 		const { collector, paths } = recordingTimingCollector();
@@ -43,10 +43,7 @@ describe(loadPackageConfigsAsync, () => {
 			cwd: "/repo/packages/example",
 			fileSystem,
 		});
-		expect(paths).toStrictEqual([
-			"loadPackages",
-			"loadPackages > load-config:@halcyon/example",
-		]);
+		expect(paths).toStrictEqual(["loadPackages", "loadPackages > load-config:@acme/example"]);
 	});
 });
 
@@ -55,7 +52,7 @@ describe(loadWorkspacePackages, () => {
 		expect.assertions(2);
 
 		const config = packageConfig();
-		const info = { name: "@halcyon/example", packageDirectory: "/repo/packages/example" };
+		const info = { name: "@acme/example", packageDirectory: "/repo/packages/example" };
 
 		const [loaded] = loadWorkspacePackages({
 			cli: { verbose: true },
@@ -64,7 +61,7 @@ describe(loadWorkspacePackages, () => {
 		});
 
 		expect(loaded!.descriptor).toStrictEqual({
-			name: "@halcyon/example",
+			name: "@acme/example",
 			luauRoots: undefined,
 			packageDirectory: "/repo/packages/example",
 			rojoProjectPath: path.resolve("/repo/packages/example", "test.project.json"),

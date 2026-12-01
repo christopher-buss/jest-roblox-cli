@@ -67,7 +67,7 @@ function synthesizeFoo(fileSystem: MemoryFileSystem, overrides: FooOverrides = {
 		fileSystem,
 		packages: [
 			{
-				name: "@halcyon/foo",
+				name: "@acme/foo",
 				...overrides,
 				rojoProjectPath: FOO_PROJECT,
 			},
@@ -80,11 +80,11 @@ function synthesizeFooBar(fileSystem: MemoryFileSystem, barProject: string): str
 		fileSystem,
 		packages: [
 			{
-				name: "@halcyon/foo",
+				name: "@acme/foo",
 				rojoProjectPath: FOO_PROJECT,
 			},
 			{
-				name: "@halcyon/bar",
+				name: "@acme/bar",
 				rojoProjectPath: barProject,
 			},
 		],
@@ -115,9 +115,7 @@ function synthesizeShadowedPackage(packagePath: string): {
 	shadowOut: string;
 } {
 	const { fileSystem, volume } = createMemoryFileSystem();
-	const shadowOut = posixPath(
-		path.join(ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out"),
-	);
+	const shadowOut = posixPath(path.join(ROOT, ".jest-roblox/workspace/@acme-foo/coverage/out"));
 	volume.fromJSON({
 		...fooProject({ ReplicatedStorage: { Pkg: { $path: packagePath } } }),
 		[path.join(FOO_DIR, "out/init.luau")]: "",
@@ -167,7 +165,7 @@ function descend(node: RojoTreeNode | undefined, ...keys: Array<string>): RojoTr
 }
 
 function stagedFoo(parsed: SynthesizedResult, ...keys: Array<string>): RojoTreeNode | undefined {
-	return descend(parsed.tree, "ServerStorage", "__pkg_stage", "@halcyon/foo", ...keys);
+	return descend(parsed.tree, "ServerStorage", "__pkg_stage", "@acme/foo", ...keys);
 }
 
 describe(synthesize, () => {
@@ -193,7 +191,7 @@ describe(synthesize, () => {
 				ServerStorage: {
 					__pkg_stage: {
 						"$className": "Folder",
-						"@halcyon/foo": {
+						"@acme/foo": {
 							$className: "Folder",
 						},
 					},
@@ -204,7 +202,7 @@ describe(synthesize, () => {
 		const { tree } = parseFixture(result);
 
 		expect(
-			descend(tree, "ServerStorage", "__pkg_stage", "@halcyon/foo", "ReplicatedStorage")!
+			descend(tree, "ServerStorage", "__pkg_stage", "@acme/foo", "ReplicatedStorage")!
 				.$className,
 		).toBe("Folder");
 	});
@@ -501,7 +499,7 @@ describe(synthesize, () => {
 		const result = synthesizeFoo(fileSystem);
 
 		expect(
-			descend(parseFixture(result).tree, "ServerStorage", "__pkg_stage", "@halcyon/foo")![
+			descend(parseFixture(result).tree, "ServerStorage", "__pkg_stage", "@acme/foo")![
 				"$attributes"
 			],
 		).toBeUndefined();
@@ -517,7 +515,7 @@ describe(synthesize, () => {
 		const result = synthesizeFoo(fileSystem);
 
 		expect(
-			descend(parseFixture(result).tree, "ServerStorage", "__pkg_stage", "@halcyon/foo")![
+			descend(parseFixture(result).tree, "ServerStorage", "__pkg_stage", "@acme/foo")![
 				"$attributes"
 			],
 		).toBeUndefined();
@@ -537,7 +535,7 @@ describe(synthesize, () => {
 		const result = synthesizeFoo(fileSystem);
 
 		expect(
-			descend(parseFixture(result).tree, "ServerStorage", "__pkg_stage", "@halcyon/foo")![
+			descend(parseFixture(result).tree, "ServerStorage", "__pkg_stage", "@acme/foo")![
 				"$attributes"
 			],
 		).toStrictEqual({ Existing: "kept", JestRunContextScripts: true });
@@ -604,11 +602,11 @@ describe(synthesize, () => {
 				fileSystem,
 				packages: [
 					{
-						name: "@halcyon/foo",
+						name: "@acme/foo",
 						rojoProjectPath: FOO_PROJECT,
 					},
 					{
-						name: "@halcyon/bar",
+						name: "@acme/bar",
 						rojoProjectPath: barProject,
 					},
 				],
@@ -616,8 +614,8 @@ describe(synthesize, () => {
 		}).toThrow(
 			configErrorLike(
 				"workspace packages disagree on `globIgnorePaths`.\n\n" +
-					'  - ["**/tsconfig.json"] (declared by @halcyon/foo)\n' +
-					'  - ["**/out/**"] (declared by @halcyon/bar)\n\n' +
+					'  - ["**/tsconfig.json"] (declared by @acme/foo)\n' +
+					'  - ["**/out/**"] (declared by @acme/bar)\n\n' +
 					"Every package in a workspace run shares one synthesized place, so one\n" +
 					"ignore list covers every mount in it. Either align the list across each\n" +
 					"package's rojo project, or run the odd package on its own.",
@@ -755,7 +753,7 @@ describe(synthesize, () => {
 				fileSystem,
 				packages: [
 					{
-						name: "@halcyon/foo",
+						name: "@acme/foo",
 						rojoProjectPath: FOO_PROJECT,
 					},
 				],
@@ -766,7 +764,7 @@ describe(synthesize, () => {
 					parseFixture(result).tree,
 					"ServerStorage",
 					"__pkg_stage",
-					"@halcyon/foo",
+					"@acme/foo",
 					parent,
 					pinned,
 				)!.$className,
@@ -842,11 +840,11 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/bar",
+					name: "@acme/bar",
 					rojoProjectPath: barProject,
 				},
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					rojoProjectPath: FOO_PROJECT,
 				},
 			],
@@ -855,13 +853,8 @@ describe(synthesize, () => {
 		const parsed = parseFixture(result);
 
 		expect(
-			descend(
-				parsed.tree,
-				"ServerStorage",
-				"__pkg_stage",
-				"@halcyon/bar",
-				"ReplicatedStorage",
-			)!.$path,
+			descend(parsed.tree, "ServerStorage", "__pkg_stage", "@acme/bar", "ReplicatedStorage")!
+				.$path,
 		).toBe(posixPath(path.join(ROOT, "packages/bar/src")));
 		expect(stagedFoo(parsed, "ReplicatedStorage")!.$path).toBe(
 			posixPath(path.join(FOO_DIR, "src")),
@@ -905,7 +898,7 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/bar",
+					name: "@acme/bar",
 					rojoProjectPath: barProject,
 					stubMounts: [
 						{
@@ -915,7 +908,7 @@ describe(synthesize, () => {
 					],
 				},
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					rojoProjectPath: FOO_PROJECT,
 					stubMounts: [
 						{
@@ -932,10 +925,10 @@ describe(synthesize, () => {
 		const stage = descend(parsed.tree, "ServerStorage", "__pkg_stage");
 
 		expect(
-			descend(stage, "@halcyon/bar", "ReplicatedStorage", "BarMount", "jest.config")!.$path,
+			descend(stage, "@acme/bar", "ReplicatedStorage", "BarMount", "jest.config")!.$path,
 		).toBe(stubBar.replaceAll("\\", "/"));
 		expect(
-			descend(stage, "@halcyon/foo", "ReplicatedStorage", "FooMount", "jest.config")!.$path,
+			descend(stage, "@acme/foo", "ReplicatedStorage", "FooMount", "jest.config")!.$path,
 		).toBe(stubFoo.replaceAll("\\", "/"));
 	});
 
@@ -945,7 +938,7 @@ describe(synthesize, () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 
 		const shadowOut = posixPath(
-			path.join(ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out-test"),
+			path.join(ROOT, ".jest-roblox/workspace/@acme-foo/coverage/out-test"),
 		);
 
 		const stubPath = path.join(ROOT, ".cache/foo/jest.config.luau");
@@ -965,7 +958,7 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					redirects: [redirect("out-test", shadowOut)],
 					rojoProjectPath: FOO_PROJECT,
 					stubMounts: [
@@ -1013,7 +1006,7 @@ describe(synthesize, () => {
 					fileSystem,
 					packages: [
 						{
-							name: "@halcyon/foo",
+							name: "@acme/foo",
 							rojoProjectPath: FOO_PROJECT,
 							stubMounts: [
 								{
@@ -1055,7 +1048,7 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					rojoProjectPath: FOO_PROJECT,
 					stubMounts: [],
 				},
@@ -1083,7 +1076,7 @@ describe(synthesize, () => {
 		const barProject = path.join(ROOT, "packages/bar/test.project.json");
 
 		const fooShadow = posixPath(
-			path.join(ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out"),
+			path.join(ROOT, ".jest-roblox/workspace/@acme-foo/coverage/out"),
 		);
 		volume.fromJSON({
 			[barProject]: projectJson({
@@ -1104,11 +1097,11 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/bar",
+					name: "@acme/bar",
 					rojoProjectPath: barProject,
 				},
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					redirects: [redirect("out", fooShadow)],
 					rojoProjectPath: FOO_PROJECT,
 				},
@@ -1122,7 +1115,7 @@ describe(synthesize, () => {
 				parsed.tree,
 				"ServerStorage",
 				"__pkg_stage",
-				"@halcyon/bar",
+				"@acme/bar",
 				"ReplicatedStorage",
 				"Pkg",
 			)!.$path,
@@ -1136,7 +1129,7 @@ describe(synthesize, () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 
 		const shadowOut = posixPath(
-			path.join(ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out"),
+			path.join(ROOT, ".jest-roblox/workspace/@acme-foo/coverage/out"),
 		);
 
 		volume.fromJSON({
@@ -1171,7 +1164,7 @@ describe(synthesize, () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 
 		const shadowOut = posixPath(
-			path.join(ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out"),
+			path.join(ROOT, ".jest-roblox/workspace/@acme-foo/coverage/out"),
 		);
 
 		volume.fromJSON({
@@ -1208,11 +1201,11 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/bar",
+					name: "@acme/bar",
 					rojoProjectPath: barProject,
 				},
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					rojoProjectPath: FOO_PROJECT,
 				},
 			],
@@ -1221,11 +1214,11 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					rojoProjectPath: FOO_PROJECT,
 				},
 				{
-					name: "@halcyon/bar",
+					name: "@acme/bar",
 					rojoProjectPath: barProject,
 				},
 			],
@@ -1246,7 +1239,7 @@ describe(synthesize, () => {
 			fileSystem,
 			packages: [
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					rojoProjectPath: FOO_PROJECT,
 				},
 			],
@@ -1632,7 +1625,7 @@ describe(synthesize, () => {
 				fileSystem,
 				packages: [
 					{
-						name: "@halcyon/foo",
+						name: "@acme/foo",
 						redirects: [redirect("out", shadowDirectory)],
 						rojoProjectPath: subProject,
 					},
@@ -1866,7 +1859,7 @@ describe(synthesize, () => {
 					fileSystem,
 					packages: [
 						{
-							name: "@halcyon/foo",
+							name: "@acme/foo",
 							rojoProjectPath: FOO_PROJECT,
 							stubMounts: [mount, { ...mount }, { ...mount }],
 						},

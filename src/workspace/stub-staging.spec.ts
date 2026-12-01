@@ -86,8 +86,8 @@ function stageTwoPackages(): StagedWorkspace {
 	const client = makeProject("client");
 	const dormant = makeProject("dormant", ["src/Dormant"]);
 	const server = makeProject("server");
-	const foo = makeContext("@halcyon/foo", [client, dormant]);
-	const bar = makeContext("@halcyon/bar", [server]);
+	const foo = makeContext("@acme/foo", [client, dormant]);
+	const bar = makeContext("@acme/bar", [server]);
 	const timing = fakeTimingCollector(12);
 
 	const { fileSystem, volume } = createMemoryFileSystem();
@@ -99,12 +99,12 @@ function stageTwoPackages(): StagedWorkspace {
 		contexts: [foo, bar],
 		coverageByPackage: new Map<string, WorkspacePackageCoverage>([
 			[
-				"@halcyon/foo",
+				"@acme/foo",
 				fromAny({ coverageRoots: COVERAGE_ROOTS, coverageSpine: COVERAGE_SPINE }),
 			],
 		]),
 		fileSystem,
-		pending: [makePending("@halcyon/foo", client), makePending("@halcyon/bar", server)],
+		pending: [makePending("@acme/foo", client), makePending("@acme/bar", server)],
 		timing,
 	});
 
@@ -177,7 +177,7 @@ describe(stageWorkspaceStubs, () => {
 		expect.assertions(1);
 
 		const unresolved = makeProject("server");
-		const context = makeContext("@halcyon/foo", [unresolved]);
+		const context = makeContext("@acme/foo", [unresolved]);
 		const resolved = fromAny<ResolvedProjectConfig, unknown>({
 			...unresolved,
 			config: { snapshotFormat: { printBasicPrototype: false } },
@@ -188,7 +188,7 @@ describe(stageWorkspaceStubs, () => {
 			contexts: [context],
 			coverageByPackage: new Map(),
 			fileSystem,
-			pending: [makePending("@halcyon/foo", resolved)],
+			pending: [makePending("@acme/foo", resolved)],
 			timing: fakeTimingCollector(12),
 		});
 
@@ -200,7 +200,7 @@ describe(stageWorkspaceStubs, () => {
 	it("should yield a bare descriptor for a package no pending entry names", ({ expect }) => {
 		expect.assertions(2);
 
-		const context = makeContext("@halcyon/foo", [makeProject("server")]);
+		const context = makeContext("@acme/foo", [makeProject("server")]);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 
@@ -227,7 +227,7 @@ describe(stageWorkspaceStubs, () => {
 
 		const server = makeProject("server");
 		const shared = makeProject("shared", ["src/Shared"]);
-		const context = makeContext("@halcyon/foo", [server, shared]);
+		const context = makeContext("@acme/foo", [server, shared]);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		seed({ content: USER_STUB, filePath: sourceStub(context, "src/Shared"), volume });
@@ -236,7 +236,7 @@ describe(stageWorkspaceStubs, () => {
 			contexts: [context],
 			coverageByPackage: new Map(),
 			fileSystem,
-			pending: [makePending("@halcyon/foo", server), makePending("@halcyon/foo", shared)],
+			pending: [makePending("@acme/foo", server), makePending("@acme/foo", shared)],
 			timing: fakeTimingCollector(12),
 		});
 
@@ -258,7 +258,7 @@ describe(stageWorkspaceStubs, () => {
 		expect.assertions(1);
 
 		const project = makeProject("server", ["src/Server", "src/Shared"]);
-		const context = makeContext("@halcyon/foo", [project]);
+		const context = makeContext("@acme/foo", [project]);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		seed({
@@ -277,12 +277,12 @@ describe(stageWorkspaceStubs, () => {
 			contexts: [context],
 			coverageByPackage: new Map(),
 			fileSystem,
-			pending: [makePending("@halcyon/foo", project)],
+			pending: [makePending("@acme/foo", project)],
 			timing: fakeTimingCollector(12),
 		});
 
 		expect(stderr).toHaveBeenCalledExactlyOnceWith(
-			"jest-roblox: cleaned 2 leftover stub(s) from @halcyon/foo:\n" +
+			"jest-roblox: cleaned 2 leftover stub(s) from @acme/foo:\n" +
 				`  ${sourceStub(context, "src/Server")}\n` +
 				`  ${sourceStub(context, "src/Shared")}\n`,
 		);
@@ -292,7 +292,7 @@ describe(stageWorkspaceStubs, () => {
 		expect.assertions(1);
 
 		const project = makeProject("server");
-		const context = makeContext("@halcyon/foo", [project]);
+		const context = makeContext("@acme/foo", [project]);
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
 		const { fileSystem } = createMemoryFileSystem();
@@ -301,7 +301,7 @@ describe(stageWorkspaceStubs, () => {
 			contexts: [context],
 			coverageByPackage: new Map(),
 			fileSystem,
-			pending: [makePending("@halcyon/foo", project)],
+			pending: [makePending("@acme/foo", project)],
 			timing: fakeTimingCollector(12),
 		});
 

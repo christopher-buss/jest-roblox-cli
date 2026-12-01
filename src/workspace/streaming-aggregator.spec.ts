@@ -9,7 +9,7 @@ function makeEntry(overrides: Partial<StreamingResultEntry> = {}): StreamingResu
 		numFailedTests: 0,
 		numPassedTests: 1,
 		numPendingTests: 0,
-		pkg: "@halcyon/foo",
+		pkg: "@acme/foo",
 		project: "alpha",
 		success: true,
 		...overrides,

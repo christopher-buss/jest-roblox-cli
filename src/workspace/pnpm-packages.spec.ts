@@ -16,13 +16,13 @@ describe(pnpmPackages, () => {
 
 		const fileSystem = writeInstalledWorkspace(
 			{ [path.join(ROOT, "packages/ghost/README.md")]: "no manifest here" },
-			{ [path.join(ROOT, "packages/ghost")]: { name: "@halcyon/ghost" } },
+			{ [path.join(ROOT, "packages/ghost")]: { name: "@acme/ghost" } },
 		);
 
 		expect(
-			pnpmPackages({ fileSystem, names: ["@halcyon/ghost"], workspaceRoot: ROOT }),
+			pnpmPackages({ fileSystem, names: ["@acme/ghost"], workspaceRoot: ROOT }),
 		).toStrictEqual([
-			{ name: "@halcyon/ghost", packageDirectory: path.join(ROOT, "packages/ghost") },
+			{ name: "@acme/ghost", packageDirectory: path.join(ROOT, "packages/ghost") },
 		]);
 	});
 
@@ -32,28 +32,28 @@ describe(pnpmPackages, () => {
 		const fileSystem = writeInstalledWorkspace(
 			{},
 			{
-				[path.join(ROOT, "packages/ghost")]: { name: "@halcyon/ghost" },
-				[path.join(ROOT, "packages/shade")]: { name: "@halcyon/shade" },
+				[path.join(ROOT, "packages/ghost")]: { name: "@acme/ghost" },
+				[path.join(ROOT, "packages/shade")]: { name: "@acme/shade" },
 			},
 		);
 
 		expect(
-			pnpmPackages({ fileSystem, names: ["@halcyon/ghost"], workspaceRoot: ROOT }).map(
+			pnpmPackages({ fileSystem, names: ["@acme/ghost"], workspaceRoot: ROOT }).map(
 				(info) => info.name,
 			),
-		).toStrictEqual(["@halcyon/ghost", "@halcyon/shade"]);
+		).toStrictEqual(["@acme/ghost", "@acme/shade"]);
 	});
 
 	it("should list from the walk when no snapshot exists", ({ expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@acme/foo"}',
 			[YAML_PATH]: "packages:\n  - packages/*\n",
 		});
 
 		expect(pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT })).toStrictEqual([
-			{ name: "@halcyon/foo", packageDirectory: path.join(ROOT, "packages/foo") },
+			{ name: "@acme/foo", packageDirectory: path.join(ROOT, "packages/foo") },
 		]);
 	});
 
@@ -61,15 +61,15 @@ describe(pnpmPackages, () => {
 		expect.assertions(2);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "apps/bar/package.json")]: '{"name":"@halcyon/bar"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "apps/bar/package.json")]: '{"name":"@acme/bar"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@acme/foo"}',
 			[YAML_PATH]: "packages:\n  - packages/*\n  - apps/*\n",
 		});
 		const readdirSync = vi.spyOn(fileSystem, "readdirSync");
 
 		expect(
 			pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT }).map(({ name }) => name),
-		).toStrictEqual(["@halcyon/foo", "@halcyon/bar"]);
+		).toStrictEqual(["@acme/foo", "@acme/bar"]);
 		expect(
 			readdirSync.mock.calls.filter(
 				([directory]) => path.resolve(String(directory)) === ROOT,
@@ -82,11 +82,11 @@ describe(pnpmPackages, () => {
 
 		const fileSystem = writeInstalledWorkspace(
 			{},
-			{ [path.join(ROOT, "packages/ghost")]: { name: "@halcyon/ghost" } },
+			{ [path.join(ROOT, "packages/ghost")]: { name: "@acme/ghost" } },
 		);
 
 		expect(pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT })).toStrictEqual([
-			{ name: "@halcyon/ghost", packageDirectory: path.join(ROOT, "packages/ghost") },
+			{ name: "@acme/ghost", packageDirectory: path.join(ROOT, "packages/ghost") },
 		]);
 	});
 
@@ -95,11 +95,11 @@ describe(pnpmPackages, () => {
 
 		const fileSystem = writeInstalledWorkspace(
 			{},
-			{ [path.join(ROOT, ".codex")]: { name: "halcyon-codex" } },
+			{ [path.join(ROOT, ".codex")]: { name: "acme-codex" } },
 		);
 
 		expect(pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT })).toStrictEqual([
-			{ name: "halcyon-codex", packageDirectory: path.join(ROOT, ".codex") },
+			{ name: "acme-codex", packageDirectory: path.join(ROOT, ".codex") },
 		]);
 	});
 
@@ -108,19 +108,19 @@ describe(pnpmPackages, () => {
 
 		const fileSystem = writeInstalledWorkspace(
 			{
-				[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
-				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+				[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@acme/bar"}',
+				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@acme/foo"}',
 			},
-			{ [path.join(ROOT, "packages/foo")]: { name: "@halcyon/foo" } },
+			{ [path.join(ROOT, "packages/foo")]: { name: "@acme/foo" } },
 		);
 
 		expect(
 			pnpmPackages({
 				fileSystem,
-				names: ["@halcyon/foo", "@halcyon/bar"],
+				names: ["@acme/foo", "@acme/bar"],
 				workspaceRoot: ROOT,
 			}).map((info) => info.name),
-		).toStrictEqual(["@halcyon/bar", "@halcyon/foo"]);
+		).toStrictEqual(["@acme/bar", "@acme/foo"]);
 	});
 
 	it("should surface the file path when a package.json is malformed JSON", ({ expect }) => {

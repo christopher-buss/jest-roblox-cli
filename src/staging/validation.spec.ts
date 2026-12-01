@@ -17,7 +17,7 @@ function validateFoo(fileSystem: FileSystem): ReturnType<typeof validatePackages
 	return validatePackages(
 		[
 			{
-				name: "@halcyon/foo",
+				name: "@acme/foo",
 				packageDirectory: FOO_DIR,
 				rojoProjectPath: path.join(FOO_DIR, "test.project.json"),
 			},
@@ -57,7 +57,7 @@ describe(validatePackages, () => {
 		const errors = validateFoo(fileSystem);
 
 		expect(errors).toHaveLength(1);
-		expect(errors[0]!.package).toBe("@halcyon/foo");
+		expect(errors[0]!.package).toBe("@acme/foo");
 		expect(errors[0]!.reason).toMatch(/rojoProject not found/);
 	});
 
@@ -71,7 +71,7 @@ describe(validatePackages, () => {
 		const errors = validateFoo(fileSystem);
 
 		expect(errors).toHaveLength(1);
-		expect(errors[0]!.package).toBe("@halcyon/foo");
+		expect(errors[0]!.package).toBe("@acme/foo");
 		expect(errors[0]!.reason).toMatch(/failed to parse rojoProject/);
 	});
 
@@ -93,7 +93,7 @@ describe(validatePackages, () => {
 		const errors = validateFoo(fileSystem);
 
 		expect(errors).toStrictEqual([
-			{ package: "@halcyon/foo", reason: "$path target not found: server" },
+			{ package: "@acme/foo", reason: "$path target not found: server" },
 		]);
 	});
 
@@ -143,12 +143,12 @@ describe(validatePackages, () => {
 		const errors = validatePackages(
 			[
 				{
-					name: "@halcyon/foo",
+					name: "@acme/foo",
 					packageDirectory: FOO_DIR,
 					rojoProjectPath: path.join(FOO_DIR, "test.project.json"),
 				},
 				{
-					name: "@halcyon/bar",
+					name: "@acme/bar",
 					packageDirectory: barDirectory,
 					rojoProjectPath: path.join(barDirectory, "test.project.json"),
 				},
@@ -157,7 +157,7 @@ describe(validatePackages, () => {
 		);
 
 		expect(errors).toStrictEqual([
-			{ package: "@halcyon/bar", reason: "$path target not found: missing" },
+			{ package: "@acme/bar", reason: "$path target not found: missing" },
 		]);
 	});
 });

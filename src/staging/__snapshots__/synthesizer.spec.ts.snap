@@ -44,7 +44,7 @@ exports[`synthesize > should nest a single package under ServerStorage.__pkg_sta
       "$className": "ServerStorage",
       "__pkg_stage": {
         "$className": "Folder",
-        "@halcyon/foo": {
+        "@acme/foo": {
           "$className": "Folder",
           "ReplicatedStorage": {
             "$className": "Folder",
