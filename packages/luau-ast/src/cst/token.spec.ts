@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { createToken, isToken } from "./cst-token.ts";
+import { createToken, isToken } from "./token.ts";
 
 describe(createToken, () => {
 	it("should retain a token's spelling and source span", ({ expect }) => {

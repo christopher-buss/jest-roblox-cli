@@ -1,6 +1,6 @@
 import { describe, it, vi } from "vitest";
 
-import { createWasmRuntime, DEFECT_MARKER } from "./wasm-runtime.ts";
+import { createWasmRuntime, DEFECT_MARKER } from "./parser-runtime.ts";
 
 function parserExports() {
 	const initialize = vi.fn<() => void>();

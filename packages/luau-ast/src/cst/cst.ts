@@ -1,24 +1,6 @@
 import assert from "node:assert/strict";
 
 import type {
-	CstElseIfExpr,
-	CstExpr,
-	CstFunctionBody,
-	CstLocalDeclaration,
-	CstTableItem,
-	CstTypeArguments,
-	Punctuated,
-} from "./cst-expression-types.ts";
-import { CST_SLOTS, punctuatedSlots } from "./cst-slots.ts";
-import type {
-	CstBlock,
-	CstElseIf,
-	CstExternTypeMethod,
-	CstRoot,
-	CstStat,
-} from "./cst-statement-types.ts";
-import type { Token } from "./cst-token.ts";
-import type {
 	CstAttribute,
 	CstAttributeList,
 	CstFunctionTypeArgument,
@@ -29,12 +11,30 @@ import type {
 	CstTypePack,
 	CstTypeTableItem,
 } from "./cst-types.ts";
+import type {
+	CstElseIfExpr,
+	CstExpr,
+	CstFunctionBody,
+	CstLocalDeclaration,
+	CstTableItem,
+	CstTypeArguments,
+	Punctuated,
+} from "./expression-types.ts";
+import { CST_SLOTS, punctuatedSlots } from "./slots.ts";
+import type {
+	CstBlock,
+	CstElseIf,
+	CstExternTypeMethod,
+	CstRoot,
+	CstStat,
+} from "./statement-types.ts";
+import type { Token } from "./token.ts";
 
-export type * from "./cst-expression-types.ts";
-export type * from "./cst-statement-types.ts";
-export type { Token, Trivia } from "./cst-token.ts";
-export { isToken } from "./cst-token.ts";
 export type * from "./cst-types.ts";
+export type * from "./expression-types.ts";
+export type * from "./statement-types.ts";
+export type { Token, Trivia } from "./token.ts";
+export { isToken } from "./token.ts";
 
 /**
  * Every node kind the serializer emits; `cst-kinds.spec.ts` keeps it in step.

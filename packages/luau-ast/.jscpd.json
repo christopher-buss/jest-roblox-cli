@@ -5,8 +5,8 @@
 		"**/*.spec.ts",
 		"**/*.spec-d.ts",
 		"test/fixtures/**",
-		"src/luau-parser-wasm.ts",
-		"src/luau-compiler-wasm.ts"
+		"src/wasm/parser-embedded.ts",
+		"src/wasm/compiler-embedded.ts"
 	],
 	"minTokens": 40,
 	"reporters": ["console"],

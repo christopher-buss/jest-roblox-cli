@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 
-import type { LuauSpan } from "./ast-types.ts";
+import type { LuauSpan } from "../ast-types.ts";
 import { forEachToken, walkCst } from "./cst.ts";
 import type { CstExpr, CstNode, CstNodeKind, CstNumber, CstValue, Token } from "./cst.ts";
 

@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { lastStatementCall } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
-import type { CstCall } from "./cst.ts";
+import type { CstCall } from "./cst/cst.ts";
 import { readRequireCall } from "./require-call.ts";
 import type { RequireCall } from "./require-call.ts";
 

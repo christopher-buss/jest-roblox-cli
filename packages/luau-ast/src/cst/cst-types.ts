@@ -5,8 +5,8 @@ import type {
 	CstNodeBase,
 	CstTokenNode,
 	Punctuated,
-} from "./cst-expression-types.ts";
-import type { Token } from "./cst-token.ts";
+} from "./expression-types.ts";
+import type { Token } from "./token.ts";
 
 /**
  * A named or qualified type, with its arguments when it has any. The

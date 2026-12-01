@@ -46,23 +46,9 @@ export type {
 	Utf16Span,
 } from "./ast-types.ts";
 
-export type {
-	CstEdits,
-	Removal,
-	RemoveOptions,
-	RenameOptions,
-	ReplaceOptions,
-	Replacement,
-	TextReplacement,
-	TokenTextOptions,
-} from "./cst-edit.ts";
-export { createCstEdits, renameBinding, renameBindings } from "./cst-edit.ts";
-export type { CstIndex, CstIndexWalker, CstNodeOfKind, TokenRange } from "./cst-index.ts";
-export { indexCst } from "./cst-index.ts";
-export type { CstFailure, CstParseResult, CstSuccess } from "./cst-materialize.ts";
-export type { CstPosition, CstSourcemapSegment, PrintedCst, PrintOptions } from "./cst-print.ts";
-export { printCst, printCstMapped } from "./cst-print.ts";
-export type * from "./cst.ts";
+export type { CstIndex, CstIndexWalker, CstNodeOfKind, TokenRange } from "./cst/cst-index.ts";
+export { indexCst } from "./cst/cst-index.ts";
+export type * from "./cst/cst.ts";
 export {
 	CST_NODE_KINDS,
 	forEachCstNode,
@@ -72,7 +58,21 @@ export {
 	someCstNode,
 	tokenBounds,
 	walkCst,
-} from "./cst.ts";
+} from "./cst/cst.ts";
+export type {
+	CstEdits,
+	Removal,
+	RemoveOptions,
+	RenameOptions,
+	ReplaceOptions,
+	Replacement,
+	TextReplacement,
+	TokenTextOptions,
+} from "./cst/edit.ts";
+export { createCstEdits, renameBinding, renameBindings } from "./cst/edit.ts";
+export type { CstFailure, CstParseResult, CstSuccess } from "./cst/materialize.ts";
+export type { CstPosition, CstSourcemapSegment, PrintedCst, PrintOptions } from "./cst/print.ts";
+export { printCst, printCstMapped } from "./cst/print.ts";
 
 export type { LuteSpawnOptions, TemporaryLuauScriptOptions } from "./lute-spawner.ts";
 export { spawnLute, writeTemporaryLuauScript } from "./lute-spawner.ts";

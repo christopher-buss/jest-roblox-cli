@@ -1,7 +1,7 @@
-import type { LuauSpan } from "./ast-types.ts";
-import type { CstBlock } from "./cst-statement-types.ts";
-import type { Token } from "./cst-token.ts";
+import type { LuauSpan } from "../ast-types.ts";
 import type { CstAttributes, CstGenerics, CstType, CstTypePack } from "./cst-types.ts";
+import type { CstBlock } from "./statement-types.ts";
+import type { Token } from "./token.ts";
 
 /**
  * One entry of a separated list; the separator is absent on the last one.

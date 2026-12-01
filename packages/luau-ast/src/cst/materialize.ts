@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 
-import type { LuauSpan } from "./ast-types.ts";
-import type { CstRoot } from "./cst-statement-types.ts";
-import { createToken } from "./cst-token.ts";
-import type { Token, Trivia } from "./cst-token.ts";
+import type { LuauSpan } from "../ast-types.ts";
+import { indexSourceBytes } from "../source-bytes.ts";
+import type { ByteRange, SourceBytes } from "../source-bytes.ts";
 import { isCstNode } from "./cst.ts";
-import { indexSourceBytes } from "./source-bytes.ts";
-import type { ByteRange, SourceBytes } from "./source-bytes.ts";
+import type { CstRoot } from "./statement-types.ts";
+import { createToken } from "./token.ts";
+import type { Token, Trivia } from "./token.ts";
 
 /** A rejected CST parse or materialization defect. */
 export interface CstFailure {

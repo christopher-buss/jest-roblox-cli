@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
-import type { Token } from "./cst-token.ts";
 import type { CstNode, CstNodeKind, CstWalker, TokenBounds } from "./cst.ts";
 import { walkCst } from "./cst.ts";
+import type { Token } from "./token.ts";
 
 /**
  * The node of one kind.

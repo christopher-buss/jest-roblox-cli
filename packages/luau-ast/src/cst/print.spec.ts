@@ -5,10 +5,10 @@ import { assert, describe, it } from "vitest";
 import cst from "#test/fixtures/trees/cst.json" with { type: "json" };
 import { numberNode } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
-import type { CstEdits, Replacement } from "./cst-edit.ts";
-import { printCst, printCstMapped } from "./cst-print.ts";
+import type { SourceBytes } from "../source-bytes.ts";
 import type { CstIndexName, CstNode, CstRoot, Token } from "./cst.ts";
-import type { SourceBytes } from "./source-bytes.ts";
+import type { CstEdits, Replacement } from "./edit.ts";
+import { printCst, printCstMapped } from "./print.ts";
 
 describe(printCst, () => {
 	it("should print the supplied token spelling and trivia", ({ expect }) => {

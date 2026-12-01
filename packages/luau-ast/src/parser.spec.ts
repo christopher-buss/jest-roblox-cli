@@ -1,7 +1,7 @@
 import { assert, describe, it } from "vitest";
 
 import { astTree, cstTree, rawTree } from "#test/helpers/unit/trees";
-import type { CstParseResult } from "./cst-materialize.ts";
+import type { CstParseResult } from "./cst/materialize.ts";
 import { loadLuauParser } from "./parser.ts";
 
 describe("parser diagnostics", () => {

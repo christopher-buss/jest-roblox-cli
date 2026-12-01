@@ -8,8 +8,8 @@ export default mergeConfig(
 		test: {
 			coverage: {
 				exclude: [
-					"src/luau-compiler-wasm.ts",
-					"src/luau-parser-wasm.ts",
+					"src/wasm/compiler-embedded.ts",
+					"src/wasm/parser-embedded.ts",
 					"src/**/*-types.ts",
 					"src/**/*.d.ts",
 				],

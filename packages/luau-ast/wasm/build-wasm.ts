@@ -16,10 +16,11 @@ const EMSDK_VERSION = "6.0.8";
 const EMCC_VERSION = /^emcc \D*(\d+\.\d+\.\d+)/;
 
 const WASM_DIRECTORY = import.meta.dirname;
+const EMBEDDED_DIRECTORY = path.join(WASM_DIRECTORY, "..", "src", "wasm");
 const PARSER_WASM_ARTIFACT = "luau-parser.wasm";
 const COMPILER_WASM_ARTIFACT = "luau-compiler.wasm";
-const PARSER_EMBEDDED_MODULE = path.join(WASM_DIRECTORY, "..", "src", "luau-parser-wasm.ts");
-const COMPILER_EMBEDDED_MODULE = path.join(WASM_DIRECTORY, "..", "src", "luau-compiler-wasm.ts");
+const PARSER_EMBEDDED_MODULE = path.join(EMBEDDED_DIRECTORY, "parser-embedded.ts");
+const COMPILER_EMBEDDED_MODULE = path.join(EMBEDDED_DIRECTORY, "compiler-embedded.ts");
 const COMPILER_SOURCE_NAME = "Compiler.cpp";
 
 const AST_EXPR_INSTANTIATE_WRITER = `    void write(class AstExprInstantiate* node)

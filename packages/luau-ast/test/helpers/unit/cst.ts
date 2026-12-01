@@ -1,6 +1,6 @@
 import { assert } from "vitest";
 
-import type { CstCall, CstExpr, CstNumber, CstRoot, CstStat } from "#src/cst.ts";
+import type { CstCall, CstExpr, CstNumber, CstRoot, CstStat } from "#src/cst/cst.ts";
 
 export function numberNode(): CstNumber {
 	return {

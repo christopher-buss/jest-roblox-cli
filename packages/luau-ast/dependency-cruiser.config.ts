@@ -11,23 +11,24 @@ export default createDependencyCruiserConfig({
 		{
 			name: "pure-tree-modules-do-not-load-runtime-adapters",
 			from: {
-				path: `^${SOURCE}/(?:cst[^/]*|visit|source-bytes|utf-8-offsets|string-literal)[.]ts$`,
+				path: `^${SOURCE}/(?:cst/|(?:visit|source-bytes|utf-8-offsets|string-literal)[.]ts$)`,
 			},
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
-				path: `^${SOURCE}/(?:parser|compiler|lute-spawner|wasm-host|wasm-runtime|compiler-wasm-runtime|luau-parser-wasm|luau-compiler-wasm)[.]ts$`,
+				path: `^${SOURCE}/(?:wasm/|(?:parser|compiler|lute-spawner)[.]ts$)`,
 			},
 		},
 		{
 			name: "wasm-backends-do-not-import-language-apis",
 			from: {
-				path: `^${SOURCE}/(?:wasm-host|wasm-runtime|compiler-wasm-runtime)[.]ts$`,
+				path: `^${SOURCE}/wasm/`,
+				pathNot: "[.]spec(?:-d)?[.]ts$",
 			},
 			severity: "error",
 			to: {
 				path: `^${SOURCE}/`,
-				pathNot: `^${SOURCE}/(?:wasm-host|luau-(?:parser|compiler)-wasm)[.]ts$`,
+				pathNot: `^${SOURCE}/wasm/(?:host|(?:parser|compiler)-embedded)[.]ts$`,
 			},
 		},
 		...(["parser", "compiler"] as const).map((kind) => {
@@ -35,34 +36,34 @@ export default createDependencyCruiserConfig({
 				name: `only-${kind}-backend-loads-embedded-${kind}`,
 				from: {
 					path: `^${SOURCE}/`,
-					pathNot: `^${SOURCE}/${kind === "parser" ? "wasm-runtime" : "compiler-wasm-runtime"}[.]ts$`,
+					pathNot: `^${SOURCE}/wasm/${kind}-runtime[.]ts$`,
 				},
 				severity: "error" as const,
 				to: {
-					path: `^${SOURCE}/luau-${kind}-wasm[.]ts$`,
+					path: `^${SOURCE}/wasm/${kind}-embedded[.]ts$`,
 				},
 			};
 		}),
 		{
 			name: "parser-does-not-load-compiler",
 			from: {
-				path: `^${SOURCE}/(?:parser|wasm-runtime)[.]ts$`,
+				path: `^${SOURCE}/(?:wasm/)?parser(?:-runtime)?[.]ts$`,
 			},
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
-				path: `^${SOURCE}/(?:compiler|compiler-wasm-runtime)[.]ts$`,
+				path: `^${SOURCE}/(?:wasm/)?compiler(?:-runtime)?[.]ts$`,
 			},
 		},
 		{
 			name: "compiler-does-not-load-parser",
 			from: {
-				path: `^${SOURCE}/(?:compiler|compiler-wasm-runtime)[.]ts$`,
+				path: `^${SOURCE}/(?:wasm/)?compiler(?:-runtime)?[.]ts$`,
 			},
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
-				path: `^${SOURCE}/(?:parser|wasm-runtime)[.]ts$`,
+				path: `^${SOURCE}/(?:wasm/)?parser(?:-runtime)?[.]ts$`,
 			},
 		},
 		{

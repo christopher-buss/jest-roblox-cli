@@ -1,4 +1,4 @@
-import type { LuauSpan } from "./ast-types.ts";
+import type { LuauSpan } from "../ast-types.ts";
 import { forEachCstNode, isCstNode, tokenBounds, walkCst } from "./cst.ts";
 import type { CstNode, Token } from "./cst.ts";
 

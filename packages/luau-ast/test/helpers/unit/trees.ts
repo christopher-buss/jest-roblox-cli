@@ -3,8 +3,8 @@ import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 import { assert } from "vitest";
 
 import type { AstStatBlock } from "#src/ast-types.ts";
-import type { CstParseResult } from "#src/cst-materialize.ts";
-import type { CstRoot } from "#src/cst.ts";
+import type { CstRoot } from "#src/cst/cst.ts";
+import type { CstParseResult } from "#src/cst/materialize.ts";
 import type { CstParseOptions, LuauParser } from "#src/parser.ts";
 import ast from "../../fixtures/trees/ast.json" with { type: "json" };
 import cst from "../../fixtures/trees/cst.json" with { type: "json" };

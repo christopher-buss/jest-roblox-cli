@@ -1,4 +1,11 @@
 import type {
+	CstAttributes,
+	CstFunctionTypeArgument,
+	CstGenerics,
+	CstType,
+	CstTypeTableItem,
+} from "./cst-types.ts";
+import type {
 	CstExpr,
 	CstFunctionBody,
 	CstLocalDeclaration,
@@ -6,15 +13,8 @@ import type {
 	CstSignature,
 	CstTokenNode,
 	Punctuated,
-} from "./cst-expression-types.ts";
-import type { Token } from "./cst-token.ts";
-import type {
-	CstAttributes,
-	CstFunctionTypeArgument,
-	CstGenerics,
-	CstType,
-	CstTypeTableItem,
-} from "./cst-types.ts";
+} from "./expression-types.ts";
+import type { Token } from "./token.ts";
 
 /**
  * A concrete statement with an optional terminating semicolon.

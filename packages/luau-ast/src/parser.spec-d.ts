@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from "vitest";
 
-import type { CstParseResult } from "./cst-materialize.ts";
-import type { CstBlock, CstExpr } from "./cst.ts";
+import type { CstBlock, CstExpr } from "./cst/cst.ts";
+import type { CstParseResult } from "./cst/materialize.ts";
 import { loadLuauParser } from "./parser.ts";
 import type {
 	CstParseOptions,

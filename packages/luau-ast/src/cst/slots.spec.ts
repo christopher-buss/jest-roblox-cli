@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { punctuatedSlots } from "./cst-slots.ts";
+import { punctuatedSlots } from "./slots.ts";
 
 describe(punctuatedSlots, () => {
 	it("should visit a union separator before its member", ({ expect }) => {

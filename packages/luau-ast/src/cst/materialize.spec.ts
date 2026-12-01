@@ -2,8 +2,8 @@ import { assert, describe, it } from "vitest";
 
 import rawCst from "#test/fixtures/trees/raw-cst.json" with { type: "json" };
 import { cstTree, rawTree } from "#test/helpers/unit/trees";
-import { materializeCst } from "./cst-materialize.ts";
-import type { Trivia } from "./cst-token.ts";
+import { materializeCst } from "./materialize.ts";
+import type { Trivia } from "./token.ts";
 
 describe(materializeCst, () => {
 	it("should preserve whitespace in an empty block's end token", ({ expect }) => {

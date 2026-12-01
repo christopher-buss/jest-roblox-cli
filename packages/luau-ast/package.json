@@ -35,7 +35,7 @@
 			"default": "./dist/compiler.mjs"
 		},
 		"./cst": {
-			"source": "./src/cst.ts",
+			"source": "./src/cst/cst.ts",
 			"types": "./dist/cst.d.mts",
 			"default": "./dist/cst.mjs"
 		},

@@ -1,4 +1,4 @@
-import type { LuauSpan } from "./ast-types.ts";
+import type { LuauSpan } from "../ast-types.ts";
 
 /** Whitespace or a comment between source tokens. */
 export interface Trivia {

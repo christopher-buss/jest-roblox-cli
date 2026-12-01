@@ -6,8 +6,8 @@ const config: PartialStrykerOptions = {
 	...sharedConfig,
 	mutate: [
 		...(sharedConfig.mutate ?? []),
-		"!src/luau-compiler-wasm.ts",
-		"!src/luau-parser-wasm.ts",
+		"!src/wasm/compiler-embedded.ts",
+		"!src/wasm/parser-embedded.ts",
 	],
 	tsconfigFile: "tsconfig.json",
 	vitest: {

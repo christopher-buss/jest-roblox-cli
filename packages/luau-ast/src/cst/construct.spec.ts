@@ -1,10 +1,10 @@
 import { describe, it } from "vitest";
 
-import type { LuauSpan } from "./ast-types.ts";
-import { constructExpression, constructStatements } from "./cst-construct.ts";
-import type { CstParseResult } from "./cst-materialize.ts";
+import type { LuauSpan } from "../ast-types.ts";
+import type { CstParseOptions } from "../parser.ts";
+import { constructExpression, constructStatements } from "./construct.ts";
 import type { CstNumber, CstRoot, Token } from "./cst.ts";
-import type { CstParseOptions } from "./parser.ts";
+import type { CstParseResult } from "./materialize.ts";
 
 function makeSnippet() {
 	const location = { beginColumn: 1, beginLine: 1, endColumn: 2, endLine: 1 } satisfies LuauSpan;

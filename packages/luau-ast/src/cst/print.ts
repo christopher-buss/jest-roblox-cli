@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 
-import type { CstEdits, Removal, Replacement } from "./cst-edit.ts";
+import type { SourceBytes } from "../source-bytes.ts";
 import { isCstNode, tokenBounds, walkCst } from "./cst.ts";
 import type { CstNode, CstRoot, CstValue, Token, TokenBounds, Trivia } from "./cst.ts";
-import type { SourceBytes } from "./source-bytes.ts";
+import type { CstEdits, Removal, Replacement } from "./edit.ts";
 
 /**
  * A position in printed or original text: 1-based line, 0-based UTF-16

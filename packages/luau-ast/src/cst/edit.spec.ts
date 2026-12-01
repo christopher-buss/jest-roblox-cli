@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 
 import { numberNode } from "#test/helpers/unit/cst";
-import { createCstEdits, renameBinding, renameBindings } from "./cst-edit.ts";
 import type { CstBlock, CstLocal, CstLocalDeclaration, CstLocalRef } from "./cst.ts";
+import { createCstEdits, renameBinding, renameBindings } from "./edit.ts";
 
 describe(createCstEdits, () => {
 	it("should reject a second replacement naming both callers", ({ expect }) => {

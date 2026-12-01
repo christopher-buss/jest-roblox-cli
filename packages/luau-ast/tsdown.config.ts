@@ -11,7 +11,7 @@ export default defineConfig({
 		ast: "src/ast-types.ts",
 		compiler: "src/compiler.ts",
 
-		cst: "src/cst.ts",
+		cst: "src/cst/cst.ts",
 		index: "src/index.ts",
 		parser: "src/parser.ts",
 		visit: "src/visit.ts",

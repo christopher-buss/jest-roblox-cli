@@ -56,7 +56,7 @@ export default isentinel(
 	},
 	{
 		name: "project/generated-wasm-module",
-		ignores: ["src/luau-compiler-wasm.ts", "src/luau-parser-wasm.ts"],
+		ignores: ["src/wasm/compiler-embedded.ts", "src/wasm/parser-embedded.ts"],
 	},
 	{
 		name: "project/comment-length",

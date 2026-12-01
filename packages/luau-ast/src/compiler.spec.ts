@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 
-import type { CompilerWasmRuntime } from "./compiler-wasm-runtime.ts";
 import { loadLuauCompiler } from "./compiler.ts";
 import type { LuauCompileFailure, LuauCompileSuccess } from "./compiler.ts";
+import type { CompilerWasmRuntime } from "./wasm/compiler-runtime.ts";
 
 describe(loadLuauCompiler, () => {
 	it("should omit the bytecode listing by default", ({ expect }) => {

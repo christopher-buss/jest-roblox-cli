@@ -1,4 +1,4 @@
-import type { CstCall, CstExpr } from "./cst.ts";
+import type { CstCall, CstExpr } from "./cst/cst.ts";
 import { decodeLuauString } from "./string-literal.ts";
 
 /** One step from an Instance to its parent or to a named child. */

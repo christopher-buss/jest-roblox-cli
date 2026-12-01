@@ -3,8 +3,8 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { Buffer } from "node:buffer";
 import { describe, it } from "vitest";
 
-import { callWasm, instantiateWasm } from "./wasm-host.ts";
-import type { WasmHeap } from "./wasm-host.ts";
+import { callWasm, instantiateWasm } from "./host.ts";
+import type { WasmHeap } from "./host.ts";
 
 function makeHeap() {
 	const allocated: Array<number> = [];

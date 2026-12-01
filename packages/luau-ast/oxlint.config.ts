@@ -7,7 +7,11 @@ export default defineConfig(
 		name: "packages/luau-ast",
 		antiSlop: false,
 		configDirectory: import.meta.dirname,
-		ignores: ["**/out-tsc/**/*", "src/luau-compiler-wasm.ts", "src/luau-parser-wasm.ts"],
+		ignores: [
+			"**/out-tsc/**/*",
+			"src/wasm/compiler-embedded.ts",
+			"src/wasm/parser-embedded.ts",
+		],
 		jsdoc: true,
 		test: {
 			vitest: {

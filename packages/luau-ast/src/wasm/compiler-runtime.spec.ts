@@ -1,6 +1,6 @@
 import { describe, it, vi } from "vitest";
 
-import { createCompilerWasmRuntime } from "./compiler-wasm-runtime.ts";
+import { createCompilerWasmRuntime } from "./compiler-runtime.ts";
 
 function compilerExports() {
 	const compile = vi.fn<(...args: Array<number>) => number>(() => 512);

@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import path from "node:path";
 
-import type { CstExpr, CstRoot, CstTable } from "./cst.ts";
+import type { CstExpr, CstRoot, CstTable } from "./cst/cst.ts";
 import type { LuauParser } from "./parser.ts";
 import { decodeLuauString } from "./string-literal.ts";
 
