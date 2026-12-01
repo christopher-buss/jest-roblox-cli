@@ -165,7 +165,7 @@ function createStructureRules(
 			to: {
 				dependencyTypesNot: ["type-only"],
 				path: production,
-				pathNot: "^$1[.](?:ts|mjs)$",
+				pathNot: "^$1[.](?:ts|mts|mjs)$",
 			},
 		},
 	];
