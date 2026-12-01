@@ -100,11 +100,11 @@ export function generateProjectStubs({
 	const entries: Array<{ config: StubConfig; outputPath: string }> = [];
 
 	for (const project of projects) {
-		const stubConfig: StubConfig = {
+		const stubConfig = {
 			...buildStubConfig(project.config),
 			displayName: project.displayName,
 			testMatch: project.testMatch,
-		};
+		} satisfies StubConfig;
 
 		entries.push(
 			...buildStubEntriesForProject({

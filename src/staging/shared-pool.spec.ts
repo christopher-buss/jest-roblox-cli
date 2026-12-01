@@ -300,11 +300,11 @@ describe(poolSharedMounts, () => {
 			[path.join(assets, "map.luau")]: "",
 			[path.join(INCLUDE, "runtime.luau")]: "",
 		});
-		const both: RojoTreeNode = {
+		const both = {
 			$className: "Folder",
 			Assets: folderMount(assets),
 			Include: folderMount(INCLUDE),
-		};
+		} satisfies RojoTreeNode;
 
 		const project = pooledProject(
 			fileSystem,

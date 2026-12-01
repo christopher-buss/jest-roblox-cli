@@ -86,8 +86,8 @@ function recordingTiming() {
 	const asyncNames: Array<string> = [];
 	const records: Array<{ elapsedMs: number; name: string }> = [];
 	const describeStage = vi.fn<RunProgress["describe"]>();
-	const progress: RunProgress = { ...NOOP_PROGRESS, describe: describeStage };
-	const timing: TimingCollector = {
+	const progress = { ...NOOP_PROGRESS, describe: describeStage } satisfies RunProgress;
+	const timing = {
 		enabled: false,
 		flushTimingReport: () => {
 			/* unused */
@@ -105,16 +105,16 @@ function recordingTiming() {
 		record: (name, elapsedMs) => {
 			records.push({ name, elapsedMs });
 		},
-	};
+	} satisfies TimingCollector;
 	return { asyncNames, describeStage, progress, records, timing };
 }
 
 function createFakes(volume: MemoryVolume): Fakes {
-	const fakes: Fakes = {
+	const fakes = {
 		execFile: vi.fn<RojoExec>(),
 		runProjects: vi.fn<RunSeams["runProjects"]>(),
 		runTypecheck: vi.fn<RunSeams["runTypecheck"]>(),
-	};
+	} satisfies Fakes;
 	fakes.execFile.mockImplementation(writingRojoExec({ bytes: "RBXL", fileSystem: volume }));
 	fakes.runProjects.mockImplementation(async ({ jobs }) => {
 		return {

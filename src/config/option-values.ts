@@ -1,11 +1,11 @@
 import type { BackendName, CoverageReporter } from "./config-types.ts";
 
-const BACKEND_NAMES: Record<BackendName, true> = {
+const BACKEND_NAMES = {
 	"auto": true,
 	"open-cloud": true,
 	"studio": true,
 	"studio-cli": true,
-};
+} satisfies Record<BackendName, true>;
 
 export const BACKENDS: ReadonlyArray<BackendName> =
 	Object.keys(BACKEND_NAMES).filter(isValidBackend);

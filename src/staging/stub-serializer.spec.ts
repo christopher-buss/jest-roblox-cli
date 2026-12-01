@@ -201,14 +201,14 @@ describe(serializeToLuau, () => {
 	it("should serialize all project config fields", ({ expect }) => {
 		expect.assertions(4);
 
-		const config: ProjectTestConfig = {
+		const config = {
 			clearMocks: true,
 			displayName: "client",
 			include: ["src/client/**/*.spec.ts"],
 			setupFiles: ["ReplicatedStorage/setup"],
 			testMatch: ["**/*.spec.ts"],
 			testTimeout: 5000,
-		};
+		} satisfies ProjectTestConfig;
 		const result = serializeToLuau(config);
 
 		expect(result).toContain("clearMocks = true");

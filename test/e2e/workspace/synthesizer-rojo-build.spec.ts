@@ -25,13 +25,13 @@ function createTemporaryDirectory(onTestFinished: TestContext["onTestFinished"])
 	return directory;
 }
 
-const VENDOR_SHARED: RojoTreeNode = { Vendor: { Shared: { $path: "../../shared" } } };
-const RBXTS_INCLUDE: RojoTreeNode = {
+const VENDOR_SHARED = { Vendor: { Shared: { $path: "../../shared" } } } satisfies RojoTreeNode;
+const RBXTS_INCLUDE = {
 	rbxts_include: {
 		$path: "../../include",
 		node_modules: { $path: "../../vendor/node_modules.project.json" },
 	},
-};
+} satisfies RojoTreeNode;
 
 function writePackage({
 	name,

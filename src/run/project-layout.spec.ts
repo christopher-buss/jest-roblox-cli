@@ -314,7 +314,7 @@ function recordingTimingCollector() {
 	const asyncNames: Array<string> = [];
 	const names: Array<string> = [];
 	const records: Array<{ elapsedMs: number; name: string }> = [];
-	const timing: TimingCollector = {
+	const timing = {
 		enabled: true,
 		flushTimingReport: () => {
 			/* unused */
@@ -338,7 +338,7 @@ function recordingTimingCollector() {
 		record: (name, elapsedMs) => {
 			records.push({ name, elapsedMs });
 		},
-	};
+	} satisfies TimingCollector;
 	return { asyncNames, names, records, timing };
 }
 
@@ -1074,13 +1074,13 @@ describe(runProjectLayoutAsync, () => {
 
 		mocks.resolveAllProjects.mockResolvedValue([makeResolvedProject()]);
 		const clock = movableClockCollector(1_000);
-		const slowFileSystem: FileSystem = {
+		const slowFileSystem = {
 			...fileSystem,
 			writeFileSync: (...args) => {
 				clock.advance(40);
 				fileSystem.writeFileSync(...args);
 			},
-		};
+		} satisfies FileSystem;
 
 		const result = await runMultiProjectAsync({
 			cli: makeCli(),

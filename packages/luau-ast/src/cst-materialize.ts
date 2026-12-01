@@ -52,7 +52,7 @@ type Position = [number, number, number, number];
 export function materializeCst(options: MaterializeOptions): CstParseResult {
 	const bytes = indexSourceBytes(options.source);
 	const placed: Array<PlacedToken> = [];
-	const slicer: Slicer = { bytes, placed };
+	const slicer = { bytes, placed } satisfies Slicer;
 	const parsed = JSON.parse(options.json);
 	const root = materializeInPlace(parsed, { key: undefined, slicer });
 	assert(

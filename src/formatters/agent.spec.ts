@@ -706,10 +706,10 @@ describe("formatAgent loadstring hint", () => {
 });
 
 describe("formatAgent snapshots", () => {
-	const baseOptions: AgentOptions = {
+	const baseOptions = {
 		maxFailures: 10,
 		rootDir: "/project",
-	};
+	} satisfies AgentOptions;
 
 	it("should format passing results", ({ expect }) => {
 		expect.assertions(1);
@@ -826,13 +826,13 @@ describe("formatAgent complete report contracts", () => {
 	it("should preserve representative failure reports exactly", ({ expect }) => {
 		expect.assertions(1);
 
-		const options: AgentOptions = {
+		const options = {
 			gameOutput: "game.log",
 			maxFailures: 10,
 			outputFile: "results.json",
 			rootDir: "/project",
 			typeErrorCount: 2,
-		};
+		} satisfies AgentOptions;
 		const outputs = [
 			formatAgent(FAILING_RESULT, options),
 			formatAgent(SNAPSHOT_FAILING_RESULT, options),
@@ -845,7 +845,7 @@ describe("formatAgent complete report contracts", () => {
 });
 
 describe(formatAgentMultiProject, () => {
-	const baseOptions: AgentOptions = { maxFailures: 10, rootDir: "/project" };
+	const baseOptions = { maxFailures: 10, rootDir: "/project" } satisfies AgentOptions;
 
 	it("should group passing projects with headers and combined summary", ({ expect }) => {
 		expect.assertions(1);
@@ -1023,7 +1023,7 @@ describe(formatAgentMultiProject, () => {
 });
 
 describe("agent package-relative failure detail", () => {
-	const packageResult: JestResult = {
+	const packageResult = {
 		...EXEC_ERROR_RESULT,
 		numFailedTests: 1,
 		numTotalTests: 1,
@@ -1047,7 +1047,7 @@ describe("agent package-relative failure detail", () => {
 				testFilePath: "/ws/packages/a/src/broken.spec.luau",
 			},
 		],
-	};
+	} satisfies JestResult;
 
 	it("should show file lines against the run root and failures against the package root", ({
 		expect,
@@ -1086,15 +1086,15 @@ describe("formatAgent single and multi-project agreement", () => {
 		expect.assertions(2);
 
 		const failing = locatedFailures(5);
-		const result: JestResult = {
+		const result = {
 			...failing,
 			testResults: [...failing.testResults, ...EXEC_ERROR_RESULT.testResults],
-		};
-		const options: AgentOptions = {
+		} satisfies JestResult;
+		const options = {
 			getSourceSnippet: () => ({ failureLine: 3, lines: [{ content: "boom()", num: 3 }] }),
 			maxFailures: 10,
 			rootDir: "/project",
-		};
+		} satisfies AgentOptions;
 
 		expect(formatAgent(result, options)).toContain("Failed Tests 6");
 		expect(formatAgent(result, options)).not.toContain("> 3| boom()");

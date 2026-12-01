@@ -24,7 +24,7 @@ describe(formatSourceSnippet, () => {
 	it("should render padding, tabs, syntax, language, and the caret exactly", ({ expect }) => {
 		expect.assertions(2);
 
-		const snippet: SourceSnippet = {
+		const snippet = {
 			column: 6,
 			failureLine: 10,
 			lines: [
@@ -32,7 +32,7 @@ describe(formatSourceSnippet, () => {
 				{ content: "\treturn value", num: 10 },
 				{ content: "end", num: 11 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		expect(
 			formatSourceSnippet({
@@ -81,7 +81,7 @@ describe(formatSourceSnippet, () => {
 	it("should format snippet with line numbers and caret", ({ expect }) => {
 		expect.assertions(4);
 
-		const snippet: SourceSnippet = {
+		const snippet = {
 			column: 10,
 			failureLine: 2,
 			lines: [
@@ -89,7 +89,7 @@ describe(formatSourceSnippet, () => {
 				{ content: "  expect(true).toBe(false);", num: 2 },
 				{ content: "}", num: 3 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		const formatted = formatSourceSnippet({
 			filePath: "test.ts",
@@ -106,10 +106,10 @@ describe(formatSourceSnippet, () => {
 	it("should format snippet without column", ({ expect }) => {
 		expect.assertions(2);
 
-		const snippet: SourceSnippet = {
+		const snippet = {
 			failureLine: 1,
 			lines: [{ content: "print('hello')", num: 1 }],
-		};
+		} satisfies SourceSnippet;
 
 		const formatted = formatSourceSnippet({
 			filePath: "test.ts",
@@ -126,13 +126,13 @@ describe("expandTabs via formatSourceSnippet", () => {
 	it("should expand tab characters to spaces in source snippet content", ({ expect }) => {
 		expect.assertions(3);
 
-		const snippet: SourceSnippet = {
+		const snippet = {
 			failureLine: 2,
 			lines: [
 				{ content: "\tconst a = 1;", num: 1 },
 				{ content: "\t\texpect(a).toBe(2);", num: 2 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		const formatted = formatSourceSnippet({
 			filePath: "file.ts",
@@ -150,14 +150,14 @@ describe("complete formatter contracts", () => {
 	it("should render line padding, tabs, a caret, and language exactly", ({ expect }) => {
 		expect.assertions(1);
 
-		const snippet: SourceSnippet = {
+		const snippet = {
 			column: 6,
 			failureLine: 10,
 			lines: [
 				{ content: "\tconst count = 1;", num: 9 },
 				{ content: "\t expect(count).toBe(2);", num: 10 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		expect(
 			formatSourceSnippet({

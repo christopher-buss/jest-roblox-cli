@@ -87,10 +87,10 @@ export function formatResult({ options, result, timing }: FormatResultOptions): 
 
 	const totalDetailedFailures = countDetailedFailures(result);
 	if (totalDetailedFailures > 0) {
-		const failureCtx: FailureContext = {
+		const failureCtx = {
 			currentIndex: 1,
 			totalFailures: totalDetailedFailures,
-		};
+		} satisfies FailureContext;
 		lines.push(
 			"",
 			formatFailedTestsHeader(totalDetailedFailures, { styles }),
@@ -110,10 +110,10 @@ export function formatMultiProjectResult({
 }: MultiProjectFormatOptions): string {
 	const styles = createStyles(options.color, options.slowTestThreshold);
 
-	const failureCtx: FailureContext = {
+	const failureCtx = {
 		currentIndex: 1,
 		totalFailures: projects.reduce((sum, { result }) => sum + countDetailedFailures(result), 0),
-	};
+	} satisfies FailureContext;
 
 	const sections = projects.map(({ displayColor, displayName, gameOutput, result, rootDir }) => {
 		return formatProjectSection({

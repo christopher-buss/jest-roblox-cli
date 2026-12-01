@@ -37,7 +37,7 @@ type LuauValue = LuauTable | number | ReadonlyArray<string> | string;
 
 export const LUAU_PROTOCOL_MODULE = "luau/protocol.luau";
 
-const LUAU_PROTOCOL: LuauTable = {
+const LUAU_PROTOCOL = {
 	abandons: RunnerAbandon,
 	coverage: {
 		global: COVERAGE_GLOBAL,
@@ -77,7 +77,7 @@ const LUAU_PROTOCOL: LuauTable = {
 		vmHostReadyAttribute: VM_HOST_READY_ATTRIBUTE,
 	},
 	timeoutFormat: RUNNER_TIMEOUT_FORMAT,
-};
+} satisfies LuauTable;
 
 export function renderLuauProtocol(): string {
 	return [

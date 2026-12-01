@@ -56,16 +56,16 @@ export function generateMaterializerScript(
 	inputs: Array<MaterializerInput>,
 	options: ScriptOptions = {},
 ): string {
-	const payload: MaterializerPayload = {
+	const payload = {
 		...bailFields(options),
 		entries: inputs,
 		...streamingFields(options.streaming),
-	};
+	} satisfies MaterializerPayload;
 	return substitutePayload(payload);
 }
 
 export function generateWorkStealingScript(options: WorkStealingOptions): string {
-	const payload: WorkStealingPayload = {
+	const payload = {
 		...bailFields(options),
 		entries: options.inputs,
 		invisibilityWindowSeconds: options.invisibilityWindowSeconds,
@@ -73,7 +73,7 @@ export function generateWorkStealingScript(options: WorkStealingOptions): string
 		queueTtlSeconds: options.queueTtlSeconds,
 		resultBudgetBytes: options.resultBudgetBytes,
 		...streamingFields(options.streaming),
-	};
+	} satisfies WorkStealingPayload;
 	return substitutePayload(payload);
 }
 

@@ -1408,11 +1408,11 @@ describe(prepareCoverageAsync, () => {
 			specContent: string;
 			volume: MemoryVolume;
 		}): Promise<NonInstrumentedFileRecord> {
-			const specRecord: NonInstrumentedFileRecord = {
+			const specRecord = {
 				shadowPath: ".jest-roblox/coverage/out-tsc/test/init.spec.luau",
 				sourceHash: sha256(specContent),
 				sourcePath: "out-tsc/test/init.spec.luau",
-			};
+			} satisfies NonInstrumentedFileRecord;
 			await seedIncrementalScenarioAsync(fileSystem, {
 				fileContents: {
 					"out-tsc/test/init.luau": "local x = 1",
@@ -1839,11 +1839,11 @@ describe(prepareCoverageAsync, () => {
 
 			const { childProcess } = setupMocks(volume);
 
-			const specRecord: NonInstrumentedFileRecord = {
+			const specRecord = {
 				shadowPath: ".jest-roblox/coverage/out-tsc/test/init.spec.luau",
 				sourceHash: sha256("-- old spec"),
 				sourcePath: "out-tsc/test/init.spec.luau",
-			};
+			} satisfies NonInstrumentedFileRecord;
 
 			await seedIncrementalScenarioAsync(fileSystem, {
 				previousNonInstrumentedFiles: { "out-tsc/test/init.spec.luau": specRecord },
@@ -2138,7 +2138,7 @@ describe(prepareCoverageAsync, () => {
 			await seedIncrementalScenarioAsync(fileSystem, { volume });
 
 			const config = makeConfig({ luauRoots: ["out-tsc/test"] });
-			const bake: ShadowBake = {
+			const bake = {
 				...makeBake(() => false),
 				stubMounts: () => {
 					return [
@@ -2148,7 +2148,7 @@ describe(prepareCoverageAsync, () => {
 						},
 					];
 				},
-			};
+			} satisfies ShadowBake;
 
 			await prepareCoverageAsync(config, {
 				bake,
@@ -2352,11 +2352,11 @@ describe(prepareCoverageAsync, () => {
 
 				const { fileSystem, volume } = createMemoryFileSystem();
 
-				const specRecord: NonInstrumentedFileRecord = {
+				const specRecord = {
 					shadowPath: ".jest-roblox/coverage/out-tsc/test/deleted.spec.luau",
 					sourceHash: sha256("-- deleted test"),
 					sourcePath: "out-tsc/test/deleted.spec.luau",
-				};
+				} satisfies NonInstrumentedFileRecord;
 
 				const { childProcess, instrumenter } = setupMocks(volume);
 				instrumenter.mockReturnValue({});
@@ -3004,11 +3004,11 @@ describe(prepareCoverageAsync, () => {
 
 				const { fileSystem, volume } = createMemoryFileSystem();
 
-				const specRecord: NonInstrumentedFileRecord = {
+				const specRecord = {
 					shadowPath: ".jest-roblox/coverage/out-tsc/test/gone.spec.luau",
 					sourceHash: sha256("-- gone"),
 					sourcePath: "out-tsc/test/gone.spec.luau",
-				};
+				} satisfies NonInstrumentedFileRecord;
 
 				const { childProcess, instrumenter } = setupMocks(volume);
 				instrumenter.mockReturnValue({});
@@ -3058,11 +3058,11 @@ describe(prepareCoverageAsync, () => {
 				const coreRecord = packageRecord({ name: "core", source: "local a = 1" });
 				const utilsRecord = packageRecord({ name: "utils", source: "local b = 2" });
 
-				const coreSpecRecord: NonInstrumentedFileRecord = {
+				const coreSpecRecord = {
 					shadowPath: ".jest-roblox/coverage/packages/core/out/init.spec.luau",
 					sourceHash: sha256("-- core spec"),
 					sourcePath: "packages/core/out/init.spec.luau",
-				};
+				} satisfies NonInstrumentedFileRecord;
 
 				writeShadowFiles(volume, [coreRecord, utilsRecord]);
 
@@ -3315,7 +3315,7 @@ describe(toCoverageArtifacts, () => {
 	}) => {
 		expect.assertions(1);
 
-		const result: PrepareCoverageResult = {
+		const result = {
 			buildId: "build-7",
 			coveragePlace: { hash: "cov-hash", path: ".jest-roblox/place/game.rbxl" },
 			files: { "out/init.luau": { sourceHash: "h" } },
@@ -3324,7 +3324,7 @@ describe(toCoverageArtifacts, () => {
 			placeFile: ".jest-roblox/place/game.rbxl",
 			rebuilt: true,
 			stagingMs: 0,
-		};
+		} satisfies PrepareCoverageResult;
 		const projects: Array<BuildManifestProject> = [
 			{
 				displayName: "client",

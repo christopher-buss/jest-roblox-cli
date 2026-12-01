@@ -338,9 +338,9 @@ describe(injectStubMounts, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
-		const root: RojoTreeNode = {
+		const root = {
 			ReplicatedStorage: { $className: "ReplicatedStorage", $path: fooPath("out-test") },
-		};
+		} satisfies RojoTreeNode;
 		const mount = { absStubPath: STUB_PATH, dataModelPath: "ReplicatedStorage" };
 
 		injectStubMounts({ fileSystem, root, stubMounts: [mount, { ...mount }] });

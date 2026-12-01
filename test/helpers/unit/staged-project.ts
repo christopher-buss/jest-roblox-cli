@@ -8,7 +8,22 @@ import { assert } from "vitest";
 
 import { SHARED_POOL_ATTRIBUTE, STAGE_KEY } from "#src/protocol/staged-place.ts";
 
-export const stagedProjectSchema = type({ "[string]": "unknown", "tree": "object" });
+export const stagedProjectSchema = type({
+	"[string]": "unknown",
+	"tree": type({
+		"$className?": "string",
+		"$ignoreUnknownInstances?": "boolean",
+		"$path?": ["string", "|", { optional: "string" }],
+		"$properties?": "object",
+	})
+		.narrow((value, context) => {
+			return (
+				!Array.isArray(value) ||
+				context.reject({ actual: "an array", expected: "an object" })
+			);
+		})
+		.as<RojoTreeNode>(),
+});
 
 export function seed(files: Record<string, string> = {}): MemoryFileSystem {
 	return createMemoryFileSystem(files);
@@ -29,7 +44,6 @@ export function staged(
 	{ tree }: typeof stagedProjectSchema.infer,
 	...keys: Array<string>
 ): RojoTreeNode | undefined {
-	assert(isRojoTreeNode(tree), "expected the project tree to be a node");
 	return ["ServerStorage", STAGE_KEY, ...keys].reduce<RojoTreeNode | undefined>(
 		(current, key) => (current === undefined ? undefined : child(current, key)),
 		tree,

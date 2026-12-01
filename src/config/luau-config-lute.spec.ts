@@ -68,7 +68,7 @@ function setup({
 		...seed,
 	});
 	const { volume } = memory;
-	const fileSystem: FileSystem = { ...memory.fileSystem, ...fileSystemOverrides };
+	const fileSystem = { ...memory.fileSystem, ...fileSystemOverrides } satisfies FileSystem;
 	const invocations: Array<Invocation> = [];
 	const execFile: typeof childProcess.execFile = fromAny(
 		// eslint-disable-next-line better-max-params/better-max-params -- fakes the Node execFile signature.

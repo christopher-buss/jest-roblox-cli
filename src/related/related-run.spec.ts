@@ -11,10 +11,10 @@ import type { RelatedRunInput } from "./related-run.ts";
 import { resolveRelatedRun } from "./related-run.ts";
 
 const ROOT = path.resolve("/project");
-const TREE: RojoTreeNode = {
+const TREE = {
 	$className: "DataModel",
 	ReplicatedStorage: { $className: "ReplicatedStorage", $path: "src" },
-};
+} satisfies RojoTreeNode;
 
 function gitReplying(stdoutByCommand: Record<string, string>): RelatedRunInput["seams"] {
 	return {

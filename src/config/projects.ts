@@ -177,7 +177,7 @@ export async function resolveAllProjects({
 	...seams
 }: ProjectResolutionRequest): Promise<Array<ResolvedProjectConfig>> {
 	const loaded: Array<ProjectConfigFile> = [];
-	const input: ProjectConfigInput = { ...seams, fileSystem };
+	const input = { ...seams, fileSystem } satisfies ProjectConfigInput;
 
 	for (const entry of entries) {
 		if (typeof entry === "string") {
@@ -203,7 +203,7 @@ function mergeProjectConfig(
 	rootConfig: ResolvedConfig,
 	project: ProjectTestConfig,
 ): ResolvedConfig {
-	const merged: ResolvedConfig = { ...rootConfig };
+	const merged = { ...rootConfig } satisfies ResolvedConfig;
 
 	for (const [key, value] of Object.entries(project)) {
 		if (value !== undefined && key !== "typecheck" && !PROJECT_ONLY_KEYS.has(key)) {

@@ -25,7 +25,7 @@ interface ContractCase {
 }
 
 const liveCase = resolveLiveCase();
-const fake: ContractCase = {
+const fake = {
 	createRunnerAsync: async (tasks) => {
 		const server = await startFakeOpenCloudServerAsync(tasks);
 		return new OcaleRunner(
@@ -33,7 +33,7 @@ const fake: ContractCase = {
 			{ baseUrl: server.baseUrl },
 		);
 	},
-};
+} satisfies ContractCase;
 const fakeEntry = { name: "fake", settleTaskAsync: awaitTaskAsync, testCase: fake };
 const cases =
 	liveCase === undefined

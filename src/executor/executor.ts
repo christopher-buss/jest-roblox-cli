@@ -89,14 +89,14 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 	const backendResult = await dispatchToBackendAsync({ jobs, options, timing });
 	const ran = pairByJobIndex(jobs, backendResult);
 
-	const context: EntryContext = {
+	const context = {
 		backendTiming: backendResult.timing,
 		fileSystem,
 		startTime: options.startTime,
 		timing,
 		tsconfigCache,
 		tsconfigReader,
-	};
+	} satisfies EntryContext;
 
 	const results = timing.profile("processResults", () => {
 		return ran.map(({ job, jobIndex, raw }) => {

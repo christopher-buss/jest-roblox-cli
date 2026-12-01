@@ -4,11 +4,14 @@ import { describe, it } from "vitest";
 
 import { createInstancePathResolver } from "./instance-path.ts";
 
-const SERVER_MOUNT: Mount = {
+const SERVER_MOUNT = {
 	dataModelPath: "ServerScriptService/PkgServer",
 	fsPath: "out/server",
-};
-const SHARED_MOUNT: Mount = { dataModelPath: "ReplicatedStorage/PkgShared", fsPath: "out/shared" };
+} satisfies Mount;
+const SHARED_MOUNT = {
+	dataModelPath: "ReplicatedStorage/PkgShared",
+	fsPath: "out/shared",
+} satisfies Mount;
 const TS_MAPPING = { outDir: "out", rootDir: "src" };
 
 describe(createInstancePathResolver, () => {

@@ -145,7 +145,7 @@ describe(launchStudioProcess, () => {
 			unref: vi.fn<ChildProcess["unref"]>(),
 		});
 		const spawn = vi.fn<(...args: Array<unknown>) => typeof child>(() => child);
-		const request: StudioCliLaunchRequest = {
+		const request = {
 			args: ["--task", "RunScript"],
 			childProcess: fromAny<ChildProcessRunner, unknown>({ spawn }),
 			fileSystem,
@@ -154,7 +154,7 @@ describe(launchStudioProcess, () => {
 			placeFile: "/repo/place.rbxl",
 			platform: "win32",
 			studioPath: "C:/Studio/RobloxStudioBeta.exe",
-		};
+		} satisfies StudioCliLaunchRequest;
 
 		launchStudioProcess(request).kill();
 

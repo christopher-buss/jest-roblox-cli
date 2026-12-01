@@ -63,7 +63,7 @@ export function buildMappedResult({
 	const allPaths = new Set([...statements.keys(), ...functions.keys(), ...branches.keys()]);
 
 	for (const tsPath of allPaths) {
-		const file: MappedFileCoverage = {
+		const file = {
 			b: {},
 			branchMap: {},
 			f: {},
@@ -71,7 +71,7 @@ export function buildMappedResult({
 			path: tsPath,
 			s: {},
 			statementMap: {},
-		};
+		} satisfies MappedFileCoverage;
 
 		populateStatements(file, statements.get(tsPath));
 		populateFunctions(file, functions.get(tsPath));

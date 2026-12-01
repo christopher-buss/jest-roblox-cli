@@ -29,9 +29,7 @@ const isString = type("string");
 
 const stringList = type("string[]");
 
-const SHARED_TEST_OPTIONS: {
-	readonly [K in SharedTestKey]-?: ConfigRow<K, GlobalTestConfig[K]> & ProjectRequirement<K>;
-} = {
+const SHARED_TEST_OPTIONS = {
 	automock: { jest: true, schema: isBoolean },
 	clearMocks: { jest: true, schema: isBoolean },
 	displayName: { jest: true, projectRequired: true, schema: displayNameSchema },
@@ -76,12 +74,14 @@ const SHARED_TEST_OPTIONS: {
 	testRegex: { jest: true, schema: type("string").or(stringList) },
 	testTimeout: { jest: true, schema: type("number") },
 	typecheck: { schema: typecheckConfigSchema },
+} satisfies {
+	readonly [K in SharedTestKey]-?: ConfigRow<K, GlobalTestConfig[K]> & ProjectRequirement<K>;
 };
 
-const PROJECT_ONLY_OPTIONS: {
-	readonly [K in ProjectOnlyKey]-?: ConfigRow<K, ProjectTestConfig[K]>;
-} = {
+const PROJECT_ONLY_OPTIONS = {
 	root: { schema: isString },
+} satisfies {
+	readonly [K in ProjectOnlyKey]-?: ConfigRow<K, ProjectTestConfig[K]>;
 };
 
 export const PROJECT_TEST_ROWS: ReadonlyArray<OptionRow> = [
@@ -93,9 +93,7 @@ const projectTestConfigSchema: Type<ProjectTestConfig> = type(
 	objectDefinition(PROJECT_TEST_ROWS, (row) => row.projectRequired === true),
 ).as<ProjectTestConfig>();
 
-const GLOBAL_ONLY_OPTIONS: {
-	readonly [K in GlobalOnlyKey]-?: ConfigRow<K, GlobalTestConfig[K]>;
-} = {
+const GLOBAL_ONLY_OPTIONS = {
 	all: { jest: true, schema: isBoolean },
 	bail: { jest: true, schema: type("boolean").or(type("number")) },
 	changedSince: { jest: true, schema: isString },
@@ -219,6 +217,8 @@ const GLOBAL_ONLY_OPTIONS: {
 		schema: isBoolean,
 		workspace: "defaulted",
 	},
+} satisfies {
+	readonly [K in GlobalOnlyKey]-?: ConfigRow<K, GlobalTestConfig[K]>;
 };
 
 export const GLOBAL_TEST_ROWS: ReadonlyArray<OptionRow> = [

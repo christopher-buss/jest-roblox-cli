@@ -31,12 +31,15 @@ interface Fixture {
 	project?: string;
 }
 
-const PACKAGE_MODULE: RojoRequire = { kind: "ts-package", segments: ["@rbxts", "pkg", "src"] };
+const PACKAGE_MODULE = {
+	kind: "ts-package",
+	segments: ["@rbxts", "pkg", "src"],
+} satisfies RojoRequire;
 
-const SIBLING: RojoRequire = {
+const SIBLING = {
 	kind: "instance",
 	path: { root: "script", segments: [{ kind: "parent" }, { name: "sibling", kind: "child" }] },
-};
+} satisfies RojoRequire;
 
 const FILES = {
 	"node_modules/@rbxts/pkg/src/init.lua": "return {}",

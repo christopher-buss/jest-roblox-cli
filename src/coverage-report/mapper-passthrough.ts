@@ -28,11 +28,11 @@ function passthroughFileStatements({ fileCoverage, pending, resources }: Passthr
 	const fileStatements = fileStatementsFor(pending.statements, resources.sourceKey);
 
 	for (const [statementId, span] of Object.entries(resources.coverageMap.statementMap)) {
-		const statement: PendingStatement = {
+		const statement = {
 			end: { column: toIstanbulColumn(span.end.column), line: span.end.line },
 			hitCount: fileCoverage.s[statementId] ?? 0,
 			start: { column: toIstanbulColumn(span.start.column), line: span.start.line },
-		};
+		} satisfies PendingStatement;
 		pendingListFor(fileStatements, statement.start.line).push(statement);
 	}
 }

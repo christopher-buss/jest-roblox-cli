@@ -49,11 +49,11 @@ export function resolveNestedProjectSources(
 	},
 	fileSystem: FileSystem = nodeFileSystem,
 ): ResolvedNestedProjectSources {
-	const context: ResolveContext = {
+	const context = {
 		fileSystem,
 		sources: new Set<string>(),
 		visited: new Set<string>(),
-	};
+	} satisfies ResolveContext;
 	const resolved = resolveTree({
 		context,
 		currentDirectory: rootDirectory,

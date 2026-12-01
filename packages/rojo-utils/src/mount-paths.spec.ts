@@ -29,7 +29,7 @@ describe(collectPaths, () => {
 	it("should collect all $path strings from a tree", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				client: { $path: "out/client" },
@@ -37,7 +37,7 @@ describe(collectPaths, () => {
 			ServerScriptService: {
 				server: { $path: "out/server" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result: Array<string> = [];
 		collectPaths(tree, result);
@@ -48,10 +48,10 @@ describe(collectPaths, () => {
 	it("should normalize backslashes", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			Workspace: { $path: "out\\workspace" },
-		};
+		} satisfies RojoTreeNode;
 
 		const result: Array<string> = [];
 		collectPaths(tree, result);
@@ -62,10 +62,10 @@ describe(collectPaths, () => {
 	it("should collect the inner path of an optional $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			Workspace: { $path: { optional: "maybe\\workspace" } },
-		};
+		} satisfies RojoTreeNode;
 
 		const result: Array<string> = [];
 		collectPaths(tree, result);
@@ -76,10 +76,10 @@ describe(collectPaths, () => {
 	it("should descend into a child named optional", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			Workspace: { optional: { $path: "out/optional" } },
-		};
+		} satisfies RojoTreeNode;
 
 		const result: Array<string> = [];
 		collectPaths(tree, result);
@@ -90,9 +90,9 @@ describe(collectPaths, () => {
 	it("should return empty for a tree with no $path entries", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
-		};
+		} satisfies RojoTreeNode;
 
 		const result: Array<string> = [];
 		collectPaths(tree, result);
@@ -105,13 +105,13 @@ describe(collectRequiredPaths, () => {
 	it("should skip an optional $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				DevPackages: { $path: { optional: "DevPackages" } },
 				lib: { $path: "out\\lib" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result: Array<string> = [];
 		collectRequiredPaths(tree, result);
@@ -217,12 +217,12 @@ describe(rebaseTreePaths, () => {
 		const packageDirectory = path.resolve("repo", "pkg");
 		const testDirectory = path.join(packageDirectory, "test");
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				rx: { $path: "../src" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = rebaseTreePaths({
 			fromDirectory: testDirectory,
@@ -242,12 +242,12 @@ describe(rebaseTreePaths, () => {
 		expect.assertions(1);
 
 		const base = path.resolve("repo", "pkg");
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Src: { $path: "src" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = rebaseTreePaths({ fromDirectory: base, node: tree, toDirectory: base });
 
@@ -265,13 +265,13 @@ describe(rebaseTreePaths, () => {
 		const packageDirectory = path.resolve("repo", "pkg");
 		const testDirectory = path.join(packageDirectory, "test");
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Packages: { $path: "../node_modules" },
 				Src: { $path: "../src" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = rebaseTreePaths({
 			fromDirectory: testDirectory,

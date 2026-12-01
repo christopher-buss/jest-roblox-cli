@@ -18,7 +18,7 @@ async function extendFixture(
 	const { configLoader, fileSystem, rootDirectory } = createConfigFixture(layers);
 	const configFile = path.resolve(rootDirectory, "jest.config.mjs");
 	const entry = layers["jest.config.mjs"];
-	const result: ConfigLayer = { config: fromAny(entry), configFile };
+	const result = { config: fromAny(entry), configFile } satisfies ConfigLayer;
 
 	return processExtends({
 		context: { childProcess: createLuteChildProcess({}), configLoader, fileSystem },

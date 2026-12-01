@@ -6,11 +6,7 @@ import type { CliOptions } from "./resolved-config.ts";
 
 const TYPE_TESTS: HelpSection = "Type tests";
 
-const CLI_ONLY_OPTIONS: {
-	readonly [K in Exclude<CliOnlyKey, "files" | "related">]-?: CliOnlyRow<
-		NonNullable<CliOptions[K]>
-	>;
-} = {
+const CLI_ONLY_OPTIONS = {
 	affectedSince: {
 		cli: {
 			name: "affected-since",
@@ -122,6 +118,10 @@ const CLI_ONLY_OPTIONS: {
 			value: "<path>",
 		},
 	},
+} satisfies {
+	readonly [K in Exclude<CliOnlyKey, "files" | "related">]-?: CliOnlyRow<
+		NonNullable<CliOptions[K]>
+	>;
 };
 
 export const CLI_ONLY_ROWS: ReadonlyArray<OptionRow> = rowsOf("cli", CLI_ONLY_OPTIONS);

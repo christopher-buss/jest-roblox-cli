@@ -9,7 +9,7 @@ import type { RojoTreeNode } from "./rojo-types.ts";
  * @param value - The tree value to test.
  * @returns Whether the value is a tree node.
  */
-export function isRojoTreeNode(value: unknown): value is RojoTreeNode {
+export function isRojoTreeNode(value: JSONValue | RojoTreeNode[string]): value is RojoTreeNode {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 

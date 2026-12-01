@@ -160,7 +160,7 @@ async function pollStreamingResultsAsync({
 	readonly isDone: () => boolean;
 	readonly wake: Promise<unknown>;
 }): Promise<void> {
-	const state: PollState = { warned: false };
+	const state = { warned: false } satisfies PollState;
 
 	while (!isDone()) {
 		await drainOnceAsync(hooks, state);

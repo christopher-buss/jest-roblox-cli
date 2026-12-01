@@ -38,10 +38,10 @@ function seedFooPackage(): Record<string, string> {
 	};
 }
 
-const DEFAULT_CONFIGS: PackageConfigs = {
+const DEFAULT_CONFIGS = {
 	[BAR_DIR]: createResolvedConfig({ rootDir: BAR_DIR }),
 	[FOO_DIR]: createResolvedConfig({ rootDir: FOO_DIR }),
-};
+} satisfies PackageConfigs;
 
 type OpenOverrides = Partial<Parameters<typeof openWorkspaceRunAsync>[0]> & {
 	configs?: PackageConfigs;

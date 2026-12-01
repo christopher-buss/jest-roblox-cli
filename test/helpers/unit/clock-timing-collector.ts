@@ -6,7 +6,7 @@ interface Clock {
 	now: () => number;
 }
 
-const FROZEN_CLOCK: Clock = { now: () => 0 };
+const FROZEN_CLOCK = { now: () => 0 } satisfies Clock;
 
 export function clockTimingCollector(clock: Clock = FROZEN_CLOCK): TimingCollector {
 	function profileTimed<T>(_name: string, func: () => T): TimedPhase<T> {

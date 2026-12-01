@@ -157,7 +157,7 @@ describe("probe-inserter", () => {
 		}) => {
 			expect.assertions(3);
 
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				functions: [
 					{
@@ -168,7 +168,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 1, beginLine: 1, endColumn: 4, endLine: 2 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({
 				fileKey: "test.luau",
@@ -186,7 +186,7 @@ describe("probe-inserter", () => {
 		}) => {
 			expect.assertions(2);
 
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -198,7 +198,7 @@ describe("probe-inserter", () => {
 						index: 1,
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({
 				fileKey: "test.luau",
@@ -214,7 +214,7 @@ describe("probe-inserter", () => {
 			expect.assertions(2);
 
 			const source = '--!strict\nlocal a = 1\nlocal b = 2\nerror("boom")';
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: Array.from({ length: 12 }, (_unused, index) => {
 					return {
@@ -226,7 +226,7 @@ describe("probe-inserter", () => {
 						index: index + 1,
 					};
 				}),
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -255,7 +255,7 @@ describe("probe-inserter", () => {
 			expect.assertions(2);
 
 			const source = "--!strict\nlocal x = if flag then 1 else 2";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -286,7 +286,7 @@ describe("probe-inserter", () => {
 					wrap({ armIndex: 1, beginColumn: 24, branchIndex: 1, endColumn: 25, line: 2 }),
 					wrap({ armIndex: 2, beginColumn: 31, branchIndex: 1, endColumn: 32, line: 2 }),
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({
 				fileKey: 'path\\to"\n\r\0file.luau',
@@ -376,7 +376,7 @@ describe("probe-inserter", () => {
 		it("should keep code below the preamble when a bare return splits a line", ({ expect }) => {
 			expect.assertions(1);
 
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				statements: [
 					{
@@ -384,7 +384,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 11, beginLine: 1, endColumn: 22, endLine: 1 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({
 				fileKey: "test.luau",
@@ -424,7 +424,7 @@ describe("probe-inserter", () => {
 			expect.assertions(2);
 
 			const source = "local function greet(name)\n    return name\nend";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				functions: [
 					{
@@ -445,7 +445,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 5, beginLine: 2, endColumn: 16, endLine: 2 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -457,7 +457,7 @@ describe("probe-inserter", () => {
 			expect.assertions(4);
 
 			const source = "if true then\n    local a = 1\nelse\n    local b = 2\nend";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -501,7 +501,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 5, beginLine: 4, endColumn: 16, endLine: 4 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -515,7 +515,7 @@ describe("probe-inserter", () => {
 			expect.assertions(1);
 
 			const source = "if true then\n  local y = 2\nend";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -556,7 +556,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 3, beginLine: 2, endColumn: 14, endLine: 2 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -567,7 +567,7 @@ describe("probe-inserter", () => {
 			expect.assertions(2);
 
 			const source = "--!strict\nlocal x = 1";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				statements: [
 					{
@@ -575,7 +575,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 1, beginLine: 2, endColumn: 12, endLine: 2 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -624,7 +624,7 @@ describe("probe-inserter", () => {
 			expect.assertions(3);
 
 			const source = "local x = if true then 1 else 2";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -672,7 +672,7 @@ describe("probe-inserter", () => {
 						exprLocation: { beginColumn: 31, beginLine: 1, endColumn: 32, endLine: 1 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -685,7 +685,7 @@ describe("probe-inserter", () => {
 			expect.assertions(3);
 
 			const source = "local x = if a then 1 elseif b then 2 else 3";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -748,7 +748,7 @@ describe("probe-inserter", () => {
 						exprLocation: { beginColumn: 44, beginLine: 1, endColumn: 45, endLine: 1 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -761,7 +761,7 @@ describe("probe-inserter", () => {
 			expect.assertions(1);
 
 			const source = "local v = a and b and c";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -793,7 +793,7 @@ describe("probe-inserter", () => {
 					wrap({ armIndex: 1, beginColumn: 11, branchIndex: 2, endColumn: 12 }),
 					wrap({ armIndex: 2, beginColumn: 17, branchIndex: 2, endColumn: 18 }),
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -806,7 +806,7 @@ describe("probe-inserter", () => {
 			expect.assertions(1);
 
 			const source = "local v = a\n\tand b and c";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -854,7 +854,7 @@ describe("probe-inserter", () => {
 						exprLocation: { beginColumn: 6, beginLine: 2, endColumn: 7, endLine: 2 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -865,7 +865,7 @@ describe("probe-inserter", () => {
 			expect.assertions(1);
 
 			const source = "0000000000ab";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -884,7 +884,7 @@ describe("probe-inserter", () => {
 					},
 				],
 				wrapProbes: [wrap({ armIndex: 1, beginColumn: 11, branchIndex: 1, endColumn: 12 })],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
@@ -906,7 +906,7 @@ describe("probe-inserter", () => {
 			expect.assertions(1);
 
 			const source = "if x then\n    -- comment\nend";
-			const collector: CollectorResult<LuauSpan> = {
+			const collector = {
 				...emptyResult(),
 				branches: [
 					{
@@ -932,7 +932,7 @@ describe("probe-inserter", () => {
 						location: { beginColumn: 1, beginLine: 1, endColumn: 4, endLine: 3 },
 					},
 				],
-			};
+			} satisfies CollectorResult<LuauSpan>;
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 

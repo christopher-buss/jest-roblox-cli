@@ -43,13 +43,13 @@ interface ReportedRun {
 	output: RunResult["output"];
 }
 
-const NODE_DEPENDENCIES: ResolvedCliDependencies = {
+const NODE_DEPENDENCIES = {
 	fileSystem: nodeFileSystem,
 	homeDirectory: os.homedir(),
 	loadConfig,
 	outputRun: outputRunAsync,
 	runJestRoblox: runMergedJestRobloxAsync,
-};
+} satisfies ResolvedCliDependencies;
 
 /**
  * Run one CLI invocation and catch any error it throws.

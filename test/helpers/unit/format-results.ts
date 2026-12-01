@@ -199,7 +199,7 @@ export const SNAPSHOT_FAILING_RESULT = oneFailedOfTwo("src/traits.spec.ts", [
 	}),
 ]);
 
-const PENDING_CASE: Partial<TestCaseResult> = { duration: undefined, status: "pending" };
+const PENDING_CASE = { duration: undefined, status: "pending" } satisfies Partial<TestCaseResult>;
 
 export const SKIPPED_RESULT: JestResult = {
 	numFailedTests: 0,

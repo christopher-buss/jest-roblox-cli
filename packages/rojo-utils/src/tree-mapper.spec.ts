@@ -35,7 +35,7 @@ describe(matchNodePath, () => {
 	it("should return DataModel path on exact match", ({ expect }) => {
 		expect.assertions(1);
 
-		const node: RojoTreeNode = { $path: "out/client" };
+		const node = { $path: "out/client" } satisfies RojoTreeNode;
 
 		expect(
 			matchNodePath({
@@ -49,7 +49,7 @@ describe(matchNodePath, () => {
 	it("should strip trailing slash before matching", ({ expect }) => {
 		expect.assertions(1);
 
-		const node: RojoTreeNode = { $path: "out/client/" };
+		const node = { $path: "out/client/" } satisfies RojoTreeNode;
 
 		expect(
 			matchNodePath({
@@ -63,7 +63,7 @@ describe(matchNodePath, () => {
 	it("should return nested DataModel path when target is under $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const node: RojoTreeNode = { $path: "out/client" };
+		const node = { $path: "out/client" } satisfies RojoTreeNode;
 
 		expect(
 			matchNodePath({
@@ -77,7 +77,7 @@ describe(matchNodePath, () => {
 	it("should return undefined when paths do not match", ({ expect }) => {
 		expect.assertions(1);
 
-		const node: RojoTreeNode = { $path: "out/server" };
+		const node = { $path: "out/server" } satisfies RojoTreeNode;
 
 		expect(
 			matchNodePath({
@@ -91,7 +91,7 @@ describe(matchNodePath, () => {
 	it("should not match partial directory names", ({ expect }) => {
 		expect.assertions(1);
 
-		const node: RojoTreeNode = { $path: "out/cli" };
+		const node = { $path: "out/cli" } satisfies RojoTreeNode;
 
 		expect(
 			matchNodePath({
@@ -105,7 +105,7 @@ describe(matchNodePath, () => {
 	it("should return undefined when node has no $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const node: RojoTreeNode = { $className: "Folder" };
+		const node = { $className: "Folder" } satisfies RojoTreeNode;
 
 		expect(
 			matchNodePath({
@@ -117,7 +117,7 @@ describe(matchNodePath, () => {
 	});
 });
 
-const simpleRojoTree: RojoTreeNode = {
+const simpleRojoTree = {
 	$className: "DataModel",
 	ReplicatedStorage: {
 		client: { $path: "out/client" },
@@ -125,7 +125,7 @@ const simpleRojoTree: RojoTreeNode = {
 	ServerScriptService: {
 		server: { $path: "out/server" },
 	},
-};
+} satisfies RojoTreeNode;
 
 describe(findInTree, () => {
 	it("should skip object metadata but search child names ending in a dollar", ({ expect }) => {
@@ -184,14 +184,14 @@ describe(findInTree, () => {
 	it("should find deeply nested tree structures", ({ expect }) => {
 		expect.assertions(1);
 
-		const nestedTree: RojoTreeNode = {
+		const nestedTree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				shared: {
 					lib: { $path: "out/shared/lib" },
 				},
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(
 			findInTree({
@@ -217,10 +217,10 @@ describe(findInTree, () => {
 	it("should skip $ prefixed keys", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			$properties: { Name: "Game" },
-		};
+		} satisfies RojoTreeNode;
 
 		expect(
 			findInTree({ currentDataModelPath: "", node: tree, targetPath: "out/client" }),
@@ -230,10 +230,10 @@ describe(findInTree, () => {
 	it("should skip non-object values", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			$ignoreUnknownInstances: true,
-		};
+		} satisfies RojoTreeNode;
 
 		expect(
 			findInTree({ currentDataModelPath: "", node: tree, targetPath: "out/client" }),
@@ -243,9 +243,9 @@ describe(findInTree, () => {
 	it("should build DataModel path from current path", ({ expect }) => {
 		expect.assertions(1);
 
-		const subtree: RojoTreeNode = {
+		const subtree = {
 			lib: { $path: "out/shared/lib" },
-		};
+		} satisfies RojoTreeNode;
 
 		expect(
 			findInTree({

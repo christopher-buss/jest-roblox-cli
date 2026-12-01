@@ -113,7 +113,7 @@ export function identity(text: string): string {
 	return text;
 }
 
-const PLAIN_STYLE_SET: StyleSet = {
+const PLAIN_STYLE_SET = {
 	bold: identity,
 	diff: { expected: identity, received: identity },
 	dim: identity,
@@ -127,9 +127,9 @@ const PLAIN_STYLE_SET: StyleSet = {
 	status: { fail: identity, pass: identity, pending: identity },
 	summary: { failed: identity, passed: identity, pending: identity },
 	timeoutBadge: identity,
-};
+} satisfies StyleSet;
 
-const COLOR_STYLE_SET: StyleSet = {
+const COLOR_STYLE_SET = {
 	bold: color.bold,
 	diff: {
 		expected: color.green,
@@ -163,7 +163,7 @@ const COLOR_STYLE_SET: StyleSet = {
 		pending: (text) => color.bold(color.yellow(text)),
 	},
 	timeoutBadge: (text) => color.bgYellow(color.black(color.bold(text))),
-};
+} satisfies StyleSet;
 
 const PROJECT_BADGE_COLORS: Array<ColorFunc> = [
 	(text) => color.bgYellow(color.black(text)),

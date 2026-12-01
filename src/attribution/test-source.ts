@@ -110,7 +110,7 @@ function collectFileSources({
 	}
 
 	const testFileSourceHash = hashFile(diskPath, fileSystem);
-	const fileOnly: TestSource = { testFileSourceHash };
+	const fileOnly = { testFileSourceHash } satisfies TestSource;
 
 	const fileResult = findFileResult({ diskPath, result, sourceMapper });
 	if (fileResult === undefined) {

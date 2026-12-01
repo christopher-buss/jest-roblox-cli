@@ -25,7 +25,7 @@ function makeLayout(overrides: Partial<RunLayout<LayoutTypes>> = {}) {
 	const events: Array<string> = [];
 	const backend = makeBackend();
 	const typecheckResult = makeJestResult();
-	const layout: RunLayout<LayoutTypes> = {
+	const layout = {
 		buildResult: vi.fn<RunLayout<LayoutTypes>["buildResult"]>(() => RESULT),
 		dispatchAsync: vi.fn<RunLayout<LayoutTypes>["dispatchAsync"]>(async () => {
 			events.push("dispatch");
@@ -56,7 +56,7 @@ function makeLayout(overrides: Partial<RunLayout<LayoutTypes>> = {}) {
 			return { outcome: { elapsedMs: 5, result: typecheckResult } };
 		}),
 		...overrides,
-	};
+	} satisfies RunLayout<LayoutTypes>;
 	return { backend, events, layout, typecheckResult };
 }
 

@@ -31,13 +31,13 @@ describe("formatJson with a root", () => {
 	it("should show each test file path relative to the root", ({ expect }) => {
 		expect.assertions(2);
 
-		const result: JestResult = {
+		const result = {
 			...MINIMAL_RESULT,
 			testResults: [
 				{ ...MINIMAL_RESULT.testResults[0]!, testFilePath: "/repo/src/a.spec.luau" },
 				{ ...MINIMAL_RESULT.testResults[0]!, testFilePath: "/elsewhere/b.spec.luau" },
 			],
-		};
+		} satisfies JestResult;
 
 		const json = formatJson(result, "/repo");
 

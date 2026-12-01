@@ -32,13 +32,13 @@ describe(writeLuauConfigTypes, () => {
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		const moved: Array<string> = [];
-		const recording: FileSystem = {
+		const recording = {
 			...fileSystem,
 			renameSync: (from, to) => {
 				moved.push(fileSystem.readFileSync(from, "utf-8"));
 				fileSystem.renameSync(from, to);
 			},
-		};
+		} satisfies FileSystem;
 
 		writeLuauConfigTypes({ fileSystem: recording, homeDirectory: HOME, version: "1.2.3" });
 
@@ -84,12 +84,12 @@ describe(ensureLuauConfigTypes, () => {
 
 		const denied = new Error("EACCES: permission denied");
 		const { fileSystem } = createMemoryFileSystem();
-		const readOnly: FileSystem = {
+		const readOnly = {
 			...fileSystem,
 			mkdirSync: () => {
 				throw denied;
 			},
-		};
+		} satisfies FileSystem;
 
 		const failure = ensureLuauConfigTypes({
 			fileSystem: readOnly,

@@ -56,7 +56,7 @@ export function synthesize(input: SynthesizeInput): string {
 	}
 
 	const { fileSystem } = input;
-	const stage: RojoTreeNode = { $className: "Folder" };
+	const stage = { $className: "Folder" } satisfies RojoTreeNode;
 	const hoists: Array<PackageHoist> = [];
 	const globs: Array<DeclaredGlobs> = [];
 	const replacedConfigs: Array<string> = [];
@@ -65,13 +65,13 @@ export function synthesize(input: SynthesizeInput): string {
 		replacedConfigs.push(...stagePackage({ descriptor, fileSystem, globs, hoists, stage }));
 	}
 
-	const tree: RojoTreeNode = {
+	const tree = {
 		$className: "DataModel",
 		ServerStorage: {
 			$className: "ServerStorage",
 			[STAGE_KEY]: stage,
 		},
-	};
+	} satisfies RojoTreeNode;
 
 	applyHoistedServices(tree, mergeHoistedServices(hoists));
 

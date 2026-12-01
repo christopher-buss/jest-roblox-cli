@@ -75,7 +75,7 @@ interface SeedOptions {
 
 const COVERAGE_PLACE = { hash: "cov-hash", path: ".jest-roblox/coverage/game.rbxl" };
 
-const EXAMPLE_ATTRIBUTION: AttributionResult = {
+const EXAMPLE_ATTRIBUTION = {
 	coveringTestIds: { "out/init.luau": { "1": ["t1"] } },
 	staticStatementIds: { "out/init.luau": ["0"] },
 	tests: [
@@ -86,7 +86,7 @@ const EXAMPLE_ATTRIBUTION: AttributionResult = {
 			testId: "t1",
 		},
 	],
-};
+} satisfies AttributionResult;
 
 function manifestWithFile(): CoverageManifest {
 	return {
@@ -426,11 +426,11 @@ describe(prepareArtifactsAsync, () => {
 	it("should fold attribution across every project result", async ({ expect }) => {
 		expect.assertions(2);
 
-		const second: AttributionResult = {
+		const second = {
 			coveringTestIds: { "out/init.luau": { "1": ["t2"] } },
 			staticStatementIds: { "out/init.luau": ["0"] },
 			tests: [{ ...EXAMPLE_ATTRIBUTION.tests[0]!, testCaseId: "subtracts", testId: "t2" }],
-		};
+		} satisfies AttributionResult;
 		const harness = seed(manifestWithFile(), {
 			declared: ["p0", "p1", "p2"],
 			results: [{ attribution: EXAMPLE_ATTRIBUTION }, {}, { attribution: second }],

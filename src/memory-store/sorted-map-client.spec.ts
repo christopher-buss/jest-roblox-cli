@@ -42,7 +42,7 @@ function createSortedMapStub(behavior: StubBehavior = {}): SortedMapStub {
 			return { err: behavior.createError, success: false };
 		}
 
-		const item: SortedMapItem = {
+		const item = {
 			id: parameters.itemId,
 			etag: "etag-1",
 			expiresAt: new Date(0),
@@ -50,7 +50,7 @@ function createSortedMapStub(behavior: StubBehavior = {}): SortedMapStub {
 			sortKey: parameters.sortKey,
 			universeId: parameters.universeId,
 			value: parameters.value,
-		};
+		} satisfies SortedMapItem;
 		return { data: item, success: true };
 	});
 

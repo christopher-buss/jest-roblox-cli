@@ -146,7 +146,7 @@ function createStubBackend(
 	backendOverrides: Partial<BackendResult> = {},
 ) {
 	const captured: Partial<Record<"options", OpenCloudDispatch>> = {};
-	const backend: Backend = {
+	const backend = {
 		kind: "open-cloud",
 		runTestsAsync: async (options): Promise<BackendResult> => {
 			captured.options = options;
@@ -166,7 +166,7 @@ function createStubBackend(
 				timing: { executionMs: 0, uploadMs: 0 },
 			};
 		},
-	};
+	} satisfies Backend;
 	return { backend, captured };
 }
 
@@ -618,13 +618,13 @@ describe(createWorkspaceRunStages, () => {
 		});
 		const stub = createStubBackend(passingEntries("@halcyon/foo"));
 		let captured: StudioDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async (options) => {
 				captured = options;
 				return stub.backend.runTestsAsync(fromAny(options));
 			},
-		};
+		} satisfies Backend;
 		await runStagedWorkspaceAsync({
 			backend,
 			fileSystem: memory.fileSystem,
@@ -2108,7 +2108,7 @@ describe(createWorkspaceRunStages, () => {
 				[FOO_DIR]: rooted(FOO_DIR),
 			});
 			const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
-			const wrappedBackend: Backend = {
+			const wrappedBackend = {
 				kind: "open-cloud",
 				runTestsAsync: async (options) => {
 					const { onPackageResult } = stealingOf({ options });
@@ -2116,7 +2116,7 @@ describe(createWorkspaceRunStages, () => {
 					onPackageResult!(streamedEntry);
 					return backend.runTestsAsync(options);
 				},
-			};
+			} satisfies Backend;
 
 			await runStagedWorkspaceAsync({
 				backend: wrappedBackend,
@@ -2737,7 +2737,7 @@ describe("workspace type tests", () => {
 		const typecheckStarted = new Promise<void>((resolve) => {
 			signalTypecheckStarted = resolve;
 		});
-		const backend: Backend = {
+		const backend = {
 			kind: "open-cloud",
 			runTestsAsync: async (): Promise<BackendResult> => {
 				signalRuntimeStarted();
@@ -2752,7 +2752,7 @@ describe("workspace type tests", () => {
 					timing: { executionMs: 0, uploadMs: 0 },
 				};
 			},
-		};
+		} satisfies Backend;
 		runTypecheck.mockImplementation(async () => {
 			signalTypecheckStarted();
 			await runtimeStarted;
@@ -2839,13 +2839,13 @@ describe("workspace type tests", () => {
 		});
 		const { backend } = createStubBackend([]);
 		const closeAsync = vi.fn<() => Promise<void>>(async () => {});
-		const failing: Backend = {
+		const failing = {
 			...backend,
 			closeAsync,
 			runTestsAsync: async () => {
 				throw new Error("dispatch failed");
 			},
-		};
+		} satisfies Backend;
 
 		await expect(
 			runStagedWorkspaceAsync({ backend: failing, fileSystem, packageInfos: [FOO_INFO] }),

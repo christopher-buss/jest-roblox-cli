@@ -41,10 +41,10 @@ const BAR_DIR = path.join(WORKSPACE_ROOT, "packages/bar");
 const CACHE_DIRECTORY = path.join(WORKSPACE_ROOT, ".jest-roblox/workspace");
 const FOO_PROJECT = path.join(FOO_DIR, "test.project.json");
 const BAR_PROJECT = path.join(BAR_DIR, "test.project.json");
-const SHARED_PLACE: BuildManifestArtifact = {
+const SHARED_PLACE = {
 	hash: "place-hash",
 	path: "synthesized.rbxl",
-};
+} satisfies BuildManifestArtifact;
 
 interface SeedOptions {
 	luauRoots?: Array<string>;
@@ -686,7 +686,7 @@ describe(prepareWorkspaceCoverage, () => {
 		const specKey = `${absoluteSourceRoot}/src/foo.spec.luau`;
 		const packageShadow = FOO_SHADOW;
 		const shadowSpecPath = `${packageShadow}/out-test/src/foo.spec.luau`;
-		const previousManifest: CoverageManifest = {
+		const previousManifest = {
 			buildId: "prev-build-id",
 			copyIgnoreHash: DEFAULT_COPY_IGNORE_HASH,
 			files: {
@@ -712,7 +712,7 @@ describe(prepareWorkspaceCoverage, () => {
 			},
 			shadowDir: packageShadow,
 			version: MANIFEST_VERSION,
-		};
+		} satisfies CoverageManifest;
 
 		volume.fromJSON({
 			[`${packageShadow}/out-test/test/fixtures.cov-map.json`]: "{}",
@@ -1303,7 +1303,7 @@ describe(prepareWorkspaceCoverage, () => {
 			const packageShadow = FOO_SHADOW;
 			const fileKey = `${path.join(FOO_DIR, "src").replaceAll("\\", "/")}/init.luau`;
 			const mirroredKey = `${path.join(FOO_DIR, "src").replaceAll("\\", "/")}/build.tsbuildinfo`;
-			const previousManifest: CoverageManifest = {
+			const previousManifest = {
 				buildId: "prev-build-id",
 
 				copyIgnoreHash: DEFAULT_COPY_IGNORE_HASH,
@@ -1330,7 +1330,7 @@ describe(prepareWorkspaceCoverage, () => {
 				},
 				shadowDir: packageShadow,
 				version: MANIFEST_VERSION,
-			};
+			} satisfies CoverageManifest;
 
 			seedMultiMount(volume);
 			volume.writeFileSync(mirroredKey, "{}");

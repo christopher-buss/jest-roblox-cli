@@ -31,13 +31,13 @@ interface ProjectConfigSeams {
 	tsconfigReader?: TsconfigReader;
 }
 
-const NODE_PROJECT_CONFIG_INPUT: Required<ProjectConfigInput> = {
+const NODE_PROJECT_CONFIG_INPUT = {
 	childProcess: nodeChildProcessRunner,
 	configLoader: nodeConfigLoader,
 	fileSystem: nodeFileSystem,
 	resolveTsconfigDirectories,
 	tsconfigReader: nodeTsconfigReader,
-};
+} satisfies Required<ProjectConfigInput>;
 
 export async function loadProjectConfigFile({
 	cwd,

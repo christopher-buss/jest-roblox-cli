@@ -10,7 +10,7 @@ function outerCall(source: string): CstCall {
 	return lastStatementCall(cstTree(source));
 }
 
-const DYNAMIC: RequireCall = { kind: "dynamic" };
+const DYNAMIC = { kind: "dynamic" } satisfies RequireCall;
 
 describe(readRequireCall, () => {
 	it.for<[string, RequireCall | undefined]>([

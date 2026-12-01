@@ -158,7 +158,7 @@ async function runCheckersAsync(
 	);
 }
 
-const TS_CHECKER: TypeChecker = {
+const TS_CHECKER = {
 	collect: (source) => {
 		return {
 			definitions: collectTestDefinitions(source),
@@ -168,10 +168,10 @@ const TS_CHECKER: TypeChecker = {
 	},
 	parse: parseTscOutput,
 	spawn: spawnTsgoAsync,
-};
+} satisfies TypeChecker;
 
-const LUAU_CHECKER: TypeChecker = {
+const LUAU_CHECKER = {
 	collect: collectLuauTestDefinitions,
 	parse: parseLuauOutput,
 	spawn: spawnLuauCheckAsync,
-};
+} satisfies TypeChecker;

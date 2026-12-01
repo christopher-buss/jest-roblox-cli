@@ -69,10 +69,10 @@ export function indexArgv(argv: JestArgv, jobIndex: number): IndexedJestArgv {
 
 function jestOptionsOf(options: JestArgvInput): JestArgv {
 	const { testMatch, testPathIgnorePatterns, ...config } = options.config;
-	const argv: JestArgv = {
+	const argv = {
 		testMatch: toRobloxTestMatch(testMatch),
 		testPathIgnorePatterns: toRobloxTestPathIgnorePatterns(testPathIgnorePatterns),
-	};
+	} satisfies JestArgv;
 	for (const [key, value] of Object.entries(config)) {
 		if (value !== undefined && JEST_ARGV_KEYS.has(key)) {
 			Reflect.set(argv, key, value);

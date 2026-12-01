@@ -291,11 +291,11 @@ function noProjectRuntime(
 
 function createProjectLayout(input: ProjectLayoutInput): RunLayout<ProjectLayoutTypes> {
 	const { cli } = input;
-	const context: ProjectLayoutContext = {
+	const context = {
 		...input,
 		cliTypecheck: toTypecheckCliOptions(cli),
 		rootConfig: withRojoProject(input.rootConfig, input.fileSystem),
-	};
+	} satisfies ProjectLayoutContext;
 
 	return {
 		buildResult: (run) => buildProjectResult(context, run),

@@ -61,7 +61,7 @@ function createBackend(options: OpenCloudOptions): OpenCloudBackend {
 	});
 }
 
-const DEFAULT_UPLOAD: UploadPlaceResult = { uploadMs: 12, versionNumber: 1 };
+const DEFAULT_UPLOAD = { uploadMs: 12, versionNumber: 1 } satisfies UploadPlaceResult;
 
 function createRunnerStub(options: RunnerStubOptions = {}): RunnerStub {
 	const executeCalls: Array<ExecuteScriptOptions> = [];

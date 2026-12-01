@@ -38,12 +38,12 @@ describe(resolveConfig, () => {
 	it("should override defaults with provided config", ({ expect }) => {
 		expect.assertions(2);
 
-		const config: Config = {
+		const config = {
 			test: {
 				testMatch: ["**/*.test.ts"],
 				verbose: true,
 			},
-		};
+		} satisfies Config;
 		const result = resolveConfig(config);
 
 		expect(result.testMatch).toStrictEqual(["**/*.test.ts"]);
@@ -53,9 +53,9 @@ describe(resolveConfig, () => {
 	it("should preserve rootDir from config", ({ expect }) => {
 		expect.assertions(1);
 
-		const config: Config = {
+		const config = {
 			rootDir: "/custom/path",
-		};
+		} satisfies Config;
 		const result = resolveConfig(config);
 
 		expect(result.rootDir).toBe("/custom/path");

@@ -188,9 +188,9 @@ describe(mapCoverageToTypeScript, () => {
 				...PLAYER_LINE_5,
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: { "0": 3 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -292,9 +292,9 @@ describe(mapCoverageToTypeScript, () => {
 				},
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"out/packages/src/player.luau": { s: { "0": 3 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapCoverageToTypeScript({
 				coverageData,
@@ -336,9 +336,9 @@ describe(mapCoverageToTypeScript, () => {
 				},
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"out/player.luau": { s: { "0": 3 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapCoverageToTypeScript({
 				coverageData,
@@ -367,9 +367,9 @@ describe(mapCoverageToTypeScript, () => {
 				...PLAYER_LINE_5,
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: { "0": 1, "1": 5 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({
 				coverageData,
@@ -403,9 +403,9 @@ describe(mapCoverageToTypeScript, () => {
 				"7:19": playerTs(2, 25),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: { "0": 3, "1": 7 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({
 				coverageData,
@@ -459,9 +459,9 @@ describe(mapCoverageToTypeScript, () => {
 				...PLAYER_LINE_5,
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -620,9 +620,9 @@ describe(mapCoverageToTypeScript, () => {
 		it("should skip files not in manifest", ({ expect }) => {
 			expect.assertions(1);
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/unknown.luau": { s: { "0": 1 } },
-			};
+			} satisfies RawCoverageData;
 
 			const { fileSystem } = createMemoryFileSystem();
 
@@ -641,7 +641,7 @@ describe(mapCoverageToTypeScript, () => {
 		it("should map Luau function to TypeScript location", ({ expect }) => {
 			expect.assertions(4);
 
-			const coverageMap: CoverageMapFile = {
+			const coverageMap = {
 				functionMap: {
 					"1": {
 						name: "greet",
@@ -649,7 +649,7 @@ describe(mapCoverageToTypeScript, () => {
 					},
 				},
 				statementMap: {},
-			};
+			} satisfies CoverageMapFile;
 
 			const fileSystem = playerFs(coverageMap);
 
@@ -658,9 +658,9 @@ describe(mapCoverageToTypeScript, () => {
 				"8:3": playerTs(6, 10),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 7 }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -681,7 +681,7 @@ describe(mapCoverageToTypeScript, () => {
 		it("should default function hit count to zero when not in raw data", ({ expect }) => {
 			expect.assertions(1);
 
-			const coverageMap: CoverageMapFile = {
+			const coverageMap = {
 				functionMap: {
 					"1": {
 						name: "foo",
@@ -689,7 +689,7 @@ describe(mapCoverageToTypeScript, () => {
 					},
 				},
 				statementMap: {},
-			};
+			} satisfies CoverageMapFile;
 
 			const fileSystem = playerFs(coverageMap);
 
@@ -698,9 +698,9 @@ describe(mapCoverageToTypeScript, () => {
 				"8:3": playerTs(6, 10),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -712,7 +712,7 @@ describe(mapCoverageToTypeScript, () => {
 		it("should map multiple functions to the same TypeScript file", ({ expect }) => {
 			expect.assertions(2);
 
-			const coverageMap: CoverageMapFile = {
+			const coverageMap = {
 				functionMap: {
 					"1": {
 						name: "greet",
@@ -727,7 +727,7 @@ describe(mapCoverageToTypeScript, () => {
 					},
 				},
 				statementMap: {},
-			};
+			} satisfies CoverageMapFile;
 
 			const fileSystem = playerFs(coverageMap);
 
@@ -738,9 +738,9 @@ describe(mapCoverageToTypeScript, () => {
 				"15:3": playerTs(13, 10),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 2, "2": 5 }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -766,9 +766,9 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 5 }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			expect(() => {
 				mapPlayer({ coverageData, fileSystem });
@@ -780,7 +780,7 @@ describe(mapCoverageToTypeScript, () => {
 		}) => {
 			expect.assertions(1);
 
-			const coverageMap: CoverageMapFile = {
+			const coverageMap = {
 				functionMap: {
 					"1": {
 						name: "add",
@@ -788,7 +788,7 @@ describe(mapCoverageToTypeScript, () => {
 					},
 				},
 				statementMap: {},
-			};
+			} satisfies CoverageMapFile;
 
 			const fileSystem = playerFs(coverageMap);
 
@@ -796,9 +796,9 @@ describe(mapCoverageToTypeScript, () => {
 				"5:0": playerTs(3, 0),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 4 }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -830,9 +830,9 @@ describe(mapCoverageToTypeScript, () => {
 				...PLAYER_LINE_5,
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 0 }, s: { "0": 1 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -874,9 +874,9 @@ describe(mapCoverageToTypeScript, () => {
 				"8:3": playerTs(6, 10),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 5, "2": 0 }, s: { "0": 1 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -916,9 +916,9 @@ describe(mapCoverageToTypeScript, () => {
 				"10:19": { column: 25, line: 3, source: "src/shared/b.ts" },
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 0 }, s: { "0": 1, "1": 1 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -949,9 +949,9 @@ describe(mapCoverageToTypeScript, () => {
 
 			const resolvePosition = resolverFromMappings({});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { f: { "1": 3 }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -968,9 +968,9 @@ describe(mapCoverageToTypeScript, () => {
 				"out/shared/player.luau.map": '{"version":3}',
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: { "0": 1 } },
-			};
+			} satisfies RawCoverageData;
 
 			expect(() => {
 				mapPlayer({ coverageData, fileSystem });
@@ -998,9 +998,9 @@ describe(mapCoverageToTypeScript, () => {
 				"7:9": playerTs(5, 5),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { s: { "0": 2, "1": 4 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({
 				coverageData,
@@ -1069,9 +1069,9 @@ describe(mapCoverageToTypeScript, () => {
 				"7:9": playerTs(6, 15),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [3, 0, 2] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -1120,9 +1120,9 @@ describe(mapCoverageToTypeScript, () => {
 				"12:9": playerTs(10, 15),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [1, 0], "2": [0, 2] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -1166,9 +1166,9 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(coverageMap);
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [1] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			expect(() => {
 				mapPlayer({ coverageData, fileSystem });
@@ -1200,9 +1200,9 @@ describe(mapCoverageToTypeScript, () => {
 				"8:0": playerTs(6, 0),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [3, 0] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -1275,9 +1275,9 @@ describe(mapCoverageToTypeScript, () => {
 
 			const fileSystem = playerFs(fromAny(rawCoverageMap));
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [1] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			expect(() => {
 				mapPlayer({ coverageData, fileSystem });
@@ -1307,9 +1307,9 @@ describe(mapCoverageToTypeScript, () => {
 				"5:0": playerTs(4, 0),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [3, 0] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -1503,9 +1503,9 @@ describe(mapCoverageToTypeScript, () => {
 				"13:3": playerTs(2, 1),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [10, 0] }, s: { "0": 5 } },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -1542,9 +1542,9 @@ describe(mapCoverageToTypeScript, () => {
 				"3:12": playerTs(2, 0),
 			});
 
-			const coverageData: RawCoverageData = {
+			const coverageData = {
 				"shared/player.luau": { b: { "1": [4, 6] }, s: {} },
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapPlayer({ coverageData, fileSystem, resolvePosition });
 
@@ -1619,7 +1619,7 @@ describe(mapCoverageToTypeScript, () => {
 				"shared/player.luau": baseFile,
 			});
 
-			const combinedCoverage: RawCoverageData = {
+			const combinedCoverage = {
 				"shared/player-alias.luau": {
 					b: { "0": [0, 1] },
 					f: { "0": 1 },
@@ -1630,7 +1630,7 @@ describe(mapCoverageToTypeScript, () => {
 					f: { "0": 2 },
 					s: { "0": 3 },
 				},
-			};
+			} satisfies RawCoverageData;
 
 			const result = mapCoverageToTypeScript({
 				coverageData: combinedCoverage,

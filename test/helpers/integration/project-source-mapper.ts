@@ -26,13 +26,13 @@ export async function buildProjectSourceMapperAsync(rootDirectory: string): Prom
 		process.chdir(previous);
 	});
 
-	const backend: Backend = {
+	const backend = {
 		kind: "open-cloud",
 		runTestsAsync: vi.fn<(request: object) => Promise<RawRun>>().mockResolvedValue({
 			rawResults: [{ entry: { jestOutput: EMPTY_RUN }, jobIndex: 0 }],
 			timing: { executionMs: 0, uploadMs: 0 },
 		}),
-	};
+	} satisfies Backend;
 	const config = createResolvedConfig({ rootDir: rootDirectory });
 	const { results } = await runProjectsAsync({
 		backend,

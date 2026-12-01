@@ -68,10 +68,10 @@ describe(parseStealingEnvelope, () => {
 	it("should decode the envelope and keep the task's game output", ({ expect }) => {
 		expect.assertions(1);
 
-		const result: ScriptResult = {
+		const result = {
 			durationMs: 0,
 			outputs: [JSON.stringify({ bailed: true, entries: [entry(0)] }), "game"],
-		};
+		} satisfies ScriptResult;
 
 		expect(parseStealingEnvelope(result)).toMatchObject({
 			bailed: true,

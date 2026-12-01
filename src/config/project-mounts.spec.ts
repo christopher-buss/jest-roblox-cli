@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 
 import { createFsClassifier, resolveMounts } from "./project-mounts.ts";
 
-const simpleRojoTree: RojoTreeNode = {
+const simpleRojoTree = {
 	$className: "DataModel",
 	ReplicatedStorage: {
 		client: { $path: "out/client" },
@@ -13,7 +13,7 @@ const simpleRojoTree: RojoTreeNode = {
 	ServerScriptService: {
 		server: { $path: "out/server" },
 	},
-};
+} satisfies RojoTreeNode;
 
 function mapOutDirectory(outDirectory: string, rojoTree: RojoTreeNode): string {
 	const mounts = resolveMounts({
@@ -73,14 +73,14 @@ describe("outDir mapping", () => {
 	it("should handle nested tree structures", ({ expect }) => {
 		expect.assertions(1);
 
-		const nestedTree: RojoTreeNode = {
+		const nestedTree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				shared: {
 					lib: { $path: "out/shared/lib" },
 				},
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = mapOutDirectory("out/shared/lib", nestedTree);
 
@@ -124,7 +124,7 @@ describe("outDir mapping", () => {
 	it("should omit available paths line when tree has no $path entries", ({ expect }) => {
 		expect.assertions(1);
 
-		const emptyTree: RojoTreeNode = { $className: "DataModel" };
+		const emptyTree = { $className: "DataModel" } satisfies RojoTreeNode;
 
 		expect(() => {
 			mapOutDirectory("out/foo", emptyTree);
@@ -142,12 +142,12 @@ describe("outDir mapping", () => {
 	it("should look up source path directly for pure Luau", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				shared: { $path: "shared" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = mapOutDirectory("shared", tree);
 

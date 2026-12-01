@@ -56,23 +56,6 @@ function toKey(filePath: string): string {
 	return normalizeWindowsPath(filePath);
 }
 
-async function walkMountedInputsAsync({
-	projectDirectory,
-	tree,
-	walk,
-}: {
-	projectDirectory: string;
-	tree: RojoTreeNode;
-	walk: InputWalk;
-}): Promise<void> {
-	const mounts: Array<string> = [];
-	collectPaths(tree, mounts);
-	const distinctMounts = new Set(mounts);
-	for (const mount of distinctMounts) {
-		await collectInputFilesAsync(toKey(resolveMountPath(projectDirectory, mount)), walk);
-	}
-}
-
 async function digestFilesAsync({
 	digests,
 	files,
@@ -98,29 +81,42 @@ async function digestFilesAsync({
 	return hashString(lines.join("\n"));
 }
 
-async function computeRojoInputsHashAsync({
-	digestCacheFile,
+async function walkMountedInputsAsync({
+	projectDirectory,
+	tree,
+	walk,
+}: {
+	projectDirectory: string;
+	tree: RojoTreeNode;
+	walk: InputWalk;
+}): Promise<void> {
+	const mounts: Array<string> = [];
+	collectPaths(tree, mounts);
+	const distinctMounts = new Set(mounts);
+	for (const mount of distinctMounts) {
+		await collectInputFilesAsync(toKey(resolveMountPath(projectDirectory, mount)), walk);
+	}
+}
+
+async function collectRojoInputFilesAsync({
 	fileSystem,
 	luauRoots,
-	projectJson,
+	projectKey,
+	projectText,
 	rojoProjectPath,
 	rootDirectory,
-}: RojoInputsOptions): Promise<string> {
-	// Must open before any read: digests record only files older than this.
-	const digests = openInputDigestCache(digestCacheFile, fileSystem);
+}: Pick<RojoInputsOptions, "fileSystem" | "luauRoots" | "rojoProjectPath" | "rootDirectory"> & {
+	projectKey: string;
+	projectText: string;
+}): Promise<Set<string>> {
 	const projectDirectory = path.dirname(rojoProjectPath);
-	// Parse and hash the same text; a second read could see another state.
-	const projectText =
-		projectJson ?? (await fileSystem.promises.readFile(rojoProjectPath, "utf-8"));
-	const project: ProjectDigest = { key: toKey(rojoProjectPath), hash: hashString(projectText) };
-
 	const { tree: rawTree } = parseRojoProject(projectText, rojoProjectPath);
 	const { projectFiles, tree } = resolveNestedProjectSources(
 		{ rootDirectory: projectDirectory, tree: rawTree },
 		fileSystem,
 	);
 
-	const files = new Set<string>([project.key]);
+	const files = new Set<string>([projectKey]);
 	for (const projectFile of projectFiles) {
 		files.add(toKey(projectFile));
 	}
@@ -134,6 +130,35 @@ async function computeRojoInputsHashAsync({
 			luauRootKeys: luauRoots.map((root) => toKey(path.join(rootDirectory, root))),
 			visitedDirectories: new Set<string>(),
 		},
+	});
+
+	return files;
+}
+
+async function computeRojoInputsHashAsync({
+	digestCacheFile,
+	fileSystem,
+	luauRoots,
+	projectJson,
+	rojoProjectPath,
+	rootDirectory,
+}: RojoInputsOptions): Promise<string> {
+	// Must open before any read: digests record only files older than this.
+	const digests = openInputDigestCache(digestCacheFile, fileSystem);
+	// Parse and hash the same text; a second read could see another state.
+	const projectText =
+		projectJson ?? (await fileSystem.promises.readFile(rojoProjectPath, "utf-8"));
+	const project = {
+		key: toKey(rojoProjectPath),
+		hash: hashString(projectText),
+	} satisfies ProjectDigest;
+	const files = await collectRojoInputFilesAsync({
+		fileSystem,
+		luauRoots,
+		projectKey: project.key,
+		projectText,
+		rojoProjectPath,
+		rootDirectory,
 	});
 
 	const hash = await digestFilesAsync({ digests, files, project, rootDirectory });

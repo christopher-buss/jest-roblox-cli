@@ -334,7 +334,7 @@ function spawnWorkers(
 ): Array<Promise<void>> {
 	const workers: Array<Promise<void>> = [];
 	for (const { place, placeIndex, slots } of allocations) {
-		const state: PlaceState = { lastCompletionMs: -Infinity, place, placeIndex };
+		const state = { lastCompletionMs: -Infinity, place, placeIndex } satisfies PlaceState;
 		for (const slot of slots) {
 			workers.push(workerAsync({ runtime, slot, state }));
 		}

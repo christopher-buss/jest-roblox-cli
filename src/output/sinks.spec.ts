@@ -15,7 +15,7 @@ import type { JestResult } from "../types/jest-result-types.ts";
 import { writeRunSinksAsync } from "./sinks.ts";
 
 const OUTPUT_DIRECTORY = path.join("/workspace", ".jest-roblox", "output");
-const GAME_OUTPUT_ENTRY: GameOutputEntry = { message: "hi", messageType: 0, timestamp: 0 };
+const GAME_OUTPUT_ENTRY = { message: "hi", messageType: 0, timestamp: 0 } satisfies GameOutputEntry;
 const RAW_GAME_OUTPUT = JSON.stringify([GAME_OUTPUT_ENTRY]);
 const PER_UNIT_GAME_OUTPUT = path.join(OUTPUT_DIRECTORY, "@halcyon-foo--client.game-output.log");
 

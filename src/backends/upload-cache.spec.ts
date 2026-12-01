@@ -15,11 +15,11 @@ import {
 const ROOT = "/repo";
 const CACHE_PATH = "/repo/.jest-roblox/upload-cache.json";
 
-const TARGET: UploadCacheTarget = {
+const TARGET = {
 	placeFilePath: "/repo/game.rbxl",
 	placeId: "222",
 	universeId: "111",
-};
+} satisfies UploadCacheTarget;
 
 function seedPlaceFile({
 	contents = "place-bytes",
@@ -181,7 +181,7 @@ describe("upload cache", () => {
 		const { fileSystem, volume } = createMemoryFileSystem();
 
 		const hash = seedPlaceFile({ fileSystem, volume });
-		const other: UploadCacheTarget = { ...TARGET, placeFilePath: "/repo/other.rbxl" };
+		const other = { ...TARGET, placeFilePath: "/repo/other.rbxl" } satisfies UploadCacheTarget;
 		writeCachedVersion({
 			entry: { hash, versionNumber: 42 },
 			fileSystem,

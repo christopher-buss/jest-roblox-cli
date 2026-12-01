@@ -44,14 +44,14 @@ describe(mapFsRootToDataModel, () => {
 	it("should handle nested tree structures", ({ expect }) => {
 		expect.assertions(1);
 
-		const nestedTree: RojoTreeNode = {
+		const nestedTree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				shared: {
 					lib: { $path: "out/shared/lib" },
 				},
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(mapFsRootToDataModel("out/shared/lib", nestedTree)).toBe(
 			"ReplicatedStorage/shared/lib",
@@ -77,7 +77,7 @@ describe(mapFsRootToDataModel, () => {
 	it("should omit available paths line when tree has no $path entries", ({ expect }) => {
 		expect.assertions(1);
 
-		const emptyTree: RojoTreeNode = { $className: "DataModel" };
+		const emptyTree = { $className: "DataModel" } satisfies RojoTreeNode;
 
 		expect(() => mapFsRootToDataModel("out/foo", emptyTree)).toThrow(
 			"No Rojo tree mapping found for path: out/foo",
@@ -95,12 +95,12 @@ describe(mapFsRootToDataModel, () => {
 	it("should look up source path directly for pure Luau", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				shared: { $path: "shared" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(mapFsRootToDataModel("shared", tree)).toBe("ReplicatedStorage/shared");
 	});
@@ -179,7 +179,7 @@ describe(mapFsPathToDataModel, () => {
 	it("should map root init.luau when tree root has $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const rootOnlyTree: RojoTreeNode = { $path: "out" };
+		const rootOnlyTree = { $path: "out" } satisfies RojoTreeNode;
 
 		expect(mapFsPathToDataModel("out/init.luau", rootOnlyTree)).toBe("");
 	});
@@ -187,7 +187,7 @@ describe(mapFsPathToDataModel, () => {
 	it("should map nested file when tree root has $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const rootOnlyTree: RojoTreeNode = { $path: "out" };
+		const rootOnlyTree = { $path: "out" } satisfies RojoTreeNode;
 
 		expect(mapFsPathToDataModel("out/core/module.luau", rootOnlyTree)).toBe("core/module");
 	});
@@ -195,7 +195,7 @@ describe(mapFsPathToDataModel, () => {
 	it("should map nested init.luau when tree root has $path", ({ expect }) => {
 		expect.assertions(1);
 
-		const rootOnlyTree: RojoTreeNode = { $path: "out" };
+		const rootOnlyTree = { $path: "out" } satisfies RojoTreeNode;
 
 		expect(mapFsPathToDataModel("out/core/init.luau", rootOnlyTree)).toBe("core");
 	});
@@ -203,7 +203,7 @@ describe(mapFsPathToDataModel, () => {
 	it("should return undefined when tree root $path does not match", ({ expect }) => {
 		expect.assertions(1);
 
-		const rootOnlyTree: RojoTreeNode = { $path: "out" };
+		const rootOnlyTree = { $path: "out" } satisfies RojoTreeNode;
 
 		expect(mapFsPathToDataModel("other/file.luau", rootOnlyTree)).toBeUndefined();
 	});
@@ -211,10 +211,10 @@ describe(mapFsPathToDataModel, () => {
 	it("should fall through to findInTree when root $path is an optional object", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$path: { optional: "out" },
 			ReplicatedStorage: { lib: { $path: "lib" } },
-		};
+		} satisfies RojoTreeNode;
 
 		expect(mapFsPathToDataModel("lib/foo.luau", tree)).toBe("ReplicatedStorage/lib/foo");
 	});

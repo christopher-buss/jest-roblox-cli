@@ -735,13 +735,15 @@ describe("runTaskPool backoff", () => {
 		expect.assertions(1);
 
 		const counter = { attempt: 0 };
-		const spare: TaskPoolPlace = { runTask: async () => makeScriptResult([EMPTY_MARKER]) };
-		const full: TaskPoolPlace = {
+		const spare = {
+			runTask: async () => makeScriptResult([EMPTY_MARKER]),
+		} satisfies TaskPoolPlace;
+		const full = {
 			runTask: throwOnceThenSucceed(
 				counter,
 				new ApiError("full", { code: "RESOURCE_EXHAUSTED", statusCode: 429 }),
 			),
-		};
+		} satisfies TaskPoolPlace;
 		const onBackoff = vi.fn<(event: TaskPoolBackoff) => void>();
 
 		await runTaskPoolAsync({

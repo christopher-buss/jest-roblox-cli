@@ -43,7 +43,7 @@ interface OutputHarness {
 	volume: MemoryVolume;
 }
 
-const GAME_OUTPUT_ENTRY: GameOutputEntry = { message: "hi", messageType: 0, timestamp: 0 };
+const GAME_OUTPUT_ENTRY = { message: "hi", messageType: 0, timestamp: 0 } satisfies GameOutputEntry;
 const RAW_GAME_OUTPUT = JSON.stringify([GAME_OUTPUT_ENTRY]);
 const COVERAGE_HEADER = "Coverage report from";
 
@@ -191,13 +191,13 @@ function makeCoverageGate(overrides: Partial<CoverageReportUnit> = {}): Coverage
 }
 
 function makeWorkspaceResult(overrides: Partial<RunResult> = {}): RunResult {
-	const result: RunResult = {
+	const result = {
 		coverageMs: 0,
 		output: makeReportOptions(),
 		projectResults: [makeProjectResult("@halcyon/foo")],
 		stagingMs: 0,
 		...overrides,
-	};
+	} satisfies RunResult;
 	const hasCoverage = (result.coverage?.units.length ?? 0) > 0;
 	return {
 		...result,
@@ -218,10 +218,10 @@ function setupOutput(onTestFinished: TestContext["onTestFinished"]): OutputHarne
 		delete process.env["GITHUB_STEP_SUMMARY"];
 	});
 
-	const pipeline: CoveragePipelineMock = {
+	const pipeline = {
 		checkThresholds: vi.fn<typeof checkThresholds>(() => ({ failures: [], passed: true })),
 		generateReports: vi.fn<typeof generateReports>(),
-	};
+	} satisfies CoveragePipelineMock;
 	const { fileSystem, volume } = createMemoryFileSystem();
 
 	return {
@@ -1732,7 +1732,7 @@ function makeReportSettings(overrides: Partial<OutputSettings> = {}): OutputSett
 
 async function reportAsync(harness: ReportHarness, settings: OutputSettings): Promise<number> {
 	const runtime = makeExecuteResult();
-	const result: RunResult = {
+	const result = {
 		coverage: {
 			units: [
 				{ coverageDirectory: "/repo/coverage", reporters: ["text"], universe: fromAny({}) },
@@ -1742,7 +1742,7 @@ async function reportAsync(harness: ReportHarness, settings: OutputSettings): Pr
 		output: settings,
 		projectResults: [{ displayName: "client", result: runtime }],
 		stagingMs: 0,
-	};
+	} satisfies RunResult;
 
 	return outputRunAsync({ dependencies: harness.dependencies, result });
 }

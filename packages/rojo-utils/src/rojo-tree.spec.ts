@@ -76,12 +76,12 @@ describe(resolveNestedProjects, () => {
 	it("should return tree unchanged when no $path references .project.json", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				client: { $path: "out/client" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const { directory: temporaryDirectory, fileSystem } = makeFileSystem();
 		const result = resolveNestedProjects(
@@ -103,12 +103,12 @@ describe(resolveNestedProjects, () => {
 			JSON.stringify({ name: "my-pkg", tree: { $path: "src" } }),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				"my-pkg": { $path: "default.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -139,12 +139,12 @@ describe(resolveNestedProjects, () => {
 			}),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Shared: { $path: "shared.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -172,12 +172,12 @@ describe(resolveNestedProjects, () => {
 			JSON.stringify({ name: "uuid-generator", tree: { $path: "src" } }),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				"uuid-generator": { $path: "default.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -198,12 +198,12 @@ describe(resolveNestedProjects, () => {
 		const { directory: temporaryDirectory, fileSystem, fs } = makeFileSystem();
 		fs.writeFileSync(path.join(temporaryDirectory, "bad.project.json"), "not valid json {{{");
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				bad: { $path: "bad.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(() => {
 			return resolveNestedProjects({ rootDirectory: temporaryDirectory, tree }, fileSystem);
@@ -219,12 +219,12 @@ describe(resolveNestedProjects, () => {
 			'{ "name": "treeless" }',
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				treeless: { $path: "treeless.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(() => {
 			return resolveNestedProjects({ rootDirectory: temporaryDirectory, tree }, fileSystem);
@@ -240,12 +240,12 @@ describe(resolveNestedProjects, () => {
 			'{ "name": "array", "tree": [] }',
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				array: { $path: "array.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(() => {
 			return resolveNestedProjects({ rootDirectory: temporaryDirectory, tree }, fileSystem);
@@ -256,12 +256,12 @@ describe(resolveNestedProjects, () => {
 		expect.assertions(1);
 
 		const { directory: temporaryDirectory, fileSystem } = makeFileSystem();
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				missing: { $path: "nonexistent.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(() => {
 			return resolveNestedProjects({ rootDirectory: temporaryDirectory, tree }, fileSystem);
@@ -281,12 +281,12 @@ describe(resolveNestedProjects, () => {
 			JSON.stringify({ name: "B", tree: { $path: "a.project.json" } }),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Cycle: { $path: "a.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		expect(() => {
 			return resolveNestedProjects({ rootDirectory: temporaryDirectory, tree }, fileSystem);
@@ -296,10 +296,10 @@ describe(resolveNestedProjects, () => {
 	it("should leave non-string $path values unchanged", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			Workspace: { $path: { optional: "maybe" } },
-		};
+		} satisfies RojoTreeNode;
 
 		const { directory: temporaryDirectory, fileSystem } = makeFileSystem();
 		const result = resolveNestedProjects(
@@ -345,7 +345,7 @@ describe(resolveNestedProjects, () => {
 			JSON.stringify({ name: "Loader", tree: { $path: "src/loader" } }),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				Loader: { $path: "loader.project.json" },
@@ -353,7 +353,7 @@ describe(resolveNestedProjects, () => {
 			StarterPlayer: {
 				Loader: { $path: "loader.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -384,12 +384,12 @@ describe(resolveNestedProjects, () => {
 			JSON.stringify({ name: "my-pkg", tree: { $path: "src" } }),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				"my-pkg": { $path: "packages/my-pkg/default.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -409,12 +409,12 @@ describe(resolveNestedProjects, () => {
 
 		const { directory: temporaryDirectory, fileSystem } = makeNestedDirectoryProject();
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				pkg: { $path: "pkg" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -440,12 +440,12 @@ describe(resolveNestedProjects, () => {
 		const testDirectory = path.join(temporaryDirectory, "test");
 		fs.mkdirSync(testDirectory, { recursive: true });
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				rx: { $path: ".." },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects({ rootDirectory: testDirectory, tree }, fileSystem);
 
@@ -463,12 +463,12 @@ describe(resolveNestedProjects, () => {
 		const { directory: temporaryDirectory, fileSystem, fs } = makeFileSystem();
 		fs.mkdirSync(path.join(temporaryDirectory, "src"), { recursive: true });
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Src: { $path: "src" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -490,12 +490,12 @@ describe(resolveNestedProjects, () => {
 		const projectDirectory = path.join(temporaryDirectory, "project");
 		const externalDirectory = path.join(temporaryDirectory, "external", "out");
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				External: { $path: externalDirectory },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects({ rootDirectory: projectDirectory, tree }, fileSystem);
 
@@ -510,12 +510,12 @@ describe(resolveNestedProjects, () => {
 	it("should leave a drive-letter $path as written on a host without drives", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				External: { $path: "Z:/external/out" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: path.resolve("project"), tree },
@@ -535,13 +535,13 @@ describe(resolveNestedProjects, () => {
 	}) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Drive: { $path: "\\external\\out" },
 				Share: { $path: "\\\\build-server\\share\\out" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: path.resolve("project"), tree },
@@ -576,12 +576,12 @@ describe(resolveNestedProjects, () => {
 			}),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				"my-pkg": { $path: "packages/my-pkg/default.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -607,12 +607,12 @@ describe(resolveNestedProjects, () => {
 		const projectDirectory = path.join(temporaryDirectory, "project");
 		const packageDirectory = path.join(temporaryDirectory, "pkg");
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				pkg: { $path: packageDirectory },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjects({ rootDirectory: projectDirectory, tree }, fileSystem);
 
@@ -629,12 +629,12 @@ describe(resolveNestedProjectSources, () => {
 	it("should report no project files when nothing is inlined", ({ expect }) => {
 		expect.assertions(2);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				client: { $path: "out/client" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const { directory: temporaryDirectory, fileSystem } = makeFileSystem();
 		const result = resolveNestedProjectSources(
@@ -653,12 +653,12 @@ describe(resolveNestedProjectSources, () => {
 		const projectFile = path.join(temporaryDirectory, "default.project.json");
 		fs.writeFileSync(projectFile, JSON.stringify({ name: "my-pkg", tree: { $path: "src" } }));
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				"my-pkg": { $path: "default.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjectSources(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -683,12 +683,12 @@ describe(resolveNestedProjectSources, () => {
 		fs.writeFileSync(outer, JSON.stringify({ name: "A", tree: { $path: "b.project.json" } }));
 		fs.writeFileSync(inner, JSON.stringify({ name: "B", tree: { $path: "src" } }));
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				Chain: { $path: "a.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjectSources(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -708,7 +708,7 @@ describe(resolveNestedProjectSources, () => {
 			JSON.stringify({ name: "Loader", tree: { $path: "src/loader" } }),
 		);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				Loader: { $path: "loader.project.json" },
@@ -716,7 +716,7 @@ describe(resolveNestedProjectSources, () => {
 			StarterPlayer: {
 				Loader: { $path: "loader.project.json" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjectSources(
 			{ rootDirectory: temporaryDirectory, tree },
@@ -735,12 +735,12 @@ describe(resolveNestedProjectSources, () => {
 		const projectFile = path.join(packageDirectory, "default.project.json");
 		fs.writeFileSync(projectFile, JSON.stringify({ name: "pkg", tree: { $path: "src" } }));
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ServerScriptService: {
 				pkg: { $path: "pkg" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const result = resolveNestedProjectSources(
 			{ rootDirectory: temporaryDirectory, tree },

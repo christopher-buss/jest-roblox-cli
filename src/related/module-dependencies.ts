@@ -141,10 +141,10 @@ function createDependencyReader({
 	rojoProjectPath,
 }: ReaderOptions & { rojoProjectPath: string | undefined }): DependencyReader {
 	const isDeletedModule = createDeletedModuleCheck(fileSystem, relatedKeys);
-	const requireFileSystem: RequireFileSystem = {
+	const requireFileSystem = {
 		existsSync: (file) => fileSystem.existsSync(file) || isDeletedModule(file),
 		readFileSync: (file, encoding) => fileSystem.readFileSync(file, encoding),
-	};
+	} satisfies RequireFileSystem;
 	const reader = {
 		fileSystem,
 		isDeletedModule,

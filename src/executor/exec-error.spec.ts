@@ -4,14 +4,14 @@ import type { BackendTiming } from "../backends/interface.ts";
 import { LuauScriptError } from "../jest-output/luau-script-error.ts";
 import { buildExecutionErrorResult } from "./exec-error.ts";
 
-const BACKEND_TIMING: BackendTiming = {
+const BACKEND_TIMING = {
 	executionMs: 23,
 	uploadMs: 11,
-};
+} satisfies BackendTiming;
 
 type ExecErrorEntry = Parameters<typeof buildExecutionErrorResult>[0]["entry"];
 
-const ENTRY: ExecErrorEntry = { pkg: "@scope/pkg", project: "unit", testFileCount: 3 };
+const ENTRY = { pkg: "@scope/pkg", project: "unit", testFileCount: 3 } satisfies ExecErrorEntry;
 
 function buildResult({
 	bannerOutput,

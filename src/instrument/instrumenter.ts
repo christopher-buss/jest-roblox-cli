@@ -73,13 +73,13 @@ function instrumentRoot(options: InstrumentRootOptions): CoverageManifest["files
 	});
 
 	const files: CoverageManifest["files"] = {};
-	const context: InstrumentFileContext = {
+	const context = {
 		createdDirectories: new Set<string>(),
 		fileSystem,
 		luauRoot,
 		shadowDir,
 		timing,
-	};
+	} satisfies InstrumentFileContext;
 
 	for (const relativePath of fileList) {
 		if (skipFiles?.has(relativePath) === true) {

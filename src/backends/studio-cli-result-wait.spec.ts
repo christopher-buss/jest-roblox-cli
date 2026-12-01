@@ -69,14 +69,14 @@ function startWait() {
 	const { fileSystem } = createMemoryFileSystem();
 	const server = new MockWebSocketServer({ port: 0 });
 	const exits: Array<() => void> = [];
-	const child: StudioCliProcess = {
+	const child = {
 		kill: vi.fn<() => void>(),
 		killOnLockRelease: vi.fn<(graceCapMs: number) => void>(),
 		onError: vi.fn<StudioCliProcess["onError"]>(),
 		onExit: (listener) => {
 			exits.push(listener);
 		},
-	};
+	} satisfies StudioCliProcess;
 	const waiting = waitForResultAsync({
 		child,
 		deadline: { bootTimeout: 60_000, outputFile: "/repo/output.log", timeout: 60_000 },
@@ -191,12 +191,12 @@ describe(waitForResultAsync, () => {
 
 		const { fileSystem } = createMemoryFileSystem();
 		const server = new MockWebSocketServer({ port: 0 });
-		const child: StudioCliProcess = {
+		const child = {
 			kill: vi.fn<() => void>(),
 			killOnLockRelease: vi.fn<(graceCapMs: number) => void>(),
 			onError: vi.fn<StudioCliProcess["onError"]>(),
 			onExit: vi.fn<StudioCliProcess["onExit"]>(),
-		};
+		} satisfies StudioCliProcess;
 		const waiting = waitForResultAsync({
 			child,
 			deadline: { bootTimeout: 0, outputFile: "/repo/output.log", timeout: 0 },

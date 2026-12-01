@@ -5,7 +5,7 @@ import { createStageAnnouncer } from "./stage-announcer.ts";
 
 function createRecordingProgress(): { calls: Array<string>; progress: RunProgress } {
 	const calls: Array<string> = [];
-	const progress: RunProgress = {
+	const progress = {
 		begin: (id) => {
 			calls.push(`begin:${id}`);
 			return () => {
@@ -19,7 +19,7 @@ function createRecordingProgress(): { calls: Array<string>; progress: RunProgres
 		},
 		note: () => {},
 		reveal: () => {},
-	};
+	} satisfies RunProgress;
 
 	return { calls, progress };
 }

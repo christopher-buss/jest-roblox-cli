@@ -42,12 +42,12 @@ function createTiming(totalMs: number): TimingResult {
 	};
 }
 
-const defaultOptions: FormatOptions = {
+const defaultOptions = {
 	color: true,
 	rootDir: "/project",
 	verbose: false,
 	version: "1.0.0",
-};
+} satisfies FormatOptions;
 
 function passingFileResult({
 	testFilePath,
@@ -138,7 +138,7 @@ describe(formatResult, () => {
 			testResults: [],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 0,
 			numPassedTests: 3,
 			numPendingTests: 0,
@@ -146,7 +146,7 @@ describe(formatResult, () => {
 			startTime: 0,
 			success: true,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: defaultOptions,
@@ -186,7 +186,7 @@ describe(formatResult, () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 1,
 			numPendingTests: 0,
@@ -194,7 +194,7 @@ describe(formatResult, () => {
 			startTime: 0,
 			success: false,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: defaultOptions,
@@ -236,7 +236,7 @@ describe(formatResult, () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 0,
 			numPassedTests: 2,
 			numPendingTests: 0,
@@ -244,7 +244,7 @@ describe(formatResult, () => {
 			startTime: 0,
 			success: true,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -279,13 +279,13 @@ describe(formatResult, () => {
 });
 
 describe("formatResult failuresOnly", () => {
-	const baseOptions: FormatOptions = {
+	const baseOptions = {
 		color: false,
 		failuresOnly: true,
 		rootDir: "/project",
 		verbose: false,
 		version: "1.0.0",
-	};
+	} satisfies FormatOptions;
 
 	it("should omit passing file summaries in mixed results", ({ expect }) => {
 		expect.assertions(2);
@@ -463,12 +463,12 @@ describe("formatResult log hints", () => {
 });
 
 describe("formatResult snapshots", () => {
-	const baseOptions: FormatOptions = {
+	const baseOptions = {
 		color: false,
 		rootDir: "/project",
 		verbose: false,
 		version: "1.0.0",
-	};
+	} satisfies FormatOptions;
 
 	it("should format passing results", ({ expect }) => {
 		expect.assertions(1);
@@ -837,12 +837,12 @@ describe("formatResult timeouts", () => {
 });
 
 describe("formatResult exec error snapshots", () => {
-	const baseOptions: FormatOptions = {
+	const baseOptions = {
 		color: false,
 		rootDir: "/project",
 		verbose: false,
 		version: "1.0.0",
-	};
+	} satisfies FormatOptions;
 
 	it("should format exec-error-only result", ({ expect }) => {
 		expect.assertions(1);
@@ -903,12 +903,12 @@ describe("formatResult exec error snapshots", () => {
 });
 
 describe("formatResult with typecheck data", () => {
-	const baseOptions: FormatOptions = {
+	const baseOptions = {
 		color: false,
 		rootDir: "/project",
 		verbose: false,
 		version: "1.0.0",
-	};
+	} satisfies FormatOptions;
 
 	it("should format passing typecheck result", ({ expect }) => {
 		expect.assertions(1);
@@ -1118,7 +1118,7 @@ describe("formatDescribeGroup all-passing else branch", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 2,
 			numPendingTests: 0,
@@ -1126,7 +1126,7 @@ describe("formatDescribeGroup all-passing else branch", () => {
 			startTime: 0,
 			success: false,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -1186,7 +1186,7 @@ describe("formatTestInGroup duration undefined", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 1,
 			numPendingTests: 0,
@@ -1194,7 +1194,7 @@ describe("formatTestInGroup duration undefined", () => {
 			startTime: 0,
 			success: false,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -1367,7 +1367,7 @@ describe("formatPass duration undefined", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 0,
 			numPassedTests: 1,
 			numPendingTests: 0,
@@ -1375,7 +1375,7 @@ describe("formatPass duration undefined", () => {
 			startTime: 0,
 			success: true,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -1421,7 +1421,7 @@ describe("formatPassedFileSummary with non-passed test", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 0,
 			numPassedTests: 1,
 			numPendingTests: 1,
@@ -1429,7 +1429,7 @@ describe("formatPassedFileSummary with non-passed test", () => {
 			startTime: 0,
 			success: true,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -1468,7 +1468,7 @@ describe("groupByDescribe root fallback", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 0,
 			numPendingTests: 0,
@@ -1476,7 +1476,7 @@ describe("groupByDescribe root fallback", () => {
 			startTime: 0,
 			success: false,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -1497,7 +1497,7 @@ describe("formatResult testFilePath resolution", () => {
 	}) => {
 		expect.assertions(2);
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 0,
 			numPendingTests: 0,
@@ -1524,7 +1524,7 @@ describe("formatResult testFilePath resolution", () => {
 					],
 				},
 			],
-		};
+		} satisfies JestResult;
 
 		const output = stripVTControlCharacters(
 			formatResult({
@@ -1668,7 +1668,7 @@ describe("multi-project header", () => {
 	it("should omit the duration suffix when every test has zero duration", ({ expect }) => {
 		expect.assertions(1);
 
-		const result: JestResult = {
+		const result = {
 			...PASSING_RESULT,
 			testResults: PASSING_RESULT.testResults.map((file) => {
 				return {
@@ -1676,7 +1676,7 @@ describe("multi-project header", () => {
 					testResults: file.testResults.map((test) => ({ ...test, duration: 0 })),
 				};
 			}),
-		};
+		} satisfies JestResult;
 		const output = renderProjectHeader({ displayName: "core", result }, false);
 
 		expect(output).toBe("▶ core  1 passed (3 tests)");
@@ -1694,7 +1694,7 @@ describe("multi-project header", () => {
 });
 
 describe("multi-project section", () => {
-	const noColorOptions: FormatOptions = { ...defaultOptions, color: false };
+	const noColorOptions = { ...defaultOptions, color: false } satisfies FormatOptions;
 
 	it("should show header followed by file summaries", ({ expect }) => {
 		expect.assertions(3);
@@ -1849,7 +1849,7 @@ describe("multi-project section", () => {
 });
 
 describe(formatMultiProjectResult, () => {
-	const noColorOptions: FormatOptions = { ...defaultOptions, color: false };
+	const noColorOptions = { ...defaultOptions, color: false } satisfies FormatOptions;
 
 	it("should report how far a bailed run got", ({ expect }) => {
 		expect.assertions(1);
@@ -2046,12 +2046,12 @@ describe(formatMultiProjectResult, () => {
 });
 
 describe("multi-project output snapshots", () => {
-	const baseOptions: FormatOptions = {
+	const baseOptions = {
 		color: false,
 		rootDir: "/project",
 		verbose: false,
 		version: "1.0.0",
-	};
+	} satisfies FormatOptions;
 
 	it("should format project header for passing result", ({ expect }) => {
 		expect.assertions(1);
@@ -2249,10 +2249,10 @@ describe("multi-project output snapshots", () => {
 	it("should aggregate results when projects have todo tests", ({ expect }) => {
 		expect.assertions(2);
 
-		const withTodo: JestResult = {
+		const withTodo = {
 			...PASSING_RESULT,
 			numTodoTests: 2,
-		};
+		} satisfies JestResult;
 
 		const output = formatMultiProjectResult({
 			options: baseOptions,
@@ -2270,10 +2270,10 @@ describe("multi-project output snapshots", () => {
 	it("should aggregate snapshots across multi-project results", ({ expect }) => {
 		expect.assertions(2);
 
-		const withSnapshot: JestResult = {
+		const withSnapshot = {
 			...PASSING_RESULT,
 			snapshot: { added: 0, matched: 3, total: 5, unmatched: 2, updated: 0 },
-		};
+		} satisfies JestResult;
 
 		const output = formatMultiProjectResult({
 			options: baseOptions,
@@ -2312,13 +2312,13 @@ describe("formatProjectSection failuresOnly", () => {
 	it("should skip passing files when failuresOnly is true", ({ expect }) => {
 		expect.assertions(2);
 
-		const options: FormatOptions = {
+		const options = {
 			color: false,
 			failuresOnly: true,
 			rootDir: "/project",
 			verbose: false,
 			version: "1.0.0",
-		};
+		} satisfies FormatOptions;
 
 		const output = renderProject(
 			{
@@ -2337,14 +2337,14 @@ describe("multi-project log hints", () => {
 	it("should show log hints when multi-project result has failures", ({ expect }) => {
 		expect.assertions(2);
 
-		const options: FormatOptions = {
+		const options = {
 			color: false,
 			gameOutput: "game.log",
 			outputFile: "results.json",
 			rootDir: "/project",
 			verbose: false,
 			version: "1.0.0",
-		};
+		} satisfies FormatOptions;
 
 		const output = formatMultiProjectResult({
 			options,
@@ -2427,7 +2427,7 @@ describe("test duration coloring", () => {
 	it("should omit the group duration when all tests have undefined duration", ({ expect }) => {
 		expect.assertions(1);
 
-		const fileResult: TestFileResult = {
+		const fileResult = {
 			numFailingTests: 1,
 			numPassingTests: 0,
 			numPendingTests: 0,
@@ -2442,9 +2442,9 @@ describe("test duration coloring", () => {
 					title: "fails",
 				},
 			],
-		};
+		} satisfies TestFileResult;
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 0,
 			numPendingTests: 0,
@@ -2452,7 +2452,7 @@ describe("test duration coloring", () => {
 			startTime: 0,
 			success: false,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -2496,7 +2496,7 @@ describe("test duration coloring", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 0,
 			numPassedTests: 2,
 			numPendingTests: 0,
@@ -2504,7 +2504,7 @@ describe("test duration coloring", () => {
 			startTime: 0,
 			success: true,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {
@@ -2563,7 +2563,7 @@ describe("test duration coloring", () => {
 			],
 		};
 
-		const result: JestResult = {
+		const result = {
 			numFailedTests: 1,
 			numPassedTests: 1,
 			numPendingTests: 0,
@@ -2571,7 +2571,7 @@ describe("test duration coloring", () => {
 			startTime: 0,
 			success: false,
 			testResults: [fileResult],
-		};
+		} satisfies JestResult;
 
 		const formatted = formatResult({
 			options: {

@@ -6,7 +6,12 @@ import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import { formatExecuteOutput } from "./format-output.ts";
 
-const TIMING: TimingResult = { executionMs: 150, startTime: 0, testsMs: 100, totalMs: 250 };
+const TIMING = {
+	executionMs: 150,
+	startTime: 0,
+	testsMs: 100,
+	totalMs: 250,
+} satisfies TimingResult;
 
 const PASSING_RESULT: JestResult = {
 	numFailedTests: 0,

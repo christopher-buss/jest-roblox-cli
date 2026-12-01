@@ -68,12 +68,12 @@ function setupDefaults(configOverrides: Partial<ResolvedConfig> = {}) {
 	const runJestRoblox = vi
 		.fn<NonNullable<CliDependencies["runJestRoblox"]>>()
 		.mockResolvedValue(makeMultiResult());
-	const dependencies: CliDependencies = {
+	const dependencies = {
 		fileSystem,
 		loadConfig,
 		outputRun,
 		runJestRoblox,
-	};
+	} satisfies CliDependencies;
 
 	return { dependencies, fileSystem, loadConfig, outputRun, runJestRoblox };
 }

@@ -11,7 +11,7 @@ export function recordingTimingCollector(): TimingRecorder {
 	const paths: Array<string> = [];
 	const runners = phaseRunners(paths);
 
-	const collector: TimingCollector = {
+	const collector = {
 		...runners,
 		enabled: true,
 		flushTimingReport: vi.fn<TimingCollector["flushTimingReport"]>(),
@@ -20,7 +20,7 @@ export function recordingTimingCollector(): TimingRecorder {
 			const timed = await runners.profileTimedAsync(name, func);
 			return timed.value;
 		},
-	};
+	} satisfies TimingCollector;
 
 	return { collector, paths };
 }

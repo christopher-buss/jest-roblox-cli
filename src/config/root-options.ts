@@ -22,7 +22,7 @@ const isString = type("string");
 
 const pathOrTrue = type("string").or("true");
 
-const ROOT_OPTIONS: { readonly [K in RootKey]-?: ConfigRow<K, Config[K]> } = {
+const ROOT_OPTIONS = {
 	backend: {
 		cli: {
 			name: "backend",
@@ -209,6 +209,6 @@ const ROOT_OPTIONS: { readonly [K in RootKey]-?: ConfigRow<K, Config[K]> } = {
 		workspace: "defaulted",
 	},
 	workspace: { schema: workspaceConfigSchema, workspace: "custom" },
-};
+} satisfies { readonly [K in RootKey]-?: ConfigRow<K, Config[K]> };
 
 export const ROOT_ROWS: ReadonlyArray<OptionRow> = rowsOf("root", ROOT_OPTIONS);

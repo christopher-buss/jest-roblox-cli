@@ -44,12 +44,12 @@ function makeFile(overrides: Partial<TestFileResult>): TestFileResult {
 	};
 }
 
-const defaultOptions: FormatOptions = {
+const defaultOptions = {
 	color: true,
 	rootDir: "/project",
 	verbose: false,
 	version: "1.0.0",
-};
+} satisfies FormatOptions;
 
 function createTiming(totalMs: number): TimingResult {
 	return {
@@ -62,7 +62,7 @@ function createTiming(totalMs: number): TimingResult {
 }
 
 function summarizeSnapshot(snapshot: SnapshotSummary): string {
-	const result: JestResult = {
+	const result = {
 		numFailedTests: 0,
 		numPassedTests: 1,
 		numPendingTests: 0,
@@ -71,7 +71,7 @@ function summarizeSnapshot(snapshot: SnapshotSummary): string {
 		startTime: 0,
 		success: true,
 		testResults: [makeFile({ numPassingTests: 1, testFilePath: "test.spec.ts" })],
-	};
+	} satisfies JestResult;
 
 	return formatTestSummary({ result, styles: createPlainStyles(), timing: createTiming(1000) });
 }
@@ -80,13 +80,13 @@ describe(formatLogHints, () => {
 	it("should join every applicable hint in a stable order", ({ expect }) => {
 		expect.assertions(1);
 
-		const snapshot: SnapshotSummary = {
+		const snapshot = {
 			added: 0,
 			matched: 0,
 			total: 1,
 			unmatched: 1,
 			updated: 0,
-		};
+		} satisfies SnapshotSummary;
 
 		expect(
 			formatLogHints({
@@ -147,7 +147,7 @@ describe(formatTestSummary, () => {
 				makeFile({ numPassingTests: 1, testResults: [fromAny({ status: "passed" })] }),
 			],
 		});
-		const timing: TimingResult = {
+		const timing = {
 			coverageMs: 50,
 			executionMs: 500,
 			setupMs: 100,
@@ -155,7 +155,7 @@ describe(formatTestSummary, () => {
 			testsMs: 300,
 			totalMs: 1000,
 			uploadMs: 200,
-		};
+		} satisfies TimingResult;
 
 		expect(
 			formatTestSummary({

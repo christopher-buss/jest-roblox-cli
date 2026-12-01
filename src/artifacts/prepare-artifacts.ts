@@ -183,10 +183,10 @@ async function buildCleanPlaceAsync({
 }): Promise<BuildManifestArtifact> {
 	const { fileSystem, seams } = entry;
 	const layout = resolveCoverageLayout(config.rootDir);
-	const descriptor: UnwrappedPackageDescriptor = {
+	const descriptor = {
 		rojoProjectPath: requireRojoProject(config),
 		stubMounts: await resolveCleanStubMountsAsync(config, entry),
-	};
+	} satisfies UnwrappedPackageDescriptor;
 
 	const { artifact } = await buildPlaceAsync({
 		childProcess: seams.childProcess,

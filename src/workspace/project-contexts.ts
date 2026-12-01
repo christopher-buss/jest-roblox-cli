@@ -44,12 +44,12 @@ export async function resolvePackageContextsAsync({
 	tsconfigReader: TsconfigReader;
 }): Promise<Array<PackageContext>> {
 	const contexts: Array<PackageContext> = [];
-	const readers: PackageReaders = {
+	const readers = {
 		childProcess,
 		createSetupResolver,
 		fileSystem,
 		tsconfigReader,
-	};
+	} satisfies PackageReaders;
 
 	for (const entry of loaded) {
 		const projects = await resolvePackageProjectsAsync(entry, readers);

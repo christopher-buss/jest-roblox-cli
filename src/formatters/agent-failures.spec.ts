@@ -50,14 +50,14 @@ const HEALTH_FAILURE = {
 	title: "should have health",
 } satisfies Partial<TestCaseResult>;
 
-const X_TS_SNIPPET: SourceSnippet = {
+const X_TS_SNIPPET = {
 	failureLine: 10,
 	lines: [
 		{ content: "const x = 1;", num: 9 },
 		{ content: "expect(x).toBe(2);", num: 10 },
 		{ content: "});", num: 11 },
 	],
-};
+} satisfies SourceSnippet;
 
 function numberedFailures(count: number): Array<TestCaseResult> {
 	return Array.from({ length: count }, (_, index) => {
@@ -114,22 +114,22 @@ describe(formatFailures, () => {
 	it("should show TS and Luau snippets when 1-2 failures", ({ expect }) => {
 		expect.assertions(5);
 
-		const tsSnippet: SourceSnippet = {
+		const tsSnippet = {
 			failureLine: 10,
 			lines: [
 				{ content: "const health = getHealth();", num: 9 },
 				{ content: "expect(health).toBe(100);", num: 10 },
 				{ content: "});", num: 11 },
 			],
-		};
-		const luauSnippet: SourceSnippet = {
+		} satisfies SourceSnippet;
+		const luauSnippet = {
 			failureLine: 15,
 			lines: [
 				{ content: "local health = getHealth()", num: 14 },
 				{ content: "expect(health).toBe(100)", num: 15 },
 				{ content: "end)", num: 16 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		const mockedGetSourceSnippet = vi.fn<SourceSnippetReader>();
 		mockedGetSourceSnippet.mockImplementation((options): SourceSnippet | undefined => {
@@ -190,14 +190,14 @@ describe(formatFailures, () => {
 		expect.assertions(2);
 
 		const tsSnippet = X_TS_SNIPPET;
-		const luauSnippet: SourceSnippet = {
+		const luauSnippet = {
 			failureLine: 15,
 			lines: [
 				{ content: "local x = 1", num: 14 },
 				{ content: "expect(x).toBe(2)", num: 15 },
 				{ content: "end)", num: 16 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		const mockedGetSourceSnippet = vi.fn<SourceSnippetReader>();
 		mockedGetSourceSnippet.mockImplementation((options): SourceSnippet | undefined => {
@@ -236,10 +236,10 @@ describe(formatFailures, () => {
 		expect.assertions(3);
 
 		const tsSnippet = X_TS_SNIPPET;
-		const luauSnippet: SourceSnippet = {
+		const luauSnippet = {
 			failureLine: 15,
 			lines: [{ content: "expect(x).toBe(2)", num: 15 }],
-		};
+		} satisfies SourceSnippet;
 
 		const mockedGetSourceSnippet = vi.fn<SourceSnippetReader>();
 		mockedGetSourceSnippet.mockImplementation((options): SourceSnippet | undefined => {
@@ -287,14 +287,14 @@ describe(formatFailures, () => {
 	it("should show luau snippet when mapped location has no tsPath", ({ expect }) => {
 		expect.assertions(1);
 
-		const luauSnippet: SourceSnippet = {
+		const luauSnippet = {
 			failureLine: 15,
 			lines: [
 				{ content: "local health = getHealth()", num: 14 },
 				{ content: "expect(health).toBe(100)", num: 15 },
 				{ content: "end)", num: 16 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		const mockedGetSourceSnippet = vi.fn<SourceSnippetReader>();
 		mockedGetSourceSnippet.mockReturnValue(luauSnippet);
@@ -357,14 +357,14 @@ describe(formatFailures, () => {
 	it("should show snippet from parsed location when no sourceMapper", ({ expect }) => {
 		expect.assertions(2);
 
-		const snippet: SourceSnippet = {
+		const snippet = {
 			failureLine: 10,
 			lines: [
 				{ content: "const x = 1;", num: 9 },
 				{ content: "expect(x).toBe(2);", num: 10 },
 				{ content: "const y = 3;", num: 11 },
 			],
-		};
+		} satisfies SourceSnippet;
 
 		const mockedGetSourceSnippet = vi.fn<SourceSnippetReader>();
 		mockedGetSourceSnippet.mockReturnValueOnce(snippet);

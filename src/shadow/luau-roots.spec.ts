@@ -434,7 +434,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -447,7 +447,7 @@ describe("rojo mount detection", () => {
 						},
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(PROJECT_DIR, "packages/core/out"), { recursive: true });
 			volume.mkdirSync(path.join(PROJECT_DIR, "packages/test-utils/out"), {
@@ -471,7 +471,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -484,7 +484,7 @@ describe("rojo mount detection", () => {
 						},
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(PROJECT_DIR, "packages/core/out"), { recursive: true });
 			volume.writeFileSync(path.join(PROJECT_DIR, "packages/core/out/init.luau"), "");
@@ -507,7 +507,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -515,7 +515,7 @@ describe("rojo mount detection", () => {
 						$path: "packages/core/out",
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(PROJECT_DIR, "packages/core/out/nested"), {
 				recursive: true,
@@ -542,7 +542,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -553,7 +553,7 @@ describe("rojo mount detection", () => {
 						$path: "packages/core/out",
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(PROJECT_DIR, "packages/core/out"), { recursive: true });
 			volume.mkdirSync(path.join(PROJECT_DIR, "node_modules/@rbxts"), { recursive: true });
@@ -591,7 +591,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -602,7 +602,7 @@ describe("rojo mount detection", () => {
 						$path: "packages/core/out",
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			for (const directory of [
 				path.join(PROJECT_DIR, "packages/core/out"),
@@ -624,13 +624,13 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
 					ReplicatedStorage: { $path: "out" },
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(process.cwd(), "out"), { recursive: true });
 			volume.writeFileSync(path.join(process.cwd(), "out/init.luau"), "");
@@ -647,7 +647,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -655,7 +655,7 @@ describe("rojo mount detection", () => {
 						$path: "out",
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync("/out", { recursive: true });
 			volume.writeFileSync("/out/init.luau", "");
@@ -674,7 +674,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -682,7 +682,7 @@ describe("rojo mount detection", () => {
 						$path: "out",
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(PROJECT_DIR, "sub/out"), { recursive: true });
 			volume.writeFileSync(path.join(PROJECT_DIR, "sub/out/init.luau"), "");
@@ -704,7 +704,7 @@ describe("rojo mount detection", () => {
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 
-			const project: RojoProject = {
+			const project = {
 				name: "test",
 				tree: {
 					$className: "DataModel",
@@ -715,7 +715,7 @@ describe("rojo mount detection", () => {
 						$path: "packages/core/out",
 					},
 				},
-			};
+			} satisfies RojoProject;
 
 			volume.mkdirSync(path.join(PROJECT_DIR, "packages/core/out"), { recursive: true });
 			volume.writeFileSync(path.join(PROJECT_DIR, "packages/core/out/init.luau"), "");

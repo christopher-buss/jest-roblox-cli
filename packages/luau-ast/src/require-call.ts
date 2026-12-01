@@ -77,7 +77,7 @@ interface InstanceStep {
 	traversal: InstanceTraversal;
 }
 
-const DYNAMIC: RequireCall = { kind: "dynamic" };
+const DYNAMIC = { kind: "dynamic" } satisfies RequireCall;
 const CHILD_METHODS: ReadonlySet<string> = new Set(["FindFirstChild", "WaitForChild"]);
 
 /**

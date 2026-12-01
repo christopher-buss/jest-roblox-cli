@@ -10,11 +10,11 @@ type CoverageUnitSettings = Parameters<typeof toCoverageUnit>[0]["settings"];
 
 const MANIFEST = fromAny<CoverageManifest, unknown>({});
 
-const SETTINGS: CoverageUnitSettings = {
+const SETTINGS = {
 	coverageDirectory: "/pkg/coverage",
 	coverageReporters: ["text"],
 	rootDir: "/pkg",
-};
+} satisfies CoverageUnitSettings;
 
 function mapperOver(paths: Array<string>) {
 	return vi.fn<CoverageMapper>(() => {

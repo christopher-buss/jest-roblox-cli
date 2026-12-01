@@ -118,7 +118,7 @@ describe(applyHoistedServices, () => {
 	it("should create each service node on the way down", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = { $className: "DataModel" };
+		const tree = { $className: "DataModel" } satisfies RojoTreeNode;
 
 		applyHoistedServices(tree, [
 			service(
@@ -145,9 +145,9 @@ describe(applyHoistedServices, () => {
 	it("should keep an existing node and its class", ({ expect }) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			ServerStorage: { $className: "ServerStorage", __pkg_stage: { $className: "Folder" } },
-		};
+		} satisfies RojoTreeNode;
 
 		applyHoistedServices(tree, [service([["ServerStorage", "Other"]], { Name: "kept" })]);
 

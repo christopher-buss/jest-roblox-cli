@@ -49,7 +49,7 @@ describe(writeCoverageMap, () => {
 
 		const { fileSystem } = createMemoryFileSystem();
 
-		const map: CoverageMap = {
+		const map = {
 			branchMap: {
 				"1": {
 					locations: [
@@ -80,7 +80,7 @@ describe(writeCoverageMap, () => {
 					start: { column: asciiColumn(1), line: 1 },
 				},
 			},
-		};
+		} satisfies CoverageMap;
 
 		writeCoverageMap({ filePath: "/coverage/out/x.cov-map.json", fileSystem, map });
 

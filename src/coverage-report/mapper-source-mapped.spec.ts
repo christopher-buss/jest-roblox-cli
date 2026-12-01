@@ -51,14 +51,14 @@ describe(mapSourceMappedFile, () => {
 		const firstSpan = { end: { column: 26, line: 21 }, start: { column: 1, line: 21 } };
 		const secondSpan = { end: { column: 27, line: 22 }, start: { column: 1, line: 22 } };
 
-		const destructuringMappings: Mappings = {
+		const destructuringMappings = {
 			"20:0": { column: 0, line: 10, source: "src/shared/player.ts" },
 			"20:32": { column: 1, line: 12, source: "src/shared/player.ts" },
 			"21:0": { column: 7, line: 10, source: "src/shared/player.ts" },
 			"21:25": { column: 12, line: 10, source: "src/shared/player.ts" },
 			"22:0": { column: 14, line: 10, source: "src/shared/player.ts" },
 			"22:26": { column: 20, line: 10, source: "src/shared/player.ts" },
-		};
+		} satisfies Mappings;
 
 		it("should record one entry per source statement", ({ expect }) => {
 			expect.assertions(2);

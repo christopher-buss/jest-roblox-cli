@@ -348,13 +348,13 @@ describe("managed plugin install", () => {
 			disk.utimesSync(file, new Date(NOW - 25 * HOUR_MS), new Date(NOW - 25 * HOUR_MS));
 		}
 
-		const fileSystem: FileSystem = {
+		const fileSystem = {
 			...disk,
 			rmSync: (target, rmOptions) => {
 				disk.rmSync(target, { force: true });
 				disk.rmSync(target, rmOptions);
 			},
-		};
+		} satisfies FileSystem;
 
 		await installManagedPluginAsync(options(fileSystem));
 

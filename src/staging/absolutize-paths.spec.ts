@@ -54,9 +54,9 @@ function absolutize({
 	});
 }
 
-const SRC_MOUNT: RojoTreeNode = {
+const SRC_MOUNT = {
 	ReplicatedStorage: { $className: "ReplicatedStorage", $path: "src" },
-};
+} satisfies RojoTreeNode;
 
 describe(absolutizePackagePaths, () => {
 	it("should rebase an optional $path and keep its optional wrapper", ({ expect }) => {

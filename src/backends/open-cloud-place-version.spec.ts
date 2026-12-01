@@ -335,12 +335,12 @@ describe(PlaceVersionGate, () => {
 			expect.assertions(1);
 
 			const { gate, rootDirectory, target } = setup();
-			const upload: UploadOutcome = {
+			const upload = {
 				fromCache: true,
 				hash: undefined,
 				uploadMs: 0,
 				versionNumber: VERSION,
-			};
+			} satisfies UploadOutcome;
 
 			await expect(
 				gate.executeWithCachedUploadAsync(

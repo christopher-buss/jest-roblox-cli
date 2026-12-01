@@ -11,11 +11,11 @@ import { rojoOnPath } from "#test/helpers/integration/helpers.ts";
 
 const STAGE_PATH = ["ServerStorage", "__pkg_stage", FIXTURE_PACKAGE] as const;
 
-const PROP: FixtureInstance = {
+const PROP = {
 	name: "Prop",
 	children: [{ name: "Base", instanceClass: "Part" }],
 	instanceClass: "Model",
-};
+} satisfies FixtureInstance;
 
 describe.skipIf(!rojoOnPath())("staged plain models", () => {
 	it("should stage a mounted model with its own class and children", async ({ expect }) => {

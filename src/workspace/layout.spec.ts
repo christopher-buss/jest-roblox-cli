@@ -275,7 +275,7 @@ function setupHappyPath(seed: Record<string, string> = seedWorkspace(ROOT, WORKS
 		return fakeStages(options, { opened, runner: runWorkspace });
 	});
 
-	const dependencies: HarnessDependencies = {
+	const dependencies = {
 		childProcess,
 		createRunStages,
 		fileSystem,
@@ -288,7 +288,7 @@ function setupHappyPath(seed: Record<string, string> = seedWorkspace(ROOT, WORKS
 		},
 		mapCoverage,
 		openBackend: openBackendFake,
-	};
+	} satisfies HarnessDependencies;
 
 	return {
 		backend,

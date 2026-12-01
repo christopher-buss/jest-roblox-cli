@@ -26,14 +26,14 @@ function createScriptedClock(times: Array<number>) {
 
 function createRecordingListener() {
 	const calls: Array<string> = [];
-	const listener: SpanListener = {
+	const listener = {
 		close: (name) => {
 			calls.push(`close:${name}`);
 		},
 		open: (name) => {
 			calls.push(`open:${name}`);
 		},
-	};
+	} satisfies SpanListener;
 
 	return { calls, listener };
 }

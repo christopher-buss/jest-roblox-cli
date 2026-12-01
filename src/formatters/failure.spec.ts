@@ -266,14 +266,14 @@ describe(formatFailure, () => {
 	it("should format test failure with vitest-style diff", ({ expect }) => {
 		expect.assertions(5);
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["Player"],
 			duration: 10,
 			failureMessages: ["expect(received).toBe(expected)\n\nExpected: 100\nReceived: 0"],
 			fullName: "Player should have health",
 			status: "failed",
 			title: "should have health",
-		};
+		} satisfies TestCaseResult;
 
 		const formatted = formatFailure({
 			filePath: "src/player.spec.ts",
@@ -291,14 +291,14 @@ describe(formatFailure, () => {
 	it("should format failure with file path and ancestors", ({ expect }) => {
 		expect.assertions(1);
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["Math", "Addition"],
 			duration: 5,
 			failureMessages: ["Expected: 5\nReceived: 4"],
 			fullName: "Math Addition should add",
 			status: "failed",
 			title: "should add",
-		};
+		} satisfies TestCaseResult;
 
 		const formatted = formatFailure({
 			filePath: "test.spec.ts",
@@ -312,7 +312,7 @@ describe(formatFailure, () => {
 	it("should render snapshot diff with unified format", ({ expect }) => {
 		expect.assertions(3);
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["trait data"],
 			duration: 12,
 			failureMessages: [
@@ -331,7 +331,7 @@ describe(formatFailure, () => {
 			fullName: "trait data Apex matches snapshot",
 			status: "failed",
 			title: "Apex matches snapshot",
-		};
+		} satisfies TestCaseResult;
 
 		const formatted = formatFailure({
 			filePath: "src/traits.spec.ts",
@@ -378,7 +378,7 @@ describe(formatFailure, () => {
 			},
 		});
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["trait data"],
 			duration: 12,
 			failureMessages: [
@@ -397,7 +397,7 @@ describe(formatFailure, () => {
 			fullName: "trait data Apex matches snapshot",
 			status: "failed",
 			title: "Apex matches snapshot",
-		};
+		} satisfies TestCaseResult;
 
 		const formatted = formatFailure({ sourceMapper, styles: createPlainStyles(), test });
 
@@ -422,14 +422,14 @@ describe(formatFailure, () => {
 			mapFailureWithLocations: () => luauOnlyResult,
 		});
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["Suite"],
 			duration: 10,
 			failureMessages: ["Expected: 1\nReceived: 2"],
 			fullName: "Suite should work",
 			status: "failed",
 			title: "should work",
-		};
+		} satisfies TestCaseResult;
 
 		const formatted = formatFailure({
 			fileSystem,
@@ -516,14 +516,14 @@ describe("resolveSourceSnippets snapshot-diff fallback", () => {
 			'[string "ReplicatedStorage.traits.spec"]:41',
 		].join("\n");
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["suite"],
 			duration: 5,
 			failureMessages: [snapshotMessage],
 			fullName: "suite snap test",
 			status: "failed",
 			title: "snap test",
-		};
+		} satisfies TestCaseResult;
 
 		const formatted = formatFailure({
 			filePath: "nonexistent/path.spec.ts",
@@ -888,7 +888,7 @@ describe("complete formatter contracts", () => {
 	it("should render an expected/received failure exactly", ({ expect }) => {
 		expect.assertions(1);
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["inventory", "stacking"],
 			duration: 12,
 			failureMessages: [
@@ -897,7 +897,7 @@ describe("complete formatter contracts", () => {
 			fullName: "inventory stacking should merge items",
 			status: "failed",
 			title: "should merge items",
-		};
+		} satisfies TestCaseResult;
 
 		expect(
 			formatFailure({
@@ -913,7 +913,7 @@ describe("complete formatter contracts", () => {
 	it("should render a snapshot diff exactly", ({ expect }) => {
 		expect.assertions(1);
 
-		const test: TestCaseResult = {
+		const test = {
 			ancestorTitles: ["inventory"],
 			duration: 12,
 			failureMessages: [
@@ -932,7 +932,7 @@ describe("complete formatter contracts", () => {
 			fullName: "inventory matches snapshot",
 			status: "failed",
 			title: "matches snapshot",
-		};
+		} satisfies TestCaseResult;
 
 		expect(
 			formatFailure({ filePath: "src/inventory.spec.ts", styles: createPlainStyles(), test }),

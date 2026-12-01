@@ -50,11 +50,11 @@ export async function dispatchAsync(backend: Backend, plan: DispatchPlan): Promi
 		throw new Error(`The ${backend.kind} backend got no jobs to run`);
 	}
 
-	const base: DispatchBase = {
+	const base = {
 		jobs: [first, ...rest],
 		progress: plan.progress,
 		runSettings: plan.runSettings,
-	};
+	} satisfies DispatchBase;
 	if (backend.kind === "open-cloud") {
 		return backend.runTestsAsync({ ...base, sharding: openCloudSharding(plan) });
 	}

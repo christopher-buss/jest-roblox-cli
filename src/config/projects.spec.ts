@@ -103,7 +103,7 @@ async function captureRejection(promise: Promise<unknown>): Promise<unknown> {
 	throw new Error("expected a rejection");
 }
 
-const simpleRojoTree: RojoTreeNode = {
+const simpleRojoTree = {
 	$className: "DataModel",
 	ReplicatedStorage: {
 		client: { $path: "out/client" },
@@ -111,7 +111,7 @@ const simpleRojoTree: RojoTreeNode = {
 	ServerScriptService: {
 		server: { $path: "out/server" },
 	},
-};
+} satisfies RojoTreeNode;
 
 function makeProject(overrides: Partial<ProjectTestConfig> = {}): ProjectTestConfig {
 	return {
@@ -359,12 +359,12 @@ describe("project validation", () => {
 });
 
 describe("project resolution", () => {
-	const rootConfig: ResolvedConfig = {
+	const rootConfig = {
 		...createResolvedConfig(),
 		rootDir: "/project",
 		silent: false,
 		verbose: true,
-	};
+	} satisfies ResolvedConfig;
 
 	async function resolveCoreClient(
 		overrides: Partial<ProjectTestConfig> = {},
@@ -410,12 +410,12 @@ describe("project resolution", () => {
 	}) => {
 		expect.assertions(1);
 
-		const tree: RojoTreeNode = {
+		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
 				shared: { $path: "src/shared" },
 			},
-		};
+		} satisfies RojoTreeNode;
 
 		const project = makeProject({
 			displayName: "shared",
@@ -1072,7 +1072,7 @@ describe("project resolution", () => {
 });
 
 describe("multi-root layouts", () => {
-	const rootConfig: ResolvedConfig = { ...createResolvedConfig(), rootDir: CWD };
+	const rootConfig = { ...createResolvedConfig(), rootDir: CWD } satisfies ResolvedConfig;
 
 	const friendsPackageTree = {
 		$className: "DataModel",

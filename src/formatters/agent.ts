@@ -126,10 +126,10 @@ function addCounts(running: SummaryCounts, next: SummaryCounts): void {
 }
 
 function collectStats(projects: Array<{ result: JestResult }>): AgentRunStats {
-	const stats: AgentRunStats = {
+	const stats = {
 		files: { failed: 0, passed: 0, skipped: 0 },
 		tests: { counts: { failed: 0, passed: 0, skipped: 0 }, total: 0 },
-	};
+	} satisfies AgentRunStats;
 
 	for (const { result } of projects) {
 		const tests = countTestBuckets(result);

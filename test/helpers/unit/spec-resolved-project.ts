@@ -5,10 +5,10 @@ import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 export function makeResolvedProject(
 	overrides: Partial<ResolvedProjectConfig> = {},
 ): ResolvedProjectConfig {
-	const config: ResolvedConfig = {
+	const config = {
 		...createResolvedConfig(),
 		rootDir: "/root",
-	};
+	} satisfies ResolvedConfig;
 	return {
 		config,
 		displayName: "client",

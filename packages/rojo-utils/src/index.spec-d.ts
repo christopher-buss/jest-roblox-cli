@@ -25,7 +25,7 @@ describe("package types", () => {
 		expectTypeOf(createReverseMapper).returns.toEqualTypeOf<ReverseMapper>();
 		expectTypeOf<ReverseMapper["resolve"]>().parameters.toEqualTypeOf<[RbxPath]>();
 		expectTypeOf(RojoResolver.fromState).parameters.toEqualTypeOf<[RojoResolverState]>();
-		expectTypeOf(isRojoTreeNode).parameter(0).toEqualTypeOf<unknown>();
+		expectTypeOf(isRojoTreeNode).parameter(0).toEqualTypeOf<JSONValue | RojoTreeNode[string]>();
 		expectTypeOf(RojoResolver.synthetic).toExtend<
 			(value: string, index: number, values: Array<string>) => RojoResolver
 		>();

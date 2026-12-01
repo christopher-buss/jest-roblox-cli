@@ -409,7 +409,7 @@ describe("formatAnnotations annotations", () => {
 	it("should normalize a trailing slash in GITHUB_WORKSPACE", ({ expect }) => {
 		expect.assertions(1);
 
-		const result: JestResult = {
+		const result = {
 			...FAILING_RESULT,
 			testResults: [
 				{
@@ -417,7 +417,7 @@ describe("formatAnnotations annotations", () => {
 					testFilePath: "/home/runner/work/project/src/test.spec.ts",
 				},
 			],
-		};
+		} satisfies JestResult;
 		const options = resolveContext({
 			environment: {
 				GITHUB_WORKSPACE: "/home/runner/work/project/",
@@ -445,10 +445,10 @@ describe("formatAnnotations annotations", () => {
 		({ testFilePath, workspace }, { expect }) => {
 			expect.assertions(1);
 
-			const result: JestResult = {
+			const result = {
 				...FAILING_RESULT,
 				testResults: [{ ...FAILING_RESULT.testResults[0]!, testFilePath }],
-			};
+			} satisfies JestResult;
 			const options = resolveContext({
 				environment: { GITHUB_WORKSPACE: workspace },
 				sourceMapper: undefined,
@@ -462,7 +462,7 @@ describe("formatAnnotations annotations", () => {
 	it("should preserve an absolute path when GITHUB_WORKSPACE is unavailable", ({ expect }) => {
 		expect.assertions(1);
 
-		const result: JestResult = {
+		const result = {
 			...FAILING_RESULT,
 			testResults: [
 				{
@@ -470,7 +470,7 @@ describe("formatAnnotations annotations", () => {
 					testFilePath: "/home/runner/work/project/src/test.spec.ts",
 				},
 			],
-		};
+		} satisfies JestResult;
 
 		expect(collectAnnotations(result, {})[0]!.file).toBe(
 			"/home/runner/work/project/src/test.spec.ts",
@@ -631,10 +631,10 @@ describe(formatJobSummary, () => {
 	it("should show todo count in other section", ({ expect }) => {
 		expect.assertions(2);
 
-		const result: JestResult = {
+		const result = {
 			...PASSING_RESULT,
 			numTodoTests: 1,
-		};
+		} satisfies JestResult;
 
 		const summary = formatJobSummary(result, {});
 
@@ -645,10 +645,10 @@ describe(formatJobSummary, () => {
 	it("should combine pending and todo in other section", ({ expect }) => {
 		expect.assertions(1);
 
-		const result: JestResult = {
+		const result = {
 			...MIXED_RESULT,
 			numTodoTests: 3,
-		};
+		} satisfies JestResult;
 
 		const summary = formatJobSummary(result, {});
 

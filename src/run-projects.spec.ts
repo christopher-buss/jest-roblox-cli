@@ -200,10 +200,10 @@ function playerCoverage(): RawCoverageData {
 	return { "shared/player.luau": { s: { "0": 3, "1": 0, "2": 1 } } };
 }
 
-const DEFAULT_TIMING: BackendResult["timing"] = {
+const DEFAULT_TIMING = {
 	executionMs: 100,
 	uploadMs: 50,
-};
+} satisfies BackendResult["timing"];
 
 interface EntryInput {
 	coverageData?: RawCoverageData | undefined;
@@ -375,25 +375,25 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let capturedOptions: StudioDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async (runOptions): Promise<BackendResult> => {
 				capturedOptions = runOptions;
 				return singleEntryResult({ result: createPassingResult() });
 			},
-		};
+		} satisfies Backend;
 
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			testNamePattern: "should pass",
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		await executeSingleAsync(options);
 
@@ -415,14 +415,14 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createPassingResult());
-		const config: ResolvedConfig = { ...createResolvedConfig(), formatters: ["json"] };
-		const options: ExecuteOptions = {
+		const config = { ...createResolvedConfig(), formatters: ["json"] } satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -456,18 +456,18 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createMixedResult());
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			formatters: ["agent"],
 			verbose: true,
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -481,18 +481,18 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createPassingResult());
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			gameOutput: "./game-output.json",
 			outputFile: "./results.json",
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -506,14 +506,14 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createPassingResult());
-		const config: ResolvedConfig = { ...createResolvedConfig(), silent: true };
-		const options: ExecuteOptions = {
+		const config = { ...createResolvedConfig(), silent: true } satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -741,7 +741,7 @@ describe("execute single-project helper", () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		const timing: TimingCollector = { ...fakeTimingCollector(), enabled: false };
+		const timing = { ...fakeTimingCollector(), enabled: false } satisfies TimingCollector;
 
 		const backend = fakeStudioBackend(() => {
 			return singleEntryResult({
@@ -764,17 +764,17 @@ describe("execute single-project helper", () => {
 		const coverageData = playerCoverage();
 
 		const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			collectCoverage: true,
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -791,14 +791,17 @@ describe("execute single-project helper", () => {
 		const coverageData = playerCoverage();
 
 		const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
-		const config: ResolvedConfig = { ...createResolvedConfig(), collectCoverage: false };
-		const options: ExecuteOptions = {
+		const config = {
+			...createResolvedConfig(),
+			collectCoverage: false,
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -839,13 +842,13 @@ describe("execute single-project helper", () => {
 		const backend = fakeStudioBackend(() => {
 			return singleEntryResult({ perTestCoverage, result: createPassingResult() });
 		});
-		const options: ExecuteOptions = {
+		const options = {
 			backend,
 			config: { ...createResolvedConfig(), collectCoverage: true },
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -879,9 +882,9 @@ describe("execute single-project helper", () => {
 				testFilePath: "out/m.spec.luau",
 			},
 		];
-		const coverageData: RawCoverageData = {
+		const coverageData = {
 			"out/m.luau": { s: { "0": 1, "1": 2 } },
-		};
+		} satisfies RawCoverageData;
 		const backend = fakeStudioBackend(() => {
 			return singleEntryResult({
 				coverageData,
@@ -889,13 +892,13 @@ describe("execute single-project helper", () => {
 				result: createPassingResult(),
 			});
 		});
-		const options: ExecuteOptions = {
+		const options = {
 			backend,
 			config: { ...createResolvedConfig(), collectCoverage: true },
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -909,13 +912,13 @@ describe("execute single-project helper", () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		const coverageData: RawCoverageData = {
+		const coverageData = {
 			"out/m.luau": { s: { "0": 1, "1": 1 } },
-		};
+		} satisfies RawCoverageData;
 		const backend = fakeStudioBackend(() => {
 			return singleEntryResult({ coverageData, result: createPassingResult() });
 		});
-		const options: ExecuteOptions = {
+		const options = {
 			backend,
 			config: {
 				...createResolvedConfig(),
@@ -925,7 +928,7 @@ describe("execute single-project helper", () => {
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -940,18 +943,18 @@ describe("execute single-project helper", () => {
 		const coverageData = playerCoverage();
 
 		const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			collectCoverage: true,
 			coverageThreshold: { statements: 80 },
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -964,14 +967,14 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createPassingResult());
-		const config: ResolvedConfig = { ...createResolvedConfig(), sourceMap: false };
-		const options: ExecuteOptions = {
+		const config = { ...createResolvedConfig(), sourceMap: false } satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -984,14 +987,17 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createFailingResult());
-		const config: ResolvedConfig = { ...createResolvedConfig(), formatters: ["agent"] };
-		const options: ExecuteOptions = {
+		const config = {
+			...createResolvedConfig(),
+			formatters: ["agent"],
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -1005,17 +1011,17 @@ describe("execute single-project helper", () => {
 		const { fileSystem } = memoryFileSystem();
 
 		const backend = createMockBackend(createFailingResult());
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			formatters: [["agent", { maxFailures: 1 }]],
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -1037,13 +1043,13 @@ describe("execute single-project helper", () => {
 			);
 		});
 
-		const options: ExecuteOptions = {
+		const options = {
 			backend,
 			config: createResolvedConfig(),
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -1094,18 +1100,18 @@ describe("execute single-project helper", () => {
 		};
 
 		const backend = createMockBackend(result);
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			rootDir: temporaryDirectory,
 			sourceMap: true,
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/client/lib/test.spec.luau"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const executeResult = await executeSingleAsync(options);
 
@@ -1126,13 +1132,13 @@ describe("execute single-project helper", () => {
 			"ReplicatedStorage/shared/__snapshots__/test.snap.luau": "snapshot content",
 		});
 
-		const options: ExecuteOptions = {
+		const options = {
 			backend,
 			config: createResolvedConfig(),
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -1224,11 +1230,11 @@ describe("execute single-project helper", () => {
 			"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
 		});
 
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			rootDir: temporaryDirectory,
 			silent: true,
-		};
+		} satisfies ResolvedConfig;
 		await executeSingleAsync({
 			backend,
 			config,
@@ -1297,11 +1303,11 @@ describe("execute single-project helper", () => {
 			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap content",
 		});
 
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			rojoProject: "test.project.json",
 			rootDir: temporaryDirectory,
-		};
+		} satisfies ResolvedConfig;
 		await executeSingleAsync({
 			backend,
 			config,
@@ -1482,7 +1488,10 @@ describe("execute single-project helper", () => {
 			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
 		});
 
-		const config: ResolvedConfig = { ...createResolvedConfig(), rootDir: temporaryDirectory };
+		const config = {
+			...createResolvedConfig(),
+			rootDir: temporaryDirectory,
+		} satisfies ResolvedConfig;
 		const options: ExecuteOptions = {
 			backend,
 			config,
@@ -1678,18 +1687,18 @@ describe("execute single-project helper", () => {
 		);
 
 		const backend = createMockBackend(createFailingResult());
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			rootDir: temporaryDirectory,
 			sourceMap: true,
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -1709,18 +1718,18 @@ describe("execute single-project helper", () => {
 		result.testResults[0]!.testFilePath = "/ReplicatedStorage/uuid-generator/init.spec";
 		const backend = createMockBackend(result);
 
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			rootDir: temporaryDirectory,
 			sourceMap: true,
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["packages/uuid-generator/src/init.spec.luau"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const executeResult = await executeSingleAsync(options);
 
@@ -1742,7 +1751,10 @@ describe("execute single-project helper", () => {
 			"ReplicatedStorage/uuid-generator/__snapshots__/init.spec.snap.luau": "-- snapshot",
 		});
 
-		const config: ResolvedConfig = { ...createResolvedConfig(), rootDir: temporaryDirectory };
+		const config = {
+			...createResolvedConfig(),
+			rootDir: temporaryDirectory,
+		} satisfies ResolvedConfig;
 		await executeSingleAsync({
 			backend,
 			config,
@@ -1771,18 +1783,18 @@ describe("execute single-project helper", () => {
 		writeRojoProject({ fileSystem, rootDirectory: temporaryDirectory }, { invalid: "schema" });
 
 		const backend = createMockBackend(createPassingResult());
-		const config: ResolvedConfig = {
+		const config = {
 			...createResolvedConfig(),
 			rootDir: temporaryDirectory,
 			sourceMap: true,
-		};
-		const options: ExecuteOptions = {
+		} satisfies ResolvedConfig;
+		const options = {
 			backend,
 			config,
 			fileSystem,
 			testFiles: ["src/test.spec.ts"],
 			version: "0.0.0-test",
-		};
+		} satisfies ExecuteOptions;
 
 		const result = await executeSingleAsync(options);
 
@@ -1838,13 +1850,13 @@ describe(runProjectsAsync, () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let captured: OpenCloudDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "open-cloud",
 			runTestsAsync: async (runOptions) => {
 				captured = runOptions;
 				return singleEntryResult({ result: createPassingResult() });
 			},
-		};
+		} satisfies Backend;
 
 		await runProjectsAsync({
 			backend,
@@ -1866,13 +1878,13 @@ describe(runProjectsAsync, () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let captured: OpenCloudDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "open-cloud",
 			runTestsAsync: async (runOptions) => {
 				captured = runOptions;
 				return singleEntryResult({ result: createPassingResult() });
 			},
-		};
+		} satisfies Backend;
 
 		const onPackageResult = vi.fn<StreamingHooks["onPackageResult"]>();
 
@@ -1902,13 +1914,13 @@ describe(runProjectsAsync, () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let captured: StudioDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async (runOptions) => {
 				captured = runOptions;
 				return singleEntryResult({ result: createPassingResult() });
 			},
-		};
+		} satisfies Backend;
 
 		await runProjectsAsync({
 			backend,
@@ -1966,7 +1978,7 @@ describe(runProjectsAsync, () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		const backend: Backend = {
+		const backend = {
 			kind: "open-cloud",
 			runTestsAsync: async () => {
 				return multiEntryResult(
@@ -1974,7 +1986,7 @@ describe(runProjectsAsync, () => {
 					{ executionMs: 250, uploadMs: 75 },
 				);
 			},
-		};
+		} satisfies Backend;
 
 		const { backendTiming, results } = await runTwoProjectsAsync(backend, fileSystem);
 
@@ -2019,7 +2031,7 @@ describe(runProjectsAsync, () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async () => {
 				return {
@@ -2037,7 +2049,7 @@ describe(runProjectsAsync, () => {
 					timing: DEFAULT_TIMING,
 				};
 			},
-		};
+		} satisfies Backend;
 
 		const promise = runProjectsAsync({
 			backend,
@@ -2070,7 +2082,7 @@ describe(runProjectsAsync, () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async () => {
 				return {
@@ -2087,7 +2099,7 @@ describe(runProjectsAsync, () => {
 					timing: DEFAULT_TIMING,
 				};
 			},
-		};
+		} satisfies Backend;
 
 		const { results } = await runProjectsAsync({
 			backend,
@@ -2120,7 +2132,7 @@ describe(runProjectsAsync, () => {
 		);
 		const mappedConfig = { ...createResolvedConfig(), rootDir: temporaryDirectory };
 
-		const backend: Backend = {
+		const backend = {
 			kind: "open-cloud",
 			runTestsAsync: async () => {
 				const result = singleEntryResult({ result: createPassingResult() });
@@ -2130,7 +2142,7 @@ describe(runProjectsAsync, () => {
 					rawResults: result.rawResults.map((raw) => ({ ...raw, jobIndex: 2 })),
 				};
 			},
-		};
+		} satisfies Backend;
 
 		const { results } = await runProjectsAsync({
 			backend,
@@ -2156,12 +2168,12 @@ describe(runProjectsAsync, () => {
 
 		const { fileSystem } = memoryFileSystem();
 
-		const backend: Backend = {
+		const backend = {
 			kind: "open-cloud",
 			runTestsAsync: async () => {
 				throw new Error("backend exploded");
 			},
-		};
+		} satisfies Backend;
 
 		const promise = runProjectsAsync({
 			backend,
@@ -2184,13 +2196,13 @@ describe(runProjectsAsync, () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let captured: StudioDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async (runOptions) => {
 				captured = runOptions;
 				return singleEntryResult({ result: createPassingResult() });
 			},
-		};
+		} satisfies Backend;
 
 		await runProjectsAsync({
 			backend,
@@ -2221,13 +2233,13 @@ describe(runProjectsAsync, () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let captured: StudioDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async (runOptions) => {
 				captured = runOptions;
 				return singleEntryResult({ result: createPassingResult() });
 			},
-		};
+		} satisfies Backend;
 
 		const { results } = await runProjectsAsync({
 			backend,
@@ -2251,7 +2263,7 @@ describe(runProjectsAsync, () => {
 		const { fileSystem } = memoryFileSystem();
 
 		let captured: StudioDispatch | undefined;
-		const backend: Backend = {
+		const backend = {
 			kind: "studio",
 			runTestsAsync: async (runOptions) => {
 				captured = runOptions;
@@ -2260,7 +2272,7 @@ describe(runProjectsAsync, () => {
 					{ result: createPassingResult() },
 				]);
 			},
-		};
+		} satisfies Backend;
 
 		await runProjectsAsync({
 			backend,
@@ -2308,13 +2320,13 @@ describe(runProjectsAsync, () => {
 			const { fileSystem } = memoryFileSystem();
 
 			const passingPayload = buildJestOutputPayload({ result: createPassingResult() });
-			const backendResult: BackendResult = {
+			const backendResult = {
 				rawResults: [
 					{ entry: { jestOutput: passingPayload }, jobIndex: 0 },
 					{ entry: { jestOutput: failureEnvelope }, jobIndex: 1 },
 				],
 				timing: DEFAULT_TIMING,
-			};
+			} satisfies BackendResult;
 
 			const { results } = await runProjectsAsync({
 				backend: backendReturning(backendResult),
