@@ -9,7 +9,7 @@ import {
 	configuredStudioPath,
 	discoverStudioPath,
 	isStudioDiscoveryOn,
-} from "./studio-discovery.ts";
+} from "./studio/discovery.ts";
 
 const ENV_PREFIX = "JEST_";
 

@@ -53,16 +53,16 @@ export type {
 export { TaskQuotaError } from "./task-quota-error.ts";
 export { TaskStallError } from "./task-stall-error.ts";
 export { TaskSubmitError } from "./task-submit-error.ts";
-export { createWorkQueueReader } from "./work-queue-reader.ts";
-export type { ClaimedBatch, WorkQueueReader, WorkQueueReaderOptions } from "./work-queue-reader.ts";
+export { createWorkQueueReader } from "./work-queue/reader.ts";
+export type { ClaimedBatch, WorkQueueReader, WorkQueueReaderOptions } from "./work-queue/reader.ts";
 export {
 	createJsonWorkQueueWriter,
 	createWorkQueueHost,
 	createWorkQueueWriter,
-} from "./work-queue-writer.ts";
+} from "./work-queue/writer.ts";
 export type {
 	JsonWorkQueueWriterOptions,
 	WorkQueueHost,
 	WorkQueueWriter,
 	WorkQueueWriterOptions,
-} from "./work-queue-writer.ts";
+} from "./work-queue/writer.ts";

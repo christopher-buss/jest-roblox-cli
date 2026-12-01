@@ -8,8 +8,8 @@ import {
 	type ProjectJob,
 	type RunSettings,
 } from "./interface.ts";
-import type { OpenCloudDispatch, OpenCloudSharding } from "./open-cloud-dispatch.ts";
-import type { StreamingHooks } from "./open-cloud-pool.ts";
+import type { OpenCloudDispatch, OpenCloudSharding } from "./open/cloud/dispatch.ts";
+import type { StreamingHooks } from "./open/cloud/pool.ts";
 import type { StudioDispatch } from "./plugin-payload.ts";
 
 /** A backend of any kind, each taking its own dispatch request. */

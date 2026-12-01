@@ -1,0 +1,36 @@
+import { PermissionError } from "@bedrock-rbx/ocale";
+
+import { formatMissingScopes, walkErrorChain } from "../../../utils/error-chain.ts";
+
+export function isNotFoundError(err: unknown): boolean {
+	return walkErrorChain(err).some((entry) => entry.statusCode === 404);
+}
+
+const OVERSIZED_RESULT_PATTERN = /Return results too large/i;
+
+export function rethrowOversizedResult(err: unknown): never {
+	if (!(err instanceof Error) || !OVERSIZED_RESULT_PATTERN.test(err.message)) {
+		throw err;
+	}
+
+	throw new Error(
+		`${err.message}\n` +
+			"One task returned more Jest output than Open Cloud accepts (4 MiB).\n" +
+			"Coverage is usually the bulk of it. Try --no-coverage to confirm.\n" +
+			"Only files in the coverage universe are probed, so narrowing " +
+			"`collectCoverageFrom` to what you actually report on shrinks the " +
+			"payload with it.\n" +
+			'Otherwise set `parallel: "auto"` (or --parallel 2+) so results come ' +
+			"back split across tasks, or narrow the run with --packages / --project.",
+		{ cause: err },
+	);
+}
+
+export function describeError(err: unknown): string {
+	const cause = err instanceof Error ? err.cause : undefined;
+	if (cause instanceof PermissionError) {
+		return formatMissingScopes(cause.requiredScopes);
+	}
+
+	return err instanceof Error ? err.message : String(err);
+}

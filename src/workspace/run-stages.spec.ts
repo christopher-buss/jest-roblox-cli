@@ -18,7 +18,7 @@ import { MANIFEST_VERSION } from "#test/helpers/unit/run-constants.ts";
 import { recordingTimingCollector } from "#test/helpers/unit/workspace-timing-recorder.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult } from "../backends/interface.ts";
-import type { OpenCloudDispatch, OpenCloudSharding } from "../backends/open-cloud-dispatch.ts";
+import type { OpenCloudDispatch, OpenCloudSharding } from "../backends/open/cloud/dispatch.ts";
 import type { StudioDispatch } from "../backends/plugin-payload.ts";
 import type { ProjectEntry } from "../config/config-types.ts";
 import type { loadConfig } from "../config/loader.ts";

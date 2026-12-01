@@ -3,7 +3,7 @@ import process from "node:process";
 
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
 import { launchThroughHelper } from "./hidden-helper.ts";
-import type { StudioCliProcess } from "./studio-cli-types.ts";
+import type { StudioCliProcess } from "./studio/cli/cli-types.ts";
 
 const BUNDLE_ENV = "JEST_ROBLOX_MACOS_BUNDLE";
 const ARGS_ENV = "JEST_ROBLOX_MACOS_ARGS";

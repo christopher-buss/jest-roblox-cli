@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import type { OpenCloudConnection } from "./client-options.ts";
 import { createStorageClient } from "./client-options.ts";
-import { dequeueOrEmptyAsync } from "./work-queue-shared.ts";
+import { dequeueOrEmptyAsync } from "./work-queue/shared.ts";
 
 /**
  * Run-owned storage and bounded claim-recovery policy.

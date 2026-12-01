@@ -7,7 +7,7 @@ import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { type Backend, dispatchAsync } from "./dispatch-request.ts";
 import type { BackendResult, ProjectJob } from "./interface.ts";
-import type { StreamingHooks } from "./open-cloud-pool.ts";
+import type { StreamingHooks } from "./open/cloud/pool.ts";
 
 const SETTINGS = createResolvedConfig({ rootDir: "/run" });
 

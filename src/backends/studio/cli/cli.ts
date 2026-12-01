@@ -1,0 +1,244 @@
+import { randomUUID } from "node:crypto";
+import * as path from "node:path";
+import process from "node:process";
+import type { Except } from "type-fest";
+import type { WebSocketServer } from "ws";
+
+import { resolvePlaceFilePath } from "../../../config/resolved-config.ts";
+import type { RunProgress } from "../../../progress/run-progress.ts";
+import { NOOP_RUN_PROGRESS } from "../../../progress/run-progress.ts";
+import { describeProjectCount } from "../../../progress/stages.ts";
+import type { ChildProcessRunner } from "../../../utils/child-process.ts";
+import type { FileSystem } from "../../../utils/file-system.ts";
+import { WORK_DIRECTORY } from "../../../utils/work-directory.ts";
+import type { BackendOf, BackendResult, RunSettings } from "../../interface.ts";
+import type { RunPayloadRequest, StudioDispatch } from "../../plugin-payload.ts";
+import type { ManagedPluginInstall, RunnerPluginInstallOptions } from "../../runner-plugin.ts";
+import { installRunnerPluginAsync } from "../../runner-plugin.ts";
+import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
+import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
+import { configuredStudioPath, discoverStudioPath } from "../discovery.ts";
+import { buildStudioArgs, type RunPlace, studioOutputFile } from "./bootstrap.ts";
+import type { StudioCliLauncher, StudioCliProcess } from "./cli-types.ts";
+import { BOOT_TIMEOUT_ENV, DEFAULT_BOOT_WATCH_MS, type ResultDeadline } from "./deadlines.ts";
+import {
+	hardTeardown,
+	launchStudioProcess,
+	resolveHiddenDesktop,
+	startGracefulTeardown,
+} from "./process.ts";
+import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./result-wait.ts";
+
+const GRACEFUL_SHUTDOWN_CAP_MS = 15_000;
+const WORK_DIR = path.join(WORK_DIRECTORY, "studio-cli");
+
+export interface StudioCliOptions {
+	bootTimeout?: number | undefined;
+	childProcess: ChildProcessRunner;
+	discover?: ((override: string | undefined) => string) | undefined;
+	fileSystem: FileSystem;
+	gracefulShutdownTimeout?: number | undefined;
+	headed?: boolean | undefined;
+	hiddenDesktop?: boolean | undefined;
+	installPluginAsync?:
+		| ((workDirectory: string) => Promise<ManagedPluginInstall | undefined>)
+		| undefined;
+	launch?: StudioCliLauncher | undefined;
+	platform?: NodeJS.Platform | undefined;
+	pluginsDirectory?: string | undefined;
+	studioPath?: string | undefined;
+	webSocketServerFactory?: undefined | WebSocketServerFactory;
+}
+
+interface StudioCliDispatch {
+	deadline: ResultDeadline;
+	jobs: StudioDispatch["jobs"];
+	place: RunPlace;
+	plugin: ManagedPluginInstall | undefined;
+	progress: RunProgress;
+	runRequest: Except<RunPayloadRequest, "jobs" | "runtimeStubs">;
+	server: WebSocketServer;
+	studioPath: string;
+}
+
+interface StudioCliSession {
+	child?: StudioCliProcess | undefined;
+	wasGracefulTeardownStarted: boolean;
+}
+
+export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch> {
+	private readonly bootTimeout: number;
+	private readonly childProcess: ChildProcessRunner;
+	private readonly discover: (override: string | undefined) => string;
+	private readonly fileSystem: FileSystem;
+	private readonly gracefulShutdownTimeout: number;
+	private readonly headed: boolean;
+	private readonly hiddenDesktop: boolean;
+	private readonly installPluginAsync: (
+		workDirectory: string,
+	) => Promise<ManagedPluginInstall | undefined>;
+	private readonly launch: StudioCliLauncher;
+	private readonly platform: NodeJS.Platform;
+	private readonly studioPath: string | undefined;
+	private readonly webSocketServerFactory: WebSocketServerFactory;
+
+	public readonly kind = "studio-cli" as const;
+
+	constructor(options: StudioCliOptions) {
+		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout();
+		const { fileSystem } = options;
+		this.discover =
+			options.discover ??
+			((override) => {
+				return discoverStudioPath({
+					fileSystem,
+					override: configuredStudioPath(override),
+				});
+			});
+		this.childProcess = options.childProcess;
+		this.fileSystem = fileSystem;
+		this.gracefulShutdownTimeout = options.gracefulShutdownTimeout ?? GRACEFUL_SHUTDOWN_CAP_MS;
+		this.headed = options.headed ?? false;
+		this.platform = options.platform ?? process.platform;
+		this.hiddenDesktop = resolveHiddenDesktop({ ...options, platform: this.platform });
+		this.installPluginAsync =
+			options.installPluginAsync ??
+			installPluginInto({
+				childProcess: this.childProcess,
+				fileSystem,
+				pluginsDirectory: options.pluginsDirectory,
+			});
+		this.launch = options.launch ?? launchStudioProcess;
+		this.studioPath = options.studioPath;
+		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
+	}
+
+	public async runTestsAsync({
+		bail,
+		jobs,
+		progress = NOOP_RUN_PROGRESS,
+		runSettings,
+		vmParallel,
+		workspace,
+	}: StudioDispatch): Promise<BackendResult> {
+		const place = this.prepareRunPlace(runSettings);
+		const studioPath = this.discover(this.studioPath);
+		const plugin = await this.installPluginAsync(place.workDirectory);
+		const server = this.webSocketServerFactory({ host: "127.0.0.1", port: 0 });
+		const session: StudioCliSession = { wasGracefulTeardownStarted: false };
+		try {
+			return await this.dispatchRunAsync(session, {
+				deadline: this.deadlineFor(place.workDirectory, runSettings.timeout),
+				jobs,
+				place,
+				plugin,
+				progress,
+				runRequest: { bail, runBudgetMs: runSettings.timeout, vmParallel, workspace },
+				server,
+				studioPath,
+			});
+		} finally {
+			if (!session.wasGracefulTeardownStarted) {
+				hardTeardown(session.child, server);
+			}
+		}
+	}
+
+	private deadlineFor(workDirectory: string, timeout: number): ResultDeadline {
+		return {
+			bootTimeout: this.bootTimeout,
+			outputFile: studioOutputFile(workDirectory),
+			timeout,
+		};
+	}
+
+	private async dispatchRunAsync(
+		session: StudioCliSession,
+		{
+			deadline,
+			jobs,
+			place,
+			plugin,
+			progress,
+			runRequest,
+			server,
+			studioPath,
+		}: StudioCliDispatch,
+	): Promise<BackendResult> {
+		const requestId = randomUUID();
+		const args = buildStudioArgs({
+			...place,
+			...runRequest,
+			fileSystem: this.fileSystem,
+			jobs,
+			pluginKey: plugin?.key,
+			port: await serverPortAsync(server),
+			requestId,
+		});
+		const done = progress.begin("tests", describeProjectCount(jobs.length));
+		const executionStart = Date.now();
+		const child = this.launchStudio({ args, placeFile: place.placeFile, studioPath });
+		session.child = child;
+		const channel = { child, fileSystem: this.fileSystem, pluginKey: plugin?.key, server };
+		const message = await waitForResultAsync({ ...channel, deadline, requestId });
+
+		done();
+		startGracefulTeardown({ child, graceCapMs: this.gracefulShutdownTimeout, server });
+		session.wasGracefulTeardownStarted = true;
+
+		return buildBackendResult(message, {
+			executionMs: Date.now() - executionStart,
+			jobs,
+			manualPlugins: plugin?.manualPlugins ?? [],
+		});
+	}
+
+	private launchStudio({
+		args,
+		placeFile,
+		studioPath,
+	}: {
+		readonly args: Array<string>;
+		readonly placeFile: string;
+		readonly studioPath: string;
+	}): StudioCliProcess {
+		return this.launch({
+			args,
+			childProcess: this.childProcess,
+			fileSystem: this.fileSystem,
+			headed: this.headed,
+			hiddenDesktop: this.hiddenDesktop,
+			placeFile,
+			platform: this.platform,
+			studioPath,
+		});
+	}
+
+	private prepareRunPlace(runSettings: RunSettings): RunPlace {
+		const workDirectory = path.join(path.resolve(runSettings.rootDir), WORK_DIR);
+		this.fileSystem.mkdirSync(workDirectory, { recursive: true });
+		return { placeFile: resolvePlaceFilePath(runSettings), workDirectory };
+	}
+}
+
+function resolveBootTimeout(): number {
+	const raw = process.env[BOOT_TIMEOUT_ENV];
+	if (raw === undefined || raw === "") {
+		return DEFAULT_BOOT_WATCH_MS;
+	}
+
+	const parsed = Number(raw);
+	if (!Number.isInteger(parsed) || parsed <= 0) {
+		throw new Error(
+			`${BOOT_TIMEOUT_ENV} must be a positive integer of milliseconds, got "${raw}".`,
+		);
+	}
+
+	return parsed;
+}
+
+function installPluginInto(
+	install: Except<RunnerPluginInstallOptions, "workDirectory">,
+): (workDirectory: string) => Promise<ManagedPluginInstall | undefined> {
+	return async (workDirectory) => installRunnerPluginAsync({ ...install, workDirectory });
+}

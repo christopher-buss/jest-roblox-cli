@@ -1,4 +1,4 @@
-import { openBackend } from "../backends/open-backend.ts";
+import { openBackend } from "../backends/open/backend.ts";
 import { loadPackageConfigAsync, type PackageConfigLoader } from "../config/loader.ts";
 import { resolveAllProjects } from "../config/projects.ts";
 import { createSetupResolver } from "../config/setup-resolver.ts";

@@ -3,8 +3,8 @@ import { EventEmitter } from "node:events";
 
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import type { StudioCliProcess } from "./studio-cli-types.ts";
-import { clearStaleLock, watchLockRelease } from "./studio-lock.ts";
+import type { StudioCliProcess } from "./studio/cli/cli-types.ts";
+import { clearStaleLock, watchLockRelease } from "./studio/lock.ts";
 
 const LINE_SPLIT_PATTERN = /\r?\n/u;
 const PID_PATTERN = /^\d+$/u;

@@ -11,22 +11,22 @@ export default createDependencyCruiserConfig({
 		{
 			name: "pure-mapping-does-not-import-io-or-orchestration",
 			from: {
-				path: `^${SOURCE}/(?:rbx-path|rojo-file-paths|tree-mapper|mount-collector|tree-node|rojo-types|mount-paths|path-mapper|project-schema|reverse-mapper)[.]ts$`,
+				path: `^${SOURCE}/(?:rbx-path|rojo/file-paths|tree-mapper|mount-collector|tree-node|rojo-types|mount-paths|path-mapper|project-schema|reverse-mapper)[.]ts$`,
 			},
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
-				path: `^${SOURCE}/(?:file-system|loader|rojo-tree|rojo-walker|rojo-resolver|index)[.]ts$`,
+				path: `^${SOURCE}/(?:file-system|loader|rojo-tree|rojo/walker|rojo/resolver|index)[.]ts$`,
 			},
 		},
 		{
 			name: "walker-does-not-import-query-or-loader",
 			from: {
-				path: `^${SOURCE}/rojo-walker[.]ts$`,
+				path: `^${SOURCE}/rojo/walker[.]ts$`,
 			},
 			severity: "error",
 			to: {
-				path: `^${SOURCE}/(?:rojo-resolver|loader|rojo-tree|path-mapper|mount-collector|tree-mapper|index)[.]ts$`,
+				path: `^${SOURCE}/(?:rojo/resolver|loader|rojo-tree|path-mapper|mount-collector|tree-mapper|index)[.]ts$`,
 			},
 		},
 		{
@@ -36,7 +36,7 @@ export default createDependencyCruiserConfig({
 			},
 			severity: "error",
 			to: {
-				path: `^${SOURCE}/(?:rojo-walker|rojo-resolver|path-mapper|mount-collector|tree-mapper|index)[.]ts$`,
+				path: `^${SOURCE}/(?:rojo/walker|rojo/resolver|path-mapper|mount-collector|tree-mapper|index)[.]ts$`,
 			},
 		},
 		{

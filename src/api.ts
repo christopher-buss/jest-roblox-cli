@@ -4,7 +4,7 @@ export { prepareArtifactsAsync } from "./artifacts/prepare-artifacts.ts";
 export type { ArtifactBundle, PrepareArtifactsOptions } from "./artifacts/prepare-artifacts.ts";
 export type { Backend } from "./backends/dispatch-request.ts";
 export type { RunSettings } from "./backends/interface.ts";
-export { OpenCloudBackend } from "./backends/open-cloud.ts";
+export { OpenCloudBackend } from "./backends/open/cloud/cloud.ts";
 export { loadConfig, resolveConfig } from "./config/loader.ts";
 export { DEFAULT_CONFIG } from "./config/resolved-config.ts";
 export { resolveLayoutProject } from "./config/rojo-project.ts";

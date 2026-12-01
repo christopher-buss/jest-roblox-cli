@@ -5,7 +5,7 @@ import process from "node:process";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
 import { launchThroughHelper } from "./hidden-helper.ts";
-import type { StudioCliProcess } from "./studio-cli-types.ts";
+import type { StudioCliProcess } from "./studio/cli/cli-types.ts";
 
 const HIDDEN_DESKTOP_NAME = "jest-roblox-studio";
 

@@ -11,8 +11,8 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { hashString } from "../utils/hash.ts";
 import { buildWithRojoAsync } from "../utils/rojo-builder.ts";
 import { VERSION } from "../version.ts";
-import type { UserDirectoryOptions } from "./studio-discovery.ts";
-import { discoverUserDirectories } from "./studio-discovery.ts";
+import type { UserDirectoryOptions } from "./studio/discovery.ts";
+import { discoverUserDirectories } from "./studio/discovery.ts";
 
 export interface ManagedPluginInstall {
 	readonly key: string;

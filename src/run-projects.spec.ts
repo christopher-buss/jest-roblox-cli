@@ -16,8 +16,8 @@ import { fakeTimingCollector, phaseNamesOf } from "#test/helpers/unit/fake-timin
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { Backend } from "./backends/dispatch-request.ts";
 import type { BackendResult } from "./backends/interface.ts";
-import type { OpenCloudDispatch } from "./backends/open-cloud-dispatch.ts";
-import type { StreamingHooks } from "./backends/open-cloud-pool.ts";
+import type { OpenCloudDispatch } from "./backends/open/cloud/dispatch.ts";
+import type { StreamingHooks } from "./backends/open/cloud/pool.ts";
 import type { StudioDispatch } from "./backends/plugin-payload.ts";
 import type { ResolvedConfig } from "./config/resolved-config.ts";
 import type { RawCoverageData } from "./coverage-data/coverage-types.ts";

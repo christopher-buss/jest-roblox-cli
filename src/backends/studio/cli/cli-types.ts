@@ -1,0 +1,22 @@
+import type { ChildProcessRunner } from "../../../utils/child-process.ts";
+import type { FileSystem } from "../../../utils/file-system.ts";
+
+export interface StudioCliProcess {
+	kill: () => void;
+	killOnLockRelease: (graceCapMs: number) => void;
+	onError: (listener: (error: Error) => void) => void;
+	onExit: (listener: () => void) => void;
+}
+
+export interface StudioCliLaunchRequest {
+	args: Array<string>;
+	childProcess: ChildProcessRunner;
+	fileSystem: FileSystem;
+	headed: boolean;
+	hiddenDesktop: boolean;
+	placeFile: string;
+	platform: NodeJS.Platform;
+	studioPath: string;
+}
+
+export type StudioCliLauncher = (request: StudioCliLaunchRequest) => StudioCliProcess;
