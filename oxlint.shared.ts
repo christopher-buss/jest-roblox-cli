@@ -1,3 +1,4 @@
+import { GLOB_DTS } from "@isentinel/eslint-config";
 import {
 	isentinel,
 	type OxlintConfig,
@@ -23,7 +24,7 @@ const OXLINT_OVERRIDES: Array<OxlintOverride> = [
 		},
 	},
 	{
-		files: ["**/*.d.ts"],
+		files: [GLOB_DTS],
 		rules: {
 			"import/no-unassigned-import": [
 				"error",
