@@ -16,14 +16,6 @@ minimumReleaseAgeExclude:
   - "@isentinel/eslint-config"
   - arktype@3.0.0-beta.1
   - tsrs@7.1.0-beta.tsrs7
-  - "@tsrs/darwin-arm64@7.1.0-beta.tsrs7"
-  - "@tsrs/darwin-x64@7.1.0-beta.tsrs7"
-  - "@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs7"
-  - "@tsrs/linux-arm64-musl@7.1.0-beta.tsrs7"
-  - "@tsrs/linux-x64-gnu@7.1.0-beta.tsrs7"
-  - "@tsrs/linux-x64-musl@7.1.0-beta.tsrs7"
-  - "@tsrs/win32-arm64@7.1.0-beta.tsrs7"
-  - "@tsrs/win32-x64@7.1.0-beta.tsrs7"
 
 publicHoistPattern:
   - "*@rbxts*"
