@@ -11,4 +11,16 @@ return {
 			std = "~/.lute/typedefs/1.0.1/std",
 		},
 	},
+	lute = {
+		lint = {
+			ignores = {
+				"test/fixtures/**",
+				"test/e2e/fixtures/**",
+				"test/luau/plugin-session-ownership.harness.luau",
+			},
+			ruleconfigs = {
+				unused_variable = { ignores = { "test/luau/*.harness.luau" } },
+			},
+		},
+	},
 }

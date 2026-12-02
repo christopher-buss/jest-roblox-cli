@@ -131,7 +131,7 @@ local function newPlan(pool: Instance?): Plan
 		end
 	end
 
-	function resolveNestedMarkers(root: Instance)
+	resolveNestedMarkers = function(root: Instance)
 		for _, descendant in root:GetDescendants() do
 			-- `Destroy` clears Parent on a removed subtree; skip those.
 			if descendant.Parent ~= nil and pooledEntry(pool, descendant) ~= nil then
