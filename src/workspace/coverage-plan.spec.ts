@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { buildWorkspaceCoveragePlan } from "./coverage-plan.ts";
-import type { LoadedPackage } from "./package-loader.ts";
+import type { LoadedPackage } from "./packages/loader.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import type { PendingEntry } from "./test-selection.ts";
 

@@ -4,7 +4,7 @@ import { plural } from "../terminal/plural.ts";
 import type { BailSummary } from "../types/bail-summary-types.ts";
 import type { JestResult, SnapshotSummary } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import { countFileBuckets, formatLogHintLines, type SummaryCounts } from "./failure-model.ts";
+import { countFileBuckets, formatLogHintLines, type SummaryCounts } from "./failure/model.ts";
 import type { AffectedSummary, FormatOptions, PartialRunCause } from "./shared.ts";
 
 export interface TestRowCounts {

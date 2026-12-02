@@ -4,9 +4,9 @@ import {
 	filterCoverageUniverse,
 	narrowCoverageToFiles,
 } from "../coverage-data/coverage-universe.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
-import type { CoverageMapper } from "../coverage-report/mapper.ts";
+import type { CoverageMapper } from "../coverage-report/mapper/mapper.ts";
 import type { RunCoverage } from "./run-result-types.ts";
 
 const EMPTY_DATA_NOTICE =

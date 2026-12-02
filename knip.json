@@ -1,6 +1,6 @@
 {
 	"ignore": [
-		"**/coverage/**",
+		"coverage/**",
 		"**/out/**",
 		"**/jest*.config.{ts,mjs}",
 		"packages/**",

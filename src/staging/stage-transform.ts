@@ -1,6 +1,6 @@
 import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
-import { PINNED_PARENT_CLASSES } from "./pinned-parent-classes.ts";
+import { PINNED_PARENT_CLASSES } from "./pinned/parent-classes.ts";
 import type { HoistedService, HoistedServiceSegment } from "./service-hoist.ts";
 import { isProperties, isTreeNode } from "./tree-node-guards.ts";
 

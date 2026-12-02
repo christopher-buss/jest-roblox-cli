@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 import type { FileSystem } from "../utils/file-system.ts";
 import { isPathInside } from "../utils/normalize-windows-path.ts";
-import type { PackageInfo } from "./package-resolver.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 import { PNPM_MARKER } from "./workspace-root.ts";
 
 const STATE_PATH = path.join("node_modules", ".pnpm-workspace-state-v1.json");

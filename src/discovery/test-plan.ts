@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type {
 	ResolvedTypecheckConfig,
 	TypecheckCliOptions,

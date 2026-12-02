@@ -1,17 +1,17 @@
 import * as path from "node:path";
 
 import { buildImplicitProject } from "../config/implicit-project.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
-import { resolveAllProjects } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
+import { resolveAllProjects } from "../config/projects/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { resolveAllSetupFilePaths, type SetupResolverFactory } from "../config/setup-resolver.ts";
 import type { WorkspacePackageDescriptor } from "../shadow/workspace-roots.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import type { LoadedPackage } from "./package-loader.ts";
-import type { PackageInfo } from "./package-resolver.ts";
-import { loadPackageRojoTree } from "./package-rojo-tree.ts";
+import type { LoadedPackage } from "./packages/loader.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
+import { loadPackageRojoTree } from "./packages/rojo-tree.ts";
 
 export interface PackageContext {
 	cacheRoot: string;

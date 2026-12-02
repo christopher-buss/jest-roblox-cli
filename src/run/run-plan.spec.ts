@@ -9,7 +9,7 @@ import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { RunDiscovery, TestPlan } from "./run-plan.ts";

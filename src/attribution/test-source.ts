@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { TestRecord } from "../coverage-data/manifest.ts";
+import type { TestRecord } from "../coverage-data/manifest/manifest.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
 import type { JestResult, TestFileResult } from "../types/jest-result-types.ts";
 import type { FileSystem } from "../utils/file-system.ts";

@@ -7,8 +7,8 @@ import type {
 } from "@isentinel/luau-ast/ast";
 import type { LuauVisitor } from "@isentinel/luau-ast/visit";
 
-import type { CoverageAccumulator, SourcePosition } from "./coverage-accumulator.ts";
-import type { CoverageIgnores } from "./coverage-ignore.ts";
+import type { CoverageAccumulator, SourcePosition } from "./coverage/accumulator.ts";
+import type { CoverageIgnores } from "./coverage/ignore.ts";
 
 interface NamedFunctionContext {
 	readonly accumulator: CoverageAccumulator;

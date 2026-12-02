@@ -10,7 +10,7 @@ import {
 	PARTIAL_RUN_TIMEOUT_MS as RUN_TIMEOUT_MS,
 	runPartialAsync,
 } from "#test/helpers/e2e/partial-run.ts";
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,

@@ -2,7 +2,7 @@ import process from "node:process";
 
 import type { Backend } from "../backends/dispatch-request.ts";
 import { pickRunSettings } from "../backends/interface.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TypecheckCliOptions } from "../config/resolve-typecheck-config.ts";
 import {
 	resolveTypecheckConfig,

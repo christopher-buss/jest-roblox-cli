@@ -1,8 +1,8 @@
 import * as path from "node:path";
 
 import { isAbsolutePath, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
-import type { ResolvedProjectConfig } from "./projects.ts";
-import { extractStaticRoot } from "./projects.ts";
+import type { ResolvedProjectConfig } from "./projects/projects.ts";
+import { extractStaticRoot } from "./projects/projects.ts";
 
 export interface ProjectScope {
 	project: ResolvedProjectConfig;

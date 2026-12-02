@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { describe, it, vi } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TypecheckConfig } from "../config/resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { PlanScope, PlanTestsInput, TestsPlan } from "./test-plan.ts";

@@ -37,7 +37,7 @@ import type {
 	CoverageManifest,
 	InstrumentedFileRecord,
 	NonInstrumentedFileRecord,
-} from "../coverage-data/manifest.ts";
+} from "../coverage-data/manifest/manifest.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";

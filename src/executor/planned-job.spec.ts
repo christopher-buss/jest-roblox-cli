@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { PlannedProject } from "../discovery/test-plan.ts";
 import { buildPlannedJob } from "./planned-job.ts";
 

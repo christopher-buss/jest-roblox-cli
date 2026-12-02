@@ -12,7 +12,7 @@ import { IS_LIVE } from "#test/helpers/e2e/live-gate.ts";
 import {
 	type FakeOpenCloudTask,
 	startFakeOpenCloudServerAsync,
-} from "#test/helpers/integration/fake-open-cloud.ts";
+} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import { skipOnQuotaAsync } from "#test/setup/quota-skip.ts";
 
 const TASK_TIMEOUT_MS = 10_000;

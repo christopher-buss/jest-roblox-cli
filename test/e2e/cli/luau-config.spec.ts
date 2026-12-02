@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { describe, it } from "vitest";
 
 import { nodeAt, readPlaceTree } from "#test/helpers/e2e/place-tree.ts";
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildPassingJestOutput,
 	createFixtureSandbox,

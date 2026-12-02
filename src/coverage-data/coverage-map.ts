@@ -4,7 +4,7 @@ import { type } from "arktype";
 
 import { atomicWrite } from "../utils/atomic-write.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import { readUnlessMissing } from "./manifest-parse.ts";
+import { readUnlessMissing } from "./manifest/parse.ts";
 
 /** A span in the source, with UTF-16 columns. */
 export interface SourceLocation {

@@ -1,14 +1,14 @@
 import { Buffer } from "node:buffer";
 import path from "node:path";
 
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import {
 	isGeneratedStub,
 	LEGACY_LUA_FILENAME,
 	STUB_FILENAME,
 	STUB_FILENAMES,
-} from "../staging/stub-files.ts";
-import { assertMountContained } from "../staging/stubs.ts";
+} from "../staging/stubs/files.ts";
+import { assertMountContained } from "../staging/stubs/stubs.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { ShadowBake, ShadowLayout } from "./spine.ts";
 

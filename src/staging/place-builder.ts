@@ -2,12 +2,12 @@ import * as path from "node:path";
 import { isDefined, pickBy } from "remeda";
 
 import type { BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashFileAsync } from "../utils/hash.ts";
 import { buildWithRojoAsync } from "../utils/rojo-builder.ts";
-import { demotePinnedMountsAsync, PINNED_MOUNT_PASS_VERSION } from "./pinned-mounts.ts";
+import { demotePinnedMountsAsync, PINNED_MOUNT_PASS_VERSION } from "./pinned/mounts.ts";
 import {
 	computePlaceInputsKeyAsync,
 	readPlaceReuseRecord,

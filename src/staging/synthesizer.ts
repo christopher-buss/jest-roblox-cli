@@ -13,8 +13,8 @@ import type { PathRedirect } from "./path-redirect.ts";
 import type { HoistedService, PackageHoist } from "./service-hoist.ts";
 import { applyHoistedServices, isSameValue, mergeHoistedServices } from "./service-hoist.ts";
 import { transformToFolder } from "./stage-transform.ts";
-import { injectStubMounts } from "./stub-injection.ts";
-import type { StubMount } from "./stubs.ts";
+import { injectStubMounts } from "./stubs/injection.ts";
+import type { StubMount } from "./stubs/stubs.ts";
 import { isProperties, isTreeNode } from "./tree-node-guards.ts";
 
 export interface PackageDescriptor {

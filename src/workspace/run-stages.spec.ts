@@ -32,7 +32,7 @@ import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { PrepareCoverage, WorkspaceProjectResult } from "./coverage-attach.ts";
 import type { RunWorkspaceOptions } from "./open-run.ts";
-import type { PackageInfo } from "./package-resolver.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 import { createWorkspaceRunStages } from "./run-stages.ts";
 import type { WorkspaceRunnerOutput } from "./typecheck-pass.ts";
 

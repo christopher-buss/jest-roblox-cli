@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as path from "node:path";
 import process from "node:process";
 
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { CoverageUnitSettings } from "../results/coverage-unit.ts";
 import type {
@@ -13,7 +13,7 @@ import type { TimedPhase, TimingCollector } from "../timing/orchestration-collec
 import { PREPARE_COVERAGE_SPAN } from "../timing/span-names.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { buildWorkspaceCoveragePlan } from "./coverage-plan.ts";
-import type { LoadedPackage } from "./package-loader.ts";
+import type { LoadedPackage } from "./packages/loader.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import type { PendingEntry } from "./test-selection.ts";
 

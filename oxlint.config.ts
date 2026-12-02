@@ -9,6 +9,8 @@ export default defineConfig<OxlintConfig>({
 			antiSlop: false,
 			configDirectory: import.meta.dirname,
 			ignores: [
+				"!**/coverage",
+				"coverage/",
 				"**/__fixtures__/**/*",
 				"**/fixtures/**/*",
 				"**/out-tsc/**/*",

@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { applyAttribution, harvestAttribution, mergeAttribution } from "./attribution.ts";
 
 function exampleManifest(): CoverageManifest {

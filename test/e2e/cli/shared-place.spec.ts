@@ -9,7 +9,7 @@ import {
 	isTaskCreatePost,
 	startFakeOpenCloudServerAsync,
 	TASK_CREATE_SUFFIX,
-} from "#test/helpers/integration/fake-open-cloud.ts";
+} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildMixedOutput,
 	buildPassingPayload,

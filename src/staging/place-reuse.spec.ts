@@ -10,7 +10,7 @@ import type { MockInstance } from "vitest";
 
 import { ageFile } from "#test/helpers/unit/aged-file.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/run-constants.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import {
 	computePlaceInputsKeyAsync,

@@ -8,7 +8,7 @@ import {
 import type { Styles } from "../terminal/palette.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { nodeFileSystem } from "../utils/file-system.ts";
-import type { FailureLocation, SnippetSource } from "./failure-model.ts";
+import type { FailureLocation, SnippetSource } from "./failure/model.ts";
 import { formatSourceSnippet } from "./snippet-render.ts";
 
 interface SnippetStyle {

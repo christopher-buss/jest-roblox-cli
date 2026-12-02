@@ -7,7 +7,7 @@ import {
 	locateFailure,
 	type SnippetSource,
 	snippetSources,
-} from "./failure-model.ts";
+} from "./failure/model.ts";
 import { makeRelative, resolveDisplayPath } from "./shared.ts";
 
 export type SourceSnippetReader = typeof getSourceSnippet;

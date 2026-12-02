@@ -7,7 +7,7 @@ import {
 	projectRootFilter,
 	sourceTwinFilter,
 } from "./agent-table-filter.ts";
-import type { MappedCoverageResult, MappedFileCoverage } from "./mapper.ts";
+import type { MappedCoverageResult, MappedFileCoverage } from "./mapper/mapper.ts";
 
 function abs(relative: string): string {
 	return path.posix.join("/repo", relative);

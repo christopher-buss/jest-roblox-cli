@@ -3,7 +3,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { describe, it } from "vitest";
 
 import { matchFilesToProjects } from "./filter-projects-by-files.ts";
-import type { ResolvedProjectConfig } from "./projects.ts";
+import type { ResolvedProjectConfig } from "./projects/projects.ts";
 
 function filterProjectsByFiles({
 	files,

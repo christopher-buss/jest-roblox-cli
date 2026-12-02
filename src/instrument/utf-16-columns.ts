@@ -2,7 +2,7 @@ import type { SourceBytes, Utf16Span } from "@isentinel/luau-ast";
 import { indexSourceBytes } from "@isentinel/luau-ast";
 import type { LuauSpan } from "@isentinel/luau-ast/ast";
 
-import type { CollectorResult } from "./coverage-accumulator.ts";
+import type { CollectorResult } from "./coverage/accumulator.ts";
 
 export function toUtf16Columns(result: CollectorResult<LuauSpan>, source: string): CollectorResult {
 	const bytes = indexSourceBytes(source);

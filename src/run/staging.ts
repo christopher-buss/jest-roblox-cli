@@ -1,9 +1,9 @@
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { BuildManifestProject, CoverageArtifacts } from "../coverage-data/build-manifest.ts";
 import { emitBuildManifest } from "../coverage-data/build-manifest.ts";
 import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { toCoverageArtifacts } from "../shadow/prepare.ts";
 import { stageProjectStubs, stubCacheRoot } from "../staging/stage-stubs.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";

@@ -1,5 +1,5 @@
 import type { JestResult, TestCaseResult } from "#src/types/jest-result-types.ts";
-import { createTestCase } from "#test/helpers/unit/format-results.ts";
+import { createTestCase } from "#test/helpers/unit/format/results.ts";
 
 export function createSingleFileResult(overrides: Partial<JestResult> = {}): JestResult {
 	return {

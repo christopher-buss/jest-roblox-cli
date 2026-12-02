@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { applyExcludes } from "../discovery/apply-excludes.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { createGlobCache, type GlobCache, globSync } from "../utils/glob.ts";
-import type { PackageInfo } from "./package-resolver.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 import { readPnpmWorkspaceProjects } from "./pnpm-workspace-state.ts";
 import { PNPM_MARKER } from "./workspace-root.ts";
 

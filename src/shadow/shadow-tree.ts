@@ -1,13 +1,13 @@
 import * as path from "node:path";
 
 import type { CoverageSettings } from "../config/coverage-settings.ts";
-import { loadPriorManifest } from "../coverage-data/manifest-load.ts";
+import { loadPriorManifest } from "../coverage-data/manifest/load.ts";
 import type {
 	CoverageManifest,
 	InstrumentedFileRecord,
 	NonInstrumentedFileRecord,
-} from "../coverage-data/manifest.ts";
-import { MANIFEST_VERSION } from "../coverage-data/manifest.ts";
+} from "../coverage-data/manifest/manifest.ts";
+import { MANIFEST_VERSION } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import { createCopyIgnoreMatcher, hashCopyIgnorePatterns } from "../instrument/discover-files.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";

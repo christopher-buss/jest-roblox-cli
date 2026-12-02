@@ -13,7 +13,7 @@ import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { PrepareCoverage } from "./coverage-attach.ts";
 import { prepareWorkspaceCoverageMap } from "./coverage-attach.ts";
-import type { LoadedPackage } from "./package-loader.ts";
+import type { LoadedPackage } from "./packages/loader.ts";
 import { stageWorkspaceStubs } from "./stub-staging.ts";
 import type { WorkspaceTestSelection } from "./test-selection.ts";
 

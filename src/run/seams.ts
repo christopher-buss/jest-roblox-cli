@@ -1,8 +1,8 @@
 import { openBackend } from "../backends/open/backend.ts";
 import { loadPackageConfigAsync, type PackageConfigLoader } from "../config/loader.ts";
-import { resolveAllProjects } from "../config/projects.ts";
+import { resolveAllProjects } from "../config/projects/projects.ts";
 import { createSetupResolver } from "../config/setup-resolver.ts";
-import { mapCoverageToTypeScript } from "../coverage-report/mapper.ts";
+import { mapCoverageToTypeScript } from "../coverage-report/mapper/mapper.ts";
 import { type ExecuteJobs, executeJobsAsync } from "../executor/executor.ts";
 import { prepareCoverageAsync } from "../shadow/prepare.ts";
 import { prepareWorkspaceCoverage } from "../shadow/workspace-prepare.ts";

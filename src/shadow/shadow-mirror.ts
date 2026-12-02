@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import type { NonInstrumentedFileRecord } from "../coverage-data/manifest.ts";
+import type { NonInstrumentedFileRecord } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import { isInstrumentableFile, walkLuauDirectory } from "../instrument/discover-files.ts";
 import {

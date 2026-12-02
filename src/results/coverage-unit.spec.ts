@@ -2,8 +2,8 @@ import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import { describe, it, vi } from "vitest";
 
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
-import type { CoverageMapper } from "../coverage-report/mapper.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import type { CoverageMapper } from "../coverage-report/mapper/mapper.ts";
 import { toCoverageUnit } from "./coverage-unit.ts";
 
 type CoverageUnitSettings = Parameters<typeof toCoverageUnit>[0]["settings"];

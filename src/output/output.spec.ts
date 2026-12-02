@@ -15,7 +15,7 @@ import {
 	setupOutputSpies,
 } from "#test/helpers/unit/spec-results.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { MappedCoverageResult } from "../coverage-report/mapper.ts";
+import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
 import type { checkThresholds, generateReports } from "../coverage-report/reporter.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { GameOutputEntry } from "../protocol/game-output.ts";

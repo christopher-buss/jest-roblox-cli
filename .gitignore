@@ -1,7 +1,7 @@
 node_modules/
 out/
 out-tsc/
-coverage/
+/coverage/
 .stryker-tmp/
 reports/
 projectStructure.cache.json

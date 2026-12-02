@@ -5,7 +5,7 @@ import type { ResolvedConfig as C12ResolvedConfig, LoadConfigOptions } from "c12
 import type { Mock } from "vitest";
 import { vi } from "vitest";
 
-import type { ProjectConfigInput } from "#src/config/project-config-file.ts";
+import type { ProjectConfigInput } from "#src/config/projects/config-file.ts";
 import type { FileSystem } from "#src/utils/file-system.ts";
 
 export interface ProjectSeamStubs {

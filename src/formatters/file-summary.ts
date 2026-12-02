@@ -3,7 +3,7 @@ import path from "node:path";
 import { formatDuration, type Styles } from "../terminal/palette.ts";
 import { hasExecError } from "../types/exec-error-file.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
-import { countFileBuckets } from "./failure-model.ts";
+import { countFileBuckets } from "./failure/model.ts";
 import { type FormatOptions, resolveDisplayPath } from "./shared.ts";
 
 export interface ProjectStats {

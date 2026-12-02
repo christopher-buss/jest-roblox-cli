@@ -1,7 +1,7 @@
 import type { LuauVisitor } from "@isentinel/luau-ast/visit";
 
-import type { CoverageAccumulator } from "./coverage-accumulator.ts";
-import type { CoverageIgnores } from "./coverage-ignore.ts";
+import type { CoverageAccumulator } from "./coverage/accumulator.ts";
+import type { CoverageIgnores } from "./coverage/ignore.ts";
 
 const INSTRUMENTABLE_STATEMENT_TYPES: ReadonlySet<string> = new Set([
 	"AstStatAssign",

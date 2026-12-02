@@ -14,7 +14,7 @@ const PRODUCTION = `^(?:${SOURCE_ROOTS.map((root) => RegExp.escape(root)).join("
 const SOURCE = `^${SOURCE_ROOT}/`;
 const NOT_SPEC = "[.]spec(?:-d)?[.]ts$";
 const ENTRY_POINTS = `^${SOURCE_ROOT}/(?:api|cli|index)[.]ts$`;
-const RUN_ORCHESTRATION = `^${SOURCE_ROOT}/(?:(?:artifacts|run|workspace)/|executor/executor[.]ts$|(?:api|cli|cli-args|cli-errors|index|run-entry)[.]ts$)`;
+const RUN_ORCHESTRATION = `^${SOURCE_ROOT}/(?:(?:artifacts|cli|run|workspace)/|executor/executor[.]ts$|(?:api|cli|index|run-entry)[.]ts$)`;
 const OUTPUT_LAYER = `^${SOURCE_ROOT}/output/`;
 const ORCHESTRATION = `^${SOURCE_ROOT}/(?:backends|staging)/|${RUN_ORCHESTRATION}`;
 const E2E_ROOT = path.posix.join(TEST_ROOT, "e2e");
@@ -46,7 +46,7 @@ const RUN_SEAM_MODULES = ["src/run/pipeline.ts", "src/run/seams.ts"].map(
 const CONFIG_SCHEMA_MODULES = ["src/config/config-validation.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
-const COVERAGE_MAPPER_MODULES = ["src/coverage-report/mapper.ts"].map(
+const COVERAGE_MAPPER_MODULES = ["src/coverage-report/mapper/mapper.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
 

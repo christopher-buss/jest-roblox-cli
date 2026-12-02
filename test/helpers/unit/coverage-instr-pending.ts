@@ -1,5 +1,8 @@
-import type { PendingCoverage } from "#src/coverage-report/mapper-pending.ts";
-import type { MappedCoverageResult, MappedFileCoverage } from "#src/coverage-report/mapper.ts";
+import type {
+	MappedCoverageResult,
+	MappedFileCoverage,
+} from "#src/coverage-report/mapper/mapper.ts";
+import type { PendingCoverage } from "#src/coverage-report/mapper/pending.ts";
 
 export function emptyPending(): PendingCoverage {
 	return { branches: new Map(), functions: new Map(), statements: new Map() };

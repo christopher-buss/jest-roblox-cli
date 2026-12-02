@@ -16,7 +16,7 @@ import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult, DispatchBase } from "../backends/interface.ts";
 import type { Config } from "../config/config-types.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
-import type { CoverageMapper } from "../coverage-report/mapper.ts";
+import type { CoverageMapper } from "../coverage-report/mapper/mapper.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { CoverageUnitSettings } from "../results/coverage-unit.ts";
 import { runPipelineAsync } from "../run/pipeline.ts";

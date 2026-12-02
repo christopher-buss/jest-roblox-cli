@@ -1,9 +1,9 @@
 import * as os from "node:os";
 import process from "node:process";
 
-import { parseArgs } from "./cli-args.ts";
-import { printError } from "./cli-errors.ts";
-import { renderHelp } from "./cli-help.ts";
+import { parseArgs } from "./cli/args.ts";
+import { printError } from "./cli/errors.ts";
+import { renderHelp } from "./cli/help.ts";
 import { ConfigError } from "./config/errors.ts";
 import { loadConfig } from "./config/loader.ts";
 import { mergeCliWithConfig } from "./config/merge.ts";

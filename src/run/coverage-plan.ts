@@ -1,5 +1,5 @@
 import { pickCoverageSettings } from "../config/coverage-settings.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { ShadowBake } from "../shadow/spine.ts";
 import { createStubBake } from "../shadow/stub-shadow-sync.ts";

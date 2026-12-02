@@ -15,8 +15,8 @@ import type {
 } from "../coverage-data/build-manifest.ts";
 import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
 import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
-import { writeManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import { writeManifest } from "../coverage-data/manifest/manifest.ts";
 import { createCopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";
 import { createInstrumentUniverse } from "../instrument/instrument-universe.ts";

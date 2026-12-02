@@ -10,8 +10,8 @@ import type { FileSystem } from "../utils/file-system.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { isTypeTestFile } from "../utils/test-file-kind.ts";
 import { ConfigError } from "./errors.ts";
-import { dedupeMounts } from "./project-mounts.ts";
-import type { ResolvedProjectConfig } from "./projects.ts";
+import { dedupeMounts } from "./projects/mounts.ts";
+import type { ResolvedProjectConfig } from "./projects/projects.ts";
 import type { TypecheckConfig } from "./resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "./resolved-config.ts";
 

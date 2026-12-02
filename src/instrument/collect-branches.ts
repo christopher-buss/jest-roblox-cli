@@ -9,8 +9,8 @@ import type { LuauVisitor } from "@isentinel/luau-ast/visit";
 import assert from "node:assert/strict";
 
 import { getBodyFirstStatement } from "./collect-functions.ts";
-import type { CoverageAccumulator, StatementBranchArm } from "./coverage-accumulator.ts";
-import type { CoverageIgnores } from "./coverage-ignore.ts";
+import type { CoverageAccumulator, StatementBranchArm } from "./coverage/accumulator.ts";
+import type { CoverageIgnores } from "./coverage/ignore.ts";
 
 interface StatIfChain {
 	blocks: Array<AstStatBlock>;

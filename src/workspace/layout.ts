@@ -11,9 +11,9 @@ import type { RunSeams } from "../run/seams.ts";
 import { createStyles } from "../terminal/palette.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import { loadPackageConfigsAsync, type WorkspacePackage } from "./package-loader.ts";
-import type { PackageInfo } from "./package-resolver.ts";
-import { resolvePackages } from "./packages.ts";
+import { loadPackageConfigsAsync, type WorkspacePackage } from "./packages/loader.ts";
+import { resolvePackages } from "./packages/packages.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 import type { StagedWorkspacePlace } from "./place-staging.ts";
 import { buildWorkspaceResult, EMPTY_RESULT } from "./result.ts";
 import {

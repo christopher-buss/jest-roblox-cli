@@ -1,8 +1,8 @@
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import { toPathRedirects } from "../shadow/coverage-root.ts";
 import type { WorkspacePackageCoverage } from "../shadow/workspace-prepare.ts";
 import { stageProjectStubs } from "../staging/stage-stubs.ts";
-import { collectStubMounts } from "../staging/stubs.ts";
+import { collectStubMounts } from "../staging/stubs/stubs.ts";
 import type { PackageDescriptor } from "../staging/synthesizer.ts";
 import type { TimedPhase, TimingCollector } from "../timing/orchestration-collector.ts";
 import type { FileSystem } from "../utils/file-system.ts";

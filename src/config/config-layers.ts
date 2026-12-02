@@ -9,7 +9,7 @@ import { isSeaBuild } from "../utils/sea.ts";
 import type { Config } from "./config-types.ts";
 import { validateConfigLayer } from "./config-validation.ts";
 import type { ConfigLoader, ConfigLoadOptions } from "./loader.ts";
-import { loadLuauConfig } from "./luau-config-loader.ts";
+import { loadLuauConfig } from "./luau-config/loader.ts";
 
 export type ConfigLoadContext = Required<
 	Pick<ConfigLoadOptions, "childProcess" | "configLoader" | "fileSystem">

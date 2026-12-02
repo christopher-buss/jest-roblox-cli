@@ -3,7 +3,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import process from "node:process";
 import { describe, it, type TestContext, vi } from "vitest";
 
-import type { MappedCoverageResult } from "../coverage-report/mapper.ts";
+import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
 import type { CoverageReportUnit, OutputSettings } from "../results/run-result-types.ts";
 import { type CoveragePipeline, printFinalStatus, processCoverage } from "./coverage-output.ts";
 

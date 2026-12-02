@@ -2,7 +2,7 @@ import { type } from "arktype";
 import { createHash } from "node:crypto";
 import * as path from "node:path";
 
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { atomicWrite } from "../utils/atomic-write.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";

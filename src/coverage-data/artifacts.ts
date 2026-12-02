@@ -15,13 +15,11 @@ export type {
 	ReadBuildManifestResult,
 } from "./build-manifest.ts";
 export type { CoverageMap, SourceLocation } from "./coverage-map.ts";
-export { parseVersionedManifest } from "./manifest-parse.ts";
-export type { ParsedManifest } from "./manifest-parse.ts";
 export {
 	MANIFEST_VERSION,
 	manifestSchema as coverageManifestSchema,
 	readManifest as readCoverageManifest,
-} from "./manifest.ts";
+} from "./manifest/manifest.ts";
 export type {
 	CoverageManifest,
 	InstrumentedFileRecord,
@@ -29,4 +27,6 @@ export type {
 	ReadManifestResult as ReadCoverageManifestResult,
 	TestLocation,
 	TestRecord,
-} from "./manifest.ts";
+} from "./manifest/manifest.ts";
+export { parseVersionedManifest } from "./manifest/parse.ts";
+export type { ParsedManifest } from "./manifest/parse.ts";

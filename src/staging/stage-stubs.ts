@@ -1,11 +1,11 @@
 import * as path from "node:path";
 import process from "node:process";
 
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../utils/work-directory.ts";
-import { cleanLeftoverStubs, generateProjectStubs } from "./stubs.ts";
+import { cleanLeftoverStubs, generateProjectStubs } from "./stubs/stubs.ts";
 
 export interface StubPackage {
 	cacheRoot: string;

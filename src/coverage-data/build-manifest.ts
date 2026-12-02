@@ -6,7 +6,7 @@ import { atomicWrite } from "../utils/atomic-write.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { nodeFileSystem } from "../utils/file-system.ts";
 import { hashFile } from "../utils/hash.ts";
-import { parseVersionedManifest } from "./manifest-parse.ts";
+import { parseVersionedManifest } from "./manifest/parse.ts";
 
 /** On-disk format version for `build-manifest.json`. */
 export const BUILD_MANIFEST_VERSION = 2 as const;

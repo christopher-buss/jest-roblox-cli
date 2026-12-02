@@ -21,7 +21,7 @@ import { makeExecuteResult, makeJestResult } from "#test/helpers/unit/spec-resul
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult, DispatchBase } from "../backends/interface.ts";
 import type { InlineProjectConfig } from "../config/config-types.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
 import type { ConfiguredJob, ExecuteResult } from "../executor/executor-types.ts";
 import type { RunResult } from "../results/run-result-types.ts";

@@ -5,7 +5,7 @@ import { describe, it, vi } from "vitest";
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { prepareShadowRoot } from "./shadow-root.ts";
 
 function manifestFrom(result: ReturnType<typeof prepareShadowRoot>): CoverageManifest {

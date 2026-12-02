@@ -8,7 +8,7 @@ import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.
 import { fakeTimingCollector, phaseNamesOf } from "#test/helpers/unit/fake-timing-collector.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { PrepareCoverageResult } from "../shadow/prepare.ts";
 import type { FileSystem } from "../utils/file-system.ts";

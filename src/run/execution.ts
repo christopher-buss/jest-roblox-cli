@@ -3,7 +3,7 @@ import { BACKEND_CAPABILITIES } from "../backends/open/backend.ts";
 import { resolvePlaceFilePath } from "../config/resolved-config.ts";
 import { requireRojoProject } from "../config/rojo-project.ts";
 import { buildStagedPlaceAsync } from "../staging/staged-place.ts";
-import { collectStubMounts } from "../staging/stubs.ts";
+import { collectStubMounts } from "../staging/stubs/stubs.ts";
 import type { RunDiscovery } from "./run-plan.ts";
 import type { StagedRun } from "./staging.ts";
 

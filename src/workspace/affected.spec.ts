@@ -7,7 +7,7 @@ import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { getAffectedPackages } from "./affected.ts";
-import type { PackageInfo } from "./package-resolver.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 
 function stubPlatform(
 	platform: NodeJS.Platform,

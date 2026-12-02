@@ -9,8 +9,8 @@ import {
 	emitBuildManifest,
 	toBuildManifestFiles,
 } from "../coverage-data/build-manifest.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
-import { writeManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import { writeManifest } from "../coverage-data/manifest/manifest.ts";
 import { createCopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import {
 	createInstrumentUniverse,

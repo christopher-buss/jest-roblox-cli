@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import {
 	isTaskCreatePost,
 	startFakeOpenCloudServerAsync,
-} from "#test/helpers/integration/fake-open-cloud.ts";
+} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildMixedOutput,
 	buildPassingPayload,

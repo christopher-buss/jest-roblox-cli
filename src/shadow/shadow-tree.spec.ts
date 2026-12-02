@@ -8,7 +8,7 @@ import { posixPath } from "#test/helpers/posix-path.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { ShadowTreeInputs } from "./shadow-tree.ts";

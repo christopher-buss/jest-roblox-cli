@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { ResolvedTypecheckConfig } from "../config/resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { RelatedFileFilter } from "../related/related-tests.ts";

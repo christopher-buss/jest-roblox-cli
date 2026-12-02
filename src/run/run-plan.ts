@@ -1,4 +1,4 @@
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TypecheckCliOptions } from "../config/resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { EmptyRunPolicy, PlanScope, TestsPlan } from "../discovery/test-plan.ts";
@@ -7,7 +7,7 @@ import type { ConfiguredJob } from "../executor/executor-types.ts";
 import { buildPlannedJob } from "../executor/planned-job.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import type { RelatedRun } from "../related/related-run.ts";
-import { mountsWithoutUserConfig } from "../staging/stub-files.ts";
+import { mountsWithoutUserConfig } from "../staging/stubs/files.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TsconfigMappingCache } from "../tsconfig/tsconfig-mappings.ts";
 import type { TypecheckGroupEntry } from "../typecheck/typecheck-groups.ts";

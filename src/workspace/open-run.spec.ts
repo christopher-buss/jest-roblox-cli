@@ -12,7 +12,7 @@ import type { SetupResolverFactory } from "../config/setup-resolver.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { openWorkspaceRunAsync } from "./open-run.ts";
-import type { PackageInfo } from "./package-resolver.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 
 const ROOT = path.resolve("/repo");
 const FOO_DIR = path.join(ROOT, "packages/foo");

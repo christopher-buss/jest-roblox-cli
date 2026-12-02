@@ -17,7 +17,7 @@ import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { CoverageSettings } from "../config/coverage-settings.ts";
 import type { BuildManifest, BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { WorkspaceCoverageOptions } from "./workspace-prepare.ts";

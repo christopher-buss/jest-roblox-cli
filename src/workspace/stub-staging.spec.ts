@@ -9,7 +9,7 @@ import { describe, it, vi } from "vitest";
 import { fakeTimingCollector, phaseNamesOf } from "#test/helpers/unit/fake-timing-collector.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { STUB_FILENAME } from "#test/helpers/unit/run-constants.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { WorkspacePackageCoverage } from "../shadow/workspace-prepare.ts";
 import type { WorkspacePackageDescriptor } from "../shadow/workspace-roots.ts";
 import type { PackageDescriptor } from "../staging/synthesizer.ts";

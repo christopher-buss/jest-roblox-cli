@@ -56,6 +56,11 @@ export const sharedConfig = defineConfig({
 			},
 		},
 	},
+	resolve: {
+		alias: {
+			$workspace: import.meta.dirname,
+		},
+	},
 	test: {
 		clearMocks: true,
 		coverage: {

@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import type { CoverageManifest } from "../coverage-data/manifest.ts";
+import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher, RootFiles } from "../instrument/discover-files.ts";
 import { discoverRootFiles } from "../instrument/discover-files.ts";
 import { shadowHoldsFile } from "../instrument/shadow-entry.ts";

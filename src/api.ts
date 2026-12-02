@@ -11,7 +11,7 @@ export { resolveLayoutProject } from "./config/rojo-project.ts";
 export { normalizeRawCoverage, parseCoverageEnvelope } from "./coverage-data/raw-coverage.ts";
 export type { ExecuteResult } from "./executor/executor-types.ts";
 export type { ProjectInput, RunProjectsResult } from "./executor/executor.ts";
-export { formatFailure } from "./formatters/failure.ts";
+export { formatFailure } from "./formatters/failure/failure.ts";
 export { formatResult } from "./formatters/formatter.ts";
 export { formatJson } from "./formatters/json.ts";
 // oxlint-disable-next-line oxc/no-barrel-file -- the ./api export re-exports its public API

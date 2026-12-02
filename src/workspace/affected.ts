@@ -7,7 +7,7 @@ import process from "node:process";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { isFileNotFound } from "../utils/file-not-found.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import type { PackageInfo } from "./package-resolver.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
 import { readPackageJsonName } from "./pnpm-packages.ts";
 import { NX_MARKER, TURBO_MARKER } from "./workspace-root.ts";
 

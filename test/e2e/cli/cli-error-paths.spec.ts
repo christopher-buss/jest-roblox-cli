@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import type { JestEnvelopePayload } from "#test/helpers/integration/helpers.ts";
 import {
 	buildMixedOutput,

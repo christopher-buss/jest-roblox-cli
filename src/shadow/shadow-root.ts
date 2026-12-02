@@ -2,7 +2,7 @@ import type {
 	CoverageManifest,
 	InstrumentedFileRecord,
 	NonInstrumentedFileRecord,
-} from "../coverage-data/manifest.ts";
+} from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher, RootFiles } from "../instrument/discover-files.ts";
 import { discoverRootFiles } from "../instrument/discover-files.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";

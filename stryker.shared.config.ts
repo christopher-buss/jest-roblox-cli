@@ -70,7 +70,7 @@ export const sharedConfig: PartialStrykerOptions = {
 	htmlReporter: { fileName: "reports/mutation/index.html" },
 	ignorePatterns: [
 		".eslintcache",
-		"coverage",
+		"/coverage",
 		"projectStructure.cache.json",
 		"/dist",
 		"/out-tsc",

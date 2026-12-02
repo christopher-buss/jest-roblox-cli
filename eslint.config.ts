@@ -9,6 +9,8 @@ export default isentinel(
 		name: "tools/jest-roblox-cli",
 		antiSlop: false,
 		ignores: [
+			"!**/coverage",
+			"coverage/",
 			"**/__fixtures__/**/*",
 			"**/fixtures/**/*",
 			"**/out-tsc/**/*",

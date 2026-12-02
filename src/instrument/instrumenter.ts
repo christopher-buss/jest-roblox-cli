@@ -1,16 +1,19 @@
 import * as path from "node:path";
 
 import { writeCoverageMap } from "../coverage-data/coverage-map.ts";
-import type { CoverageManifest, InstrumentedFileRecord } from "../coverage-data/manifest.ts";
+import type {
+	CoverageManifest,
+	InstrumentedFileRecord,
+} from "../coverage-data/manifest/manifest.ts";
 import { luauParser } from "../luau/parser.ts";
 import { NOOP_TIMING_COLLECTOR, type TimingCollector } from "../timing/orchestration-collector.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashBuffer } from "../utils/hash.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { normalizeWindowsPath, underRoot } from "../utils/normalize-windows-path.ts";
-import type { CollectorResult } from "./coverage-accumulator.ts";
-import { collectCoverage } from "./coverage-collector.ts";
-import { buildCoverageMap } from "./coverage-map-builder.ts";
+import type { CollectorResult } from "./coverage/accumulator.ts";
+import { collectCoverage } from "./coverage/collector.ts";
+import { buildCoverageMap } from "./coverage/map-builder.ts";
 import type { CopyIgnoreMatcher } from "./discover-files.ts";
 import { discoverRootFiles } from "./discover-files.ts";
 import { insertProbes } from "./probe-inserter.ts";

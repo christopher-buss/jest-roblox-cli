@@ -2,7 +2,7 @@ import type { LuauSpan } from "@isentinel/luau-ast";
 
 import { describe, it } from "vitest";
 
-import type { CollectorResult } from "./coverage-accumulator.ts";
+import type { CollectorResult } from "./coverage/accumulator.ts";
 import { toUtf16Columns } from "./utf-16-columns.ts";
 
 type BranchArm = CollectorResult<LuauSpan>["branches"][number]["arms"][number];

@@ -4,8 +4,8 @@ import { hasExecError } from "../types/exec-error-file.ts";
 import { mergeJestResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import { formatFailedTestsHeader } from "./failure-model.ts";
-import { formatExecErrorDetail, formatFileFailures } from "./failure.ts";
+import { formatExecErrorDetail, formatFileFailures } from "./failure/failure.ts";
+import { formatFailedTestsHeader } from "./failure/model.ts";
 import { computeProjectStats, formatFileSummary } from "./file-summary.ts";
 import { formatGameOutputBlock } from "./game-output.ts";
 import {

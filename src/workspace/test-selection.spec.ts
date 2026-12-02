@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TypecheckConfig } from "../config/resolve-typecheck-config.ts";
 import type { CliOptions } from "../config/resolved-config.ts";
 import type { PackageContext } from "./project-contexts.ts";

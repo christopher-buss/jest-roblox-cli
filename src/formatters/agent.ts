@@ -16,7 +16,7 @@ import {
 	formatFailedTestsHeader,
 	formatLogHintLines,
 	type SummaryCounts,
-} from "./failure-model.ts";
+} from "./failure/model.ts";
 import type { AffectedSummary } from "./shared.ts";
 import { resolveDisplayPath, withPackageRoot } from "./shared.ts";
 import {

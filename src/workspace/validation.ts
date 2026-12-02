@@ -8,7 +8,7 @@ import {
 	excludePackages,
 	type PackageInfo,
 	resolvePackages,
-} from "./package-resolver.ts";
+} from "./packages/resolver.ts";
 
 interface WorkspacePackageSelection extends EnumerationOptions {
 	childProcess: ChildProcessRunner;

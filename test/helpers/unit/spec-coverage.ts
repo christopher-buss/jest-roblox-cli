@@ -1,4 +1,4 @@
-import type { MappedFileCoverage } from "#src/coverage-report/mapper.ts";
+import type { MappedFileCoverage } from "#src/coverage-report/mapper/mapper.ts";
 
 export function mappedFile(overrides: Partial<MappedFileCoverage>): MappedFileCoverage {
 	return {

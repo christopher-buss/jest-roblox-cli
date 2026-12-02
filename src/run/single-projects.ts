@@ -1,7 +1,7 @@
 import type { RojoTreeNode } from "@isentinel/rojo-utils";
 import { loadRojoProject } from "@isentinel/rojo-utils";
 
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TypecheckCliOptions } from "../config/resolve-typecheck-config.ts";
 import { resolveTypecheckConfig } from "../config/resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";

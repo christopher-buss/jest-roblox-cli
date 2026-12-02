@@ -8,7 +8,7 @@ import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { SetupResolverFactory } from "../config/setup-resolver.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import type { LoadedPackage } from "./package-loader.ts";
+import type { LoadedPackage } from "./packages/loader.ts";
 import { resolvePackageContextsAsync } from "./project-contexts.ts";
 
 const PACKAGE_DIRECTORY = path.resolve("/repo/packages/pkg");

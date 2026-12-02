@@ -10,11 +10,11 @@ import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
-import type { ResolvedProjectConfig } from "../config/projects.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { WorkspacePackageCoverage } from "../shadow/workspace-prepare.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { PrepareCoverage } from "./coverage-attach.ts";
-import type { LoadedPackage } from "./package-loader.ts";
+import type { LoadedPackage } from "./packages/loader.ts";
 import { stageWorkspacePlaceAsync } from "./place-staging.ts";
 import type { PackageContext } from "./project-contexts.ts";
 import type { PendingEntry, WorkspaceTestSelection } from "./test-selection.ts";

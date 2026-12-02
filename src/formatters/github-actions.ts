@@ -7,7 +7,7 @@ import { execErrorTitle, hasExecError } from "../types/exec-error-file.ts";
 import type { ExecErrorTestFileResult, JestResult } from "../types/jest-result-types.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { toPosixRoot } from "../utils/normalize-windows-path.ts";
-import { countFileBuckets, locateFailure } from "./failure-model.ts";
+import { countFileBuckets, locateFailure } from "./failure/model.ts";
 import { makeRelative } from "./shared.ts";
 
 const SEPARATOR = " · ";
