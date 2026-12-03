@@ -9,7 +9,7 @@ fields as every other format and returns them as a table:
 return {
 	placeFile = "game.rbxl",
 	test = {
-		projects = { "ReplicatedStorage/client" },
+		projects = { "packages/client" },
 		testMatch = { "**/*.spec" },
 	},
 }

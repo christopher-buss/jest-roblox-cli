@@ -572,7 +572,7 @@ describe("runner error hints", () => {
 		],
 		[
 			"no-projects",
-			'Set "projects" in jest.config.ts (e.g. ["ReplicatedStorage/client", "ServerScriptService/server"]).',
+			'Set "projects" in jest.config.ts (e.g. ["packages/client", "packages/server"], folders with jest.config.luau).',
 		],
 		[
 			"infinite-yield",

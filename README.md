@@ -109,7 +109,7 @@ import { defineConfig } from "@isentinel/jest-roblox";
 export default defineConfig({
 	placeFile: "./game.rbxl",
 	test: {
-		projects: ["ReplicatedStorage/shared"],
+		projects: ["packages/shared"],
 	},
 });
 ```
@@ -122,7 +122,9 @@ npx jest-roblox
 
 `projects` is optional. Without it, the CLI makes one project from the folders
 your Rojo project mounts (or from tsconfig `outDir`). Set `projects` when you
-need a separate `displayName`, `setupFiles` or `include` for each project.
+need a separate `displayName`, `setupFiles` or `include` for each project. Each
+string is a folder that holds `jest.config.luau`, or a project config file,
+relative to `rootDir` (the package folder in workspace mode).
 
 ## Usage
 
@@ -187,7 +189,7 @@ A config can extend a shared config:
 export default defineConfig({
 	extends: "../../jest.shared.ts",
 	test: {
-		projects: ["ReplicatedStorage/shared"],
+		projects: ["packages/shared"],
 	},
 });
 ```
@@ -200,8 +202,10 @@ Jest fields go under `test`: `testMatch`, `setupFiles`, `collectCoverage`. Each
 field has a doc comment that your editor shows. For the list of fields, see
 [configuration](skills/jest-roblox-cli/references/configuration.md).
 
-A project in `projects` can be a DataModel path or an object made with
-`defineProject`:
+A project in `projects` can be a path or an object made with `defineProject`. A
+path is relative to `rootDir` (the package folder in workspace mode) and names a
+folder that holds `jest.config.luau` or a project config file, such as
+`"./client.config.ts"`:
 
 ```typescript
 import { defineConfig, defineProject } from "@isentinel/jest-roblox";

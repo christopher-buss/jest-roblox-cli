@@ -37,7 +37,7 @@ export function buildImplicitProject({
 	if (rojoTree !== undefined && mounts.length === 0) {
 		throw new ConfigError(
 			"No test projects could be derived: none of the resolved luauRoots map to a $path mount in your Rojo project.",
-			'Set "projects" in your test config (e.g. ["ReplicatedStorage/shared"]), or point "luauRoots" at a compiled-output directory your Rojo project mounts.',
+			'Set "projects" in your test config (e.g. ["packages/shared"], a folder with jest.config.luau), or point "luauRoots" at a compiled-output directory your Rojo project mounts.',
 		);
 	}
 

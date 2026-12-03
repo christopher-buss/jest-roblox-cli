@@ -152,7 +152,7 @@ const RUNNER_ERROR_HINTS: Record<RunnerErrorCode, string | undefined> = {
 	"jest-path-unresolved":
 		"The configured jestPath does not resolve to a valid instance. Verify the path matches your Rojo project tree.",
 	"no-projects":
-		'Set "projects" in jest.config.ts (e.g. ["ReplicatedStorage/client", "ServerScriptService/server"]).',
+		'Set "projects" in jest.config.ts (e.g. ["packages/client", "packages/server"], folders with jest.config.luau).',
 	"service-not-found":
 		"The first segment of jestPath must be a valid Roblox service name (e.g. ReplicatedStorage, ServerScriptService).",
 	"timeout": undefined,

@@ -126,7 +126,10 @@ export interface WorkspaceConfig {
 	root?: string;
 }
 
-/** A `projects` entry: a DataModel path string or an inline project. */
+/**
+ * A `projects` entry: a path to a project folder or config file, or an inline
+ * project.
+ */
 export type ProjectEntry = InlineProjectConfig | string;
 
 /** Jest-passthrough keys valid only at root `test:` (not per-project). */

@@ -70,7 +70,7 @@ a project. A field marked "project only" is valid only inside a project.
 | `passWithNoTests`        | Exit `0` when no tests are found (root only)                                   | `false`                              |
 | `preset`                 | Name of a preset that gives base Jest config (root only)                       | -                                    |
 | `projectTimeout`         | Max time for one project in Roblox (ms). `0` turns it off                      | `60000`                              |
-| `projects`               | DataModel paths or `defineProject` entries to search for tests (root only)     | one project per `luauRoots` folder   |
+| `projects`               | Folder or config file paths (relative to `rootDir`) or `defineProject` entries | one project per `luauRoots` folder   |
 | `reporters`              | Reporter modules (DataModel paths) (root only)                                 | -                                    |
 | `resetMocks`             | Reset every mock before each test                                              | `false`                              |
 | `resetModules`           | Reset the module registry before each test                                     | `false`                              |
@@ -187,7 +187,7 @@ export default defineConfig({
 	jestPath: "ReplicatedStorage/Packages/Jest",
 	placeFile: "./game.rbxl",
 	test: {
-		projects: ["ReplicatedStorage/tests"],
+		projects: ["packages/tests"],
 	},
 	timeout: 60000,
 });
