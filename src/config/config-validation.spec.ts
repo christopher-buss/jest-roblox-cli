@@ -1,7 +1,8 @@
 // cspell:words bakcend includ
 import { type } from "arktype";
-import { assert, describe, it } from "vitest";
+import { assert, it as baseIt, describe } from "vitest";
 
+import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { Config } from "./config-types.ts";
 import {
 	assertNoLegacyKeys,
@@ -14,6 +15,23 @@ import {
 function schemaAcceptsBackend(backend: string): boolean {
 	return !(configSchema({ backend }) instanceof type.errors);
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		loadCallerSourceMaps();
+		configSchema({
+			backend: "studio",
+			coverageCache: false,
+			port: 4000,
+			projects: [{ test: { displayName: "a", include: ["**/*.spec.ts"] } }],
+			test: { collectCoverage: true, coverageDirectory: "my-cov", projectTimeout: 1 },
+			timeout: 60_000,
+		});
+		schemaAcceptsBackend("bakcend");
+	}),
+);
 
 describe(configSchema, () => {
 	describe("valid configs", () => {

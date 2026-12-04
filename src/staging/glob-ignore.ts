@@ -1,9 +1,9 @@
 import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
-import picomatch from "picomatch";
 import { isString } from "remeda";
 
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import { compileGlobs } from "../utils/picomatch-cache.ts";
 
 const DRIVE_LETTER = /^[A-Za-z]:/;
 export function readGlobIgnorePaths({
@@ -34,7 +34,7 @@ export function createIgnoreMatcher(
 		return neverIgnored;
 	}
 
-	const match = picomatch([...patterns], { dot: true });
+	const match = compileGlobs(patterns, { dot: true });
 	return (absolutePath) => {
 		const normalized = normalizeWindowsPath(absolutePath);
 		return match(normalized) || match(normalized.replace(DRIVE_LETTER, ""));

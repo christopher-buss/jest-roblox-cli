@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 import type { Except } from "type-fest";
-import { describe, it, type TestContext, vi } from "vitest";
+import { it as baseIt, describe, type TestContext, vi } from "vitest";
 
 import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts";
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
@@ -12,6 +12,7 @@ import { fakeBackendOfKind } from "#test/helpers/unit/place-input.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/run-constants.ts";
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult, DispatchBase } from "../backends/interface.ts";
 import type { Config } from "../config/config-types.ts";
@@ -390,6 +391,36 @@ function backendSettings({ openBackend: open, opened }: Harness): Record<string,
 function packageNames(harness: Harness): Array<string> {
 	return runnerCall(harness).packages.map(({ info }) => info.name);
 }
+
+async function runFooCoverageAsync(): Promise<Harness> {
+	const harness = setupHappyPath();
+	runWorkspaceReturns({
+		...harness,
+		results: [
+			{
+				coverageManifest: MANIFEST,
+				coverageSettings: coverageSettingsStub(),
+				displayName: "@halcyon/foo",
+				pkg: "@halcyon/foo",
+				result: makeExecuteResult({ coverageData: { "out/foo.luau": { s: { "1": 3 } } } }),
+			},
+		],
+	});
+	await runWorkspaceModeAsync({
+		cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+		dependencies: harness.dependencies,
+	});
+	return harness;
+}
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		await runSinglePackageAsync(setupHappyPath(), { name: "a" });
+		await runFooCoverageAsync();
+	}),
+);
 
 describe(createWorkspaceLayout, () => {
 	describe("validation", () => {
@@ -1338,26 +1369,7 @@ describe(createWorkspaceLayout, () => {
 		}) => {
 			expect.assertions(1);
 
-			const harness = setupHappyPath();
-			runWorkspaceReturns({
-				...harness,
-				results: [
-					{
-						coverageManifest: MANIFEST,
-						coverageSettings: coverageSettingsStub(),
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
-						result: makeExecuteResult({
-							coverageData: { "out/foo.luau": { s: { "1": 3 } } },
-						}),
-					},
-				],
-			});
-
-			await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
-				dependencies: harness.dependencies,
-			});
+			const harness = await runFooCoverageAsync();
 
 			expect(harness.dependencies.mapCoverage).toHaveBeenCalledExactlyOnceWith(
 				expect.objectContaining({ manifest: MANIFEST }),

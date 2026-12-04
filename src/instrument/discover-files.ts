@@ -1,9 +1,8 @@
-import picomatch from "picomatch";
-
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashString } from "../utils/hash.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { underRoot } from "../utils/normalize-windows-path.ts";
+import { compileGlobs } from "../utils/picomatch-cache.ts";
 import { isLuauTestFile } from "../utils/test-file-kind.ts";
 import type { InstrumentUniverse } from "./instrument-universe.ts";
 
@@ -30,7 +29,7 @@ export interface WalkFilter {
 }
 
 export function createCopyIgnoreMatcher(patterns: ReadonlyArray<string>): CopyIgnoreMatcher {
-	return picomatch([...patterns]);
+	return compileGlobs(patterns);
 }
 
 export function hashCopyIgnorePatterns(patterns: ReadonlyArray<string>): string {

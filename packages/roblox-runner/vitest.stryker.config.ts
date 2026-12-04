@@ -1,6 +1,14 @@
-import { mergeConfig } from "vitest/config";
+import { defineConfig, mergeConfig } from "vitest/config";
 
 import { sharedConfig } from "../../vitest.shared.ts";
 import { strykerConfig } from "../../vitest.stryker.shared.ts";
+import { setupFiles } from "./vitest.config.ts";
 
-export default mergeConfig(sharedConfig, strykerConfig);
+export default mergeConfig(
+	mergeConfig(sharedConfig, strykerConfig),
+	defineConfig({
+		test: {
+			setupFiles,
+		},
+	}),
+);

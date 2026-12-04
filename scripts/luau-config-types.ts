@@ -3,7 +3,7 @@ import { readTypeDocumentation } from "@isentinel/config-loader/scripts/read-typ
 
 import path from "node:path";
 
-import { configSchema } from "../config-validation.ts";
+import { configSchema } from "../src/config/config-validation.ts";
 
 const testSchema = configSchema.get("test").exclude("undefined");
 const inlineProjectSchema = testSchema
@@ -43,7 +43,7 @@ export function renderConfigTypes(): string {
 			description: "The types of a jest-roblox config file.",
 		},
 		docs: readTypeDocumentation({
-			file: path.join(import.meta.dirname, "..", "config-types.ts"),
+			file: path.join(import.meta.dirname, "..", "src", "config", "config-types.ts"),
 			types: new Map(
 				[...NAMED_TYPES.map(([name]) => name), "Config"].map((name) => {
 					return [name, TYPESCRIPT_NAMES.get(name) ?? name];

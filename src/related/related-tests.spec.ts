@@ -3,11 +3,12 @@ import { loadLuauParser } from "@isentinel/luau-ast/parser";
 
 import * as path from "node:path";
 import type { Except } from "type-fest";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.ts";
 import { readingVolume } from "#test/helpers/unit/volume-tsconfig-reader.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { ChangeScope } from "./change-scope.ts";
 import type { RelatedFileFilterOptions } from "./related-tests.ts";
@@ -113,6 +114,42 @@ function wholeProjectScope(): ChangeScope {
 		workspaceRoot: ROOT,
 	};
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		selectRelated({
+			files: {
+				"default.project.json": RBXTS_PROJECT,
+				"include/RuntimeLib.lua": "return {}",
+				"out/leaf.luau": "return {}",
+				"out/mid.luau": "return require(script.Parent.leaf)",
+				"out/top.spec.luau": `${RUNTIME_IMPORT}
+return TS.import(script, script.Parent, "leaf")`,
+				"src/leaf.ts": "export {}",
+				"src/top.spec.ts": "export {}",
+				"src/types.d.ts": "export {}",
+				"tsconfig.json": TSCONFIG,
+			},
+			relatedFiles: ["src/leaf.ts", "src/types.d.ts"],
+			rojoProject: "default.project.json",
+			testFiles: ["src/top.spec.ts"],
+		});
+		selectRelated({
+			files: {
+				"default.project.json": LUAU_PROJECT,
+				"src/leaf.luau": "return {}",
+				"src/mid.luau": 'return require("./leaf")',
+				"src/top.spec.luau":
+					'return require(game:GetService("ReplicatedStorage"):WaitForChild("shared"):FindFirstChild("mid"))',
+			},
+			relatedFiles: ["src/leaf.luau"],
+			rojoProject: "default.project.json",
+			testFiles: ["src/top.spec.luau"],
+		});
+	}),
+);
 
 describe(createRelatedFileFilter, () => {
 	it("should select a test file that is itself a related file", ({ expect }) => {

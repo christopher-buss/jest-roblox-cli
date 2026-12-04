@@ -1,6 +1,6 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 
-import { describe, it } from "vitest";
+import { it as baseIt, describe } from "vitest";
 
 import {
 	EXEC_ERROR_RESULT,
@@ -17,8 +17,17 @@ import {
 	SNAPSHOT_FAILING_RESULT,
 } from "#test/helpers/unit/format/results.ts";
 import { createSingleFileResult, failingFileResult } from "#test/helpers/unit/spec-format.ts";
+import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import { type AgentOptions, formatAgent, formatAgentMultiProject } from "./agent.ts";
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		loadCallerSourceMaps();
+	}),
+);
 
 describe("formatAgent summary", () => {
 	it("should show file and test counts when all tests pass", ({ expect }) => {

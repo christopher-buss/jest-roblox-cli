@@ -43,6 +43,36 @@ function logsBody(count: number) {
 }
 
 describe(TaskReads, () => {
+	it("should wait the given poll delay between polls", async ({ expect }) => {
+		expect.assertions(1);
+
+		const http = createFakeHttpClient();
+		const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
+		const client = new LuauExecutionClient({
+			credential: { apiKey: "key", kind: "apiKey" },
+			httpClient: http,
+			maxRetries: 0,
+			sleep,
+		});
+		for (const state of ["PROCESSING", "COMPLETE"]) {
+			http.mockResponse({
+				body: {
+					createTime: "2026-01-01T00:00:00Z",
+					path: TASK_PATH,
+					state,
+					updateTime: "2026-01-01T00:00:30Z",
+					user: "user-1",
+				},
+				status: 200,
+			});
+		}
+
+		const reads = new TaskReads(client, () => 7);
+		await reads.pollAsync({ ref: REF, timeoutMs: 1000 });
+
+		expect(sleep).toHaveBeenCalledExactlyOnceWith(7, undefined);
+	});
+
 	it("should poll only the accepted task and retain the observation signal", async ({
 		expect,
 	}) => {
@@ -143,5 +173,18 @@ describe("recovery request shape", () => {
 		await expect(reads.pollAsync({ ref: REF, timeoutMs: 1000 })).resolves.toBe(refusal);
 		expect(poll.mock.calls[0]![1]).not.toHaveProperty("deadlineMs");
 		expect(poll.mock.calls[0]![1]).not.toHaveProperty("signal");
+	});
+
+	it("should pass a given deadline to SDK recovery options", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, reads } = makeReads();
+		const poll = vi
+			.spyOn(client.tasks, "pollUntilDone")
+			.mockResolvedValue({ err: new NetworkError("offline"), success: false });
+
+		await reads.pollAsync({ deadlineMs: 5000, ref: REF, timeoutMs: 1000 });
+
+		expect(poll.mock.calls[0]![1]).toHaveProperty("deadlineMs", 5000);
 	});
 });

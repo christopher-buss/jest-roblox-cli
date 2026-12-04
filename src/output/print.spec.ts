@@ -2,8 +2,9 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import process from "node:process";
 import { stripVTControlCharacters } from "node:util";
-import { describe, it, type TestContext, vi } from "vitest";
+import { it as baseIt, describe, type TestContext, vi } from "vitest";
 
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { FormatterEntry } from "../config/formatter-selection.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { OutputSettings, ProjectResult } from "../results/run-result-types.ts";
@@ -116,6 +117,24 @@ function makeContext(overrides: Partial<RunPrintContext> = {}): RunPrintContext 
 	};
 }
 
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		const log = vi.spyOn(console, "log").mockReturnValue(undefined);
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		printRunResults(
+			makeContext({
+				bail: { notRun: 1, ran: 1 },
+				projectResults: [makeProject("core"), makeProject("server")],
+				typecheckResult: makeJestResult(3),
+			}),
+		);
+		log.mockRestore();
+		stderr.mockRestore();
+	}),
+);
+
 describe(printRunResults, () => {
 	it("should print nothing when silent", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
@@ -140,21 +159,23 @@ describe(printRunResults, () => {
 			}),
 		);
 
-		expect(output.log()).toMatchInlineSnapshot(`
-			"
-			▶ core  1 passed (1 tests - 1ms)
-			 ✓ src/player.spec.ts (1 tests - 1ms)
-
-			▶ server  1 passed (1 tests - 1ms)
-			 ✓ src/player.spec.ts (1 tests - 1ms)
-
-			  Snapshot Write  1 failed
-			 Test Files  2 passed (2)
-			      Tests  2 passed (2)
-			Type Errors  3 failed
-			     Bailed  after 1 package, 1 not run
-			   Duration  110ms (environment 5ms, tests 5ms, cli 90ms, staging 3ms, coverage 7ms)"
-		`);
+		expect(output.log()).toBe(
+			[
+				"",
+				"▶ core  1 passed (1 tests - 1ms)",
+				" ✓ src/player.spec.ts (1 tests - 1ms)",
+				"",
+				"▶ server  1 passed (1 tests - 1ms)",
+				" ✓ src/player.spec.ts (1 tests - 1ms)",
+				"",
+				"  Snapshot Write  1 failed",
+				" Test Files  2 passed (2)",
+				"      Tests  2 passed (2)",
+				"Type Errors  3 failed",
+				"     Bailed  after 1 package, 1 not run",
+				"   Duration  110ms (environment 5ms, tests 5ms, cli 90ms, staging 3ms, coverage 7ms)",
+			].join("\n"),
+		);
 		expect(output.stderr()).toBe("");
 	});
 

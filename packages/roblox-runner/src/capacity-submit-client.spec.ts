@@ -185,10 +185,8 @@ describe(createCapacitySubmitClient, () => {
 		{
 			expected: [1000],
 			readMs: 59_000,
-			simulateReadAsync: async () => {
-				await new Promise<void>((resolve) => {
-					setTimeout(resolve, 59_000);
-				});
+			simulateReadAsync: async (sleepAsync: SleepAsync) => {
+				await sleepAsync(59_000);
 			},
 		},
 		{
@@ -210,15 +208,9 @@ describe(createCapacitySubmitClient, () => {
 		async ({ expected, simulateReadAsync }, { expect, onTestFinished }) => {
 			expect.assertions(3);
 
+			const sleepAsync = useClock(onTestFinished);
 			const onAdmissionWait = vi.fn<(milliseconds: number) => void>();
-			const waitAsync = vi.fn<(milliseconds: number) => Promise<void>>(
-				async (milliseconds) => {
-					await new Promise<void>((resolve) => {
-						setTimeout(resolve, milliseconds);
-					});
-				},
-			);
-			useClock(onTestFinished);
+			const waitAsync = vi.fn<SleepAsync>(sleepAsync);
 
 			const http = createFakeHttpClient();
 			http.mockError(capacityError([taskRef(1)]));
@@ -228,7 +220,7 @@ describe(createCapacitySubmitClient, () => {
 			vi.spyOn(http, "request")
 				.mockImplementationOnce(send)
 				.mockImplementationOnce(async (request, config) => {
-					await simulateReadAsync();
+					await simulateReadAsync(sleepAsync);
 					return send(request, config);
 				});
 			const submitted = createCapacitySubmitClient(http, {
@@ -504,11 +496,18 @@ describe("capacity routing", () => {
 	);
 });
 
-function useClock(onTestFinished: TestContext["onTestFinished"]): void {
+type SleepAsync = (milliseconds: number) => Promise<void>;
+
+function useClock(onTestFinished: TestContext["onTestFinished"]): SleepAsync {
 	vi.useFakeTimers();
 	onTestFinished(() => {
 		vi.useRealTimers();
 	});
+	return async (milliseconds) => {
+		await new Promise<void>((resolve) => {
+			setTimeout(resolve, milliseconds);
+		});
+	};
 }
 
 describe("bounded blocker observations", () => {

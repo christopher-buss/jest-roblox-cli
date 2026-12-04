@@ -1,10 +1,12 @@
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { Buffer } from "node:buffer";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { callWasm, instantiateWasm } from "./host.ts";
 import type { WasmHeap } from "./host.ts";
+
+const WASM_HEADER = [0, 97, 115, 109, 1, 0, 0, 0];
 
 function makeHeap() {
 	const allocated: Array<number> = [];
@@ -76,9 +78,26 @@ describe(instantiateWasm, () => {
 	it("should initialize a module supplied as base64 bytes", ({ expect }) => {
 		expect.assertions(1);
 
-		const bytes = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]);
+		const bytes = Buffer.from(WASM_HEADER);
 
 		expect(Object.keys(instantiateWasm(bytes.toString("base64")))).toStrictEqual([]);
+	});
+
+	it("should compile each module once and give every call its own instance", ({ expect }) => {
+		expect.assertions(3);
+
+		const base64 = Buffer.from([
+			...WASM_HEADER,
+			...wasmSection(5, [1, 0, 1]),
+			...wasmSection(7, [1, ...wasmName("mem"), 2, 0]),
+		]).toString("base64");
+		const compile = vi.spyOn(WebAssembly, "Module");
+		const first = instantiateWasm(base64);
+		const second = instantiateWasm(base64);
+
+		expect(compile).toHaveBeenCalledOnce();
+		expect(first["mem"]).toBeInstanceOf(WebAssembly.Memory);
+		expect(second["mem"]).not.toBe(first["mem"]);
 	});
 });
 
@@ -97,14 +116,7 @@ describe("emscripten host imports", () => {
 		expect.assertions(1);
 
 		const bytes = Buffer.from([
-			0,
-			97,
-			115,
-			109,
-			1,
-			0,
-			0,
-			0,
+			...WASM_HEADER,
 			...wasmSection(1, [1, 96, 0, 0]),
 			...wasmSection(2, [
 				1,

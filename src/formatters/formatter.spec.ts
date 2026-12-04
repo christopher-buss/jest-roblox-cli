@@ -3,7 +3,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { stripVTControlCharacters } from "node:util";
 import color from "tinyrainbow";
 import type { Except } from "type-fest";
-import { describe, it } from "vitest";
+import { it as baseIt, describe } from "vitest";
 
 import {
 	EXEC_ERROR_RESULT,
@@ -27,6 +27,7 @@ import {
 	TYPECHECK_MIXED_RESULT,
 	TYPECHECK_PASSING_RESULT,
 } from "#test/helpers/unit/format/typecheck-results.ts";
+import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import { formatMultiProjectResult, formatResult, formatTypecheckReport } from "./formatter.ts";
@@ -125,6 +126,35 @@ function renderProjectHeader(entry: FormatterProjectEntry, useColor = true): str
 	const end = rendered.indexOf("\n");
 	return end === -1 ? rendered : rendered.slice(0, end);
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		loadCallerSourceMaps();
+		formatResult({
+			options: defaultOptions,
+			result: {
+				numFailedTests: 0,
+				numPassedTests: 1,
+				numPendingTests: 0,
+				numTotalTests: 1,
+				startTime: 0,
+				success: true,
+				testResults: [
+					{
+						numFailingTests: 0,
+						numPassingTests: 1,
+						numPendingTests: 0,
+						testFilePath: "src/utils.spec.ts",
+						testResults: [],
+					},
+				],
+			},
+			timing: createTiming(1000),
+		});
+	}),
+);
 
 describe(formatResult, () => {
 	it("should format passing file result with check symbol", ({ expect }) => {

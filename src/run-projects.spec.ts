@@ -5,7 +5,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 import { stripVTControlCharacters } from "node:util";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import {
 	createFailingResult,
@@ -14,6 +14,7 @@ import {
 } from "#test/helpers/unit/executor-spec-results.ts";
 import { fakeTimingCollector, phaseNamesOf } from "#test/helpers/unit/fake-timing-collector.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { Backend } from "./backends/dispatch-request.ts";
 import type { BackendResult } from "./backends/interface.ts";
 import type { OpenCloudDispatch } from "./backends/open/cloud/dispatch.ts";
@@ -315,6 +316,12 @@ async function executeWithDefaultConfigAsync(
 		version: "0.0.0-test",
 	});
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => executeWithDefaultConfigAsync(createPassingResult())),
+);
 
 describe("execute single-project helper", () => {
 	it("should return exit code 0 when all tests pass", async ({ expect }) => {

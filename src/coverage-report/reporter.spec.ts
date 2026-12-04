@@ -4,10 +4,11 @@ import istanbulReports from "istanbul-reports";
 import * as path from "node:path";
 import process from "node:process";
 import { stripVTControlCharacters } from "node:util";
-import { describe, it, type Mock, type TestContext, vi } from "vitest";
+import { it as baseIt, describe, type Mock, type TestContext, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { createMemoryReportEnvironment } from "#test/helpers/unit/memory-report-context.ts";
+import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { MappedCoverageResult, MappedFileCoverage } from "./mapper/mapper.ts";
 import type { createReporter as registryReporter } from "./reporter-registry.ts";
 import { checkThresholds, generateReports, printCoverageHeader } from "./reporter.ts";
@@ -118,6 +119,27 @@ function underDirectory(directory: string): (candidate: string) => boolean {
 	const root = posixPath(directory);
 	return (candidate) => candidate === root || candidate.startsWith(`${root}/`);
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		loadCallerSourceMaps();
+		const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+		const { createContext, directory } = createMemoryReportEnvironment();
+		generateReports({
+			coverageDirectory: directory,
+			createContext,
+			mapped: createMixedCoverageResult(),
+			reporters: ["text", "text-summary", "lcov", "json"],
+		});
+		write.mockRestore();
+		checkThresholds({
+			mapped: createMixedCoverageResult(),
+			thresholds: { branches: 90, statements: 80 },
+		});
+	}),
+);
 
 describe(generateReports, () => {
 	describe("with text reporter", () => {

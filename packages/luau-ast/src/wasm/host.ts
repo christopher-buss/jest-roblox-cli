@@ -18,13 +18,14 @@ interface WasmCall {
 	source: string;
 }
 
+const compiledModules = new Map<string, WebAssembly.Module>();
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
 export type WasmModuleExports = Readonly<Record<string, unknown>>;
 
 export function instantiateWasm(base64: string): WasmModuleExports {
-	const module = new WebAssembly.Module(Buffer.from(base64, "base64"));
+	const module = compileWasm(base64);
 	const instance = new WebAssembly.Instance(module, {
 		env: {
 			emscripten_notify_memory_growth: () => {
@@ -50,4 +51,14 @@ export function callWasm(heap: WasmHeap, { run, source }: WasmCall): string {
 	heap.free_result(resultPointer);
 	heap.free(sourcePointer);
 	return payload;
+}
+
+function compileWasm(base64: string): WebAssembly.Module {
+	let module = compiledModules.get(base64);
+	if (module === undefined) {
+		module = new WebAssembly.Module(Buffer.from(base64, "base64"));
+		compiledModules.set(base64, module);
+	}
+
+	return module;
 }

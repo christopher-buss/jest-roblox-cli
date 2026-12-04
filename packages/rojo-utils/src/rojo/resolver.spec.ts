@@ -797,52 +797,30 @@ describe("walker parity snapshot", () => {
 		expect(
 			resolver.getRbxPathFromFilePath(path.join(directory, "src/shared/module.luau")),
 		).toStrictEqual(["ReplicatedStorage", "module"]);
-		expect(snapshot(resolver.getState(), directory)).toMatchInlineSnapshot(`
-					{
-					  "filePathToRbxPathMap": [
-					    [
-					      "<root>/config.luau",
-					      [
-					        "Direct",
-					      ],
-					    ],
-					  ],
-					  "isGame": true,
-					  "partitions": [
-					    {
-					      "fsPath": "<root>/src/shared/child",
-					      "rbxPath": [
-					        "ReplicatedStorage",
-					        "ChildViaProject",
-					      ],
-					    },
-					    {
-					      "fsPath": "<root>/src/shared",
-					      "rbxPath": [
-					        "ReplicatedStorage",
-					      ],
-					    },
-					    {
-					      "fsPath": "<root>/nested/src",
-					      "rbxPath": [
-					        "Nested",
-					      ],
-					    },
-					  ],
-					  "walkedConfigFiles": [
-					    "<root>/default.project.json",
-					    "<root>/nested/default.project.json",
-					    "<root>/src/shared/child.project.json",
-					  ],
-					  "walkedDirs": [
-					    "<root>/nested",
-					    "<root>/nested/src",
-					    "<root>/src/shared",
-					    "<root>/src/shared/child",
-					  ],
-					  "warnings": [],
-					}
-				`);
+		expect(snapshot(resolver.getState(), directory)).toStrictEqual({
+			filePathToRbxPathMap: [["<root>/config.luau", ["Direct"]]],
+			isGame: true,
+			partitions: [
+				{
+					fsPath: "<root>/src/shared/child",
+					rbxPath: ["ReplicatedStorage", "ChildViaProject"],
+				},
+				{ fsPath: "<root>/src/shared", rbxPath: ["ReplicatedStorage"] },
+				{ fsPath: "<root>/nested/src", rbxPath: ["Nested"] },
+			],
+			walkedConfigFiles: [
+				"<root>/default.project.json",
+				"<root>/nested/default.project.json",
+				"<root>/src/shared/child.project.json",
+			],
+			walkedDirs: [
+				"<root>/nested",
+				"<root>/nested/src",
+				"<root>/src/shared",
+				"<root>/src/shared/child",
+			],
+			warnings: [],
+		});
 	});
 });
 

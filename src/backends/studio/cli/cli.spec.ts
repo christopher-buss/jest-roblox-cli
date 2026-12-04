@@ -8,7 +8,7 @@ import type { ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import * as path from "node:path";
 import nodeProcess from "node:process";
-import { assert, describe, it, type Mock, type TestContext, vi } from "vitest";
+import { assert, it as baseIt, describe, type Mock, type TestContext, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import {
@@ -26,6 +26,7 @@ import {
 	successResult,
 	timed,
 } from "#test/helpers/unit/studio-request.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../../../config/resolved-config.ts";
 import type { ConfiguredJob } from "../../../executor/executor-types.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
@@ -332,6 +333,21 @@ function workspaceJob({
 const SERVER_TURNS = 50;
 
 const singleJob = studioRequest({ jobs: [job("")] });
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		const { fileSystem } = createMemoryFileSystem();
+		await backendReplying(fileSystem).runTestsAsync(singleJob);
+		await backendBuildingPlugin(fileSystem, {
+			launch: replyWith({ fileSystem, reply: {} }).launch,
+			pluginsDirectory: "D:/Studio/Plugins",
+		}).runTestsAsync(singleJob);
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		vi.useRealTimers();
+	}),
+);
 
 describe(StudioCliBackend, () => {
 	it("should run a single-project suite end-to-end and return one rawResult", async ({
@@ -1980,19 +1996,23 @@ describe(StudioCliBackend, () => {
 
 			const { fileSystem } = createMemoryFileSystem();
 
+			useResultDeadlineTimers(onTestFinished);
 			const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
 
 			const { childProcess } = stubSpawn({ ignoredSignals: ["SIGTERM"] });
-			await backendWithDefaultLaunch({ childProcess, extra: { bootTimeout: 1 }, fileSystem })
+			const run = backendWithDefaultLaunch({
+				childProcess,
+				extra: { bootTimeout: 1 },
+				fileSystem,
+			})
 				.runTestsAsync(singleJob)
 				.catch((err) => err);
+			await vi.advanceTimersByTimeAsync(1);
+			await run;
 			const graceIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 5000);
 			const graceTimer: NodeJS.Timeout = fromAny(
 				setTimeoutSpy.mock.results[graceIndex]!.value,
 			);
-			onTestFinished(() => {
-				clearTimeout(graceTimer);
-			});
 
 			expect(graceTimer.hasRef()).toBeFalse();
 		});

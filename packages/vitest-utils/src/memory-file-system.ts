@@ -19,7 +19,8 @@ export interface MemoryFileSystem {
  * Creates a file system on a fresh in-memory volume.
  *
  * @param seed - Initial file contents, keyed by path.
- * @param cwd - The directory relative paths resolve against.
+ * @param cwd - The directory relative seed paths resolve against. Relative
+ *   paths passed to the file system later resolve against `process.cwd()`.
  * @returns The file system and its volume.
  */
 export function createMemoryFileSystem(

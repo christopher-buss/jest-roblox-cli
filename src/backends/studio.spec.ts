@@ -2,7 +2,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
 import { Buffer } from "node:buffer";
-import { assert, describe, it, type TestContext, vi } from "vitest";
+import { assert, it as baseIt, describe, type TestContext, vi } from "vitest";
 
 import type { MockWebSocketServer } from "#test/helpers/unit/mock-web-socket-server.ts";
 import {
@@ -19,6 +19,7 @@ import {
 	successResult,
 	timed,
 } from "#test/helpers/unit/studio-request.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { ConfiguredJob } from "../executor/executor-types.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
@@ -204,6 +205,20 @@ function connectAndReply(wss: MockWebSocketServer, reply: ReplyOptions): MockWeb
 	connectPlugin({ socket, wss });
 	return socket;
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		const backend = new StudioBackend({ port: 0, webSocketServerFactory });
+		const promise = backend.runTestsAsync(singleJobOptions);
+		connectAndReply(getLastCreatedServer()!, {});
+		await promise;
+		backend.closeAsync();
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		vi.useRealTimers();
+	}),
+);
 
 describe("protocol version handshake", () => {
 	it("should include protocolVersion in the run_tests payload", async ({ expect }) => {
@@ -928,15 +943,17 @@ describe(StudioBackend, () => {
 	}) => {
 		expect.assertions(1);
 
+		useSelectionTimers(onTestFinished);
 		const backend = new StudioBackend({ port: 0 });
 		onTestFinished(() => {
 			backend.closeAsync();
 		});
 
-		await expect(backend.runTestsAsync(timed(singleJobOptions, 1))).rejects.toThrowWithMessage(
-			Error,
-			/Timed out waiting for Studio plugin connection/,
-		);
+		const rejection = expect(
+			backend.runTestsAsync(timed(singleJobOptions, 1)),
+		).rejects.toThrowWithMessage(Error, /Timed out waiting for Studio plugin connection/);
+		await vi.runAllTimersAsync();
+		await rejection;
 	});
 
 	it("should terminate the connected plugin socket on close so the CLI can exit", async ({

@@ -123,7 +123,7 @@ export const sharedConfig = defineConfig({
 		maxWorkers: 4,
 		restoreMocks: true,
 		setupFiles: ["@isentinel/dev-vitest-utils/setup/jest-extended"],
-		slowTestThreshold: 100,
+		slowTestThreshold: 30,
 		unstubEnvs: true,
 		watch: false,
 	},

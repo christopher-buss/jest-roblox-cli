@@ -1,11 +1,12 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
-import { describe, it } from "vitest";
+import { it as baseIt, describe } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import type { SourceMapSegment } from "#test/helpers/unit/source-map.ts";
 import { buildSourceMap } from "#test/helpers/unit/source-map.ts";
+import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { SourceMapper } from "./index.ts";
 import { combineSourceMappers, createSourceMapper, getSourceSnippet } from "./index.ts";
@@ -35,6 +36,22 @@ function sharedMap(segments: ReadonlyArray<SourceMapSegment>): Record<string, st
 function lineToLine(generatedLine: number, sourceLine: number): SourceMapSegment {
 	return { generatedColumn: 0, generatedLine, sourceColumn: 0, sourceLine };
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		loadCallerSourceMaps();
+		createSourceMapper({
+			fileSystem: seedProject({
+				...sharedMap([lineToLine(2, 2)]),
+				[SHARED_SOURCE_PATH]: "line1\nprint('error here')\nline3",
+			}),
+			mappings: SHARED_MAPPINGS,
+			rojoProject: SHARED_PROJECT,
+		}).mapFailureWithLocations('Error: test failed\n[string "ReplicatedStorage.test"]:2');
+	}),
+);
 
 describe(createSourceMapper, () => {
 	it("should map failure message using V3 sourcemap", ({ expect }) => {

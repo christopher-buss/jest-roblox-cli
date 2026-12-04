@@ -6,11 +6,12 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { AttributionResult } from "../attribution/attribution.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult, DispatchBase } from "../backends/interface.ts";
@@ -267,6 +268,12 @@ function writtenCleanProject({ volume }: Harness) {
 function prepareCoverageCall({ seams }: Harness): Parameters<RunSeams["prepareCoverage"]> {
 	return vi.mocked(seams.prepareCoverage).mock.calls[0]!;
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => prepareArtifactsAsync(makeConfig(), seed(manifestWithFile()))),
+);
 
 describe(prepareArtifactsAsync, () => {
 	it("should return distinct clean and coverage places sharing one buildId", async ({

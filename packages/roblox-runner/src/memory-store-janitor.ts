@@ -1,8 +1,6 @@
 import type { SleepFunc } from "@bedrock-rbx/ocale";
 import type { StorageClient } from "@bedrock-rbx/ocale/storage";
 
-import { setTimeout as delay } from "node:timers/promises";
-
 import type { OpenCloudConnection } from "./client-options.ts";
 import { createStorageClient } from "./client-options.ts";
 import { dequeueOrEmptyAsync } from "./work-queue/shared.ts";
@@ -57,7 +55,7 @@ export class MemoryStoreJanitor {
 		this.mapIds = options.mapIds;
 		this.queueId = options.queueId;
 		this.reclaimBudgetSeconds = options.reclaimBudgetSeconds;
-		this.sleep = options.sleep ?? delay;
+		this.sleep = options.sleep ?? delayAsync;
 		this.storage = createStorageClient(options);
 		this.universeId = options.universeId;
 	}
@@ -174,4 +172,10 @@ export class MemoryStoreJanitor {
 
 		return true;
 	}
+}
+
+async function delayAsync(ms: number): Promise<void> {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
 }

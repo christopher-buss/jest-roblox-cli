@@ -17,7 +17,7 @@ import buffer from "node:buffer";
 import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import type { ExecutionTimeoutError } from "./execution-timeout.ts";
-import { OcaleRunner } from "./ocale-runner.ts";
+import { OcaleRunner, type OcaleRunnerOptions } from "./ocale-runner.ts";
 import type { ExecuteScriptOptions } from "./runner-types.ts";
 import type { TaskStallError } from "./task-stall-error.ts";
 
@@ -87,6 +87,9 @@ function makeFakeFetch(
 const POLL_STEP_MS = 500;
 
 const POLLS_PER_GRACE = 200;
+function slowPoll(): number {
+	return 5000;
+}
 
 function logPageBody(
 	messages: ReadonlyArray<{ message: string; messageType: string }>,
@@ -113,13 +116,17 @@ function rbxlBuffer(): buffer.Buffer {
 	return buffer.Buffer.from(RBXL_SIGNATURE);
 }
 
-function makeAdvancingRunner(http: FakeHttpClient): OcaleRunner {
+function makeAdvancingRunner(
+	http: FakeHttpClient,
+	pollDelay?: OcaleRunnerOptions["pollDelay"],
+): OcaleRunner {
 	let clock = 1_000_000;
 	vi.spyOn(Date, "now").mockImplementation(() => clock);
 	return new OcaleRunner(
 		{ apiKey: "test-key", placeId: "456", universeId: "123" },
 		{
 			httpClient: http,
+			...(pollDelay === undefined ? {} : { pollDelay }),
 			readFile: () => rbxlBuffer(),
 			sleep: fromAny((ms: number) => {
 				clock += ms;
@@ -144,6 +151,22 @@ function withUnansweredReads(
 			return http.request(request, config);
 		},
 	};
+}
+
+function mockCapacityBlocked(http: FakeHttpClient): void {
+	http.mockError(
+		new RateLimitError("Rate limited", {
+			details: {
+				code: "RESOURCE_EXHAUSTED",
+				message:
+					"Too many tasks already active: universes/123/places/456/versions/1/luau-execution-sessions/11111111-1111-4111-8111-111111111111/tasks/22222222-2222-4222-8222-222222222222",
+			},
+			remaining: 3,
+			retryAfterSeconds: 5,
+			statusCode: 429,
+		}),
+	);
+	http.mockResponse({ body: { state: "PROCESSING" }, status: 200 });
 }
 
 function makeRunner(
@@ -230,19 +253,7 @@ describe(OcaleRunner, () => {
 			expect.assertions(2);
 
 			const http = createFakeHttpClient();
-			http.mockError(
-				new RateLimitError("Rate limited", {
-					details: {
-						code: "RESOURCE_EXHAUSTED",
-						message:
-							"Too many tasks already active: universes/123/places/456/versions/1/luau-execution-sessions/11111111-1111-4111-8111-111111111111/tasks/22222222-2222-4222-8222-222222222222",
-					},
-					remaining: 3,
-					retryAfterSeconds: 5,
-					statusCode: 429,
-				}),
-			);
-			http.mockResponse({ body: { state: "PROCESSING" }, status: 200 });
+			mockCapacityBlocked(http);
 			const capacityWaitAsync = vi.fn<
 				(ms: number, signal: AbortSignal | undefined) => Promise<void>
 			>(async () => {
@@ -451,11 +462,9 @@ describe(OcaleRunner, () => {
 				status: 200,
 			});
 
-			const caught = await makeRunner(http)
-				.executeScriptAsync({ script: "return 1", timeout: 30_000 })
-				.catch((err) => err);
-
-			assert(caught instanceof Error);
+			const caught = await rejectionOfAsync(
+				makeRunner(http).executeScriptAsync({ script: "return 1", timeout: 30_000 }),
+			);
 
 			expect(caught.message).toContain("…");
 			expect(caught.message).not.toContain("x".repeat(500));
@@ -496,15 +505,13 @@ describe(OcaleRunner, () => {
 				status: 200,
 			});
 
-			const caught = await makeRunner(http)
-				.executeScriptAsync({
+			const caught = await rejectionOfAsync(
+				makeRunner(http).executeScriptAsync({
 					observationSignal: observation.signal,
 					script: "return 1",
 					timeout: 30_000,
-				})
-				.catch((err) => err);
-
-			assert(caught instanceof Error);
+				}),
+			);
 
 			expect(caught.message).toContain(
 				"Roblox task failed (SCRIPT_ERROR): TaskScript:1: boom",
@@ -530,11 +537,9 @@ describe(OcaleRunner, () => {
 			});
 			http.mockApiError({ message: "Forbidden", statusCode: 403 });
 
-			const caught = await makeRunner(http)
-				.executeScriptAsync({ script: "return 1", timeout: 30_000 })
-				.catch((err) => err);
-
-			assert(caught instanceof Error);
+			const caught = await rejectionOfAsync(
+				makeRunner(http).executeScriptAsync({ script: "return 1", timeout: 30_000 }),
+			);
 
 			expect(caught.message).toContain("Roblox task failed (SCRIPT_ERROR)");
 			expect(caught.message).not.toContain("Roblox output before the failure");
@@ -560,11 +565,12 @@ describe(OcaleRunner, () => {
 			});
 			http.mockResponse({ body: logPageBody([]), status: 200 });
 
-			const caught = await makeAdvancingRunner(http)
-				.executeScriptAsync({ script: "return 1", timeout: 10_000 })
-				.catch((err) => err);
-
-			assert(caught instanceof Error);
+			const caught = await rejectionOfAsync(
+				makeAdvancingRunner(http).executeScriptAsync({
+					script: "return 1",
+					timeout: 10_000,
+				}),
+			);
 
 			expect(caught.message).toContain("DEADLINE_EXCEEDED");
 			expect(caught.message).not.toContain("Execution timed out:");
@@ -585,18 +591,16 @@ describe(OcaleRunner, () => {
 			);
 			http.mockResponse({ body: taskBody({ state: "PROCESSING" }), status: 200 });
 			mockProcessing(http, 200);
-			const runner = makeAdvancingRunner(http);
+			const runner = makeAdvancingRunner(http, slowPoll);
 			const startedAt = Date.now();
 
-			const caught = await runner
-				.executeScriptAsync({ script: "return 1", timeout: 30_000 })
-				.catch((err) => err);
+			const caught = await rejectionOfAsync(
+				runner.executeScriptAsync({ script: "return 1", timeout: 1000 }),
+			);
 
-			assert(caught instanceof Error);
-
-			expect(caught.message).toContain("within 75s");
-			expect(Date.now() - startedAt).toBeGreaterThanOrEqual(75_000);
-			expect(Date.now() - startedAt).toBeLessThan(80_000);
+			expect(caught.message).toContain("within 46s");
+			expect(Date.now() - startedAt).toBeGreaterThanOrEqual(46_000);
+			expect(Date.now() - startedAt).toBeLessThan(51_000);
 		});
 
 		it("should report a poll read the deadline cut off as a timeout", async ({ expect }) => {
@@ -606,20 +610,29 @@ describe(OcaleRunner, () => {
 			http.mockResponse({ body: taskBody({ state: "PROCESSING" }), status: 200 });
 			let clock = 1_000_000;
 			vi.spyOn(Date, "now").mockImplementation(() => clock);
+			const deadlineTimers: Array<AbortController> = [];
+			vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+				const timer = new AbortController();
+				deadlineTimers.push(timer);
+				return timer.signal;
+			});
 			const runner = new OcaleRunner(
 				{ apiKey: "test-key", placeId: "456", universeId: "123" },
 				{
 					httpClient: withUnansweredReads(http, () => {
 						clock += 10;
+						queueMicrotask(() => {
+							for (const timer of deadlineTimers) {
+								timer.abort();
+							}
+						});
 					}),
 				},
 			);
 
-			const caught = await runner
-				.executeScriptAsync({ pollBudget: 10, script: "return 1", timeout: 1000 })
-				.catch((err) => err);
-
-			assert(caught instanceof Error);
+			const caught = await rejectionOfAsync(
+				runner.executeScriptAsync({ pollBudget: 10, script: "return 1", timeout: 1000 }),
+			);
 
 			assert(caught.cause instanceof PollTimeoutError);
 
@@ -663,6 +676,7 @@ describe(OcaleRunner, () => {
 
 			const caught = await exhaustPollAsync({
 				bootProven: true,
+				pollBudget: 1000,
 				script: "return 1",
 				timeout: 1000,
 			});
@@ -675,7 +689,11 @@ describe(OcaleRunner, () => {
 		it("should leave execution and boot status unknown after a timeout", async ({ expect }) => {
 			expect.assertions(2);
 
-			const caught = await exhaustPollAsync({ script: "return 1", timeout: 1000 });
+			const caught = await exhaustPollAsync({
+				pollBudget: 1000,
+				script: "return 1",
+				timeout: 1000,
+			});
 
 			expect(caught.message).toContain("does not establish whether the script started");
 			expect(caught.message).toContain(
@@ -739,15 +757,14 @@ describe(OcaleRunner, () => {
 			http.mockResponse({ body: taskBody(), status: 200 });
 			mockProcessing(http, 1);
 			const original = new AbortController();
-			const caught = await makeAdvancingRunner(http)
-				.executeScriptAsync({
+			const caught = await rejectionOfAsync(
+				makeAdvancingRunner(http).executeScriptAsync({
 					observationSignal: original.signal,
 					pollBudget: 1,
 					script: "return 1",
 					timeout: 1000,
-				})
-				.catch((err) => err);
-			assert(caught instanceof Error);
+				}),
+			);
 			original.abort();
 			const recovery = new AbortController();
 			http.mockResponse({
@@ -816,7 +833,7 @@ describe(OcaleRunner, () => {
 		}) => {
 			expect.assertions(1);
 
-			const { caught, http } = await timeoutExecutionAsync();
+			const { caught, http } = await timeoutExecutionAsync(slowPoll);
 			mockProcessing(http, POLLS_PER_GRACE);
 
 			await expect(
@@ -933,11 +950,9 @@ describe(OcaleRunner, () => {
 				},
 			);
 
-			const caught = await runner
-				.executeScriptAsync({ script: "return 1", timeout: 1000 })
-				.catch((err) => err);
-
-			assert(caught instanceof Error);
+			const caught = await rejectionOfAsync(
+				runner.executeScriptAsync({ script: "return 1", timeout: 1000 }),
+			);
 
 			expect(caught.cause).toBeInstanceOf(PollTimeoutError);
 			expect(caught.message).toContain("last observed state: unknown");
@@ -1032,10 +1047,14 @@ describe(OcaleRunner, () => {
 				http.mockResponse({ body: stalled, status: 200 });
 			}
 
-			const caught = await makeAdvancingRunner(http)
-				.executeScriptAsync({ placeVersion: 1, script: "return 1", timeout: 1000 })
-				.catch((err) => err);
-			assert(caught instanceof Error);
+			const caught = await rejectionOfAsync(
+				makeAdvancingRunner(http).executeScriptAsync({
+					placeVersion: 1,
+					pollBudget: 1000,
+					script: "return 1",
+					timeout: 1000,
+				}),
+			);
 
 			expect(fromAny<TaskStallError, typeof caught>(caught).evidence).toStrictEqual({
 				createTime: "2026-01-01T00:00:00.000Z",
@@ -1121,27 +1140,29 @@ function mockOriginalFailure(http: FakeHttpClient): void {
 	});
 }
 
+async function rejectionOfAsync(promise: Promise<unknown>): Promise<Error> {
+	const caught = await promise.catch((err) => err);
+	assert(caught instanceof Error);
+	return caught;
+}
+
 async function exhaustPollAsync(
 	options: Parameters<OcaleRunner["executeScriptAsync"]>[0],
 ): Promise<Error> {
 	const http = createFakeHttpClient();
 	http.mockResponse({ body: taskBody({ state: "QUEUED" }), status: 200 });
 	mockProcessing(http, POLLS_PER_GRACE);
-	const caught = await makeAdvancingRunner(http)
-		.executeScriptAsync(options)
-		.catch((err) => err);
-	assert(caught instanceof Error);
-	return caught;
+	return rejectionOfAsync(makeAdvancingRunner(http, slowPoll).executeScriptAsync(options));
 }
 
-async function timeoutExecutionAsync(): Promise<{
+async function timeoutExecutionAsync(pollDelay?: OcaleRunnerOptions["pollDelay"]): Promise<{
 	caught: ExecutionTimeoutError;
 	http: FakeHttpClient;
 }> {
 	const http = createFakeHttpClient();
 	http.mockResponse({ body: taskBody(), status: 200 });
 	mockProcessing(http, 1);
-	const caught = await makeAdvancingRunner(http)
+	const caught = await makeAdvancingRunner(http, pollDelay)
 		.executeScriptAsync({ pollBudget: 1, script: "return 1", timeout: 1000 })
 		.catch((err) => err);
 	assert(caught instanceof Error);

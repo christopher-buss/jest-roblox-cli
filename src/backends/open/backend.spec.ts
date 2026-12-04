@@ -209,8 +209,14 @@ describe(openBackend, () => {
 
 	it("should open an explicit studio backend's server through the server seam", async ({
 		expect,
+		onTestFinished,
 	}) => {
 		expect.assertions(2);
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
 
 		const backend = await resolveBackendAsync({
 			cli: makeCli(),
@@ -218,9 +224,11 @@ describe(openBackend, () => {
 			webSocketServerFactory,
 		});
 
-		await expect(
+		const rejection = expect(
 			backend.runTestsAsync(fromAny({ jobs: [], runSettings: { timeout: 1 } })),
 		).rejects.toThrowWithMessage(Error, /Timed out waiting for Studio plugin connection/);
+		await vi.runAllTimersAsync();
+		await rejection;
 
 		expect(getLastCreatedServer()).toBeInstanceOf(MockWebSocketServer);
 	});

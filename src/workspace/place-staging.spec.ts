@@ -4,12 +4,13 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
 import type { Mock } from "vitest";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts";
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { WorkspacePackageCoverage } from "../shadow/workspace-prepare.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
@@ -131,6 +132,32 @@ function seed(): Harness {
 		execFile,
 	};
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		const { childProcess, fileSystem, volume } = seed();
+		const project = makeProject();
+		const context = makeContext(project);
+		async function stageAsync() {
+			return stageWorkspacePlaceAsync({
+				cacheDirectory: CACHE_DIRECTORY,
+				childProcess,
+				fileSystem,
+				loaded: makeLoaded(context),
+				prepareCoverage: fakePrepareCoverage(makeCoverage()),
+				progress: NOOP_PROGRESS,
+				selection: makeSelection(context, project),
+				timing: fakeTimingCollector(35),
+			});
+		}
+
+		await stageAsync();
+		volume.writeFileSync(path.join(PACKAGE_DIR, "src/index.luau"), "return 2\n");
+		await stageAsync();
+	}),
+);
 
 describe(stageWorkspacePlaceAsync, () => {
 	it("should build the shared place with stable cache paths and publish its manifests", async ({

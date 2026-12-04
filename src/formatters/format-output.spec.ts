@@ -1,6 +1,7 @@
-import { describe, it } from "vitest";
+import { it as baseIt, describe } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
@@ -80,6 +81,15 @@ function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
 function format(config: ResolvedConfig, result = PASSING_RESULT): string {
 	return formatExecuteOutput({ config, result, timing: TIMING, version: "1.0.0" });
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		format(makeConfig());
+		format(makeConfig({ formatters: [["agent", {}]] }), FAILING_RESULT);
+	}),
+);
 
 describe(formatExecuteOutput, () => {
 	it("should print nothing when silent", ({ expect }) => {

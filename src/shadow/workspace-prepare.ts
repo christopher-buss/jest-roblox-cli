@@ -1,6 +1,5 @@
 import * as crypto from "node:crypto";
 import * as path from "node:path";
-import picomatch from "picomatch";
 
 import type { CoverageSettings } from "../config/coverage-settings.ts";
 import type { BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
@@ -21,6 +20,7 @@ import { NOOP_TIMING_COLLECTOR, type TimingCollector } from "../timing/orchestra
 import { nodeTsconfigReader, type TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import { compileGlobs } from "../utils/picomatch-cache.ts";
 import type { CoverageRoot } from "./coverage-root.ts";
 import type { NarrowedMount } from "./narrow-roots.ts";
 import { createCoverageManifest, prepareShadowTree, type ShadowTree } from "./shadow-tree.ts";
@@ -188,7 +188,7 @@ function narrowPackage(
 		fileSystem,
 		ignore: {
 			copyMatcher: createCopyIgnoreMatcher(coveragePackage.coverageCopyIgnorePatterns),
-			matcher: picomatch(coveragePackage.coveragePathIgnorePatterns, { contains: true }),
+			matcher: compileGlobs(coveragePackage.coveragePathIgnorePatterns, { contains: true }),
 		},
 		tsconfigReader,
 		universe,

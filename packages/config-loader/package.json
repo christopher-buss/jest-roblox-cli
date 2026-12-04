@@ -61,7 +61,7 @@
 	},
 	"dependencies": {
 		"@isentinel/luau-ast": "workspace:*",
-		"arktype": "3.0.0-beta.1",
+		"arktype": "3.0.2",
 		"c12": "4.0.0-beta.5"
 	},
 	"devDependencies": {

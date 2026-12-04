@@ -1,6 +1,10 @@
+import { precompile } from "@ark/aot/unplugin";
+
 import { defineConfig, mergeConfig } from "vitest/config";
 
 import { sharedConfig, unitProject } from "../../vitest.shared.ts";
+
+export const setupFiles = ["./test/setup/load-fetch.ts"];
 
 export default mergeConfig(
 	sharedConfig,
@@ -12,6 +16,7 @@ export default mergeConfig(
 			},
 			projects: [
 				mergeConfig(unitProject, {
+					plugins: [precompile.vite()],
 					test: {
 						deps: {
 							optimizer: {
@@ -20,6 +25,7 @@ export default mergeConfig(
 								},
 							},
 						},
+						setupFiles,
 					},
 				}),
 				{

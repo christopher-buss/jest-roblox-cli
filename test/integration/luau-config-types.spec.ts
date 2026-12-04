@@ -2,8 +2,8 @@ import { withoutWhitespace } from "@isentinel/dev-vitest-utils";
 
 import { describe, it } from "vitest";
 
-import committed from "../../../luau/types/config.luau";
-import { renderConfigTypes } from "./render.ts";
+import committed from "../../luau/types/config.luau";
+import { renderConfigTypes } from "../../scripts/luau-config-types.ts";
 
 describe(renderConfigTypes, () => {
 	it("should match the committed module; run scripts/write-luau-config-types.run.ts if not", ({

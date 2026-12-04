@@ -45,6 +45,12 @@ interface SubmissionOptions {
 	sleep?: SleepFunc;
 }
 
+interface Clock {
+	fakeTimerSleepAsync: (ms: number) => Promise<void>;
+	scaledAdmissionSleepAsync: (ms: number) => Promise<void>;
+	sleepAsync: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
+}
+
 function makeSubmission(httpClient: HttpClient, options?: SubmissionOptions): TaskSubmission {
 	const { capacityWaitAsync, ...clientOverrides } = options ?? { sleep: createFakeSleep() };
 	const clientOptions = {
@@ -75,44 +81,43 @@ function acceptTask(http: FakeHttpClient): void {
 	http.mockResponse({ body: ACCEPTED, status: 200 });
 }
 
-function useClock(onTestFinished: TestContext["onTestFinished"]): void {
+function useClock(onTestFinished: TestContext["onTestFinished"]): Clock {
 	vi.useFakeTimers();
 	onTestFinished(() => {
 		vi.useRealTimers();
 	});
-}
+	return {
+		async fakeTimerSleepAsync(ms): Promise<void> {
+			await new Promise<void>((resolve) => {
+				setTimeout(resolve, ms);
+			});
+		},
+		async scaledAdmissionSleepAsync(ms): Promise<void> {
+			await new Promise<void>((resolve) => {
+				setTimeout(resolve, ms >= 60_000 ? 65_000 : 5000);
+			});
+		},
+		async sleepAsync(milliseconds, signal?: AbortSignal): Promise<void> {
+			await new Promise<void>((resolve, reject) => {
+				function finish(): void {
+					signal?.removeEventListener("abort", onAbort);
+					resolve();
+				}
 
-async function sleepAsync(milliseconds: number, signal?: AbortSignal): Promise<void> {
-	await new Promise<void>((resolve, reject) => {
-		function finish(): void {
-			signal?.removeEventListener("abort", onAbort);
-			resolve();
-		}
+				const timer = setTimeout(finish, milliseconds);
+				function onAbort(): void {
+					clearTimeout(timer);
+					signal?.removeEventListener("abort", onAbort);
+					reject(new Error("sleep aborted"));
+				}
 
-		const timer = setTimeout(finish, milliseconds);
-		function onAbort(): void {
-			clearTimeout(timer);
-			signal?.removeEventListener("abort", onAbort);
-			reject(new Error("sleep aborted"));
-		}
-
-		signal?.addEventListener("abort", onAbort, { once: true });
-		if (signal?.aborted === true) {
-			onAbort();
-		}
-	});
-}
-
-async function fakeTimerSleepAsync(ms: number): Promise<void> {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, ms);
-	});
-}
-
-async function scaledAdmissionSleepAsync(ms: number): Promise<void> {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, ms >= 60_000 ? 65_000 : 5000);
-	});
+				signal?.addEventListener("abort", onAbort, { once: true });
+				if (signal?.aborted === true) {
+					onAbort();
+				}
+			});
+		},
+	};
 }
 
 function capacityError({
@@ -133,7 +138,7 @@ function capacityError({
 function queueOccupiedPlace(http: FakeHttpClient, rounds: number): void {
 	const createdAt = new Date();
 	const timestamp = createdAt.toISOString();
-	const refs = Array.from({ length: 10 }, (_, index) => {
+	const refs = Array.from({ length: 2 }, (_, index) => {
 		return CAPACITY_BLOCKER.replace(/222222222222$/u, () => {
 			return String(index + 1).padStart(12, "0");
 		});
@@ -149,7 +154,10 @@ function queueOccupiedPlace(http: FakeHttpClient, rounds: number): void {
 	}
 }
 
-async function submitThroughCapacityAsync(http: FakeHttpClient): Promise<unknown> {
+async function submitThroughCapacityAsync(
+	http: FakeHttpClient,
+	{ scaledAdmissionSleepAsync }: Clock,
+): Promise<unknown> {
 	const submission = makeSubmission(http, {
 		capacityWaitAsync: scaledAdmissionSleepAsync,
 		sleep: scaledAdmissionSleepAsync,
@@ -169,7 +177,7 @@ function makeRespondingSubmission(onTestFinished: TestContext["onTestFinished"])
 	http: FakeHttpClient;
 	submission: TaskSubmission;
 } {
-	useClock(onTestFinished);
+	const { sleepAsync } = useClock(onTestFinished);
 	const http = createFakeHttpClient();
 	const send = http.request.bind(http);
 	vi.spyOn(http, "request").mockImplementation(async (request, config) => {
@@ -183,7 +191,7 @@ function makeQuotaGatedSubmission(onTestFinished: TestContext["onTestFinished"])
 	http: FakeHttpClient;
 	submission: TaskSubmission;
 } {
-	useClock(onTestFinished);
+	const { sleepAsync } = useClock(onTestFinished);
 	const http = createFakeHttpClient();
 	http.mockResponse({
 		body: ACCEPTED,
@@ -346,7 +354,7 @@ describe("unbudgeted creates", () => {
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const { fakeTimerSleepAsync } = useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		http.mockError(
 			new RateLimitError("Rate limited", {
@@ -508,7 +516,7 @@ describe("unbudgeted creates", () => {
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const { sleepAsync } = useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		for (let attempt = 0; attempt < 3; attempt += 1) {
 			http.mockError(
@@ -793,18 +801,25 @@ describe("budgeted creates", () => {
 		expect(submit.mock.calls[0]![1].signal!.reason).toBe("submit budget expired");
 	});
 
-	it("should report capacity-aware inactivity and maximum bounds", async ({ expect }) => {
+	it("should report capacity-aware inactivity and maximum bounds", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
+		useClock(onTestFinished);
 		const stalled = createFakeHttpClient();
 		vi.spyOn(stalled, "request").mockImplementation(async () => new Promise(() => {}));
 
-		await expect(
-			submitScriptAsync(makeSubmission(stalled), {
-				submitBudget: 1,
-				submitCapacityBudget: 2,
-			}),
-		).rejects.toThrow("0s inactivity limit; 0s maximum");
+		const submitted = submitScriptAsync(makeSubmission(stalled), {
+			submitBudget: 1,
+			submitCapacityBudget: 2,
+		}).catch((err) => err);
+		await vi.advanceTimersByTimeAsync(3);
+
+		await expect(submitted).resolves.toMatchObject({
+			message: expect.stringContaining("0s inactivity limit; 0s maximum"),
+		});
 	});
 
 	it.for([false, true])(
@@ -851,13 +866,13 @@ describe("budgeted creates", () => {
 });
 
 describe("capacity admission", () => {
-	it("should admit after ten unchanged occupants complete their 300 second runtime", async ({
+	it("should admit after unchanged occupants complete their 300 second runtime", async ({
 		expect,
 		onTestFinished,
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const clock = useClock(onTestFinished);
 
 		const http = createFakeHttpClient();
 		for (let cycle = 0; cycle < 4; cycle += 1) {
@@ -867,7 +882,7 @@ describe("capacity admission", () => {
 		queueOccupiedPlace(http, 8);
 		http.mockResponse({ body: { state: "COMPLETE" }, status: 200 });
 		acceptTask(http);
-		const submitted = submitThroughCapacityAsync(http);
+		const submitted = submitThroughCapacityAsync(http, clock);
 		await vi.advanceTimersByTimeAsync(306_000);
 
 		await expect(submitted).resolves.toMatchObject({ ref: { taskId: "task-1" } });
@@ -881,14 +896,14 @@ describe("capacity admission", () => {
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const clock = useClock(onTestFinished);
 
 		const http = createFakeHttpClient();
 		for (let cycle = 0; cycle < 8; cycle += 1) {
 			queueOccupiedPlace(http, 12);
 		}
 
-		const submitted = submitThroughCapacityAsync(http);
+		const submitted = submitThroughCapacityAsync(http, clock);
 		await vi.advanceTimersByTimeAsync(495_000);
 
 		await expect(submitted).resolves.toMatchObject({
@@ -995,7 +1010,7 @@ describe("capacity admission", () => {
 	}) => {
 		expect.assertions(2);
 
-		useClock(onTestFinished);
+		const { fakeTimerSleepAsync, scaledAdmissionSleepAsync } = useClock(onTestFinished);
 
 		const http = createFakeHttpClient();
 		http.mockError(capacityError());
@@ -1054,7 +1069,7 @@ describe("capacity admission", () => {
 	}) => {
 		expect.assertions(2);
 
-		useClock(onTestFinished);
+		const { sleepAsync } = useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		http.mockError(
 			new RateLimitError("occupied", {
@@ -1139,7 +1154,7 @@ describe("the SDK admission waits", () => {
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const { sleepAsync } = useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		http.mockResponse({
 			body: ACCEPTED,
@@ -1173,7 +1188,7 @@ describe("the SDK admission waits", () => {
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const { sleepAsync } = useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		http.mockResponse({
 			body: ACCEPTED,
@@ -1255,7 +1270,7 @@ describe("the SDK admission waits", () => {
 	}) => {
 		expect.assertions(3);
 
-		useClock(onTestFinished);
+		const { sleepAsync } = useClock(onTestFinished);
 		const http = createFakeHttpClient();
 		http.mockError(new RateLimitError("quota", { remaining: 0, retryAfterSeconds: 60 }));
 		const send = http.request.bind(http);

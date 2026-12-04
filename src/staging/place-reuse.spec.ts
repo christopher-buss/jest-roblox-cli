@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import type { Buffer } from "node:buffer";
 import * as path from "node:path";
 import process from "node:process";
-import { setTimeout as delayAsync } from "node:timers/promises";
+import { setImmediate as yieldAsync } from "node:timers/promises";
 import { describe, it, vi } from "vitest";
 import type { MockInstance } from "vitest";
 
@@ -349,7 +349,7 @@ function stageInputs() {
 	});
 	const readFile = fileSystem.promises.readFile.bind(fileSystem.promises);
 	vi.spyOn(fileSystem.promises, "readFile").mockImplementation(async (...args) => {
-		await delayAsync(0);
+		await yieldAsync();
 		return readFile(...args);
 	});
 	return { fileSystem, projectFile, projectJson };
@@ -361,9 +361,9 @@ describe(computePlaceInputsKeyAsync, () => {
 
 		const { fileSystem, projectFile, projectJson } = stageInputs();
 		let wasEventLoopReached = false;
-		setTimeout(() => {
+		setImmediate(() => {
 			wasEventLoopReached = true;
-		}, 0);
+		});
 		const key = await computePlaceInputsKeyAsync({
 			digestCacheFile: path.join(path.dirname(projectFile), "input-digests"),
 			fileSystem,

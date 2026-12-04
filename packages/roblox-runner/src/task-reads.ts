@@ -12,9 +12,11 @@ const POLL_RETRYABLE_TRANSPORT_CODES = [...TRANSIENT_TRANSPORT_CODES, RESPONSE_U
 
 export class TaskReads {
 	private readonly luau: LuauExecutionClient;
+	private readonly pollDelay: ((elapsedMs: number) => number) | undefined;
 
-	constructor(luau: LuauExecutionClient) {
+	constructor(luau: LuauExecutionClient, pollDelay?: (elapsedMs: number) => number) {
 		this.luau = luau;
+		this.pollDelay = pollDelay;
 	}
 
 	public async pollAsync({
@@ -30,6 +32,7 @@ export class TaskReads {
 	}): Promise<Result<LuauExecutionTask, OpenCloudError>> {
 		return this.luau.tasks.pollUntilDone(ref, {
 			...(deadlineMs === undefined ? {} : { deadlineMs }),
+			...(this.pollDelay === undefined ? {} : { pollDelay: this.pollDelay }),
 			retryableTransportCodes: POLL_RETRYABLE_TRANSPORT_CODES,
 			...(signal === undefined ? {} : { signal }),
 			timeoutMs,

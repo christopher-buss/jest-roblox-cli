@@ -51,6 +51,11 @@ export interface OcaleRunnerOptions extends Pick<
 	 */
 	maxRetries?: number | undefined;
 	/**
+	 * Delay before each task poll, given the time since polling began.
+	 * Defaults to the Open Cloud client's own cadence.
+	 */
+	pollDelay?: (elapsedMs: number) => number;
+	/**
 	 * Supply place bytes without accessing the host filesystem.
 	 */
 	readFile?: (filePath: string) => buffer.Buffer;
@@ -74,7 +79,7 @@ export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
 		const clientOptions = createClientOptions(credentials.apiKey, options);
 		const luau = new LuauExecutionClient(clientOptions);
 
-		this.reads = new TaskReads(luau);
+		this.reads = new TaskReads(luau, options?.pollDelay);
 		this.submission = new TaskSubmission({
 			capacityWaitAsync: options?.capacityWaitAsync,
 			clientOptions,

@@ -3,9 +3,10 @@ import { fromAny } from "@total-typescript/shoehorn";
 import type * as childProcess from "node:child_process";
 import * as path from "node:path";
 import process from "node:process";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 import type { MockInstance } from "vitest";
 
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { spawnTsgoAsync } from "./tsgo.ts";
@@ -64,6 +65,12 @@ async function spawnFlagsAsync(fileSystem: FileSystem, tsconfig?: string): Promi
 
 	return invocations[0]!.slice(1);
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => spawnFlagsAsync(readingText("{}"))),
+);
 
 describe(spawnTsgoAsync, () => {
 	it("should name tsgo when the run deadline kills it", async ({ expect }) => {

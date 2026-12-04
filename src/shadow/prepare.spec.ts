@@ -8,7 +8,7 @@ import * as crypto from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
 import type { Except } from "type-fest";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 import type { MockInstance } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
@@ -31,6 +31,7 @@ import {
 import { movableClockCollector, tickingClockCollector } from "#test/helpers/unit/movable-clock.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { BuildManifestProject } from "../coverage-data/build-manifest.ts";
 import type {
@@ -159,6 +160,261 @@ async function prepareSeededAsync() {
 
 	return { ...mocks, fileSystem, result, volume };
 }
+
+function seedNarrowableRoot(volume: MemoryVolume): void {
+	volume.mkdirSync(process.cwd(), { recursive: true });
+	volume.writeFileSync(
+		"default.project.json",
+		JSON.stringify({
+			name: "test",
+			tree: { $className: "DataModel", ReplicatedStorage: { $path: "out" } },
+		}),
+	);
+	volume.mkdirSync("out/modules/ecs", { recursive: true });
+	volume.mkdirSync("out/client", { recursive: true });
+	volume.writeFileSync("out/modules/ecs/world.luau", "local x = 1");
+	volume.writeFileSync("out/modules/net.luau", "local x = 2");
+	volume.writeFileSync("out/client/button.luau", "local x = 3");
+	volume.writeFileSync("out/loose.luau", "local x = 4");
+}
+
+const bakeMounts = {
+	server: "game.ServerScriptService",
+	shared: "game.ReplicatedStorage",
+};
+
+function seedMultiMountRoot(volume: MemoryVolume): void {
+	volume.mkdirSync(process.cwd(), { recursive: true });
+	volume.writeFileSync(
+		"default.project.json",
+		JSON.stringify({
+			name: "test",
+			tree: {
+				$className: "DataModel",
+				ReplicatedStorage: { $path: "out/shared" },
+				ServerScriptService: { $path: "out/server" },
+			},
+		}),
+	);
+
+	for (const name of Object.keys(bakeMounts)) {
+		volume.mkdirSync(`out/${name}`, { recursive: true });
+		volume.writeFileSync(`out/${name}/init.luau`, `local ${name} = 1`);
+	}
+}
+
+async function warmNarrowingAndBakeAsync(): Promise<void> {
+	const narrowed = createMemoryFileSystem();
+	seedNarrowableRoot(narrowed.volume);
+	const narrowedConfig = makeConfig({
+		collectCoverageFrom: ["**/ecs/**"],
+		luauRoots: ["out"],
+		rootDir: process.cwd(),
+	});
+	const narrowedSeams = {
+		...setupMocks(narrowed.volume),
+		fileSystem: narrowed.fileSystem,
+		tsconfigReader: noTsconfig,
+	};
+	await prepareCoverageAsync(narrowedConfig, narrowedSeams);
+	await prepareCoverageAsync(narrowedConfig, narrowedSeams);
+
+	const baked = createMemoryFileSystem();
+	seedMultiMountRoot(baked.volume);
+	const bakedConfig = makeConfig({ luauRoots: ["out"], rootDir: process.cwd() });
+	const bakedSeams = {
+		...setupMocks(baked.volume),
+		bake: stubBake(
+			baked.fileSystem,
+			Object.keys(bakeMounts).map((name) => `out/${name}`),
+		),
+		fileSystem: baked.fileSystem,
+		tsconfigReader: noTsconfig,
+	};
+	await prepareCoverageAsync(bakedConfig, bakedSeams);
+	await prepareCoverageAsync(bakedConfig, bakedSeams);
+}
+
+async function seedTwoRootsAsync() {
+	const { fileSystem, volume } = createMemoryFileSystem();
+
+	volume.mkdirSync("out-tsc/test", { recursive: true });
+	volume.writeFileSync(COVERED_FILE, "local x = 1");
+	volume.mkdirSync("out-tsc/vendor", { recursive: true });
+	volume.writeFileSync("out-tsc/vendor/dep.luau", "local d = 1");
+	volume.writeFileSync(
+		"default.project.json",
+		JSON.stringify({
+			name: "test",
+			tree: {
+				$className: "DataModel",
+				ReplicatedStorage: { $path: "out-tsc/test" },
+				ServerScriptService: { $path: "out-tsc/vendor" },
+			},
+		}),
+	);
+
+	return { ...setupMocks(volume), fileSystem, volume };
+}
+
+function twoRootConfig(): ResolvedConfig {
+	return makeConfig({
+		collectCoverageFrom: [COVERED_FILE],
+		luauRoots: ["out-tsc/test", "out-tsc/vendor"],
+		rootDir: ".",
+	});
+}
+
+async function prepareTwoRootsAsync() {
+	const seeded = await seedTwoRootsAsync();
+	const result = await prepareCoverageAsync(twoRootConfig(), {
+		childProcess: seeded.childProcess,
+		fileSystem: seeded.fileSystem,
+		tsconfigReader: noTsconfig,
+	});
+	return { ...seeded, result };
+}
+
+function seedPreviousManifest(
+	volume: MemoryVolume,
+	manifest: Except<CoverageManifest, "buildId"> & { buildId?: string },
+) {
+	volume.mkdirSync(".jest-roblox/coverage", { recursive: true });
+	volume.writeFileSync(
+		".jest-roblox/coverage/coverage-manifest.json",
+		JSON.stringify({
+			buildId: "prev-build-id",
+			copyIgnoreHash: DEFAULT_COPY_IGNORE_HASH,
+			...manifest,
+		}),
+	);
+}
+
+function sha256(content: string): string {
+	return crypto.createHash("sha256").update(content).digest("hex");
+}
+
+function makeFileRecord(
+	overrides: Partial<InstrumentedFileRecord> & { key: string },
+): InstrumentedFileRecord {
+	return {
+		branchCount: 0,
+		coverageMapPath: overrides.key.replace(/\.luau$/, ".cov-map.json"),
+		functionCount: 0,
+		instrumentedLuauPath: `.jest-roblox/coverage/${overrides.key}`,
+		originalLuauPath: overrides.key,
+		sourceHash: sha256("local x = 1"),
+		sourceMapPath: `${overrides.key}.map`,
+		statementCount: 0,
+		...overrides,
+	};
+}
+
+function setupMemoryMocks() {
+	const memory = createMemoryFileSystem();
+	return { ...memory, ...setupMocks(memory.volume) };
+}
+
+function packageRecord({ name, source }: { name: string; source: string }): InstrumentedFileRecord {
+	return makeFileRecord({
+		key: `packages/${name}/out/init.luau`,
+		coverageMapPath: `.jest-roblox/coverage/packages/${name}/out/init.cov-map.json`,
+		instrumentedLuauPath: `.jest-roblox/coverage/packages/${name}/out/init.luau`,
+		sourceHash: sha256(source),
+	});
+}
+
+function writeShadowFiles(volume: MemoryVolume, records: Array<InstrumentedFileRecord>): void {
+	for (const record of records) {
+		volume.mkdirSync(path.posix.dirname(record.instrumentedLuauPath), {
+			recursive: true,
+		});
+		volume.writeFileSync(record.instrumentedLuauPath, "-- instrumented");
+		volume.writeFileSync(record.coverageMapPath, "{}");
+	}
+}
+
+async function prepareNarrowedAsync() {
+	const { fileSystem, volume } = createMemoryFileSystem();
+	seedNarrowableRoot(volume);
+	const mocks = setupMocks(volume);
+	const config = makeConfig({
+		collectCoverageFrom: ["**/ecs/**"],
+		luauRoots: ["out"],
+		rootDir: process.cwd(),
+	});
+	const result = await prepareCoverageAsync(config, {
+		childProcess: mocks.childProcess,
+		fileSystem,
+		instrumenter: mocks.instrumenter,
+		tsconfigReader: noTsconfig,
+	});
+
+	return { ...mocks, config, fileSystem, result, volume };
+}
+
+async function prepareMultiRootRunAsync() {
+	const { childProcess, fileSystem, volume } = setupMemoryMocks();
+	seedPackageRoots(volume);
+
+	const coreRecord = packageRecord({ name: "core", source: "local a = 1" });
+	const utilsRecord = packageRecord({ name: "utils", source: "local b = 2" });
+	writeShadowFiles(volume, [coreRecord, utilsRecord]);
+
+	volume.mkdirSync(".jest-roblox/place", { recursive: true });
+	volume.writeFileSync(".jest-roblox/place/game.rbxl", "RBXL");
+
+	seedPreviousManifest(volume, {
+		files: {
+			"packages/core/out/init.luau": coreRecord,
+			"packages/utils/out/init.luau": utilsRecord,
+		},
+		generatedAt: isoNow(),
+		instrumenterVersion: INSTRUMENTER_VERSION,
+		luauRoots: ["packages/core/out", "packages/utils/out"],
+		nonInstrumentedFiles: {},
+		placeFilePath: ".jest-roblox/place/game.rbxl",
+		rojoInputsHash: rojoInputsHash(fileSystem, {
+			rojoProjectPath: path.join(PROJECT_DIR, "default.project.json"),
+			rootDirectory: PROJECT_DIR,
+		}),
+		shadowDir: ".jest-roblox/coverage",
+		version: MANIFEST_VERSION,
+	});
+
+	const config = makeConfig({ luauRoots: ["packages/core/out", "packages/utils/out"] });
+	await prepareCoverageAsync(config, { childProcess, fileSystem, tsconfigReader: noTsconfig });
+
+	return { childProcess, config, coreRecord, fileSystem, volume };
+}
+
+const it = baseIt
+	.extend(
+		"warm",
+		{ auto: true, scope: "file" },
+		warmUp(async () => {
+			const { fileSystem, volume } = seedFilesystem();
+			await prepareRootAsync({ childProcess: setupMocks(volume).childProcess, fileSystem });
+			volume.mkdirSync("out-tsc/test/ui", { recursive: true });
+			volume.writeFileSync(UNCOVERED_FILE, "local y = 2");
+			const narrowed = makeConfig({
+				collectCoverageFrom: [COVERED_FILE],
+				luauRoots: ["out-tsc/test"],
+			});
+			const seams = { ...setupMocks(volume), fileSystem, tsconfigReader: noTsconfig };
+			await prepareCoverageAsync(narrowed, seams);
+			await prepareCoverageAsync(narrowed, seams);
+			volume.writeFileSync(UNCOVERED_FILE, "local y = 3");
+			await prepareCoverageAsync(narrowed, seams);
+			await warmNarrowingAndBakeAsync();
+		}),
+	)
+	.extend("twoRoots", { auto: true, scope: "file" }, prepareTwoRootsAsync)
+	.extend("reusedTwoRoots", { auto: true, scope: "file" }, prepareTwoRootsAsync)
+	.extend("editedTwoRoots", { auto: true, scope: "file" }, prepareTwoRootsAsync)
+	.extend("multiRootIncremental", { auto: true, scope: "file" }, prepareMultiRootRunAsync)
+	.extend("narrowed", { auto: true, scope: "file" }, prepareNarrowedAsync)
+	.extend("refillableNarrowed", { auto: true, scope: "file" }, prepareNarrowedAsync);
 
 function makeBake(run: ShadowBake["run"]): ShadowBake {
 	return { isBakeOwned: () => false, run, stubMounts: () => [] };
@@ -1068,65 +1324,21 @@ describe(prepareCoverageAsync, () => {
 			expect(volume.existsSync(`.jest-roblox/coverage/${UNCOVERED_FILE}`)).toBeTrue();
 		});
 
-		async function seedTwoRootsAsync() {
-			const { fileSystem, volume } = createMemoryFileSystem();
-
-			volume.mkdirSync("out-tsc/test", { recursive: true });
-			volume.writeFileSync(COVERED_FILE, "local x = 1");
-			volume.mkdirSync("out-tsc/vendor", { recursive: true });
-			volume.writeFileSync("out-tsc/vendor/dep.luau", "local d = 1");
-			volume.writeFileSync(
-				"default.project.json",
-				JSON.stringify({
-					name: "test",
-					tree: {
-						$className: "DataModel",
-						ReplicatedStorage: { $path: "out-tsc/test" },
-						ServerScriptService: { $path: "out-tsc/vendor" },
-					},
-				}),
-			);
-
-			return { ...setupMocks(volume), fileSystem, volume };
-		}
-
-		function twoRootConfig(): ResolvedConfig {
-			return makeConfig({
-				collectCoverageFrom: [COVERED_FILE],
-				luauRoots: ["out-tsc/test", "out-tsc/vendor"],
-				rootDir: ".",
-			});
-		}
-
-		it("should leave a root the universe never touches out of the shadow", async ({
+		it("should leave a root the universe never touches out of the shadow", ({
 			expect,
+			twoRoots: { result, volume },
 		}) => {
 			expect.assertions(2);
-
-			const { childProcess, fileSystem, volume } = await seedTwoRootsAsync();
-
-			const result = await prepareCoverageAsync(twoRootConfig(), {
-				childProcess,
-				fileSystem,
-				tsconfigReader: noTsconfig,
-			});
 
 			expect(result.manifest.luauRoots).toStrictEqual(["out-tsc/test"]);
 			expect(volume.existsSync(".jest-roblox/coverage/out-tsc/vendor")).toBeFalse();
 		});
 
-		it("should keep a root with no shadow mounted on the source it already served", async ({
+		it("should keep a root with no shadow mounted on the source it already served", ({
 			expect,
+			twoRoots: { volume },
 		}) => {
 			expect.assertions(2);
-
-			const { childProcess, fileSystem, volume } = await seedTwoRootsAsync();
-
-			await prepareCoverageAsync(twoRootConfig(), {
-				childProcess,
-				fileSystem,
-				tsconfigReader: noTsconfig,
-			});
 
 			const written = readRojoProjectJson(volume);
 
@@ -1138,16 +1350,11 @@ describe(prepareCoverageAsync, () => {
 			);
 		});
 
-		it("should reuse the place when nothing under either root changed", async ({ expect }) => {
+		it("should reuse the place when nothing under either root changed", async ({
+			expect,
+			reusedTwoRoots: { childProcess, fileSystem },
+		}) => {
 			expect.assertions(1);
-
-			const { childProcess, fileSystem } = await seedTwoRootsAsync();
-
-			await prepareCoverageAsync(twoRootConfig(), {
-				childProcess,
-				fileSystem,
-				tsconfigReader: noTsconfig,
-			});
 
 			const second = await prepareCoverageAsync(twoRootConfig(), {
 				childProcess,
@@ -1159,17 +1366,11 @@ describe(prepareCoverageAsync, () => {
 		});
 
 		it("should rebuild when a file changes in a root the universe never touches", async ({
+			editedTwoRoots: { childProcess, fileSystem, volume },
 			expect,
 		}) => {
 			expect.assertions(1);
 
-			const { childProcess, fileSystem, volume } = await seedTwoRootsAsync();
-
-			await prepareCoverageAsync(twoRootConfig(), {
-				childProcess,
-				fileSystem,
-				tsconfigReader: noTsconfig,
-			});
 			volume.writeFileSync("out-tsc/vendor/dep.luau", "local d = 2");
 
 			const second = await prepareCoverageAsync(twoRootConfig(), {
@@ -1288,41 +1489,6 @@ describe(prepareCoverageAsync, () => {
 	});
 
 	describe("when running in incremental mode", () => {
-		function sha256(content: string): string {
-			return crypto.createHash("sha256").update(content).digest("hex");
-		}
-
-		function makeFileRecord(
-			overrides: Partial<InstrumentedFileRecord> & { key: string },
-		): InstrumentedFileRecord {
-			return {
-				branchCount: 0,
-				coverageMapPath: overrides.key.replace(/\.luau$/, ".cov-map.json"),
-				functionCount: 0,
-				instrumentedLuauPath: `.jest-roblox/coverage/${overrides.key}`,
-				originalLuauPath: overrides.key,
-				sourceHash: sha256("local x = 1"),
-				sourceMapPath: `${overrides.key}.map`,
-				statementCount: 0,
-				...overrides,
-			};
-		}
-
-		function seedPreviousManifest(
-			volume: MemoryVolume,
-			manifest: Except<CoverageManifest, "buildId"> & { buildId?: string },
-		) {
-			volume.mkdirSync(".jest-roblox/coverage", { recursive: true });
-			volume.writeFileSync(
-				".jest-roblox/coverage/coverage-manifest.json",
-				JSON.stringify({
-					buildId: "prev-build-id",
-					copyIgnoreHash: DEFAULT_COPY_IGNORE_HASH,
-					...manifest,
-				}),
-			);
-		}
-
 		async function seedIncrementalScenarioAsync(
 			fileSystem: FileSystem,
 			{
@@ -1394,11 +1560,6 @@ describe(prepareCoverageAsync, () => {
 			});
 		}
 
-		function setupMemoryMocks() {
-			const memory = createMemoryFileSystem();
-			return { ...memory, ...setupMocks(memory.volume) };
-		}
-
 		async function seedCachedSpecAsync({
 			fileSystem,
 			specContent,
@@ -1460,34 +1621,6 @@ describe(prepareCoverageAsync, () => {
 					version: BUILD_MANIFEST_VERSION,
 				}),
 			);
-		}
-
-		function packageRecord({
-			name,
-			source,
-		}: {
-			name: string;
-			source: string;
-		}): InstrumentedFileRecord {
-			return makeFileRecord({
-				key: `packages/${name}/out/init.luau`,
-				coverageMapPath: `.jest-roblox/coverage/packages/${name}/out/init.cov-map.json`,
-				instrumentedLuauPath: `.jest-roblox/coverage/packages/${name}/out/init.luau`,
-				sourceHash: sha256(source),
-			});
-		}
-
-		function writeShadowFiles(
-			volume: MemoryVolume,
-			records: Array<InstrumentedFileRecord>,
-		): void {
-			for (const record of records) {
-				volume.mkdirSync(path.posix.dirname(record.instrumentedLuauPath), {
-					recursive: true,
-				});
-				volume.writeFileSync(record.instrumentedLuauPath, "-- instrumented");
-				volume.writeFileSync(record.coverageMapPath, "{}");
-			}
 		}
 
 		it("should store sourceHash in each file record", async ({ expect }) => {
@@ -2058,46 +2191,12 @@ describe(prepareCoverageAsync, () => {
 			);
 		});
 
-		it("should handle incremental mode across multiple luauRoots", async ({ expect }) => {
+		it("should handle incremental mode across multiple luauRoots", async ({
+			expect,
+			multiRootIncremental: { childProcess, config, coreRecord, fileSystem, volume },
+		}) => {
 			expect.assertions(2);
 
-			const { childProcess, fileSystem, volume } = setupMemoryMocks();
-			seedPackageRoots(volume);
-
-			const coreRecord = packageRecord({ name: "core", source: "local a = 1" });
-			const utilsRecord = packageRecord({ name: "utils", source: "local b = 2" });
-			writeShadowFiles(volume, [coreRecord, utilsRecord]);
-
-			volume.mkdirSync(".jest-roblox/place", { recursive: true });
-			volume.writeFileSync(".jest-roblox/place/game.rbxl", "RBXL");
-
-			seedPreviousManifest(volume, {
-				files: {
-					"packages/core/out/init.luau": coreRecord,
-					"packages/utils/out/init.luau": utilsRecord,
-				},
-				generatedAt: isoNow(),
-				instrumenterVersion: INSTRUMENTER_VERSION,
-				luauRoots: ["packages/core/out", "packages/utils/out"],
-				nonInstrumentedFiles: {},
-				placeFilePath: ".jest-roblox/place/game.rbxl",
-				rojoInputsHash: rojoInputsHash(fileSystem, {
-					rojoProjectPath: path.join(PROJECT_DIR, "default.project.json"),
-					rootDirectory: PROJECT_DIR,
-				}),
-				shadowDir: ".jest-roblox/coverage",
-				version: MANIFEST_VERSION,
-			});
-
-			const config = makeConfig({
-				luauRoots: ["packages/core/out", "packages/utils/out"],
-			});
-
-			await prepareCoverageAsync(config, {
-				childProcess,
-				fileSystem,
-				tsconfigReader: noTsconfig,
-			});
 			const result = await prepareCoverageAsync(config, {
 				childProcess,
 				fileSystem,
@@ -3347,42 +3446,6 @@ describe(toCoverageArtifacts, () => {
 });
 
 describe("narrowing to the coverage universe", () => {
-	function seedNarrowableRoot(volume: MemoryVolume): void {
-		volume.mkdirSync(process.cwd(), { recursive: true });
-		volume.writeFileSync(
-			"default.project.json",
-			JSON.stringify({
-				name: "test",
-				tree: { $className: "DataModel", ReplicatedStorage: { $path: "out" } },
-			}),
-		);
-		volume.mkdirSync("out/modules/ecs", { recursive: true });
-		volume.mkdirSync("out/client", { recursive: true });
-		volume.writeFileSync("out/modules/ecs/world.luau", "local x = 1");
-		volume.writeFileSync("out/modules/net.luau", "local x = 2");
-		volume.writeFileSync("out/client/button.luau", "local x = 3");
-		volume.writeFileSync("out/loose.luau", "local x = 4");
-	}
-
-	async function prepareNarrowedAsync() {
-		const { fileSystem, volume } = createMemoryFileSystem();
-		seedNarrowableRoot(volume);
-		const mocks = setupMocks(volume);
-		const config = makeConfig({
-			collectCoverageFrom: ["**/ecs/**"],
-			luauRoots: ["out"],
-			rootDir: process.cwd(),
-		});
-		const result = await prepareCoverageAsync(config, {
-			childProcess: mocks.childProcess,
-			fileSystem,
-			instrumenter: mocks.instrumenter,
-			tsconfigReader: noTsconfig,
-		});
-
-		return { ...mocks, config, fileSystem, result, volume };
-	}
-
 	it("should mirror only the subtrees the universe resolves to", async ({ expect }) => {
 		expect.assertions(3);
 
@@ -3411,10 +3474,11 @@ describe("narrowing to the coverage universe", () => {
 		expect(volume.existsSync(".jest-roblox/coverage/out/modules/net.luau")).toBeFalse();
 	});
 
-	it("should carry each demoted level's loose files onto the spine", async ({ expect }) => {
+	it("should carry each demoted level's loose files onto the spine", ({
+		expect,
+		narrowed: { result, volume },
+	}) => {
 		expect.assertions(3);
-
-		const { result, volume } = await prepareNarrowedAsync();
 
 		expect(volume.existsSync(".jest-roblox/coverage/.spine/out/.self/loose.luau")).toBeTrue();
 		expect(
@@ -3426,11 +3490,12 @@ describe("narrowing to the coverage universe", () => {
 		]);
 	});
 
-	it("should refill a spine leaf a warm run recorded elsewhere", async ({ expect }) => {
+	it("should refill a spine leaf a warm run recorded elsewhere", async ({
+		expect,
+		refillableNarrowed: { childProcess, config, fileSystem, instrumenter, volume },
+	}) => {
 		expect.assertions(2);
 
-		const { childProcess, config, fileSystem, instrumenter, volume } =
-			await prepareNarrowedAsync();
 		const mirrored = [
 			{ name: "loose.luau", level: "out" },
 			{ name: "net.luau", level: "out/modules" },
@@ -3458,10 +3523,8 @@ describe("narrowing to the coverage universe", () => {
 		expect(result.rebuilt).toBeTrue();
 	});
 
-	it("should record the narrowed roots in the manifest", async ({ expect }) => {
+	it("should record the narrowed roots in the manifest", ({ expect, narrowed: { result } }) => {
 		expect.assertions(1);
-
-		const { result } = await prepareNarrowedAsync();
 
 		expect(result.manifest.luauRoots).toStrictEqual(["out/modules/ecs"]);
 	});
@@ -3561,31 +3624,6 @@ describe("when hashing the rojo build inputs", () => {
 });
 
 describe("when a run bakes generated jest.config stubs into the shadow", () => {
-	const mounts = {
-		server: "game.ServerScriptService",
-		shared: "game.ReplicatedStorage",
-	};
-
-	function seedMultiMountRoot(volume: MemoryVolume): void {
-		volume.mkdirSync(process.cwd(), { recursive: true });
-		volume.writeFileSync(
-			"default.project.json",
-			JSON.stringify({
-				name: "test",
-				tree: {
-					$className: "DataModel",
-					ReplicatedStorage: { $path: "out/shared" },
-					ServerScriptService: { $path: "out/server" },
-				},
-			}),
-		);
-
-		for (const name of Object.keys(mounts)) {
-			volume.mkdirSync(`out/${name}`, { recursive: true });
-			volume.writeFileSync(`out/${name}/init.luau`, `local ${name} = 1`);
-		}
-	}
-
 	function stageBake(
 		fileSystem: FileSystem,
 		extraMounts: Record<string, string> = {},
@@ -3594,7 +3632,7 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 		config: ResolvedConfig;
 	} {
 		const config = makeConfig({ luauRoots: ["out"], rootDir: process.cwd() });
-		const names = Object.keys({ ...mounts, ...extraMounts });
+		const names = Object.keys({ ...bakeMounts, ...extraMounts });
 		return {
 			bake: stubBake(
 				fileSystem,

@@ -17,7 +17,11 @@ export default mergeConfig(
 				reporter: ["text", "json", "json-summary"],
 			},
 			projects: [
-				unitProject,
+				mergeConfig(unitProject, {
+					test: {
+						setupFiles: ["./test/setup/warm-runtime.ts"],
+					},
+				}),
 				{
 					extends: true,
 					test: {

@@ -1,3 +1,4 @@
+import type { OpenCloudError, Result } from "@bedrock-rbx/ocale";
 import { createFakeHttpClient, type FakeHttpClient } from "@bedrock-rbx/ocale/testing";
 
 import { type } from "arktype";
@@ -6,6 +7,11 @@ import { assert, describe, it } from "vitest";
 import { SortedMapInbox } from "./sorted-map-inbox.ts";
 
 const payloadSchema = type("string");
+
+function failureOf(result: Result<unknown, OpenCloudError>): OpenCloudError {
+	assert(!result.success, "expected a failure");
+	return result.err;
+}
 
 function makeInbox(httpClient: FakeHttpClient): SortedMapInbox<string> {
 	return new SortedMapInbox<string>({
@@ -55,9 +61,8 @@ describe(SortedMapInbox, () => {
 		http.mockApiError({ message: "Forbidden", statusCode: 403 });
 
 		const read = await makeInbox(http).readAllAsync();
-		assert(!read.success, "expected a failed read");
 
-		expect(read.err.message).toContain("Forbidden");
+		expect(failureOf(read).message).toContain("Forbidden");
 	});
 
 	it("should delete one entry by its id", async ({ expect }) => {
@@ -83,8 +88,7 @@ describe(SortedMapInbox, () => {
 		http.mockApiError({ message: "Forbidden", statusCode: 403 });
 
 		const deleted = await makeInbox(http).deleteAsync("task-a-1");
-		assert(!deleted.success, "expected a failed delete");
 
-		expect(deleted.err.message).toContain("Forbidden");
+		expect(failureOf(deleted).message).toContain("Forbidden");
 	});
 });

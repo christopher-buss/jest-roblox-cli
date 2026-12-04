@@ -3,9 +3,19 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import hljs from "highlight.js/lib/core";
 import { stripVTControlCharacters } from "node:util";
 import color from "tinyrainbow";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import { highlightCode } from "./highlight.ts";
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		highlightCode("file.ts", "const x = () => 1;");
+		highlightCode("file.luau", "local x = 1");
+	}),
+);
 
 describe(highlightCode, () => {
 	describe("language detection", () => {

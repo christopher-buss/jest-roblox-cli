@@ -86,8 +86,10 @@ function isCompositeProject({
 	}
 }
 
+const requireFromHere = createRequire(import.meta.url);
+
 function defaultResolveModule(specifier: string): string {
-	return createRequire(import.meta.url).resolve(specifier);
+	return requireFromHere.resolve(specifier);
 }
 
 function resolveManifest(

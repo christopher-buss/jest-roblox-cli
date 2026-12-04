@@ -5,7 +5,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 import type { Except } from "type-fest";
-import { assert, describe, it, type Mock, vi } from "vitest";
+import { assert, it as baseIt, describe, type Mock, vi } from "vitest";
 
 import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.ts";
 import { createLuteChildProcess } from "#test/helpers/unit/lute-child-process.ts";
@@ -15,6 +15,7 @@ import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/run-constants.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import { recordingTimingCollector } from "#test/helpers/unit/workspace-timing-recorder.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult } from "../backends/interface.ts";
@@ -171,18 +172,19 @@ function createStubBackend(
 }
 
 function makeRunOptions(overrides: Partial<WorkspaceRunOptions> = {}): WorkspaceRunOptions {
+	const defaults = createResolvedConfig();
 	return {
-		backend: createResolvedConfig().backend,
+		backend: defaults.backend,
 		bail: false,
-		bootProbeTimeout: createResolvedConfig().bootProbeTimeout,
-		color: createResolvedConfig().color,
+		bootProbeTimeout: defaults.bootProbeTimeout,
+		color: defaults.color,
 		formatters: [],
-		port: createResolvedConfig().port,
-		showLuau: createResolvedConfig().showLuau,
-		silent: createResolvedConfig().silent,
-		timeout: createResolvedConfig().timeout,
-		uploadCache: createResolvedConfig().uploadCache,
-		verbose: createResolvedConfig().verbose,
+		port: defaults.port,
+		showLuau: defaults.showLuau,
+		silent: defaults.silent,
+		timeout: defaults.timeout,
+		uploadCache: defaults.uploadCache,
+		verbose: defaults.verbose,
 		workspaceGameOutput: false,
 		workspaceOutputFile: false,
 		...overrides,
@@ -376,13 +378,6 @@ function makeProjectEntries(entries: Array<ProjectEntry>): Array<ProjectEntry> {
 	return entries;
 }
 
-function setLoadedConfigPerPackage(
-	fileSystem: FileSystem,
-	map: Readonly<Record<string, PreResolutionConfig>>,
-): void {
-	stagedConfigs.set(fileSystem, map);
-}
-
 function seedPackage(
 	directory: string,
 	options: {
@@ -492,7 +487,7 @@ function stageWorkspace(
 ): MemoryFileSystem {
 	const memory = createMemoryFileSystem();
 	memory.volume.fromJSON({ ...files, ...WORKSPACE_YAML });
-	setLoadedConfigPerPackage(memory.fileSystem, configs);
+	stagedConfigs.set(memory.fileSystem, configs);
 	return memory;
 }
 
@@ -591,20 +586,86 @@ async function typecheckFooFilesAsync(
 	return runTypecheck.mock.calls[0]![0].files;
 }
 
-describe(createWorkspaceRunStages, () => {
-	it("should load each package's config independently and embed both in the materializer payload", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
+async function runLuauConfigOnStaleLuteAsync(): Promise<unknown> {
+	const { fileSystem } = stageWorkspace(
+		seedPackage(FOO_DIR, {
+			name: "@halcyon/foo",
+			extras: {
+				[path.join(FOO_DIR, "out/Client/jest.config.luau")]:
+					'return { displayName = "client" .. "-luau" }\n',
+			},
+			specFiles: { [path.join(FOO_DIR, "out/Client/spec.spec.luau")]: "" },
+			tree: {
+				$className: "DataModel",
+				ReplicatedStorage: { Client: { $path: "out/Client" } },
+			},
+		}),
+		{ [FOO_DIR]: rooted(FOO_DIR, { projects: ["out/Client"] }) },
+	);
+	return runStagedWorkspaceAsync({
+		childProcess: createLuteChildProcess({ version: "9.9.9" }),
+		cli: makeCli(),
+		fileSystem,
+		packageInfos: [FOO_INFO],
+		runOptions: makeRunOptions(),
+		workspaceRoot: ROOT,
+	});
+}
 
-		const { captured } = await runScenarioAsync({
+const it = baseIt
+	.extend(
+		"warm",
+		{ auto: true, scope: "file" },
+		warmUp(async () => {
+			await runScenarioAsync({
+				configs: TIMEOUT_CONFIGS,
+				entries: passingEntries("@halcyon/foo", "@halcyon/bar"),
+				files: fooBarFiles(),
+				run: { packageInfos: [FOO_INFO, BAR_INFO] },
+			});
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: { Client: { $path: "out/Client" } },
+				ServerScriptService: { Server: { $path: "out/Server" } },
+			};
+			const projects = makeProjectEntries([
+				{ test: { displayName: "client", include: ["out/Client/**/*.spec.luau"] } },
+				{ test: { displayName: "server", include: ["out/Server/**/*.spec.luau"] } },
+			]);
+			await runScenarioAsync({
+				configs: { [FOO_DIR]: rooted(FOO_DIR, { projects }) },
+				entries: [
+					passingProjectEntry("@halcyon/foo", "client"),
+					passingProjectEntry("@halcyon/foo", "server"),
+				],
+				files: seedPackage(FOO_DIR, {
+					name: "@halcyon/foo",
+					specFiles: {
+						[path.join(FOO_DIR, "out/Client/foo.spec.luau")]: "",
+						[path.join(FOO_DIR, "out/Server/foo.spec.luau")]: "",
+					},
+					tree,
+				}),
+				run: { packageInfos: [FOO_INFO] },
+			});
+			await runLuauConfigOnStaleLuteAsync().catch(() => {});
+		}),
+	)
+	.extend("fooBarRun", { auto: true, scope: "file" }, async () => {
+		return runScenarioAsync({
 			configs: TIMEOUT_CONFIGS,
 			entries: passingEntries("@halcyon/foo", "@halcyon/bar"),
 			files: fooBarFiles(),
-			run: {
-				packageInfos: [FOO_INFO, BAR_INFO],
-			},
+			run: { packageInfos: [FOO_INFO, BAR_INFO] },
 		});
+	});
+
+describe(createWorkspaceRunStages, () => {
+	it("should load each package's config independently and embed both in the materializer payload", ({
+		expect,
+		fooBarRun: { captured },
+	}) => {
+		expect.assertions(2);
 
 		expect(dispatchedScript(captured)).toContain('"testTimeout":1234');
 		expect(dispatchedScript(captured)).toContain('"testTimeout":5678');
@@ -1049,7 +1110,7 @@ describe(createWorkspaceRunStages, () => {
 				test: { displayName: "client", include: ["out/Client/**/*.spec.luau"] },
 			},
 		]);
-		setLoadedConfigPerPackage(fileSystem, {
+		stagedConfigs.set(fileSystem, {
 			[FOO_DIR]: rooted(FOO_DIR, { projects }),
 		});
 
@@ -1074,34 +1135,7 @@ describe(createWorkspaceRunStages, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
-		volume.fromJSON({
-			...seedPackage(FOO_DIR, {
-				name: "@halcyon/foo",
-				specFiles: { [path.join(FOO_DIR, "out/Client/spec.spec.luau")]: "" },
-				tree: {
-					$className: "DataModel",
-					ReplicatedStorage: { Client: { $path: "out/Client" } },
-				},
-			}),
-			[path.join(FOO_DIR, "out/Client/jest.config.luau")]:
-				'return { displayName = "client" .. "-luau" }\n',
-			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
-		});
-		setLoadedConfigPerPackage(fileSystem, {
-			[FOO_DIR]: rooted(FOO_DIR, { projects: ["out/Client"] }),
-		});
-
-		await expect(
-			runStagedWorkspaceAsync({
-				childProcess: createLuteChildProcess({ version: "9.9.9" }),
-				cli: makeCli(),
-				fileSystem,
-				packageInfos: [FOO_INFO],
-				runOptions: makeRunOptions(),
-				workspaceRoot: ROOT,
-			}),
-		).rejects.toThrow('--version" printed "9.9.9"');
+		await expect(runLuauConfigOnStaleLuteAsync()).rejects.toThrow('--version" printed "9.9.9"');
 	});
 
 	it("should write a cache stub for a mount that holds a user-authored config", async ({
@@ -1130,7 +1164,7 @@ describe(createWorkspaceRunStages, () => {
 				test: { displayName: "client", include: ["out/Client/**/*.spec.luau"] },
 			},
 		]);
-		setLoadedConfigPerPackage(fileSystem, {
+		stagedConfigs.set(fileSystem, {
 			[FOO_DIR]: rooted(FOO_DIR, { projects }),
 		});
 
@@ -1594,7 +1628,7 @@ describe(createWorkspaceRunStages, () => {
 			...WORKSPACE_YAML,
 		});
 
-		setLoadedConfigPerPackage(fileSystem, {
+		stagedConfigs.set(fileSystem, {
 			[BAR_DIR]: rooted(BAR_DIR),
 			[FOO_DIR]: rooted(FOO_DIR, {
 				passWithNoTests: true,

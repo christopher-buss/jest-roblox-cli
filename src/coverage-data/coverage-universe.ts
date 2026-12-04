@@ -1,6 +1,5 @@
 import * as path from "node:path";
 import process from "node:process";
-import picomatch from "picomatch";
 
 import { nodeFileSystem } from "../utils/file-system.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
@@ -10,6 +9,7 @@ import {
 	rootPrefix,
 	toPosixRoot,
 } from "../utils/normalize-windows-path.ts";
+import { compileGlobs } from "../utils/picomatch-cache.ts";
 
 // cspell:ignore nonegate
 
@@ -27,7 +27,7 @@ export function resolveUniverseAnchor(rootDirectory?: string): PosixRoot {
 }
 
 export function coverageIgnoreMatcher(patterns: Array<string>): (filePath: string) => boolean {
-	return picomatch(patterns, { contains: true, nonegate: true });
+	return compileGlobs(patterns, { contains: true, nonegate: true });
 }
 
 export function coverageKeyOf(filePath: string, base: string): string {
@@ -120,7 +120,7 @@ function toAnchorNamespace(filePath: string, cwd: string): string {
 }
 
 function createGlobMatcher(patterns: Array<string>): (filePath: string) => boolean {
-	const matchPath = picomatch(patterns, { nonegate: true });
-	const matchBase = picomatch(patterns, { matchBase: true, nonegate: true });
+	const matchPath = compileGlobs(patterns, { nonegate: true });
+	const matchBase = compileGlobs(patterns, { matchBase: true, nonegate: true });
 	return (filePath) => matchPath(filePath) || matchBase(filePath);
 }

@@ -4,9 +4,10 @@ import { fromAny } from "@total-typescript/shoehorn";
 import type * as childProcess from "node:child_process";
 import * as path from "node:path";
 import process from "node:process";
-import { assert, describe, it, vi } from "vitest";
+import { assert, it as baseIt, describe, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import { ConfigError } from "../config/errors.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
@@ -24,6 +25,53 @@ const LUAU_SOURCE = [
 ].join("\n");
 
 const TSC_7_MANIFEST = JSON.stringify({ bin: { tsc: "./bin/tsc" }, version: "7.0.2" });
+
+function warmRunner(output: string): ChildProcessRunner {
+	const child: childProcess.ChildProcess = fromAny({ kill: () => {}, once: () => child });
+	const error = output === "" ? null : Object.assign(new Error("exit 1"), { code: 1 });
+	return fromAny({
+		execFile: (
+			...args: [
+				string,
+				Array<string>,
+				object,
+				(error: Error | null, stdout: string, stderr: string) => void,
+			]
+		) => {
+			args[3](error, output, "");
+			return child;
+		},
+	});
+}
+
+function readWarmFile(filePath: string): string {
+	if (filePath.endsWith("package.json")) {
+		return TSC_7_MANIFEST;
+	}
+
+	return filePath === LUAU_SPEC ? LUAU_SOURCE : "{}";
+}
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		vi.useFakeTimers();
+		vi.useRealTimers();
+		await runTypecheckAsync({
+			childProcess: warmRunner(""),
+			files: ["src/test.spec.ts"],
+			fileSystem: fromAny({ readFileSync: readWarmFile }),
+			rootDir: "/project",
+		});
+		await runTypecheckAsync({
+			childProcess: warmRunner(`${LUAU_SPEC}:5:38-40: (W0) TypeError: warm\n`),
+			files: [LUAU_SPEC],
+			fileSystem: fromAny({ readFileSync: readWarmFile }),
+			rootDir: "/project",
+		});
+	}),
+);
 
 describe(runTypecheckAsync, () => {
 	interface TsgoSpawnError extends Error {
@@ -329,9 +377,14 @@ describe(runTypecheckAsync, () => {
 
 	it("should throw and kill tsgo when it does not launch within spawnTimeout", async ({
 		expect,
+		onTestFinished,
 	}) => {
 		expect.assertions(3);
 
+		vi.useFakeTimers();
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
 		let captured: TsgoCallback | undefined;
 		const { childProcess, kill } = stubTsgo((callback) => {
 			captured = callback;
@@ -341,7 +394,7 @@ describe(runTypecheckAsync, () => {
 			'it("should pass", () => {});',
 		);
 
-		await expect(
+		const rejection = expect(
 			runTypecheckAsync({
 				childProcess,
 				files: ["src/test.spec.ts"],
@@ -350,6 +403,8 @@ describe(runTypecheckAsync, () => {
 				spawnTimeout: 1,
 			}),
 		).rejects.toThrow(/spawn timed out after 1ms \(spawnTimeout\)/);
+		await vi.advanceTimersByTimeAsync(1);
+		await rejection;
 
 		expect(kill).toHaveBeenCalledExactlyOnceWith();
 

@@ -410,16 +410,25 @@ describe("memory store janitor", () => {
 			expect(log).toHaveBeenCalledTimes(2);
 		});
 
-		it("should default the wait seam to a real timer", async ({ expect }) => {
-			expect.assertions(1);
+		it("should default the wait seam to a real timer", async ({ expect, onTestFinished }) => {
+			expect.assertions(2);
 
+			vi.useFakeTimers();
+			onTestFinished(() => {
+				vi.useRealTimers();
+			});
 			const http = createFakeHttpClient();
 			mockEmptyQueue(http);
 			mockEmptyProgress(http);
 
-			await expect(
-				makeJanitor(http, { claimWindowSeconds: 0.001 }).reclaimClaimedAsync(),
-			).resolves.toBeUndefined();
+			const reclaimed = makeJanitor(http, { claimWindowSeconds: 45 }).reclaimClaimedAsync();
+			await vi.advanceTimersByTimeAsync(44_999);
+
+			expect(http.requests).toHaveLength(0);
+
+			await vi.advanceTimersByTimeAsync(1);
+
+			await expect(reclaimed).resolves.toBeUndefined();
 		});
 
 		it("should default the log seam to a no-op", async ({ expect }) => {

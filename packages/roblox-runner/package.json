@@ -53,9 +53,10 @@
 	},
 	"dependencies": {
 		"@bedrock-rbx/ocale": "0.5.2",
-		"arktype": "3.0.0-beta.1"
+		"arktype": "3.0.2"
 	},
 	"devDependencies": {
+		"@ark/aot": "3.0.2",
 		"@isentinel/dev-vitest-utils": "workspace:*",
 		"@isentinel/eslint-config": "7.1.0",
 		"@isentinel/tsconfig": "3.0.0",

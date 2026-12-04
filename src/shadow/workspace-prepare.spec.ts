@@ -8,13 +8,14 @@ import * as path from "node:path";
 import process from "node:process";
 import type { Except, SetOptional as PartialBy } from "type-fest";
 import type { MockedFunction } from "vitest";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { copyIgnoreHash } from "#test/helpers/unit/coverage-hash.ts";
 import { INSTRUMENTER_VERSION, MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { CoverageSettings } from "../config/coverage-settings.ts";
 import type { BuildManifest, BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
@@ -276,6 +277,16 @@ function readManifest(volume: MemoryVolume, manifestPath: string): WrittenManife
 		JSON.parse(volume.readFileSync(manifestPath, "utf-8").toString()),
 	);
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		const { fileSystem, volume } = createMemoryFileSystem();
+		seedPackage(volume, { packageDirectory: FOO_DIR });
+		prepareFoo({ descriptor: { coveragePathIgnorePatterns: [] }, fileSystem });
+	}),
+);
 
 describe(prepareWorkspaceCoverage, () => {
 	it.for([

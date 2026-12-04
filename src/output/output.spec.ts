@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 import { stripVTControlCharacters } from "node:util";
-import { describe, it, type Mock, type TestContext, vi } from "vitest";
+import { it as baseIt, describe, type Mock, type TestContext, vi } from "vitest";
 
 import { mappedFile } from "#test/helpers/unit/spec-coverage.ts";
 import {
@@ -14,6 +14,7 @@ import {
 	makeOutputConfig,
 	setupOutputSpies,
 } from "#test/helpers/unit/spec-results.ts";
+import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
 import type { checkThresholds, generateReports } from "../coverage-report/reporter.ts";
@@ -231,6 +232,35 @@ function setupOutput(onTestFinished: TestContext["onTestFinished"]): OutputHarne
 		volume,
 	};
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		loadCallerSourceMaps();
+		const spies = setupOutputSpies();
+		await outputOneProjectAsync({
+			config: makeOutputConfig(),
+			dependencies: {
+				coveragePipeline: {
+					checkThresholds: () => ({ failures: [], passed: true }),
+					generateReports: () => {},
+				},
+				fileSystem: createMemoryFileSystem().fileSystem,
+			},
+			result: makeSingleResult({
+				runtimeResult: makeExecuteResult({
+					result: makeBlockedResult("src/gap.spec.ts", "reaches a gap"),
+				}),
+			}),
+		});
+		await outputRunAsync({ result: makeCoverageWorkspaceResult() });
+		spies.consoleError.mockRestore();
+		spies.consoleLog.mockRestore();
+		spies.stderr.mockRestore();
+		spies.stdout.mockRestore();
+	}),
+);
 
 describe("a one-project run", () => {
 	it("should print the gap summary on stderr", async ({ expect, onTestFinished }) => {

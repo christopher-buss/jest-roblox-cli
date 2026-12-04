@@ -13,17 +13,18 @@ describe(loadLuauParser, () => {
 });
 
 describe("parse", () => {
-	it("should parse a large string", ({ expect }) => {
+	it("should parse a large string alongside an infinite number", ({ expect }) => {
 		expect.assertions(1);
 
 		const value = "x".repeat(10_000_000);
-		const result = loadLuauParser().parse(`return "${value}"`);
+		const result = loadLuauParser().parse(`return "${value}", 1e999`);
 		assert(result.ok);
 		const statement = result.root.body[0];
 		assert(statement!.type === "AstStatReturn");
 
 		expect(statement.list).toStrictEqual([
 			expect.objectContaining({ type: "AstExprConstantString", value }),
+			expect.objectContaining({ type: "AstExprConstantNumber", value: Infinity }),
 		]);
 	});
 

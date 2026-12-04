@@ -5,7 +5,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 import type { Mock } from "vitest";
-import { describe, it, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts";
 import { movableClockCollector } from "#test/helpers/unit/movable-clock.ts";
@@ -18,6 +18,7 @@ import { MANIFEST_VERSION, STUB_FILENAME } from "#test/helpers/unit/run-constant
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
 import { basenameSetupResolver } from "#test/helpers/unit/setup-resolver.ts";
 import { makeExecuteResult, makeJestResult } from "#test/helpers/unit/spec-results.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult, DispatchBase } from "../backends/interface.ts";
 import type { InlineProjectConfig } from "../config/config-types.ts";
@@ -468,6 +469,28 @@ function seedIndexNamesakes(volume: MemoryVolume): void {
 	volume.mkdirSync("/test/src/client/b", { recursive: true });
 	volume.writeFileSync("/test/src/client/b/index.spec.ts", "");
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(async () => {
+		const { config, fileSystem, volume } = setupDefaults();
+		seedProjectFiles(volume);
+		volume.writeFileSync("/test/tsconfig.json", "{}");
+		volume.mkdirSync("/test/out/client", { recursive: true });
+		volume.writeFileSync("/test/out/client/a.spec.luau", "");
+		await runClientServerAsync(
+			{ config, fileSystem },
+			makeCli({ related: ["src/client/a.spec.ts"] }),
+		);
+		const openCloud = setupDefaults({ rojoProject: undefined });
+		mocks.openBackend.mockReturnValueOnce(makeBackend("open-cloud"));
+		seedProjectFiles(openCloud.volume);
+		await runClientAsync(openCloud.config, openCloud.fileSystem);
+		mocks = createRunMocks();
+		seams = toSeams(mocks);
+	}),
+);
 
 describe(runProjectLayoutAsync, () => {
 	it("should create missing Rojo mount directories before building", async ({ expect }) => {

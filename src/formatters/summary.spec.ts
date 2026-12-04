@@ -1,7 +1,7 @@
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { stripVTControlCharacters } from "node:util";
-import { describe, it } from "vitest";
+import { it as baseIt, describe } from "vitest";
 
 import {
 	EXEC_ERROR_RESULT,
@@ -21,6 +21,7 @@ import {
 	TIMING_NO_UPLOAD,
 	TIMING_STAGING,
 } from "#test/helpers/unit/format/timing.ts";
+import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { JestResult, SnapshotSummary, TestFileResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import type { FormatOptions } from "./shared.ts";
@@ -75,6 +76,21 @@ function summarizeSnapshot(snapshot: SnapshotSummary): string {
 
 	return formatTestSummary({ result, styles: createPlainStyles(), timing: createTiming(1000) });
 }
+
+const it = baseIt.extend(
+	"warm",
+	{ auto: true, scope: "file" },
+	warmUp(() => {
+		formatTestSummary({
+			bail: { notRun: 2, ran: 1 },
+			result: MIXED_RESULT,
+			snapshotWriteFailures: 2,
+			styles: createTaggedStyles(),
+			timing: { ...TIMING, startTime: Date.UTC(2025, 0, 2, 13, 4, 5) },
+			typeErrors: 1,
+		});
+	}),
+);
 
 describe(formatLogHints, () => {
 	it("should join every applicable hint in a stable order", ({ expect }) => {
