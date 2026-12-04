@@ -21,6 +21,10 @@ export const projectConfigFileSchema: Type<ProjectConfigFile> = type({
 	.or(projectConfigFileTestSchema)
 	.as<ProjectConfigFile>();
 
+export const projectConfigLayerSchema: Type<Partial<ProjectConfigFile>> = type(
+	objectDefinition(PROJECT_TEST_ROWS),
+).as<Partial<ProjectConfigFile>>();
+
 const globalTestConfigSchema = type(objectDefinition(GLOBAL_TEST_ROWS)).as<GlobalTestConfig>();
 
 export const configSchema: Type<Config> = type({
@@ -34,31 +38,7 @@ const MIGRATED_TYPECHECK_KEYS = new Map([
 	["typecheckTsconfig", "test.typecheck.tsconfig"],
 ]);
 
-export function validateConfigLayer(raw: unknown): Config {
-	assertNoLegacyKeys(raw);
-
-	const result = configSchema(raw);
-	if (result instanceof type.errors) {
-		throw new Error(`Invalid config: ${result.summary}`);
-	}
-
-	return result;
-}
-
-export function validateConfig(raw: unknown): Config {
-	const result = validateConfigLayer(raw);
-	const { workspace } = result;
-	if (
-		workspace !== undefined &&
-		(workspace.root === undefined) !== (workspace.packages === undefined)
-	) {
-		throw new Error("workspace.root and workspace.packages must be declared together.");
-	}
-
-	return result;
-}
-
-function assertNoLegacyKeys(raw: unknown): void {
+export function assertNoLegacyKeys(raw: unknown): void {
 	if (typeof raw !== "object" || raw === null) {
 		return;
 	}
@@ -81,4 +61,23 @@ function assertNoLegacyKeys(raw: unknown): void {
 			`jest options must be wrapped in a \`test:\` block. Move these keys under \`test:\`: ${misplaced.join(", ")}`,
 		);
 	}
+}
+
+export function validateConfig(raw: unknown): Config {
+	assertNoLegacyKeys(raw);
+
+	const result = configSchema(raw);
+	if (result instanceof type.errors) {
+		throw new Error(`Invalid config: ${result.summary}`);
+	}
+
+	const { workspace } = result;
+	if (
+		workspace !== undefined &&
+		(workspace.root === undefined) !== (workspace.packages === undefined)
+	) {
+		throw new Error("workspace.root and workspace.packages must be declared together.");
+	}
+
+	return result;
 }

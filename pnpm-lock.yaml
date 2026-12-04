@@ -199,9 +199,6 @@ importers:
       confbox:
         specifier: 0.2.4
         version: 0.2.4
-      defu:
-        specifier: 6.1.7
-        version: 6.1.7
       get-tsconfig:
         specifier: 4.14.3
         version: 4.14.3
@@ -236,6 +233,9 @@ importers:
       '@cspell/parser-typescript':
         specifier: 1.3.1
         version: 1.3.1
+      '@isentinel/config-loader':
+        specifier: workspace:*
+        version: link:packages/config-loader
       '@isentinel/dev-vitest-utils':
         specifier: workspace:*
         version: link:packages/vitest-utils
@@ -380,6 +380,76 @@ importers:
       undici-types:
         specifier: 8.9.0
         version: 8.9.0
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.6)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/config-loader:
+    dependencies:
+      '@isentinel/luau-ast':
+        specifier: workspace:*
+        version: link:../luau-ast
+      arktype:
+        specifier: 3.0.0-beta.1
+        version: 3.0.0-beta.1
+      c12:
+        specifier: 4.0.0-beta.5
+        version: 4.0.0-beta.5(jiti@2.7.0)(magicast@0.5.5)
+    devDependencies:
+      '@isentinel/dev-vitest-utils':
+        specifier: workspace:*
+        version: link:../vitest-utils
+      '@isentinel/eslint-config':
+        specifier: 7.1.0
+        version: 7.1.0(daf17dd52a62bcd8ddc05f31cf9300a3)
+      '@isentinel/tsconfig':
+        specifier: 3.0.0
+        version: 3.0.0(typescript@6.0.3)
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@26.6.6)
+      '@stryker-mutator/typescript-checker':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(typescript@6.0.3)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@5.1.2)
+      '@total-typescript/shoehorn':
+        specifier: 0.1.2
+        version: 0.1.2
+      '@types/node':
+        specifier: 26.6.6
+        version: 26.6.6
+      '@vitest/coverage-v8':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      '@vitest/eslint-plugin':
+        specifier: 1.6.27
+        version: 1.6.27(@typescript-eslint/eslint-plugin@8.73.0(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.2)
+      eslint:
+        specifier: 10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      eslint-plugin-jest-extended:
+        specifier: 3.0.1
+        version: 3.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)
+      eslint-plugin-n:
+        specifier: 18.5.0
+        version: 18.5.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@6.0.3)
+      eslint-plugin-pnpm:
+        specifier: 1.8.0
+        version: 1.8.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
+      jscpd:
+        specifier: 5.4.1
+        version: 5.4.1
+      knip:
+        specifier: 6.29.0
+        version: 6.29.0
+      tsdown:
+        specifier: 0.23.0
+        version: 0.23.0(@tsdown/exe@0.23.0)(@typescript/native-preview@7.0.0-dev.20260707.2)(oxc-resolver@11.24.2)(publint@0.3.24)(typescript@6.0.3)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.6)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))

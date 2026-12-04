@@ -1,0 +1,31 @@
+import fs from "node:fs";
+import os from "node:os";
+import { onTestFinished } from "vitest";
+
+import {
+	bindContextTemporaryDirectory,
+	bindTemporaryDirectory,
+	type ContextTemporaryDirectory,
+	type CreateTemporaryDirectory,
+} from "./temporary-directory.ts";
+
+export type { ContextTemporaryDirectory, CreateTemporaryDirectory } from "./temporary-directory.ts";
+
+/**
+ * Creates a real directory under the OS temporary directory, writes `files`
+ * into it, and removes it when the current test finishes. For integration and
+ * end-to-end tests only.
+ */
+export const createTemporaryDirectory: CreateTemporaryDirectory = bindTemporaryDirectory({
+	fileSystem: fs,
+	onTestFinished,
+	root: os.tmpdir(),
+});
+
+/**
+ * Creates a real directory under the OS temporary directory and removes it
+ * when the test that owns the given `onTestFinished` finishes. Concurrent
+ * tests take the hook from their own test context.
+ */
+export const createTestTemporaryDirectory: ContextTemporaryDirectory =
+	bindContextTemporaryDirectory({ fileSystem: fs, root: os.tmpdir() });

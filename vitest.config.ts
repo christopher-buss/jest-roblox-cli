@@ -82,28 +82,48 @@ function readExportSubpaths(packageJsonPath: string): Array<string> {
 	return Object.keys(exportsField);
 }
 
+function escapeRegExp(text: string): string {
+	return text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`);
+}
+
+function wildcardAlias(specifier: string, replacement: string) {
+	const [findBefore = "", findAfter = ""] = specifier.split("*");
+	const [replaceBefore = "", replaceAfter = ""] = replacement.split("*");
+	return {
+		find: new RegExp(`^${escapeRegExp(findBefore)}(.+)${escapeRegExp(findAfter)}$`, "u"),
+		replacement: `${replaceBefore}$1${replaceAfter}`,
+	};
+}
+
+function aliasRank(find: RegExp | string): number {
+	return typeof find === "string" ? find.length : Number.MAX_SAFE_INTEGER;
+}
+
 function sourceAliases(packageName: string) {
 	const packageJsonPath = requireFromConfig.resolve(`${packageName}/package.json`);
-	const aliases: Array<{ find: string; replacement: string }> = [];
+	const aliases: Array<{ find: RegExp | string; replacement: string }> = [];
 	for (const subpath of readExportSubpaths(packageJsonPath)) {
 		const sourceEntry = readSourceEntry(packageJsonPath, subpath);
 		if (sourceEntry === undefined) {
 			continue;
 		}
 
-		aliases.push({
-			find: packageName + subpath.slice(1),
-			replacement: resolve(dirname(packageJsonPath), sourceEntry),
-		});
+		const specifier = packageName + subpath.slice(1);
+		const replacement = resolve(dirname(packageJsonPath), sourceEntry);
+		aliases.push(
+			specifier.includes("*")
+				? wildcardAlias(specifier, replacement)
+				: { find: specifier, replacement },
+		);
 	}
 
 	if (aliases.length === 0) {
 		throw new Error(`${packageName} must expose exports["."].source for Vitest tests`);
 	}
 
-	// Longest specifier first: Vite takes the first alias whose `find`
-	// prefixes the import.
-	return aliases.toSorted((left, right) => right.find.length - left.find.length);
+	// Wildcards, then longest specifier first: Vite takes the first alias
+	// whose `find` prefixes the import.
+	return aliases.toSorted((left, right) => aliasRank(right.find) - aliasRank(left.find));
 }
 
 const workspaceSourceAliases = [
@@ -111,6 +131,7 @@ const workspaceSourceAliases = [
 		find: "@isentinel/jest-roblox/api",
 		replacement: resolve(import.meta.dirname, "src/api.ts"),
 	},
+	...sourceAliases("@isentinel/config-loader"),
 	...sourceAliases("@isentinel/luau-ast"),
 	...sourceAliases("@isentinel/rojo-utils"),
 	...sourceAliases("@isentinel/roblox-runner"),

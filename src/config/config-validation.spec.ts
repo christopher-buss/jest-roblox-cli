@@ -1,9 +1,15 @@
-// cspell:words bakcend
+// cspell:words bakcend includ
 import { type } from "arktype";
 import { assert, describe, it } from "vitest";
 
 import type { Config } from "./config-types.ts";
-import { configSchema, projectConfigFileSchema, validateConfig } from "./config-validation.ts";
+import {
+	assertNoLegacyKeys,
+	configSchema,
+	projectConfigFileSchema,
+	projectConfigLayerSchema,
+	validateConfig,
+} from "./config-validation.ts";
 
 function schemaAcceptsBackend(backend: string): boolean {
 	return !(configSchema({ backend }) instanceof type.errors);
@@ -915,5 +921,31 @@ describe(projectConfigFileSchema, () => {
 		expect(
 			projectConfigFileSchema({ test: { displayName: "client", include: ["src/**"] } }),
 		).toStrictEqual({ displayName: "client", include: ["src/**"] });
+	});
+});
+
+describe(projectConfigLayerSchema, () => {
+	it("should accept a file that leaves displayName to the file it extends", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(projectConfigLayerSchema({ testMatch: ["**/*.spec"] })).toStrictEqual({
+			testMatch: ["**/*.spec"],
+		});
+	});
+
+	it("should refuse an undeclared key", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(projectConfigLayerSchema({ includ: [] })).toBeInstanceOf(type.errors);
+	});
+});
+
+describe(assertNoLegacyKeys, () => {
+	it("should leave a value that is not a record alone", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			assertNoLegacyKeys([]);
+		}).not.toThrow();
 	});
 });

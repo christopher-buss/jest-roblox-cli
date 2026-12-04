@@ -212,7 +212,7 @@ export function walkCst(value: CstValue, { onExit, onNode, onToken, skipSlot }: 
 			return;
 		}
 
-		if (isCstList(child)) {
+		if (Array.isArray(child)) {
 			for (const element of child) {
 				walk(element, parent);
 			}
@@ -253,7 +253,7 @@ export function someCstNode(value: CstValue, predicate: (node: CstNode) => boole
 			return false;
 		}
 
-		if (isCstList(child)) {
+		if (Array.isArray(child)) {
 			for (const element of child) {
 				if (some(element)) {
 					return true;
@@ -326,10 +326,6 @@ export function forEachCstNode(value: CstValue, visit: (node: CstNode) => void):
 	});
 }
 
-function isCstList(value: CstValue): value is ReadonlyArray<CstValue> {
-	return Array.isArray(value);
-}
-
 function isSlotRecord(
 	value: unknown,
 ): value is Partial<Record<"leading" | "text" | "trailing" | "type", unknown>> {
@@ -387,7 +383,7 @@ function edgeToken(node: CstNode, { isLast }: { isLast: boolean }): Token | unde
 			return undefined;
 		}
 
-		if (isCstList(child)) {
+		if (Array.isArray(child)) {
 			return findEdge(child, { edgeOf: (element) => edge(element, parent), isLast });
 		}
 

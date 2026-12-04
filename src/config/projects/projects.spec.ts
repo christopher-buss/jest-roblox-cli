@@ -1277,19 +1277,14 @@ describe(resolveAllProjects, () => {
 		expect(result[0]!.displayName).toBe("client");
 	});
 
-	it("should load string entries via c12", async ({ expect }) => {
+	it("should load string entries through the config loader", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "server",
-				include: ["src/server/**/*.spec.ts"],
-				outDir: "out/server",
-			},
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "server",
+			include: ["src/server/**/*.spec.ts"],
+			outDir: "out/server",
 		});
 
 		const entries = ["./server.config.ts"];
@@ -1309,16 +1304,11 @@ describe(resolveAllProjects, () => {
 	it("should handle mixed inline and string entries", async ({ expect }) => {
 		expect.assertions(3);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "server",
-				include: ["src/server/**/*.spec.ts"],
-				outDir: "out/server",
-			},
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "server",
+			include: ["src/server/**/*.spec.ts"],
+			outDir: "out/server",
 		});
 
 		const entries = [

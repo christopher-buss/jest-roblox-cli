@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import { OPTION_ROWS } from "#src/config/options.ts";
+import { BASE_JOINING_KEYS, OPTION_ROWS } from "#src/config/options.ts";
 
 const REFERENCE = readFileSync(
 	path.resolve(
@@ -14,6 +14,15 @@ const REFERENCE = readFileSync(
 		"references",
 		"configuration.md",
 	),
+	"utf8",
+);
+
+const JOINS_BASE = "Joins the default list";
+
+const BASE_JOINING_DOC = "Joins the default list. Use a function to remove a default item.";
+
+const CONFIG_TYPES = readFileSync(
+	path.resolve(__dirname, "..", "..", "src", "config", "config-types.ts"),
 	"utf8",
 );
 
@@ -31,6 +40,18 @@ function documented(names: Iterable<string>): Array<string> {
 	const unique = new Set(names);
 
 	return [...unique].toSorted();
+}
+
+function rowsMarkedJoining(markdown: string): Array<string> {
+	return [...markdown.matchAll(/^\| `(?<key>[^`]+)` +\|(?<purpose>[^|\n]*)\|/gmu)]
+		.filter((match) => match.groups!["purpose"]!.includes(JOINS_BASE))
+		.map((match) => match.groups!["key"]!);
+}
+
+function keysDocumentedAsJoining(source: string): Array<string> {
+	return [...source.matchAll(/\/\*\*(?<doc>[\s\S]*?)\*\/\s*(?<key>\w+)\?:/gu)]
+		.filter((match) => match.groups!["doc"]!.includes(BASE_JOINING_DOC))
+		.map((match) => match.groups!["key"]!);
 }
 
 function beforeFirstDot(cell: string): string {
@@ -63,6 +84,23 @@ describe("configuration reference tables", () => {
 					return ["project", "test-global", "test-shared"].includes(location);
 				}).map(({ key }) => key),
 			),
+		);
+	});
+
+	it("should mark exactly the keys that join the default list", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(rowsMarkedJoining(REFERENCE).toSorted()).toStrictEqual(BASE_JOINING_KEYS.toSorted());
+	});
+});
+
+describe("config type docs", () => {
+	it("should tell each key that joins the default list so", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(BASE_JOINING_KEYS).not.toHaveLength(0);
+		expect(keysDocumentedAsJoining(CONFIG_TYPES).toSorted()).toStrictEqual(
+			BASE_JOINING_KEYS.toSorted(),
 		);
 	});
 });

@@ -18,6 +18,10 @@ export const JEST_ARGV_KEYS: ReadonlySet<string> = new Set(
 	CONFIG_ROWS.filter((row) => row.jest === true).map(({ key }) => key),
 );
 
+export const BASE_JOINING_KEYS: ReadonlyArray<string> = GLOBAL_TEST_ROWS.filter(
+	(row) => row.joinsBase === true,
+).map(({ key }) => key);
+
 export const STUB_KEYS: ReadonlySet<string> = new Set(
 	PROJECT_TEST_ROWS.filter((row) => row.jest === true && row.key !== "outDir").map(
 		({ key }) => key,

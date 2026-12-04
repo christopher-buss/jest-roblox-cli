@@ -13,7 +13,7 @@ describe("Config", function()
 		local _config = jest.defineConfig({
 			backend = "open-cloud",
 			extends = { "../jest.config.luau" },
-			formatters = { "default", { "json", { outputFile = "out.json" } } },
+			formatters = { "default", { "agent", { maxFailures = 5 } } },
 			gameOutput = true,
 			parallel = "auto",
 			placeFile = "game.rbxl",
@@ -33,6 +33,33 @@ describe("Config", function()
 				typecheck = { enabled = true, include = { "**/*.spec-d.luau" } },
 			},
 			workspace = { gameOutput = true, packages = { "packages/*" }, root = "." },
+		})
+	end)
+
+	it("accepts a function of the list below on a list key", function()
+		local _config = jest.defineConfig({
+			test = {
+				coveragePathIgnorePatterns = function(below)
+					local kept = {}
+					for _, pattern in below do
+						if pattern ~= "/node_modules/" then
+							table.insert(kept, pattern)
+						end
+					end
+					return kept
+				end,
+				projects = {
+					{
+						test = {
+							displayName = "client",
+							include = { "src/**" },
+							testPathIgnorePatterns = function(below)
+								return below
+							end,
+						},
+					},
+				},
+			},
 		})
 	end)
 

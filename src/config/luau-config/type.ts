@@ -1,13 +1,15 @@
-import * as path from "node:path";
+import {
+	ensureLuauConfigTypes as ensureTypes,
+	TYPEDEFS_FOLDER,
+	writeLuauConfigTypes as writeTypes,
+} from "@isentinel/config-loader";
 
 import source from "../../../luau/types/config.luau";
-import { atomicWrite } from "../../utils/atomic-write.ts";
-import { errorMessage } from "../../utils/error-message.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
 
-export const LUAU_CONFIG_TYPES_FOLDERS = [".jest-roblox", "typedefs"] as const;
+const TOOL_FOLDER = ".jest-roblox";
 
-const TYPE_MODULE = "config.luau";
+export const LUAU_CONFIG_TYPES_FOLDERS: ReadonlyArray<string> = [TOOL_FOLDER, TYPEDEFS_FOLDER];
 
 interface TypesLocation {
 	readonly fileSystem: FileSystem;
@@ -15,30 +17,10 @@ interface TypesLocation {
 	readonly version: string;
 }
 
-export function writeLuauConfigTypes({
-	fileSystem,
-	homeDirectory,
-	version,
-}: TypesLocation): string {
-	const directory = path.join(homeDirectory, ...LUAU_CONFIG_TYPES_FOLDERS, version);
-	atomicWrite({ contents: source, fileSystem, targetPath: path.join(directory, TYPE_MODULE) });
-	return directory;
+export function writeLuauConfigTypes(location: TypesLocation): string {
+	return writeTypes({ ...location, source, toolFolder: TOOL_FOLDER });
 }
 
 export function ensureLuauConfigTypes(location: TypesLocation): Error | undefined {
-	const { homeDirectory, version } = location;
-	const directory = path.join(homeDirectory, ...LUAU_CONFIG_TYPES_FOLDERS, version);
-	if (location.fileSystem.existsSync(path.join(directory, TYPE_MODULE))) {
-		return undefined;
-	}
-
-	try {
-		writeLuauConfigTypes(location);
-		return undefined;
-	} catch (err) {
-		return new Error(
-			`Could not write the Luau Config types to ${directory}: ${errorMessage(err)}`,
-			{ cause: err },
-		);
-	}
+	return ensureTypes({ ...location, source, toolFolder: TOOL_FOLDER });
 }

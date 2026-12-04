@@ -46,7 +46,7 @@ function createProject(
 }
 
 describe("luau configs through loadConfig", () => {
-	it("should clear default ignore patterns with an empty luau table", async ({
+	it("should clear a default list with an empty luau table", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -55,13 +55,13 @@ describe("luau configs through loadConfig", () => {
 		const directory = createProject(
 			{
 				"jest.config.luau":
-					"do end\nreturn { test = { testPathIgnorePatterns = {}, snapshotFormat = {} } }",
+					"do end\nreturn { test = { testMatch = {}, snapshotFormat = {} } }",
 			},
 			onTestFinished,
 		);
 		const config = await loadConfig({ cwd: directory });
 
-		expect(config.testPathIgnorePatterns).toStrictEqual([]);
+		expect(config.testMatch).toStrictEqual([]);
 		expect(config.snapshotFormat).toStrictEqual({});
 	});
 
@@ -80,7 +80,7 @@ describe("luau configs through loadConfig", () => {
 		);
 
 		await expect(loadConfig({ cwd: directory })).rejects.toThrow(
-			`Found two jest configs: ${path.join(directory, "jest.config.mjs")} and ${path.join(directory, "jest.config.luau")}. Keep one.`,
+			`Found jest.config.luau, jest.config.mjs in ${directory}. Keep one jest config file.`,
 		);
 	});
 
@@ -181,10 +181,8 @@ describe("luau configs through loadConfig", () => {
 					"jest.config.luau": [
 						'local process = require("@std/process")',
 						"",
-						"return function()",
-						"\tlocal branch = process.env.JEST_ROBLOX_BRANCH",
-						'\treturn { placeFile = if branch and branch ~= "" then "ci.rbxl" else "local.rbxl" }',
-						"end",
+						"local branch = process.env.JEST_ROBLOX_BRANCH",
+						'return { placeFile = if branch and branch ~= "" then "ci.rbxl" else "local.rbxl" }',
 						"",
 					].join("\n"),
 				},
@@ -262,6 +260,26 @@ describe("luau configs through loadConfig", () => {
 		expect(config.placeFile).toBe("from-child-process.rbxl");
 	});
 
+	it("should run JEST_ROBLOX_LUTE_PATH over LUTE_PATH", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		vi.stubEnv("JEST_ROBLOX_LUTE_PATH", "/tools/jest-lute");
+		vi.stubEnv("LUTE_PATH", "/tools/shared-lute");
+		const directory = createProject(
+			{ "jest.config.luau": 'return { placeFile = "place" .. ".rbxl" }\n' },
+			onTestFinished,
+		);
+		const execFile = vi.fn<ReturnType<typeof luteExecFile>>(
+			luteExecFile({ value: '{"placeFile":"x.rbxl"}' }),
+		);
+
+		await loadConfig({ childProcess: fromAny({ execFile }), cwd: directory });
+
+		expect(new Set(execFile.mock.calls.map(([binary]) => binary))).toStrictEqual(
+			new Set(["/tools/jest-lute"]),
+		);
+	});
+
 	it("should read a plain-data config when lute is absent", async ({
 		expect,
 		onTestFinished,
@@ -307,7 +325,7 @@ describe("luau configs through loadConfig", () => {
 		['return tonumber("5")\n', "must return a table, but it returned a number"],
 		[
 			"return { test = { setupFiles = { tostring } } }\n",
-			"holds a function at test.setupFiles[1], which cannot cross into JSON",
+			"holds a function inside a list at test.setupFiles[1]. A function value can sit only at a record key.",
 		],
 	] as const)(
 		"should name the file when lute cannot load %j",
@@ -341,6 +359,45 @@ describe("luau configs through loadConfig", () => {
 
 		expect(config.timeout).toBe(2000);
 		expect(config.verbose).toBeFalse();
+	});
+
+	it("should let a luau function value remove an inherited list item", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const directory = createProject(
+			{
+				"base.config.mjs":
+					'export default { test: { testPathIgnorePatterns: ["/vendor/", "/legacy/"] } };\n',
+				"jest.config.luau": [
+					"return {",
+					'\textends = "./base.config.mjs",',
+					"\ttest = {",
+					"\t\ttestPathIgnorePatterns = function(below)",
+					"\t\t\tlocal kept = {}",
+					"\t\t\tfor _, pattern in below do",
+					'\t\t\t\tif pattern ~= "/legacy/" and pattern ~= "/out/" then',
+					"\t\t\t\t\ttable.insert(kept, pattern)",
+					"\t\t\t\tend",
+					"\t\t\tend",
+					"\t\t\treturn kept",
+					"\t\tend,",
+					"\t},",
+					"}",
+				].join("\n"),
+			},
+			onTestFinished,
+		);
+
+		const config = await loadConfig({ cwd: directory });
+
+		expect(config.testPathIgnorePatterns).toStrictEqual([
+			"/vendor/",
+			"/node_modules/",
+			"/dist/",
+		]);
 	});
 
 	it("should let a luau config extend a script config", async ({ expect, onTestFinished }) => {
@@ -478,6 +535,37 @@ describe("luau configs through loadConfig", () => {
 					"}",
 					"",
 				].join("\n"),
+			},
+			onTestFinished,
+		);
+
+		const config = await loadConfig({ cwd: directory });
+		const result = await runJestRobloxAsync({
+			cli: { project: ["b-user"], typecheckOnly: true },
+			config,
+		});
+
+		expect(result).toMatchObject({
+			validationExitCode: 2,
+			validationMessage: "No test files found in any project\n",
+		});
+	});
+
+	it("should load a luau project config through its extends chain", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const directory = createProject(
+			{
+				"default.project.json": JSON.stringify({
+					name: "config-integration",
+					tree: ROJO_TREE,
+				}),
+				"jest.config.luau": 'return { test = { projects = { "src/b" } } }\n',
+				"src/b/jest.config.luau": 'return { extends = "../shared.luau" }\n',
+				"src/shared.luau": 'return { displayName = "b-user" }\n',
 			},
 			onTestFinished,
 		);

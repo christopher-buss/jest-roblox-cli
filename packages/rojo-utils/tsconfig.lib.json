@@ -12,6 +12,6 @@
 		"outDir": "dist"
 	},
 	"references": [],
-	"include": ["src/**/*.ts"],
+	"include": ["src/**/*.ts", "../../types/index.d.ts"],
 	"exclude": ["./node_modules", "src/**/*.spec.ts", "src/**/*.spec-d.ts", "**/*.config.ts"]
 }

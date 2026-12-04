@@ -27,33 +27,23 @@ function seedLuauProjectConfig({
 async function loadSharedTestMatchConfigAsync(
 	filePath: string,
 ): ReturnType<typeof loadProjectConfigFile> {
-	const { configLoader, seams } = createProjectSeams();
-	configLoader.mockResolvedValueOnce({
-		config: {
-			displayName: "shared",
-			testMatch: ["**/__tests__/**/*.test"],
-		},
-		configFile: "jest.config.ts",
-		cwd: "/project",
-		layers: [],
+	const { importScript, seams } = createProjectSeams();
+	importScript.mockResolvedValueOnce({
+		displayName: "shared",
+		testMatch: ["**/__tests__/**/*.test"],
 	});
 
 	return loadProjectConfigFile({ cwd: "/project", filePath, input: seams });
 }
 
 describe(loadProjectConfigFile, () => {
-	it("should load and return project config via c12", async ({ expect }) => {
+	it("should load and return a project config file", async ({ expect }) => {
 		expect.assertions(3);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "client",
-				include: ["src/client/**/*.spec.ts"],
-			},
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "client",
+			include: ["src/client/**/*.spec.ts"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -64,33 +54,20 @@ describe(loadProjectConfigFile, () => {
 
 		expect(result.displayName).toBe("client");
 		expect(result.include).toStrictEqual(["src/client/**/*.spec.ts"]);
-		expect(configLoader).toHaveBeenCalledExactlyOnceWith({
-			name: "jest-project",
-			configFile: "./client.config.ts",
-			configFileRequired: true,
-			cwd: "/project",
-			dotenv: false,
-			globalRc: false,
-			omit$Keys: true,
-			packageJson: false,
-			rcFile: false,
-		});
+		expect(importScript).toHaveBeenCalledExactlyOnceWith(
+			path.resolve("/project", "client.config.ts"),
+		);
 	});
 
 	it("should unwrap project configs exported with defineProject shape", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				test: {
-					displayName: "client",
-					include: ["src/client/**/*.spec.ts"],
-				},
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			test: {
+				displayName: "client",
+				include: ["src/client/**/*.spec.ts"],
 			},
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -106,8 +83,8 @@ describe(loadProjectConfigFile, () => {
 	it("should throw when config file not found", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockRejectedValueOnce(new Error("File not found"));
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockRejectedValueOnce(new Error("File not found"));
 
 		await expect(
 			loadProjectConfigFile({
@@ -121,8 +98,8 @@ describe(loadProjectConfigFile, () => {
 	it("should stringify non-Error thrown values", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockRejectedValueOnce("raw string rejection");
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockRejectedValueOnce("raw string rejection");
 
 		await expect(
 			loadProjectConfigFile({ cwd: "/project", filePath: "./bad.config.ts", input: seams }),
@@ -134,9 +111,9 @@ describe(loadProjectConfigFile, () => {
 	it("should preserve original error message for non-ENOENT errors", async ({ expect }) => {
 		expect.assertions(3);
 
-		const { configLoader, seams } = createProjectSeams();
+		const { importScript, seams } = createProjectSeams();
 		const cause = new Error("Syntax error in config");
-		configLoader.mockRejectedValueOnce(cause);
+		importScript.mockRejectedValueOnce(cause);
 
 		const promise = loadProjectConfigFile({
 			cwd: "/project",
@@ -148,23 +125,18 @@ describe(loadProjectConfigFile, () => {
 			"Failed to load project config file ./broken.config.ts: Syntax error in config",
 		);
 		await expect(promise).rejects.toHaveProperty("cause", cause);
-		expect(configLoader).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({ configFile: "./broken.config.ts", cwd: "/project" }),
+		expect(importScript).toHaveBeenCalledExactlyOnceWith(
+			path.resolve("/project", "broken.config.ts"),
 		);
 	});
 
 	it("should extract displayName from object-style displayName", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: { name: "client", color: "cyan" },
-				include: ["src/client/**/*.spec.ts"],
-			},
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: { name: "client", color: "cyan" },
+			include: ["src/client/**/*.spec.ts"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -179,15 +151,10 @@ describe(loadProjectConfigFile, () => {
 	it("should throw when config has no displayName", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "",
-				include: ["src/**/*.spec.ts"],
-			},
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "",
+			include: ["src/**/*.spec.ts"],
 		});
 
 		await expect(
@@ -202,13 +169,8 @@ describe(loadProjectConfigFile, () => {
 	it("should throw when config omits displayName entirely", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: { include: ["src/**/*.spec.ts"] },
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
-		});
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({ include: ["src/**/*.spec.ts"] });
 
 		await expect(
 			loadProjectConfigFile({
@@ -222,17 +184,14 @@ describe(loadProjectConfigFile, () => {
 	it("should reject an unknown key in a project config file", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: { displayName: "client", includ: ["src/**/*.spec.ts"] },
-			configFile: "jest-project.config.ts",
-			cwd: "/project",
-			layers: [],
-		});
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({ displayName: "client", includ: ["src/**/*.spec.ts"] });
 
 		await expect(
 			loadProjectConfigFile({ cwd: "/project", filePath: "./typo.config.ts", input: seams }),
-		).rejects.toThrow(/Invalid project config file "\.\/typo\.config\.ts".*includ/);
+		).rejects.toThrow(
+			/Failed to load project config file \.\/typo\.config\.ts: Invalid config in .*includ/,
+		);
 	});
 
 	it("should derive include from testMatch when include is missing", async ({ expect }) => {
@@ -251,14 +210,9 @@ describe(loadProjectConfigFile, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "minimal",
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "minimal",
 		});
 
 		const result = await loadProjectConfigFile({
@@ -281,19 +235,14 @@ describe(loadProjectConfigFile, () => {
 	it("should not derive outDir when tsconfig has no rootDir/outDir", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, resolveTsconfigDirectories, seams } = createProjectSeams();
+		const { importScript, resolveTsconfigDirectories, seams } = createProjectSeams();
 		resolveTsconfigDirectories.mockReturnValueOnce({
 			outDir: undefined,
 			rootDir: undefined,
 		});
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "luau-only",
-				testMatch: ["**/*.spec"],
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		importScript.mockResolvedValueOnce({
+			displayName: "luau-only",
+			testMatch: ["**/*.spec"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -313,13 +262,11 @@ describe(loadProjectConfigFile, () => {
 		async (directories, { expect }) => {
 			expect.assertions(1);
 
-			const { configLoader, resolveTsconfigDirectories, seams } = createProjectSeams();
+			const { importScript, resolveTsconfigDirectories, seams } = createProjectSeams();
 			resolveTsconfigDirectories.mockReturnValueOnce(directories);
-			configLoader.mockResolvedValueOnce({
-				config: { displayName: "partial", testMatch: ["**/*.spec"] },
-				configFile: "jest.config.ts",
-				cwd: "/project",
-				layers: [],
+			importScript.mockResolvedValueOnce({
+				displayName: "partial",
+				testMatch: ["**/*.spec"],
 			});
 
 			const result = await loadProjectConfigFile({
@@ -337,14 +284,9 @@ describe(loadProjectConfigFile, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { configLoader, resolveTsconfigDirectories, seams } = createProjectSeams();
+		const { importScript, resolveTsconfigDirectories, seams } = createProjectSeams();
 		resolveTsconfigDirectories.mockReturnValueOnce({ outDir: "out", rootDir: undefined });
-		configLoader.mockResolvedValueOnce({
-			config: { displayName: "partial", testMatch: ["**/*.spec"] },
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
-		});
+		importScript.mockResolvedValueOnce({ displayName: "partial", testMatch: ["**/*.spec"] });
 
 		const result = await loadProjectConfigFile({
 			cwd: "/project",
@@ -360,12 +302,11 @@ describe(loadProjectConfigFile, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: { displayName: "custom", outDir: "custom-output", testMatch: ["**/*.spec"] },
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "custom",
+			outDir: "custom-output",
+			testMatch: ["**/*.spec"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -380,15 +321,10 @@ describe(loadProjectConfigFile, () => {
 	it("should not derive outDir when config path is not under src/", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "lib",
-				testMatch: ["**/*.spec"],
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "lib",
+			testMatch: ["**/*.spec"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -403,15 +339,10 @@ describe(loadProjectConfigFile, () => {
 	it("should keep testMatch patterns that already have source extensions", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "mixed",
-				testMatch: ["**/*.spec.ts", "**/*.test"],
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "mixed",
+			testMatch: ["**/*.spec.ts", "**/*.test"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -432,15 +363,10 @@ describe(loadProjectConfigFile, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "luau",
-				testMatch: ["**/*.spec.lua", "**/*.test.luau"],
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "luau",
+			testMatch: ["**/*.spec.lua", "**/*.test.luau"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -457,15 +383,10 @@ describe(loadProjectConfigFile, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "suffix",
-				testMatch: ["**/*.spec.ts.fixture"],
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "suffix",
+			testMatch: ["**/*.spec.ts.fixture"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -483,16 +404,11 @@ describe(loadProjectConfigFile, () => {
 	it("should not override include when already provided", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { configLoader, seams } = createProjectSeams();
-		configLoader.mockResolvedValueOnce({
-			config: {
-				displayName: "client",
-				include: ["src/client/**/*.spec.ts"],
-				testMatch: ["**/*.spec"],
-			},
-			configFile: "jest.config.ts",
-			cwd: "/project",
-			layers: [],
+		const { importScript, seams } = createProjectSeams();
+		importScript.mockResolvedValueOnce({
+			displayName: "client",
+			include: ["src/client/**/*.spec.ts"],
+			testMatch: ["**/*.spec"],
 		});
 
 		const result = await loadProjectConfigFile({
@@ -541,6 +457,39 @@ describe(loadProjectConfigFile, () => {
 		expect(result.include).toContain("packages/shared/**/*.spec.luau");
 	});
 
+	it.for([null, ["client"], { testTimeout: 1 }])(
+		"should refuse a test key set to %j",
+		async (test, { expect }) => {
+			expect.assertions(1);
+
+			const { importScript, seams } = createProjectSeams();
+			importScript.mockResolvedValueOnce({ displayName: "client", test });
+
+			await expect(
+				loadProjectConfigFile({
+					cwd: "/project",
+					filePath: "./client.config.ts",
+					input: seams,
+				}),
+			).rejects.toThrow(/Invalid config in .*test must be removed/);
+		},
+	);
+
+	it("should name a project folder that holds no jest config", async ({ expect }) => {
+		expect.assertions(1);
+
+		await expect(
+			loadProjectConfigFile({
+				cwd: "/project",
+				filePath: "empty",
+				input: { fileSystem: createMemoryFileSystem().fileSystem },
+			}),
+		).rejects.toThrowWithMessage(
+			Error,
+			`Failed to load project config file empty: no jest.config file in ${path.resolve("/project", "empty")}`,
+		);
+	});
+
 	it("should throw when Luau config has empty displayName", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -551,7 +500,7 @@ describe(loadProjectConfigFile, () => {
 
 		await expect(
 			loadProjectConfigFile({ cwd: "/project", filePath: "lib", input }),
-		).rejects.toThrowWithMessage(Error, /must have a displayName string/);
+		).rejects.toThrowWithMessage(Error, /Project config file "lib" must have a displayName/);
 	});
 
 	it("should throw when Luau config has no displayName", async ({ expect }) => {
@@ -561,7 +510,10 @@ describe(loadProjectConfigFile, () => {
 
 		await expect(
 			loadProjectConfigFile({ cwd: "/project", filePath: "lib", input }),
-		).rejects.toThrowWithMessage(Error, /must have a displayName string/);
+		).rejects.toThrowWithMessage(
+			Error,
+			/Invalid project config file "lib": displayName must be/,
+		);
 	});
 
 	it("should derive default include pattern when Luau config has no testMatch", async ({

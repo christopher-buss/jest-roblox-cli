@@ -1,7 +1,6 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
-import type { ResolvedConfig as C12ResolvedConfig, LoadConfigOptions } from "c12";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
 
@@ -9,7 +8,7 @@ import type { ProjectConfigInput } from "#src/config/projects/config-file.ts";
 import type { FileSystem } from "#src/utils/file-system.ts";
 
 export interface ProjectSeamStubs {
-	configLoader: Mock<(options: LoadConfigOptions) => Promise<C12ResolvedConfig>>;
+	importScript: Mock<SeamOf<"importScript">>;
 	resolveTsconfigDirectories: Mock<SeamOf<"resolveTsconfigDirectories">>;
 	seams: ProjectConfigInput & { fileSystem: FileSystem };
 }
@@ -17,16 +16,25 @@ export interface ProjectSeamStubs {
 type SeamOf<K extends keyof ProjectConfigInput> = NonNullable<ProjectConfigInput[K]>;
 
 export function createProjectSeams(): ProjectSeamStubs {
-	const configLoader = vi.fn<(options: LoadConfigOptions) => Promise<C12ResolvedConfig>>();
+	const importScript = vi.fn<SeamOf<"importScript">>();
 	const resolveTsconfigDirectories = vi.fn<SeamOf<"resolveTsconfigDirectories">>();
 	resolveTsconfigDirectories.mockReturnValue({ outDir: "out", rootDir: "src" });
+	const { fileSystem } = createMemoryFileSystem();
 
 	return {
-		configLoader,
+		importScript,
 		resolveTsconfigDirectories,
 		seams: {
-			configLoader: fromAny(configLoader),
-			fileSystem: createMemoryFileSystem().fileSystem,
+			fileSystem: {
+				...fileSystem,
+				existsSync: (file) => String(file).endsWith(".ts") || fileSystem.existsSync(file),
+				statSync: fromAny((...args: Parameters<typeof fileSystem.statSync>) => {
+					return String(args[0]).endsWith(".ts")
+						? { isDirectory: () => false, isFile: () => true }
+						: fileSystem.statSync(...args);
+				}),
+			},
+			importScript,
 			resolveTsconfigDirectories,
 		},
 	};

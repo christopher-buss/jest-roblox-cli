@@ -5,23 +5,18 @@ import type * as childProcess from "node:child_process";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
-import packageJson from "../../../package.json" with { type: "json" };
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { evaluateLuauConfigWithLute } from "./lute.ts";
+import type { ChildProcessRunner, FileSystem } from "../ports.ts";
+import {
+	callLuauFunctionsAsync,
+	evaluateWithLuteAsync,
+	findLuteBinary,
+	type LuauFunctionCallRequest,
+} from "./lute.ts";
 
-const CONFIG_FILE = path.resolve("/project/configs/jest.config.luau");
+const CONFIG_FILE = path.resolve("/project/configs/widget.config.luau");
 const TEMPORARY_DIRECTORY = path.resolve("/temporary");
-const HOME_DIRECTORY = path.resolve("/home/user");
-const TYPE_MODULE = path.join(
-	HOME_DIRECTORY,
-	".jest-roblox",
-	"typedefs",
-	packageJson.version,
-	"config.luau",
-);
-const VALUE = "<<jest-roblox:luau-config-value>>";
-const ERROR = "<<jest-roblox:luau-config-error>>";
+const VALUE = "<<config-loader:luau-config-value>>";
+const ERROR = "<<config-loader:luau-config-error>>";
 
 interface Reply {
 	readonly error?: Partial<childProcess.ExecException>;
@@ -35,7 +30,6 @@ interface Invocation {
 	readonly cwd: string | undefined;
 	readonly files: Array<string>;
 	readonly timeout: number | undefined;
-	readonly typeModuleExists: boolean;
 	readonly windowsHide: boolean | undefined;
 }
 
@@ -48,15 +42,15 @@ interface ExecOptions {
 }
 
 function setup({
+	binary = "lute",
 	configFile = CONFIG_FILE,
-	environment = {},
 	fileSystemOverrides = {},
 	run,
 	seed = {},
 	version = { stdout: "1.0.1\n" },
 }: {
+	binary?: string;
 	configFile?: string;
-	environment?: NodeJS.ProcessEnv;
 	fileSystemOverrides?: Partial<FileSystem>;
 	run?: Reply;
 	seed?: Record<string, string>;
@@ -72,19 +66,20 @@ function setup({
 	const invocations: Array<Invocation> = [];
 	const execFile: typeof childProcess.execFile = fromAny(
 		// eslint-disable-next-line better-max-params/better-max-params -- fakes the Node execFile signature.
-		(binary: string, args: Array<string>, options: ExecOptions, callback: Callback) => {
+		(command: string, args: Array<string>, options: ExecOptions, callback: Callback) => {
 			invocations.push({
 				args,
-				binary,
+				binary: command,
 				cwd: options.cwd,
 				files:
 					args[0] === "run"
-						? [args[1]!, path.join(path.dirname(args[1]!), ".luaurc")].map((file) => {
-								return fileSystem.readFileSync(file, "utf-8");
-							})
+						? [
+								args[1]!,
+								path.join(path.dirname(args[1]!), ".luaurc"),
+								...args.slice(3),
+							].map((file) => fileSystem.readFileSync(file, "utf-8"))
 						: [],
 				timeout: options.timeout,
-				typeModuleExists: volume.existsSync(TYPE_MODULE),
 				windowsHide: options.windowsHide,
 			});
 			const reply = (args[0] === "--version" ? version : run) ?? { stdout: "" };
@@ -96,16 +91,21 @@ function setup({
 	);
 	const runner: ChildProcessRunner = fromAny({ execFile });
 
-	async function evaluate() {
-		return evaluateLuauConfigWithLute(
-			{ configFile, unreadable: { line: 4, syntax: "a function call" } },
+	async function evaluateAsync() {
+		return evaluateWithLuteAsync(
 			{
-				childProcess: runner,
-				environment,
-				fileSystem,
-				homeDirectory: HOME_DIRECTORY,
-				temporaryDirectory: TEMPORARY_DIRECTORY,
+				binary: { path: binary, variable: "WIDGET_LUTE_PATH" },
+				configFile,
+				unreadable: { line: 4, syntax: "a function call" },
 			},
+			{ childProcess: runner, fileSystem, temporaryDirectory: TEMPORARY_DIRECTORY },
+		);
+	}
+
+	async function callAsync(calls: LuauFunctionCallRequest["calls"]) {
+		return callLuauFunctionsAsync(
+			{ binary: { path: binary, variable: "WIDGET_LUTE_PATH" }, calls, configFile },
+			{ childProcess: runner, fileSystem, temporaryDirectory: TEMPORARY_DIRECTORY },
 		);
 	}
 
@@ -116,20 +116,23 @@ function setup({
 			.filter((name) => name !== "keep");
 	}
 
-	return { evaluate, invocations, leftovers, volume };
+	return { callAsync, evaluateAsync, invocations, leftovers, volume };
 }
 
-describe(evaluateLuauConfigWithLute, () => {
+describe(evaluateWithLuteAsync, () => {
 	it("should return the value after the value sentinel and skip the config's own prints", async ({
 		expect,
 	}) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({
+		const { evaluateAsync } = setup({
 			run: { stdout: `hello\n${VALUE}{"x":1}\n\n${VALUE}{"test":{"verbose":true}}\n` },
 		});
 
-		await expect(evaluate()).resolves.toStrictEqual({ test: { verbose: true } });
+		await expect(evaluateAsync()).resolves.toStrictEqual({
+			functions: [],
+			value: { test: { verbose: true } },
+		});
 	});
 
 	it("should run the bootstrap with the config's module name from the config's directory", async ({
@@ -137,14 +140,19 @@ describe(evaluateLuauConfigWithLute, () => {
 	}) => {
 		expect.assertions(4);
 
-		const { evaluate, invocations } = setup({ run: { stdout: `${VALUE}{}` } });
+		const { evaluateAsync, invocations } = setup({ run: { stdout: `${VALUE}{}` } });
 
-		await evaluate();
+		await evaluateAsync();
 
 		const run = invocations[1]!;
 		const bootstrap = run.args[1]!;
 
-		expect([run.binary, ...run.args]).toStrictEqual(["lute", "run", bootstrap, "jest.config"]);
+		expect([run.binary, ...run.args]).toStrictEqual([
+			"lute",
+			"run",
+			bootstrap,
+			"widget.config",
+		]);
 		expect(run.cwd).toBe(path.dirname(CONFIG_FILE));
 		expect(run.files[0]).toContain('require("@luau-config-directory/"');
 		expect(JSON.parse(run.files[1]!)).toStrictEqual({
@@ -155,9 +163,9 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should write the bootstrap with the sentinels the parser reads", async ({ expect }) => {
 		expect.assertions(3);
 
-		const { evaluate, invocations } = setup({ run: { stdout: `${VALUE}{}` } });
+		const { evaluateAsync, invocations } = setup({ run: { stdout: `${VALUE}{}` } });
 
-		await evaluate();
+		await evaluateAsync();
 
 		const source = invocations[1]!.files[0]!;
 
@@ -169,104 +177,27 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should run lute hidden on a bootstrap in a named temporary folder", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { evaluate, invocations } = setup({ run: { stdout: `${VALUE}{}` } });
+		const { evaluateAsync, invocations } = setup({ run: { stdout: `${VALUE}{}` } });
 
-		await evaluate();
+		await evaluateAsync();
 
 		const run = invocations[1]!;
 
 		expect(path.relative(TEMPORARY_DIRECTORY, run.args[1]!)).toMatch(
-			/^jest-roblox-luau-config-\w+[/\\]bootstrap\.luau$/,
+			/^config-loader-luau-\w+[/\\]bootstrap\.luau$/,
 		);
 		expect(run.windowsHide).toBeTrue();
-	});
-
-	it("should write the type module for its own version before the run when it is missing", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { evaluate, invocations, volume } = setup({ run: { stdout: `${VALUE}{}` } });
-
-		await evaluate();
-
-		expect(invocations[1]!.typeModuleExists).toBeTrue();
-		expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toContain("export type Config =");
-	});
-
-	it("should keep a type module that is already there", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { evaluate, volume } = setup({
-			run: { stdout: `${VALUE}{}` },
-			seed: { [TYPE_MODULE]: "-- kept" },
-		});
-
-		await evaluate();
-
-		expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe("-- kept");
-	});
-
-	it("should return the value when the home folder cannot be written", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { evaluate } = setup({
-			fileSystemOverrides: {
-				mkdirSync: () => {
-					throw new Error("EACCES: permission denied");
-				},
-			},
-			run: { stdout: `${VALUE}{"test":{"verbose":true}}` },
-		});
-
-		await expect(evaluate()).resolves.toStrictEqual({ test: { verbose: true } });
-	});
-
-	it("should name the failed type write when the config then fails in lute", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { evaluate } = setup({
-			fileSystemOverrides: {
-				mkdirSync: () => {
-					throw new Error("EACCES: permission denied");
-				},
-			},
-			run: {
-				stdout: `${ERROR}{"kind":"evaluate","message":"module not found: @jest-roblox/config"}\n`,
-			},
-		});
-		const evaluation = evaluate();
-
-		await expect(evaluation).rejects.toThrowWithMessage(
-			Error,
-			`Luau config ${CONFIG_FILE} failed in lute: module not found: @jest-roblox/config\nCould not write the Luau Config types to ${path.dirname(TYPE_MODULE)}: EACCES: permission denied`,
-		);
-		await expect(evaluation).rejects.toHaveProperty(
-			"cause.message",
-			`Luau config ${CONFIG_FILE} failed in lute: module not found: @jest-roblox/config`,
-		);
-	});
-
-	it("should write no type module when lute is missing", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { evaluate, volume } = setup({ version: { error: { code: "ENOENT" } } });
-
-		await expect(evaluate()).rejects.toThrow("needs lute to run");
-		expect(volume.existsSync(path.dirname(TYPE_MODULE))).toBeFalse();
 	});
 
 	it("should give the config directory alias forward slashes", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate, invocations } = setup({
+		const { evaluateAsync, invocations } = setup({
 			configFile: path.resolve("/project/configs\\nested/jest.config.luau"),
 			run: { stdout: `${VALUE}{}` },
 		});
 
-		await evaluate();
+		await evaluateAsync();
 
 		expect(JSON.parse(invocations[1]!.files[1]!)).toStrictEqual({
 			aliases: {
@@ -278,9 +209,9 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should read the value line apart from what lute prints after it", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({ run: { stdout: `${VALUE}{"a":1}\nlute exited\n` } });
+		const { evaluateAsync } = setup({ run: { stdout: `${VALUE}{"a":1}\nlute exited\n` } });
 
-		await expect(evaluate()).resolves.toStrictEqual({ a: 1 });
+		await expect(evaluateAsync()).resolves.toStrictEqual({ functions: [], value: { a: 1 } });
 	});
 
 	it("should name the config when the value lute printed is not a Luau value", async ({
@@ -288,9 +219,9 @@ describe(evaluateLuauConfigWithLute, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({ run: { stdout: `${VALUE}{"test":{"verbose":null}}` } });
+		const { evaluateAsync } = setup({ run: { stdout: `${VALUE}{"test":{"verbose":null}}` } });
 
-		await expect(evaluate()).rejects.toThrow(
+		await expect(evaluateAsync()).rejects.toThrow(
 			`Luau config ${CONFIG_FILE} gave lute output that is not a Luau value`,
 		);
 	});
@@ -298,9 +229,12 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should read a value whose string holds the sentinel text", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({ run: { stdout: `\n${VALUE}{"name":"${VALUE}{}"}\n` } });
+		const { evaluateAsync } = setup({ run: { stdout: `\n${VALUE}{"name":"${VALUE}{}"}\n` } });
 
-		await expect(evaluate()).resolves.toStrictEqual({ name: `${VALUE}{}` });
+		await expect(evaluateAsync()).resolves.toStrictEqual({
+			functions: [],
+			value: { name: `${VALUE}{}` },
+		});
 	});
 
 	it.for([VALUE, ERROR])(
@@ -308,8 +242,8 @@ describe(evaluateLuauConfigWithLute, () => {
 		async (sentinel, { expect }) => {
 			expect.assertions(2);
 
-			const { evaluate } = setup({ run: { stdout: `${sentinel}{"x":` } });
-			const evaluation = evaluate();
+			const { evaluateAsync } = setup({ run: { stdout: `${sentinel}{"x":` } });
+			const evaluation = evaluateAsync();
 
 			await expect(evaluation).rejects.toThrow(
 				`Luau config ${CONFIG_FILE} gave lute output that is not JSON: `,
@@ -323,9 +257,9 @@ describe(evaluateLuauConfigWithLute, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({ run: { stdout: `${ERROR}{"kind":"other"}` } });
+		const { evaluateAsync } = setup({ run: { stdout: `${ERROR}{"kind":"other"}` } });
 
-		await expect(evaluate()).rejects.toThrow(
+		await expect(evaluateAsync()).rejects.toThrow(
 			`Luau config ${CONFIG_FILE} gave a lute error that is not a bootstrap error: `,
 		);
 	});
@@ -335,10 +269,10 @@ describe(evaluateLuauConfigWithLute, () => {
 	}) => {
 		expect.assertions(2);
 
-		const { evaluate, invocations, leftovers } = setup({ run: { stdout: `${VALUE}{}` } });
+		const { evaluateAsync, invocations, leftovers } = setup({ run: { stdout: `${VALUE}{}` } });
 
-		await evaluate();
-		await evaluate();
+		await evaluateAsync();
+		await evaluateAsync();
 
 		expect(path.dirname(invocations[1]!.args[1]!)).not.toBe(
 			path.dirname(invocations[3]!.args[1]!),
@@ -349,23 +283,23 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should remove the bootstrap folder after a failure", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { evaluate, leftovers } = setup({
+		const { evaluateAsync, leftovers } = setup({
 			run: { stdout: `${ERROR}{"kind":"evaluate","message":"boom"}` },
 		});
 
-		await expect(evaluate()).rejects.toThrow("boom");
+		await expect(evaluateAsync()).rejects.toThrow("boom");
 		expect(leftovers()).toStrictEqual([]);
 	});
 
-	it("should run the binary that JEST_ROBLOX_LUTE_PATH names", async ({ expect }) => {
+	it("should run the binary it is given", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { evaluate, invocations } = setup({
-			environment: { JEST_ROBLOX_LUTE_PATH: "/tools/custom-binary" },
+		const { evaluateAsync, invocations } = setup({
+			binary: "/tools/custom-binary",
 			run: { stdout: `${VALUE}{}` },
 		});
 
-		await evaluate();
+		await evaluateAsync();
 
 		expect(invocations.map(({ binary }) => binary)).toStrictEqual([
 			"/tools/custom-binary",
@@ -374,32 +308,19 @@ describe(evaluateLuauConfigWithLute, () => {
 		expect(invocations[1]!.timeout).toBeGreaterThan(0);
 	});
 
-	it("should fall back to PATH when JEST_ROBLOX_LUTE_PATH is empty", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { evaluate, invocations } = setup({
-			environment: { JEST_ROBLOX_LUTE_PATH: "" },
-			run: { stdout: `${VALUE}{}` },
-		});
-
-		await evaluate();
-
-		expect(invocations.map(({ binary }) => binary).join(" ")).toBe("lute lute");
-	});
-
 	it("should say lute is needed and name the unreadable line when the binary is missing", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
 
-		const { evaluate, invocations } = setup({
-			environment: { JEST_ROBLOX_LUTE_PATH: "/missing/binary" },
+		const { evaluateAsync, invocations } = setup({
+			binary: "/missing/binary",
 			version: { error: { code: "ENOENT" } },
 		});
 
-		await expect(evaluate()).rejects.toThrowWithMessage(
+		await expect(evaluateAsync()).rejects.toThrowWithMessage(
 			Error,
-			`Luau config ${CONFIG_FILE}:4 holds a function call, which needs lute to run, and "/missing/binary" was not found. Install lute 1.x (https://github.com/luau-lang/lute) or set JEST_ROBLOX_LUTE_PATH to its path.`,
+			`Luau config ${CONFIG_FILE}:4 holds a function call, which needs lute to run, and "/missing/binary" was not found. Install lute 1.x (https://github.com/luau-lang/lute) or set WIDGET_LUTE_PATH to its path.`,
 		);
 		expect(invocations).toHaveLength(1);
 	});
@@ -409,9 +330,9 @@ describe(evaluateLuauConfigWithLute, () => {
 		async (printed, { expect }) => {
 			expect.assertions(1);
 
-			const { evaluate } = setup({ version: { stdout: `${printed}\n` } });
+			const { evaluateAsync } = setup({ version: { stdout: `${printed}\n` } });
 
-			await expect(evaluate()).rejects.toThrow(
+			await expect(evaluateAsync()).rejects.toThrow(
 				`Luau config ${CONFIG_FILE} needs lute 1.x, but "`,
 			);
 		},
@@ -420,20 +341,22 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should accept a version printed after the program name", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({
+		const { evaluateAsync } = setup({
 			run: { stdout: `${VALUE}{"a":1}` },
 			version: { stdout: "lute 1.4.0-rc.1\n" },
 		});
 
-		await expect(evaluate()).resolves.toStrictEqual({ a: 1 });
+		await expect(evaluateAsync()).resolves.toStrictEqual({ functions: [], value: { a: 1 } });
 	});
 
 	it("should name the version command when it fails to run", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({ version: { error: { code: "EACCES", message: "denied" } } });
+		const { evaluateAsync } = setup({
+			version: { error: { code: "EACCES", message: "denied" } },
+		});
 
-		await expect(evaluate()).rejects.toThrow(/--version" failed: denied$/);
+		await expect(evaluateAsync()).rejects.toThrow(/--version" failed: denied$/);
 	});
 
 	it.for([
@@ -442,9 +365,9 @@ describe(evaluateLuauConfigWithLute, () => {
 	] as const)("should name the file when %s times out", async ([, replies], { expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup(replies);
+		const { evaluateAsync } = setup(replies);
 
-		await expect(evaluate()).rejects.toThrow(
+		await expect(evaluateAsync()).rejects.toThrow(
 			new RegExp(
 				`^Luau config ${RegExp.escape(CONFIG_FILE)} did not finish in lute within \\d+ms\\.$`,
 			),
@@ -454,46 +377,46 @@ describe(evaluateLuauConfigWithLute, () => {
 	it("should pass on lute's message when the config fails to evaluate", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({
+		const { evaluateAsync } = setup({
 			run: {
-				stdout: `${ERROR}{"kind":"evaluate","message":"jest.config.luau:2: attempt to call a nil value\\n"}\n`,
+				stdout: `${ERROR}{"kind":"evaluate","message":"widget.config.luau:2: attempt to call a nil value\\n"}\n`,
 			},
 		});
 
-		await expect(evaluate()).rejects.toThrowWithMessage(
+		await expect(evaluateAsync()).rejects.toThrowWithMessage(
 			Error,
-			`Luau config ${CONFIG_FILE} failed in lute: jest.config.luau:2: attempt to call a nil value`,
+			`Luau config ${CONFIG_FILE} failed in lute: widget.config.luau:2: attempt to call a nil value`,
 		);
 	});
 
 	it("should name what the config returned when it is not a table", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluate } = setup({
+		const { evaluateAsync } = setup({
 			run: { stdout: `${ERROR}{"kind":"root","type":"a number"}` },
 		});
 
-		await expect(evaluate()).rejects.toThrowWithMessage(
+		await expect(evaluateAsync()).rejects.toThrowWithMessage(
 			Error,
 			`Luau config ${CONFIG_FILE} must return a table, but it returned a number`,
 		);
 	});
 
 	it.for([
-		["test.setupFiles[2]", "at test.setupFiles[2]"],
-		["", "at its root"],
-	])(
+		[["test", "setupFiles", 2], "at test.setupFiles[2]"],
+		[[], "at its root"],
+	] as const)(
 		"should name the value at %j that cannot serialize",
 		async ([keyPath, location], { expect }) => {
 			expect.assertions(1);
 
-			const { evaluate } = setup({
+			const { evaluateAsync } = setup({
 				run: {
 					stdout: `${ERROR}${JSON.stringify({ kind: "serialize", path: keyPath, type: "a function" })}`,
 				},
 			});
 
-			await expect(evaluate()).rejects.toThrowWithMessage(
+			await expect(evaluateAsync()).rejects.toThrowWithMessage(
 				Error,
 				`Luau config ${CONFIG_FILE} holds a function ${location}, which cannot cross into JSON. Move that value to a TypeScript config.`,
 			);
@@ -510,12 +433,67 @@ describe(evaluateLuauConfigWithLute, () => {
 		async ([run, message], { expect }) => {
 			expect.assertions(1);
 
-			const { evaluate } = setup({ run });
+			const { evaluateAsync } = setup({ run });
 
-			await expect(evaluate()).rejects.toThrowWithMessage(
+			await expect(evaluateAsync()).rejects.toThrowWithMessage(
 				Error,
 				`Luau config ${CONFIG_FILE} failed in lute: ${message}`,
 			);
 		},
 	);
+});
+
+describe(callLuauFunctionsAsync, () => {
+	it("should run the bootstrap once with the calls file and skip the version check", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { callAsync, invocations } = setup({
+			run: { stdout: `${VALUE}[{"value":["a"]},{}]` },
+		});
+
+		await expect(
+			callAsync([
+				{ below: ["a", "b"], path: ["roots"] },
+				{ below: undefined, path: ["options", "label"] },
+			]),
+		).resolves.toStrictEqual([["a"], undefined]);
+		expect(
+			invocations.map(({ args }) => args.slice(3).map((file) => path.basename(file))),
+		).toStrictEqual([["calls.json"]]);
+		expect(JSON.parse(invocations[0]!.files[2]!)).toStrictEqual([
+			{ below: ["a", "b"], path: ["roots"] },
+			{ path: ["options", "label"] },
+		]);
+	});
+
+	it("should name the file when a call times out", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { callAsync } = setup({ run: { error: { killed: true } } });
+
+		await expect(callAsync([{ below: 1, path: ["threshold"] }])).rejects.toThrow(
+			`Luau config ${CONFIG_FILE} did not finish in lute within`,
+		);
+	});
+});
+
+describe(findLuteBinary, () => {
+	it.for([
+		["the tool's variable", { LUTE_PATH: "/shared", WIDGET_LUTE_PATH: "/tool" }, "/tool"],
+		[
+			"LUTE_PATH when the tool's is empty",
+			{ LUTE_PATH: "/shared", WIDGET_LUTE_PATH: "" },
+			"/shared",
+		],
+		["lute on PATH when neither is set", { LUTE_PATH: "" }, "lute"],
+	] as const)("should take %s", ([, environment, expected], { expect }) => {
+		expect.assertions(1);
+
+		expect(findLuteBinary(environment, "WIDGET_LUTE_PATH")).toStrictEqual({
+			path: expected,
+			variable: "WIDGET_LUTE_PATH",
+		});
+	});
 });

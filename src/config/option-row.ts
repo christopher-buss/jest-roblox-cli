@@ -87,6 +87,7 @@ export type ConfigRow<K extends string, V> = (K extends FlaggedConfigKey
 	? { readonly cli: CliFlag<NonNullable<CliOptions[K]>> }
 	: { readonly cli?: never }) & {
 	readonly jest?: true;
+	readonly joinsBase?: true;
 	readonly schema: Type<NonNullable<V>>;
 	readonly workspace?: WorkspaceResolution;
 };
@@ -100,6 +101,7 @@ export interface OptionRow {
 	readonly key: string;
 	readonly cli?: AnyCliFlag;
 	readonly jest?: true;
+	readonly joinsBase?: true;
 	readonly location: OptionLocation;
 	readonly projectRequired?: true;
 	readonly schema?: Type;

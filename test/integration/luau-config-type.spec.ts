@@ -20,7 +20,7 @@ describe("luau config type checks", () => {
 		const result = await checkAsync("valid.spec-d.luau");
 
 		expect(result.success).toBeTrue();
-		expect(result.numPassedTests).toBe(3);
+		expect(result.numPassedTests).toBe(4);
 	});
 
 	it("should reject unknown keys and wrong value shapes", async ({ expect }) => {

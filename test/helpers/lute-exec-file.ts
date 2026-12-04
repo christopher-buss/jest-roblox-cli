@@ -15,7 +15,7 @@ export function luteExecFile({
 		const isVersion = args[0] === "--version";
 		callback(
 			isVersion ? (versionError ?? null) : null,
-			isVersion ? version : `\n<<jest-roblox:luau-config-value>>${value}\n`,
+			isVersion ? version : `\n<<config-loader:luau-config-value>>${value}\n`,
 			"",
 		);
 		return {};

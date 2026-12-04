@@ -12,6 +12,9 @@
 	},
 	"references": [
 		{
+			"path": "packages/config-loader/tsconfig.lib.json"
+		},
+		{
 			"path": "packages/luau-ast/tsconfig.lib.json"
 		},
 		{

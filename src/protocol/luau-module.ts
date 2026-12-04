@@ -95,11 +95,6 @@ function renderLines(lines: ReadonlyArray<string>, indent: string): string {
 	return `{\n${body}\n${indent}}`;
 }
 
-// eslint-disable-next-line flawless/no-trivial-functions -- Array.isArray does not narrow ReadonlyArray (TypeScript#17002).
-function isList(value: LuauTable | ReadonlyArray<string>): value is ReadonlyArray<string> {
-	return Array.isArray(value);
-}
-
 function renderValue(value: LuauValue, indent: string): string {
 	if (typeof value === "string") {
 		return JSON.stringify(value);
@@ -109,7 +104,7 @@ function renderValue(value: LuauValue, indent: string): string {
 		return String(value);
 	}
 
-	if (isList(value)) {
+	if (Array.isArray(value)) {
 		return renderLines(
 			value.map((item) => `${JSON.stringify(item)},`),
 			indent,

@@ -1,5 +1,4 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
-import { fromAny } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
 import { isAgent } from "std-env";
@@ -7,76 +6,53 @@ import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { Config } from "./config-types.ts";
-import { resolveFunctionValues } from "./merger-functions.ts";
-import type { ResolvedConfig } from "./resolved-config.ts";
+import { defaultLuauRoots, mergerDefaults } from "./merger-functions.ts";
 
 const TERMINAL_DEFAULT = isAgent ? "agent" : "default";
 
-describe(resolveFunctionValues, () => {
-	it("should resolve merger functions against defaults", ({ expect }) => {
+describe(mergerDefaults, () => {
+	it("should put each test merger default under test and root ones at the top", ({ expect }) => {
 		expect.assertions(1);
 
-		const layer: Config = fromAny({
-			test: {
-				coveragePathIgnorePatterns: () => ["ignored"],
-				coverageThreshold: (defaults: NonNullable<ResolvedConfig["coverageThreshold"]>) => {
-					return { ...defaults, lines: 80 };
-				},
-				reporters: () => ["default"],
-				roots: () => ["custom-root"],
-				setupFiles: (defaults: Array<string>) => {
-					return [...defaults, "setup.luau"];
-				},
-				snapshotFormat: (defaults: NonNullable<ResolvedConfig["snapshotFormat"]>) => {
-					return { ...defaults, printBasicPrototype: false };
-				},
-				testMatch: (defaults: Array<string>) => {
-					return [...defaults, "**/*.test.ts"];
-				},
-			},
-		});
+		const defaults = createResolvedConfig();
 
-		expect(resolveFunctionValues(layer)).toMatchObject({
+		expect(mergerDefaults()).toMatchObject({
+			formatters: [TERMINAL_DEFAULT],
+			luauRoots: [],
 			test: {
-				coveragePathIgnorePatterns: ["ignored"],
-				coverageThreshold: { lines: 80 },
-				reporters: ["default"],
-				roots: ["custom-root"],
-				setupFiles: ["setup.luau"],
-				snapshotFormat: { printBasicPrototype: false },
-				testMatch: expect.arrayContaining(["**/*.test.ts"]),
+				coverageThreshold: {},
+				snapshotFormat: {},
+				testMatch: defaults.testMatch,
+				testPathIgnorePatterns: defaults.testPathIgnorePatterns,
 			},
 		});
 	});
 
-	it("should hand array mergers a copy of the default and object mergers an empty object", ({
-		expect,
-	}) => {
+	it("should hand out a copy of each list default", ({ expect }) => {
 		expect.assertions(1);
 
-		const layer: Config = fromAny({
-			coverageThreshold: (defaults: unknown) => defaults,
-			testMatch: (defaults: Array<string>) => defaults,
-		});
+		const first = mergerDefaults();
+		const second = mergerDefaults();
 
-		expect(resolveFunctionValues(layer)).toStrictEqual({
-			coverageThreshold: {},
-			testMatch: createResolvedConfig().testMatch,
-		});
+		expect(first["test"]).not.toBe(second["test"]);
 	});
 
-	it("should extend the resolved Luau roots instead of an empty array", ({ expect }) => {
+	it("should take the luauRoots default it is given", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(mergerDefaults(["out"])).toHaveProperty("luauRoots", ["out"]);
+	});
+});
+
+describe(defaultLuauRoots, () => {
+	it("should give the roots the tsconfig outDir names", ({ expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
 
 		expect(
-			resolveFunctionValues(
-				{
-					luauRoots: (defaults: Array<string>) => {
-						return [...defaults, "extra"];
-					},
-				},
+			defaultLuauRoots(
+				{},
 				{
 					fileSystem,
 					tsconfigReader: () => {
@@ -87,7 +63,7 @@ describe(resolveFunctionValues, () => {
 					},
 				},
 			),
-		).toStrictEqual({ luauRoots: ["out", "extra"] });
+		).toStrictEqual(["out"]);
 	});
 
 	it.for<Pick<Config, "rojoProject">>([{ rojoProject: "test.project.json" }, {}])(
@@ -112,37 +88,11 @@ describe(resolveFunctionValues, () => {
 			});
 
 			expect(
-				resolveFunctionValues(
-					{
-						luauRoots: (defaults) => defaults,
-						...rojoConfig,
-						test: { coveragePathIgnorePatterns: ["ignored"] },
-					},
+				defaultLuauRoots(
+					{ ...rojoConfig, test: { coveragePathIgnorePatterns: ["ignored"] } },
 					{ fileSystem, rootDirectory },
 				),
-			).toMatchObject({ luauRoots: ["code"] });
+			).toStrictEqual(["code"]);
 		},
 	);
-
-	it("should preserve explicit roots without resolving defaults", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(resolveFunctionValues({ luauRoots: ["custom"] })).toStrictEqual({
-			luauRoots: ["custom"],
-		});
-	});
-
-	it("should resolve a root merger function when no test block is present", ({ expect }) => {
-		expect.assertions(1);
-
-		const layer: Config = fromAny({
-			formatters: (defaults: Array<string>) => {
-				return [...defaults, "json"];
-			},
-		});
-
-		expect(resolveFunctionValues(layer)).toStrictEqual({
-			formatters: [TERMINAL_DEFAULT, "json"],
-		});
-	});
 });

@@ -54,19 +54,14 @@ describe(loadConfig, () => {
 	});
 
 	it("should throw when explicit config path not found", async ({ expect, onTestFinished }) => {
-		expect.assertions(2);
+		expect.assertions(1);
 
 		const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
 		const missingPath = path.join(temporaryDirectory, "nonexistent.config.ts");
 
-		const error = await loadConfig({ configPath: missingPath, cwd: temporaryDirectory }).catch(
-			(err) => err,
-		);
-
-		assert(error instanceof Error);
-
-		expect(error.message).toBe(`Config file not found: ${missingPath}`);
-		expect(error.cause).toBeInstanceOf(Error);
+		await expect(
+			loadConfig({ configPath: missingPath, cwd: temporaryDirectory }),
+		).rejects.toThrowWithMessage(Error, `Config file not found: ${missingPath}`);
 	});
 
 	it("should surface parse errors without masking as not found", async ({
@@ -236,7 +231,7 @@ describe(loadConfig, () => {
 		expect(posixRoot.rootDir).toBe("/repo/foo");
 	});
 
-	describe("extends with defuFn merger", () => {
+	describe("extends and function values", () => {
 		it("should replace parent array when child uses a function value", async ({
 			expect,
 			onTestFinished,
@@ -285,7 +280,7 @@ describe(loadConfig, () => {
 			expect(result.setupFiles).toStrictEqual(["keep.luau"]);
 		});
 
-		it("should concatenate arrays when child uses plain array (default defu behavior)", async ({
+		it("should join the parent list after the child's plain list", async ({
 			expect,
 			onTestFinished,
 		}) => {
@@ -307,6 +302,56 @@ describe(loadConfig, () => {
 			const result = await loadConfig({ configPath: childPath, cwd: temporaryDirectory });
 
 			expect(result.setupFiles).toStrictEqual(["child-setup.luau", "parent-setup.luau"]);
+		});
+
+		it("should join a marked list to its defaults and replace any other", async ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(2);
+
+			const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
+			const configPath = path.join(temporaryDirectory, "jest.config.mjs");
+			fs.writeFileSync(
+				configPath,
+				'export default { test: { testMatch: ["**/*.custom.luau"], testPathIgnorePatterns: ["/vendor/"] } };',
+			);
+
+			const result = await loadConfig({ configPath, cwd: temporaryDirectory });
+
+			expect(result.testMatch).toStrictEqual(["**/*.custom.luau"]);
+			expect(result.testPathIgnorePatterns).toStrictEqual([
+				"/vendor/",
+				"/node_modules/",
+				"/dist/",
+				"/out/",
+			]);
+		});
+
+		it("should let a function remove a default item from a joined list", async ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(1);
+
+			const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
+			fs.writeFileSync(
+				path.join(temporaryDirectory, "parent.config.mjs"),
+				'export default { test: { testPathIgnorePatterns: ["/vendor/"] } };',
+			);
+			const childPath = path.join(temporaryDirectory, "jest.config.mjs");
+			fs.writeFileSync(
+				childPath,
+				'export default { extends: "./parent.config.mjs", test: { testPathIgnorePatterns: (below) => below.filter((pattern) => pattern !== "/out/") } };',
+			);
+
+			const result = await loadConfig({ configPath: childPath, cwd: temporaryDirectory });
+
+			expect(result.testPathIgnorePatterns).toStrictEqual([
+				"/vendor/",
+				"/node_modules/",
+				"/dist/",
+			]);
 		});
 
 		it("should override scalar values from parent", async ({ expect, onTestFinished }) => {
@@ -466,19 +511,16 @@ describe(loadConfig, () => {
 			expect(result.snapshotFormat).toStrictEqual({ indent: 2 });
 		});
 
-		it("should reject function values for non-mergeable keys", async ({
-			expect,
-			onTestFinished,
-		}) => {
+		it("should resolve a function value on any key", async ({ expect, onTestFinished }) => {
 			expect.assertions(1);
 
 			const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
 			const configPath = path.join(temporaryDirectory, "jest.config.mjs");
-			fs.writeFileSync(configPath, 'export default { backend: () => "studio" };');
+			fs.writeFileSync(configPath, 'export default { backend: () => "open-cloud" };');
 
-			await expect(loadConfig({ configPath, cwd: temporaryDirectory })).rejects.toThrow(
-				"Invalid config",
-			);
+			const result = await loadConfig({ configPath, cwd: temporaryDirectory });
+
+			expect(result.backend).toBe("open-cloud");
 		});
 
 		it("should pass resolved defaults to standalone root-level merger functions", async ({
@@ -679,11 +721,36 @@ describe(loadConfig, () => {
 			expect(result.timeout).toBe(7777);
 		});
 
-		it("should surface parent parse errors with extends context, not as 'not found'", async ({
+		it("should let the first extends entry win over a later one", async ({
 			expect,
 			onTestFinished,
 		}) => {
-			expect.assertions(4);
+			expect.assertions(1);
+
+			const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
+			fs.writeFileSync(
+				path.join(temporaryDirectory, "first.mjs"),
+				"export default { timeout: 1000 };",
+			);
+			fs.writeFileSync(
+				path.join(temporaryDirectory, "second.mjs"),
+				"export default { timeout: 2000 };",
+			);
+			fs.writeFileSync(
+				path.join(temporaryDirectory, "jest.config.mjs"),
+				'export default { extends: ["./first.mjs", "./second.mjs"] };',
+			);
+
+			const result = await loadConfig({ cwd: temporaryDirectory });
+
+			expect(result.timeout).toBe(1000);
+		});
+
+		it("should name the parent in its parse error, not as 'not found'", async ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(2);
 
 			const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
 			fs.writeFileSync(
@@ -703,10 +770,8 @@ describe(loadConfig, () => {
 
 			const { message } = error;
 
-			expect(message).toContain("Failed to resolve extends");
 			expect(message).not.toContain("Config file not found");
 			expect(message).toMatch(/jest\.shared\.mjs/);
-			expect(error.cause).toBeInstanceOf(Error);
 		});
 
 		it("should surface explicit-path parse errors without wrapping as 'not found'", async ({
@@ -906,6 +971,32 @@ describe(loadConfig, () => {
 		const result = await loadConfig({ configPath, cwd: temporaryDirectory });
 
 		expect(result.verbose).toBeTrue();
+	});
+
+	it("should refuse a config that exports an array", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
+		const configPath = path.join(temporaryDirectory, "jest.config.mjs");
+		fs.writeFileSync(configPath, "export default [{ timeout: 1 }, { timeout: 2 }];");
+
+		await expect(loadConfig({ cwd: temporaryDirectory })).rejects.toThrowWithMessage(
+			Error,
+			`${configPath} exports an array of configs, but jest reads one config. Export a single config.`,
+		);
+	});
+
+	it("should refuse two jest config files in one folder", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
+		fs.writeFileSync(path.join(temporaryDirectory, "jest.config.json"), "{}");
+		fs.writeFileSync(path.join(temporaryDirectory, "jest.config.ts"), "export default {};");
+
+		await expect(loadConfig({ cwd: temporaryDirectory })).rejects.toThrowWithMessage(
+			Error,
+			`Found jest.config.json, jest.config.ts in ${temporaryDirectory}. Keep one jest config file.`,
+		);
 	});
 
 	it("should throw with clear message when extends target is missing", async ({

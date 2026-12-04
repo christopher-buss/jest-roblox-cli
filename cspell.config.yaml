@@ -35,7 +35,6 @@ words:
   - compoundassign
   - covmap
   - debugname
-  - defu
   - difftime
   - dmaas
   - dndebug
@@ -80,6 +79,7 @@ words:
   - maxn
   - misresolution
   - modf
+  - moonwave
   - mountless
   - newproxy
   - normalised
@@ -106,6 +106,7 @@ words:
   - setmetatable
   - statfunction
   - statlocalfunction
+  - stylua
   - taskkill
   - thenBlock
   - thenExpr

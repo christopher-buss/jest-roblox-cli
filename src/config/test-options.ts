@@ -70,7 +70,7 @@ const SHARED_TEST_OPTIONS = {
 	testEnvironment: { jest: true, schema: isString },
 	testEnvironmentOptions: { jest: true, schema: type("string").or(type("object")) },
 	testMatch: { jest: true, schema: stringList },
-	testPathIgnorePatterns: { jest: true, schema: stringList },
+	testPathIgnorePatterns: { jest: true, joinsBase: true, schema: stringList },
 	testRegex: { jest: true, schema: type("string").or(stringList) },
 	testTimeout: { jest: true, schema: type("number") },
 	typecheck: { schema: typecheckConfigSchema },
@@ -122,7 +122,7 @@ const GLOBAL_ONLY_OPTIONS = {
 		schema: stringList,
 	},
 	coverage: { schema: isBoolean },
-	coverageCopyIgnorePatterns: { schema: stringList },
+	coverageCopyIgnorePatterns: { joinsBase: true, schema: stringList },
 	coverageDirectory: {
 		cli: {
 			name: "coverageDirectory",
@@ -132,7 +132,7 @@ const GLOBAL_ONLY_OPTIONS = {
 		},
 		schema: isString,
 	},
-	coveragePathIgnorePatterns: { schema: stringList },
+	coveragePathIgnorePatterns: { joinsBase: true, schema: stringList },
 	coverageReporters: {
 		cli: {
 			name: "coverageReporters",

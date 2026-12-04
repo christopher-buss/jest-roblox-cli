@@ -17,6 +17,10 @@
 			"source": "./src/index.ts",
 			"default": "./src/index.ts"
 		},
+		"./integration": {
+			"source": "./src/integration.ts",
+			"default": "./src/integration.ts"
+		},
 		"./jest-extended": {
 			"types": "./src/vitest-jest-extended.d.ts",
 			"source": "./src/vitest-jest-extended.d.ts"

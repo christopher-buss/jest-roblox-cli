@@ -1,8 +1,8 @@
 # Configuration
 
-Config file: `jest.config.*`, in any format c12 loads (`.ts`, `.js`, `.mjs`,
-`.cjs`, `.json`, `.yaml`, `.toml`). A config can inherit a shared base with
-`extends: "../jest.shared.ts"`.
+Config file: `jest.config.ts`, `.mts`, `.js`, `.mjs`, `.json` or `.luau`, one
+per folder. A config can inherit a shared base with
+`extends: "../jest.shared.ts"`; name the file with its extension.
 
 ## Root Fields
 
@@ -91,7 +91,7 @@ a project. A field marked "project only" is valid only inside a project.
 | `testFailureExitCode`    | Exit code when tests fail (root only)                                          | -                                    |
 | `testMatch`              | Glob patterns for test files                                                   | `**/*.spec.ts`, `**/*.test.ts`, etc. |
 | `testNamePattern`        | Run only tests whose full name matches this regex (root only)                  | -                                    |
-| `testPathIgnorePatterns` | Regex patterns of test file paths to skip                                      | `/node_modules/`, `/dist/`, `/out/`  |
+| `testPathIgnorePatterns` | Regex patterns of test file paths to skip. Joins the default list              | `/node_modules/`, `/dist/`, `/out/`  |
 | `testPathPattern`        | Run only test files whose path matches this regex (root only)                  | -                                    |
 | `testRegex`              | Regex patterns for test files                                                  | -                                    |
 | `testTimeout`            | Max time for one test (ms)                                                     | `5000`                               |
@@ -122,16 +122,16 @@ out, and the run exits with code 1.
 
 Put these under `test: { ... }`. They are valid only at the root `test:`.
 
-| Field                        | Purpose                                                                           | Default                                       |
-| ---------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
-| `collectCoverage`            | Turn on coverage                                                                  | `false`                                       |
-| `collectCoverageFrom`        | Globs of the files to include in coverage                                         | -                                             |
-| `coverage`                   | Same as `collectCoverage`                                                         | -                                             |
-| `coverageCopyIgnorePatterns` | Globs of files that a coverage run does not copy into the place                   | `**/*.d.ts`, `**/*.d.ts.map`, `**/*.luau.map` |
-| `coverageDirectory`          | Output folder                                                                     | `"coverage"`                                  |
-| `coveragePathIgnorePatterns` | Globs to exclude from coverage                                                    | test files, node_modules, rbxts_include       |
-| `coverageReporters`          | Istanbul reporter list                                                            | `["text", "lcov"]`                            |
-| `coverageThreshold`          | Min percentages (branches, functions, lines, statements). The run fails below one | -                                             |
+| Field                        | Purpose                                                                                 | Default                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `collectCoverage`            | Turn on coverage                                                                        | `false`                                       |
+| `collectCoverageFrom`        | Globs of the files to include in coverage                                               | -                                             |
+| `coverage`                   | Same as `collectCoverage`                                                               | -                                             |
+| `coverageCopyIgnorePatterns` | Globs of files that a coverage run does not copy into the place. Joins the default list | `**/*.d.ts`, `**/*.d.ts.map`, `**/*.luau.map` |
+| `coverageDirectory`          | Output folder                                                                           | `"coverage"`                                  |
+| `coveragePathIgnorePatterns` | Globs to exclude from coverage. Joins the default list                                  | test files, node_modules, rbxts_include       |
+| `coverageReporters`          | Istanbul reporter list                                                                  | `["text", "lcov"]`                            |
+| `coverageThreshold`          | Min percentages (branches, functions, lines, statements). The run fails below one       | -                                             |
 
 ## Extending Defaults
 
@@ -140,14 +140,17 @@ These fields can take a function `(defaults) => value`: `collectCoverageFrom`,
 `coverageThreshold`, `formatters`, `luauRoots`, `reporters`, `roots`,
 `selectProjects`, `setupFiles`, `setupFilesAfterEnv`, `snapshotFormat`,
 `snapshotSerializers`, `testMatch` and `testPathIgnorePatterns`. The function
-gets the default value and returns the value to use. An array value replaces the
-defaults.
+gets the value below it (the default, or the value of the configs it extends)
+and returns the value to use. Any other field can take a function too; it gets
+the value of the configs it extends. A function is the way to remove an item
+from an array. In `jest.config.luau`, a function can sit at any table key but
+not inside an array.
 
 ```typescript
 export default defineConfig({
 	test: {
 		coveragePathIgnorePatterns: (defaults) => {
-			return [...defaults, "**/generated/**"];
+			return defaults.filter((pattern) => pattern !== "**/rbxts_include/**");
 		},
 	},
 });
@@ -198,9 +201,14 @@ export default defineConfig({
 Configuration is resolved in this order (later wins):
 
 1. Built-in defaults
-2. Extended config (`extends`)
+2. Extended configs (`extends`), the last entry first
 3. Config file
 4. CLI flags
+
+Objects merge key by key. Between config files, arrays join, the upper file's
+items first. A config array replaces the default array, except at a field marked
+"Joins the default list", where the default items come last. A CLI flag replaces
+the array below it.
 
 In `--workspace` mode the root fields resolve per run and the rest per package;
 see [workspace](workspace.md).

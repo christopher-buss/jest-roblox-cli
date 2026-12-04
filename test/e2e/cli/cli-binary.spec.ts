@@ -95,6 +95,6 @@ describe("cli binary", () => {
 		const result = runCli(["--typecheckOnly", "--passWithNoTests"], sandbox);
 
 		expect(result.exitCode).toBeGreaterThan(0);
-		expect(result.stderr).toMatch(/Invalid config:.*binaryInput/s);
+		expect(result.stderr).toMatch(/Invalid config in .*binaryInput must be removed/s);
 	});
 });

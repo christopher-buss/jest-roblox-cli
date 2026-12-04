@@ -179,9 +179,10 @@ of the output, read that file instead of running the tests again.
 
 ## Configuration
 
-The CLI finds `jest.config.*` in any format that
-[c12](https://github.com/unjs/c12) loads (`.ts`, `.js`, `.mjs`, `.cjs`, `.json`,
-`.yaml`, `.toml`), and `jest.config.luau`. Keep one config file in a folder.
+The CLI finds `jest.config.*` or `.config/jest.*` in the working folder, in any
+format that [c12](https://github.com/unjs/c12) loads (`.ts`, `.js`, `.mjs`,
+`.cjs`, `.json`, `.yaml`, `.toml`), and `jest.config.luau`. A folder that holds
+two config files is refused.
 
 A config can extend a shared config:
 
@@ -194,8 +195,15 @@ export default defineConfig({
 });
 ```
 
-CLI flags win over the config file. The config file wins over the config it
-extends.
+CLI flags win over the config file and replace its arrays. The config file wins
+over the config it extends, and the first `extends` entry wins over a later one.
+Arrays join between config files, the upper file's items first. A config array
+replaces the default, except at the keys the
+[configuration](skills/jest-roblox-cli/references/configuration.md) reference
+marks to join it. A function value `(below) => value` receives the value below
+it and replaces it; use one to remove an item. A `jest.config.luau` file can
+hold a function value too, at any table key but not inside an array. A config
+file exports one config, not an array of them.
 
 Root fields control the run: `backend`, `placeFile`, `timeout`, `formatters`.
 Jest fields go under `test`: `testMatch`, `setupFiles`, `collectCoverage`. Each

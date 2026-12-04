@@ -15,10 +15,6 @@ export type LuauLiteral =
 	| string
 	| undefined;
 
-export interface LuauLiteralTable {
-	[key: string]: LuauLiteral;
-}
-
 export type LuauStaticEvaluation =
 	| {
 			readonly kind: "unreadable";
@@ -29,6 +25,10 @@ export type LuauStaticEvaluation =
 			readonly kind: "value";
 			readonly value: LuauLiteral;
 	  };
+
+interface LuauLiteralTable {
+	[key: string]: LuauLiteral;
+}
 
 type DefineConfigCall = AstExprCall & { args: [AstExpr] };
 
@@ -64,7 +64,9 @@ export function evalLuauReturnLiterals(root: AstStatBlock): LuauStaticEvaluation
 	for (const statement of root.body) {
 		if (statement.type === "AstStatReturn") {
 			const [first] = statement.list;
-			return first === undefined ? { kind: "value", value: undefined } : evalExpr(first);
+			return first === undefined
+				? { kind: "value", value: undefined }
+				: evalExpression(first);
 		}
 	}
 
@@ -94,7 +96,7 @@ function isPassThrough(node: AstExpr): node is PassThroughExpression {
 	);
 }
 
-function evalExpr(expression: AstExpr): LuauStaticEvaluation {
+function evalExpression(expression: AstExpr): LuauStaticEvaluation {
 	let node = expression;
 	while (isPassThrough(node)) {
 		node = node.type === "AstExprCall" ? node.args[0] : node.expr;
@@ -139,7 +141,7 @@ function evalList(items: Array<AstExprTableItem>): LuauStaticEvaluation {
 			return mixedTable(item);
 		}
 
-		const entry = evalExpr(item.value);
+		const entry = evalExpression(item.value);
 		if (entry.kind === "unreadable") {
 			return entry;
 		}
@@ -166,7 +168,7 @@ function evalRecord(items: Array<AstExprTableItem>): LuauStaticEvaluation {
 			};
 		}
 
-		const entry = evalExpr(item.value);
+		const entry = evalExpression(item.value);
 		if (entry.kind === "unreadable") {
 			return entry;
 		}

@@ -1,18 +1,14 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
-import type { ResolvedConfig as C12ResolvedConfig, LoadConfigOptions } from "c12";
 import * as path from "node:path";
 import process from "node:process";
-import type { Mock } from "vitest";
-import { describe, it, vi } from "vitest";
+import { describe, it } from "vitest";
 
 import { createConfigFixture } from "#test/helpers/unit/config-fixture.ts";
 import { createLuteChildProcess } from "#test/helpers/unit/lute-child-process.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import type { Config } from "./config-types.ts";
-import type { ConfigLoader, ConfigLoadOptions } from "./loader.ts";
 import { loadConfig, loadPackageConfigAsync, resolveConfig } from "./loader.ts";
 
 describe(resolveConfig, () => {
@@ -210,46 +206,37 @@ describe("config loader seams", () => {
 		const packageDirectory = path.join(workspaceRoot, "packages", "example");
 		const configFile = path.join(packageDirectory, "jest.config.mjs");
 		const { fileSystem } = createMemoryFileSystem({ [configFile]: "" });
-		const configLoader = vi.fn<(options: LoadConfigOptions) => Promise<C12ResolvedConfig>>();
-		configLoader.mockResolvedValue({
-			config: { rootDir: ".", test: { coverageDirectory: "coverage" } },
-			configFile,
-			cwd: packageDirectory,
-			layers: [],
-		});
 
 		const result = await loadConfig({
-			configLoader: fromAny(configLoader),
+			configPath: configFile,
 			cwd: workspaceRoot,
 			fileSystem,
+			importScript: async () => ({ rootDir: ".", test: { coverageDirectory: "coverage" } }),
 		});
 
 		expect(result.rootDir).toBe(packageDirectory);
 	});
 
-	it("should keep the declared rootDir beside the anchored one", async ({ expect }) => {
-		expect.assertions(2);
+	it("should give the declared config without defaults beside the resolved one", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
 
 		const packageDirectory = path.resolve("/repo/packages/example");
-		const configFile = path.join(packageDirectory, "jest.config.mjs");
-		const { fileSystem } = createMemoryFileSystem({ [configFile]: "" });
-		const configLoader = vi.fn<(options: LoadConfigOptions) => Promise<C12ResolvedConfig>>();
-		configLoader.mockResolvedValue({
-			config: { rootDir: "." },
-			configFile,
-			cwd: packageDirectory,
-			layers: [],
+		const { fileSystem } = createMemoryFileSystem({
+			[path.join(packageDirectory, "jest.config.mjs")]: "",
 		});
 
 		const result = await loadPackageConfigAsync({
-			configLoader: fromAny(configLoader),
 			configPath: undefined,
-			cwd: path.resolve("/repo"),
+			cwd: packageDirectory,
 			fileSystem,
+			importScript: async () => ({ rootDir: "." }),
 		});
 
-		expect(result.declared.rootDir).toBe(".");
+		expect(result.declared).toStrictEqual({ rootDir: packageDirectory });
 		expect(result.resolved.rootDir).toBe(packageDirectory);
+		expect(result.resolved.verbose).toBeFalse();
 	});
 
 	it("should absolutize a relative cwd when no rootDir is declared", async ({ expect }) => {
@@ -260,32 +247,23 @@ describe("config loader seams", () => {
 		expect(result.rootDir).toBe(process.cwd());
 	});
 
-	it("should retain the loader error as the cause for a missing explicit config", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const error = new Error("missing.config.mjs cannot be resolved");
-		const { fileSystem } = createMemoryFileSystem();
-		async function configLoader(): Promise<never> {
-			throw error;
-		}
-
-		await expect(
-			loadConfig({ configLoader, configPath: "missing.config.mjs", fileSystem }),
-		).rejects.toHaveProperty("cause", error);
-	});
-
-	it("should pass through auto-discovery loader failures", async ({ expect }) => {
+	it("should pass through a discovered config's import failure", async ({ expect }) => {
 		expect.assertions(1);
 
 		const error = new Error("dependency cannot be resolved");
-		async function configLoader(): Promise<never> {
-			throw error;
-		}
+		const { fileSystem } = createMemoryFileSystem({
+			[path.resolve("/repo", "jest.config.mjs")]: "",
+		});
 
 		await expect(
-			loadPackageConfigAsync({ configLoader, configPath: undefined, cwd: "/repo" }),
+			loadPackageConfigAsync({
+				configPath: undefined,
+				cwd: path.resolve("/repo"),
+				fileSystem,
+				importScript: async () => {
+					throw error;
+				},
+			}),
 		).rejects.toBe(error);
 	});
 
@@ -351,7 +329,10 @@ describe("config loader seams", () => {
 
 			await expect(
 				loadConfig({ configPath: "missing.luau", cwd: temporaryDirectory, fileSystem }),
-			).rejects.toThrowWithMessage(Error, "Config file not found: missing.luau");
+			).rejects.toThrowWithMessage(
+				Error,
+				`Config file not found: ${path.join(temporaryDirectory, "missing.luau")}`,
+			);
 		});
 
 		it("should anchor a relative rootDir on the luau config's directory", async ({
@@ -390,6 +371,25 @@ describe("config loader seams", () => {
 			expect(result.workspace!.root).toBe(temporaryDirectory);
 		});
 
+		it("should leave a null workspace to the schema", async ({ expect }) => {
+			expect.assertions(1);
+
+			const temporaryDirectory = path.resolve("/project");
+			const { fileSystem } = createMemoryFileSystem({
+				[path.join(temporaryDirectory, "jest.config.ts")]: "",
+			});
+
+			await expect(
+				loadConfig({
+					cwd: temporaryDirectory,
+					fileSystem,
+					importScript: async () => ({ workspace: null }),
+				}),
+			).rejects.toThrow(
+				`Invalid config in ${path.join(temporaryDirectory, "jest.config.ts")}: workspace must be an object`,
+			);
+		});
+
 		it("should reject jest options outside a test block as every format does", async ({
 			expect,
 		}) => {
@@ -408,27 +408,37 @@ describe("config loader seams", () => {
 			);
 		});
 
-		it.for(["jest.config.mjs", ".config/jest.json", ".config/jest.config.yaml"])(
+		it.for([
+			["jest.config.mjs", "jest.config.luau, jest.config.mjs"],
+			["jest.config.json", "jest.config.json, jest.config.luau"],
+		] as const)(
 			"should name both files before evaluating a conflicting %s",
-			async (relativePath, { expect }) => {
+			async ([fileName, named], { expect }) => {
 				expect.assertions(1);
 
 				const temporaryDirectory = path.resolve("/project");
-				const luauPath = path.join(temporaryDirectory, "jest.config.luau");
-				const scriptPath = path.join(temporaryDirectory, relativePath);
 				const { fileSystem } = createMemoryFileSystem({
-					[luauPath]: "return {}",
-					[scriptPath]: "this config must never be evaluated",
+					[path.join(temporaryDirectory, "jest.config.luau")]: "return {}",
+					[path.join(temporaryDirectory, fileName)]:
+						"this config must never be evaluated",
 				});
 
 				await expect(
 					loadConfig({ cwd: temporaryDirectory, fileSystem }),
 				).rejects.toThrowWithMessage(
 					Error,
-					`Found two jest configs: ${scriptPath} and ${luauPath}. Keep one.`,
+					`Found ${named} in ${temporaryDirectory}. Keep one jest config file.`,
 				);
 			},
 		);
+
+		it("should find a config in a .config folder", async ({ expect }) => {
+			expect.assertions(1);
+
+			const result = await loadConfig(loadFixture({ ".config/jest.json": { timeout: 1 } }));
+
+			expect(result.timeout).toBe(1);
+		});
 
 		it("should load an explicit script config that sits beside a luau config", async ({
 			expect,
@@ -537,21 +547,18 @@ describe("config layer resolution", () => {
 		const cwd = path.resolve("merger-fixture");
 		const configFile = path.join(cwd, "config/jest.config.mjs");
 		const { fileSystem } = createMemoryFileSystem({ [configFile]: "" });
-		const configLoader: ConfigLoader = fromAny(async () => {
-			return {
-				config: {
-					luauRoots: (defaults: Array<string>) => {
-						return [...defaults, "extra"];
-					},
-					rootDir: "../package",
-				},
-				configFile,
-			};
-		});
 		const result = await loadConfig({
-			configLoader,
+			configPath: configFile,
 			cwd,
 			fileSystem,
+			importScript: async () => {
+				return {
+					luauRoots: fromAny((defaults: Array<string>) => {
+						return [...defaults, "extra"];
+					}),
+					rootDir: "../package",
+				};
+			},
 			tsconfigReader: () => {
 				return {
 					config: { compilerOptions: { outDir: "compiled" } },
@@ -586,27 +593,10 @@ describe("config layer resolution", () => {
 			loadConfig({ ...broken, configPath: path.join(broken.rootDirectory, "broken.mjs") }),
 		).rejects.toThrow("invalid syntax");
 	});
-
-	it("should support a loader with no resolved filename", async ({ expect }) => {
-		expect.assertions(1);
-
-		const configLoader: ConfigLoader = fromAny(async () => {
-			return {
-				config: { test: { verbose: true } },
-			};
-		});
-
-		const result = await loadConfig({ configLoader });
-
-		expect(result.verbose).toBeTrue();
-	});
 });
 
 describe("legacy config functions", () => {
-	it.for([
-		fromAny<Config, { roots: () => Array<string> }>({ roots: () => ["legacy"] }),
-		fromAny<Config, { roots: Array<string> }>({ roots: ["legacy"] }),
-	])(
+	it.for([{ roots: () => ["legacy"] }, { roots: ["legacy"] }])(
 		"should reject legacy root merger fields after resolving them",
 		async (layer, { expect }) => {
 			expect.assertions(1);
@@ -616,120 +606,4 @@ describe("legacy config functions", () => {
 			);
 		},
 	);
-});
-
-type C12Loader = (options: LoadConfigOptions) => Promise<C12ResolvedConfig>;
-
-function emptyConfigLoader(): Mock<C12Loader> {
-	const configLoader = vi.fn<C12Loader>();
-	configLoader.mockResolvedValue({ config: {}, cwd: "/repo", layers: [] });
-
-	return configLoader;
-}
-
-function seamsFor(configLoader: Mock<C12Loader>, fileSystem: FileSystem): ConfigLoadOptions {
-	return { configLoader: fromAny(configLoader), fileSystem };
-}
-
-describe("c12 loader boundary", () => {
-	it("should isolate implicit config discovery from ambient configuration sources", async ({
-		expect,
-	}) => {
-		expect.assertions(3);
-
-		const configLoader = emptyConfigLoader();
-		const { fileSystem } = createMemoryFileSystem();
-
-		await expect(
-			loadPackageConfigAsync({
-				configPath: undefined,
-				cwd: "/repo",
-				...seamsFor(configLoader, fileSystem),
-			}),
-		).resolves.toHaveProperty("declared", {});
-
-		const [options] = configLoader.mock.calls[0]!;
-		const { merger, ...plainOptions } = options;
-
-		expect(merger).toBeTypeOf("function");
-		expect(plainOptions).toStrictEqual({
-			name: "jest",
-			configFileRequired: false,
-			cwd: "/repo",
-			dotenv: false,
-			extend: false,
-			globalRc: false,
-			omit$Keys: true,
-			packageJson: false,
-			rcFile: false,
-		});
-	});
-
-	it("should require and name an explicitly requested config file", async ({ expect }) => {
-		expect.assertions(2);
-
-		const configLoader = emptyConfigLoader();
-		const { fileSystem } = createMemoryFileSystem();
-
-		await loadPackageConfigAsync({
-			configPath: "configs/jest.config.ts",
-			cwd: "/repo",
-			...seamsFor(configLoader, fileSystem),
-		});
-
-		const [options] = configLoader.mock.calls[0]!;
-		const { merger, ...plainOptions } = options;
-
-		expect(merger).toBeTypeOf("function");
-		expect(plainOptions).toStrictEqual({
-			name: "jest",
-			configFile: "configs/jest.config.ts",
-			configFileRequired: true,
-			cwd: "/repo",
-			dotenv: false,
-			extend: false,
-			globalRc: false,
-			omit$Keys: true,
-			packageJson: false,
-			rcFile: false,
-		});
-	});
-
-	it("should provide the filesystem importer only in SEA mode", async ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(3);
-
-		const configLoader = emptyConfigLoader();
-		const { fileSystem } = createMemoryFileSystem();
-		onTestFinished(() => {
-			vi.unstubAllEnvs();
-		});
-		vi.stubEnv("JEST_ROBLOX_SEA", "true");
-
-		await loadPackageConfigAsync({
-			configPath: "jest.config.json",
-			cwd: "/repo",
-			...seamsFor(configLoader, fileSystem),
-		});
-
-		const [options] = configLoader.mock.calls[0]!;
-		const { import: importConfig, merger, ...plainOptions } = options;
-
-		expect(importConfig).toBeTypeOf("function");
-		expect(merger).toBeTypeOf("function");
-		expect(plainOptions).toStrictEqual({
-			name: "jest",
-			configFile: "jest.config.json",
-			configFileRequired: true,
-			cwd: "/repo",
-			dotenv: false,
-			extend: false,
-			globalRc: false,
-			omit$Keys: true,
-			packageJson: false,
-			rcFile: false,
-		});
-	});
 });

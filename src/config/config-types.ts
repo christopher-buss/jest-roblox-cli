@@ -76,7 +76,11 @@ export interface SharedTestConfig {
 	testEnvironmentOptions?: object | string;
 	/** Glob patterns Jest uses to detect test files. */
 	testMatch?: Array<string>;
-	/** Regex patterns of test file paths to skip. */
+	/**
+	 * Regex patterns of test file paths to skip.
+	 *
+	 * Joins the default list. Use a function to remove a default item.
+	 */
 	testPathIgnorePatterns?: Array<string>;
 	/** Regex pattern(s) Jest uses to detect test files. */
 	testRegex?: Array<string> | string;
@@ -150,11 +154,19 @@ export interface GlobalTestConfig extends SharedTestConfig {
 	collectCoverageFrom?: Array<string>;
 	/** Alias for `collectCoverage`. */
 	coverage?: boolean;
-	/** Globs for files a coverage run does not copy into the place. */
+	/**
+	 * Globs for files a coverage run does not copy into the place.
+	 *
+	 * Joins the default list. Use a function to remove a default item.
+	 */
 	coverageCopyIgnorePatterns?: Array<string>;
 	/** Directory coverage reports are written to. Default `"coverage"`. */
 	coverageDirectory?: string;
-	/** Globs excluded from coverage collection. */
+	/**
+	 * Globs excluded from coverage collection.
+	 *
+	 * Joins the default list. Use a function to remove a default item.
+	 */
 	coveragePathIgnorePatterns?: Array<string>;
 	/** Istanbul reporters to emit. Default `["text", "lcov"]`. */
 	coverageReporters?: Array<CoverageReporter>;

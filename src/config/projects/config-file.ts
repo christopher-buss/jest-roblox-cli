@@ -1,3 +1,5 @@
+import { CONFIG_EXTENSIONS, type ConfigRecord } from "@isentinel/config-loader";
+
 import { type } from "arktype";
 import * as path from "node:path";
 
@@ -6,71 +8,41 @@ import {
 	nodeTsconfigReader,
 	resolveTsconfigDirectories,
 } from "../../tsconfig/tsconfig-mappings.ts";
-import { type ChildProcessRunner, nodeChildProcessRunner } from "../../utils/child-process.ts";
-import { type FileSystem, nodeFileSystem } from "../../utils/file-system.ts";
-import type { ProjectConfigFile, ProjectTestConfig } from "../config-types.ts";
-import { projectConfigFileSchema } from "../config-validation.ts";
-import type { ConfigLoader } from "../loader.ts";
-import { nodeConfigLoader } from "../loader.ts";
-import { findLuauConfigFile, loadLuauConfig } from "../luau-config/loader.ts";
+import { errorMessage } from "../../utils/error-message.ts";
+import type { ProjectConfigFile } from "../config-types.ts";
+import { projectConfigFileSchema, projectConfigLayerSchema } from "../config-validation.ts";
+import { type ConfigFileSeams, loadConfigFileAsync } from "../file-loader.ts";
 
 const TS_OR_LUAU_EXTENSION = /\.(tsx?|luau?)$/;
+const CONFIG_FILE_EXTENSIONS: ReadonlySet<string> = new Set(
+	CONFIG_EXTENSIONS.map((extension) => `.${extension}`),
+);
 
 /** Collaborators a project config load reaches, all optional. */
-export interface ProjectConfigInput extends ProjectConfigSeams {
-	/** Where the project configs are read. Defaults to the real filesystem. */
-	fileSystem?: FileSystem;
-}
-
-/** The collaborators that open handles of their own, past `fileSystem`. */
-interface ProjectConfigSeams {
-	/** How a Luau Config that holds code runs lute. */
-	childProcess?: ChildProcessRunner;
-	/** How a project config file is loaded. Defaults to the real c12. */
-	configLoader?: ConfigLoader;
+export interface ProjectConfigInput extends ConfigFileSeams {
 	/** How the `outDir`/`rootDir` a project compiles to are resolved. */
 	resolveTsconfigDirectories?: typeof resolveTsconfigDirectories;
 	/** How a project's tsconfig is located. Defaults to the real reader. */
 	tsconfigReader?: TsconfigReader;
 }
 
-const NODE_PROJECT_CONFIG_INPUT = {
-	childProcess: nodeChildProcessRunner,
-	configLoader: nodeConfigLoader,
-	fileSystem: nodeFileSystem,
-	resolveTsconfigDirectories,
-	tsconfigReader: nodeTsconfigReader,
-} satisfies Required<ProjectConfigInput>;
+interface LoadedProjectConfig {
+	readonly config: unknown;
+	readonly file: string;
+}
 
 export async function loadProjectConfigFile({
 	cwd,
 	filePath,
-	input,
+	input = {},
 }: {
 	readonly cwd: string;
 	readonly filePath: string;
 	readonly input?: ProjectConfigInput | undefined;
 }): Promise<ProjectConfigFile> {
-	const settled = { ...NODE_PROJECT_CONFIG_INPUT, ...input };
-
-	const luauConfigPath = findLuauConfigFile({
-		cwd,
-		directoryOrFile: filePath,
-		fileSystem: settled.fileSystem,
-	});
-	if (luauConfigPath !== undefined) {
-		return buildProjectConfigFromLuau({
-			childProcess: settled.childProcess,
-			directoryPath: filePath,
-			fileSystem: settled.fileSystem,
-			luauConfigPath,
-		});
-	}
-
-	const config = parseProjectConfigFile(
-		await loadProjectConfigViaC12({ configLoader: settled.configLoader, cwd, filePath }),
-		filePath,
-	);
+	const isFolder = !CONFIG_FILE_EXTENSIONS.has(path.extname(filePath));
+	const loaded = await loadProjectLayersAsync({ cwd, filePath, input, isFolder });
+	const config = parseProjectConfigFile(loaded.config, filePath);
 
 	const name =
 		typeof config.displayName === "string" ? config.displayName : config.displayName.name;
@@ -79,41 +51,61 @@ export async function loadProjectConfigFile({
 		throw new Error(`Project config file "${filePath}" must have a displayName`);
 	}
 
-	const configDirectory = path.posix.dirname(filePath);
+	const configDirectory = isFolder ? filePath : path.posix.dirname(filePath);
+	if (path.extname(loaded.file) === ".luau") {
+		return { ...config, include: config.include ?? luauInclude(config, configDirectory) };
+	}
+
+	const settled = { resolveTsconfigDirectories, tsconfigReader: nodeTsconfigReader, ...input };
 	const tsconfig = settled.resolveTsconfigDirectories(cwd, settled.tsconfigReader);
 	deriveIncludeFromTestMatch({ ...tsconfig, config, configDirectory });
 
 	return config;
 }
 
-async function loadProjectConfigViaC12({
-	configLoader,
+function unwrapTestBlock(layer: ConfigRecord): ConfigRecord {
+	const { test, ...rest } = layer;
+	if (typeof test !== "object" || test === null || Array.isArray(test)) {
+		return layer;
+	}
+
+	return Object.keys(rest).length === 0 ? test : layer;
+}
+
+async function loadProjectLayersAsync({
 	cwd,
 	filePath,
+	input,
+	isFolder,
 }: {
-	readonly configLoader: ConfigLoader;
 	readonly cwd: string;
 	readonly filePath: string;
-}): Promise<unknown> {
+	readonly input: ProjectConfigInput;
+	readonly isFolder: boolean;
+}): Promise<LoadedProjectConfig> {
+	let loaded;
 	try {
-		const result = await configLoader({
-			name: "jest-project",
-			configFile: filePath,
-			configFileRequired: true,
-			cwd,
-			dotenv: false,
-			globalRc: false,
-			omit$Keys: true,
-			packageJson: false,
-			rcFile: false,
-		});
-		return result.config;
+		loaded = await loadConfigFileAsync(
+			{ name: "jest", prepare: unwrapTestBlock, schema: projectConfigLayerSchema },
+			{
+				configFile: isFolder ? undefined : filePath,
+				cwd: isFolder ? path.resolve(cwd, filePath) : cwd,
+				seams: input,
+			},
+		);
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		throw new Error(`Failed to load project config file ${filePath}: ${message}`, {
+		throw new Error(`Failed to load project config file ${filePath}: ${errorMessage(err)}`, {
 			cause: err,
 		});
 	}
+
+	if (loaded === undefined) {
+		throw new Error(
+			`Failed to load project config file ${filePath}: no jest.config file in ${path.resolve(cwd, filePath)}`,
+		);
+	}
+
+	return loaded;
 }
 
 function parseProjectConfigFile(raw: unknown, filePath: string): ProjectConfigFile {
@@ -125,55 +117,10 @@ function parseProjectConfigFile(raw: unknown, filePath: string): ProjectConfigFi
 	return result;
 }
 
-const luauProjectConfigSchema = type({
-	"+": "delete",
-	"automock?": "boolean",
-	"clearMocks?": "boolean",
-	"displayName": "string",
-	"injectGlobals?": "boolean",
-	"mockDataModel?": "boolean",
-	"resetMocks?": "boolean",
-	"resetModules?": "boolean",
-	"restoreMocks?": "boolean",
-	"setupFiles?": "string[]",
-	"setupFilesAfterEnv?": "string[]",
-	"slowTestThreshold?": "number",
-	"testEnvironment?": "string",
-	"testMatch?": "string[]",
-	"testTimeout?": "number",
-});
-
-async function buildProjectConfigFromLuau({
-	childProcess,
-	directoryPath,
-	fileSystem,
-	luauConfigPath,
-}: {
-	readonly childProcess: ChildProcessRunner;
-	readonly directoryPath: string;
-	readonly fileSystem: FileSystem;
-	readonly luauConfigPath: string;
-}): Promise<ProjectTestConfig> {
-	const raw = await loadLuauConfig(luauConfigPath, { childProcess, fileSystem });
-
-	const { displayName } = raw;
-	if (typeof displayName !== "string" || displayName === "") {
-		throw new Error(`Luau config file "${luauConfigPath}" must have a displayName string`);
-	}
-
-	const validated = luauProjectConfigSchema(raw);
-	if (validated instanceof type.errors) {
-		throw new Error(`Invalid Luau config file "${luauConfigPath}": ${validated.summary}`);
-	}
-
-	const { testMatch } = validated;
-
-	const include =
-		testMatch !== undefined
-			? testMatch.map((pattern) => path.posix.join(directoryPath, `${pattern}.luau`))
-			: [path.posix.join(directoryPath, "**/*.spec.luau")];
-
-	return { ...validated, include };
+function luauInclude({ testMatch }: ProjectConfigFile, configDirectory: string): Array<string> {
+	return testMatch !== undefined
+		? testMatch.map((pattern) => path.posix.join(configDirectory, `${pattern}.luau`))
+		: [path.posix.join(configDirectory, "**/*.spec.luau")];
 }
 
 function deriveIncludeFromTestMatch({

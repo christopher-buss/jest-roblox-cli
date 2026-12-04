@@ -34,7 +34,8 @@ return {
 }
 ```
 
-- The CLI runs `JEST_ROBLOX_LUTE_PATH` when it is set, else `lute` on `PATH`.
+- The CLI runs `JEST_ROBLOX_LUTE_PATH` when it is set, else `LUTE_PATH`, else
+  `lute` on `PATH`.
 - The result must convert to JSON. A function value stops the load with an error
   that names the field. Mergeable fields cannot take the function form.
 - `extends` can mix formats. An `extends` entry for a Luau base must include the

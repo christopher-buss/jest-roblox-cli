@@ -1,0 +1,97 @@
+{
+	"name": "@isentinel/config-loader",
+	"version": "0.1.0",
+	"private": true,
+	"description": "One config loader for the Luau tools: file discovery, extends, the merge rule and Luau config reading",
+	"keywords": [
+		"config",
+		"luau",
+		"lute"
+	],
+	"license": "MIT",
+	"author": "Christopher Buss <christopher.buss@pm.me> (https://github.com/christopher-buss)",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#src/*": "./src/*",
+		"#test/*": "./test/*"
+	},
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"types": "./dist/index.d.mts",
+			"default": "./dist/index.mjs"
+		},
+		"./config-files": {
+			"source": "./src/config-files.ts",
+			"default": "./src/config-files.ts"
+		},
+		"./luau-raw-plugin": {
+			"source": "./luau-raw-plugin.ts",
+			"default": "./luau-raw-plugin.ts"
+		},
+		"./package.json": "./package.json",
+		"./scripts/*": {
+			"source": "./scripts/*.ts",
+			"default": "./scripts/*.ts"
+		}
+	},
+	"types": "./dist/index.d.mts",
+	"files": [
+		"dist",
+		"luau-raw-plugin.ts",
+		"scripts",
+		"src"
+	],
+	"scripts": {
+		"boundaries": "cd ../.. && dependency-cruiser --config packages/config-loader/dependency-cruiser.config.ts --output-type err -- packages/config-loader/src packages/config-loader/test",
+		"build": "tsdown",
+		"cpd": "pnpm cpd-production && pnpm cpd-spec",
+		"cpd-production": "jscpd --config .jscpd.json --no-tips",
+		"cpd-spec": "jscpd --config .jscpd.spec.json --no-tips",
+		"integration": "vitest run --project integration --coverage.enabled=false",
+		"knip": "pnpm knip-production && cd ../.. && knip --config packages/config-loader/knip.json --workspace packages/config-loader",
+		"knip-production": "cd ../.. && knip --production --config packages/config-loader/knip.json --workspace packages/config-loader",
+		"lint": "oxlint && eslint --cache",
+		"mutation": "stryker run stryker.config.ts",
+		"test": "vitest run --project unit --project type --coverage",
+		"test-type": "vitest run --project type",
+		"test-unit": "vitest run --project unit --coverage.enabled=false",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"@isentinel/luau-ast": "workspace:*",
+		"arktype": "3.0.0-beta.1",
+		"c12": "4.0.0-beta.5"
+	},
+	"devDependencies": {
+		"@isentinel/dev-vitest-utils": "workspace:*",
+		"@isentinel/eslint-config": "7.1.0",
+		"@isentinel/tsconfig": "3.0.0",
+		"@stryker-mutator/core": "10.1.1",
+		"@stryker-mutator/typescript-checker": "10.1.1",
+		"@stryker-mutator/vitest-runner": "10.1.1",
+		"@total-typescript/shoehorn": "0.1.2",
+		"@types/node": "26.6.6",
+		"@vitest/coverage-v8": "5.1.2",
+		"@vitest/eslint-plugin": "1.6.27",
+		"eslint": "10.15.0",
+		"eslint-plugin-jest-extended": "3.0.1",
+		"eslint-plugin-n": "18.5.0",
+		"eslint-plugin-pnpm": "1.8.0",
+		"jscpd": "5.4.1",
+		"knip": "6.29.0",
+		"tsdown": "0.23.0",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": ">=26.0.0"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.21.0"
+		}
+	}
+}
