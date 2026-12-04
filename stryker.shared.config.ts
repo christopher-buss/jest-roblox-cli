@@ -11,6 +11,7 @@ import { join } from "node:path";
 import process from "node:process";
 
 const ASSERT_MESSAGE_IGNORER = "assert-message";
+const ENTRY_POINT_IGNORER = "entry-point";
 
 const HELPER_FOLDER = /^\.\/(test\/helpers\/[^/]+)\//;
 
@@ -64,6 +65,26 @@ export const strykerPlugins: Array<ValuePlugin<PluginKind.Ignore>> = [
 			return "An assert message is developer-facing text, not behavior.";
 		},
 	}),
+	declareValuePlugin(PluginKind.Ignore, ENTRY_POINT_IGNORER, {
+		shouldIgnore({ node }: babel.NodePath): string | undefined {
+			if (
+				node.type !== "IfStatement" ||
+				node.test.type !== "MemberExpression" ||
+				node.test.computed
+			) {
+				return undefined;
+			}
+
+			const { object, property } = node.test;
+			if (property.type !== "Identifier" || property.name !== "main") {
+				return undefined;
+			}
+
+			return object.type === "MetaProperty" && object.meta.name === "import"
+				? "An import.meta.main block runs only when Node starts the file, never under a test."
+				: undefined;
+		},
+	}),
 ];
 
 /** The `vitest` options a project's config sets. */
@@ -115,7 +136,7 @@ export const sharedConfig: PartialStrykerOptions = {
 		"/reports",
 		"*.tgz",
 	],
-	ignorers: [ASSERT_MESSAGE_IGNORER],
+	ignorers: [ASSERT_MESSAGE_IGNORER, ENTRY_POINT_IGNORER],
 	ignoreStatic: true,
 	incremental: true,
 	incrementalFile: "reports/stryker-incremental.json",

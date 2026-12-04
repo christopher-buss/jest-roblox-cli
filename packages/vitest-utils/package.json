@@ -17,6 +17,10 @@
 			"source": "./src/index.ts",
 			"default": "./src/index.ts"
 		},
+		"./coverage": {
+			"source": "./src/coverage.ts",
+			"default": "./src/coverage.ts"
+		},
 		"./integration": {
 			"source": "./src/integration.ts",
 			"default": "./src/integration.ts"

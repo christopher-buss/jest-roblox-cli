@@ -1,3 +1,5 @@
+import { ignoreEntryPoint } from "@isentinel/dev-vitest-utils/coverage";
+
 import { type } from "arktype";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -104,6 +106,7 @@ export const sharedConfig = defineConfig({
 		coverage: {
 			...helperCoverage,
 			exclude: ["src/**/*.spec-d.ts", ...helperCoverage.exclude, "package.json"],
+			ignoreNode: ignoreEntryPoint,
 			thresholds: FULL_COVERAGE,
 		},
 		forceRerunTriggers: [
