@@ -16,6 +16,7 @@ const schema = type({
 	"label?": "string",
 	"name?": "string",
 	"options?": { "depth?": "number", "tags?": "string[]" },
+	"projects?": type({ "name": "string", "options?": { "depth?": "number" } }).array(),
 	"roots?": "string[]",
 	"threshold?": "number",
 }).onUndeclaredKey("reject");
@@ -433,6 +434,32 @@ describe("luau function values", () => {
 				{ base: { roots: ["default"] }, cwd, environment },
 			),
 		).resolves.toMatchObject({ config: { roots: ["base", "default"] } });
+	});
+
+	it("should let a Luau function return the records it received", async ({ expect }) => {
+		expect.assertions(1);
+
+		const cwd = fixture({
+			"base.config.yaml": "projects: [{ name: keep, options: { depth: 1 } }, { name: drop }]",
+			"widget.config.luau": [
+				"return {",
+				'\textends = "./base.config.yaml",',
+				"\tprojects = function(below)",
+				"\t\tlocal kept = {}",
+				"\t\tfor _, project in below do",
+				'\t\t\tif project.name ~= "drop" then',
+				"\t\t\t\ttable.insert(kept, project)",
+				"\t\t\tend",
+				"\t\tend",
+				"\t\treturn kept",
+				"\tend,",
+				"}",
+			].join("\n"),
+		});
+
+		await expect(loadConfigAsync(source, { cwd, environment })).resolves.toMatchObject({
+			config: { projects: [{ name: "keep", options: { depth: 1 } }] },
+		});
 	});
 
 	it("should call a nested Luau function and read an empty result as the schema says", async ({

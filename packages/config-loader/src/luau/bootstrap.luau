@@ -110,7 +110,9 @@ local function fromJson(value: any): any
 
 	local result = {}
 	for key, entry in value do
-		result[key] = fromJson(entry)
+		if type(key) == "string" or type(key) == "number" then
+			result[key] = fromJson(entry)
+		end
 	end
 
 	return result
