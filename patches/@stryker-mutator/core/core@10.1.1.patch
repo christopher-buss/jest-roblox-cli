@@ -1,0 +1,2308 @@
+diff --git a/dist/src/checker/checker-facade.js b/dist/src/checker/checker-facade.js
+index 7c57e974180853299f076c3a157bfc83c022f3a5..9be89f06a1d3db34d9e8bae4fd3d7b039b268517 100644
+--- a/dist/src/checker/checker-facade.js
++++ b/dist/src/checker/checker-facade.js
+@@ -1,10 +1,14 @@
+ import { ResourceDecorator } from '../concurrent/index.js';
++function toCheckerMutant({ mutant }) {
++    const { coveredBy, killedBy, ...checkerMutant } = mutant;
++    return checkerMutant;
++}
+ function toMap(mutantRunPlans) {
+     return new Map(mutantRunPlans.map((mutant) => [mutant.mutant.id, mutant]));
+ }
+ export class CheckerFacade extends ResourceDecorator {
+     async check(checkerName, mutantRunPlans) {
+-        const innerCheckerResult = Object.entries(await this.innerResource.check(checkerName, mutantRunPlans.map((mr) => mr.mutant)));
++        const innerCheckerResult = Object.entries(await this.innerResource.check(checkerName, mutantRunPlans.map(toCheckerMutant)));
+         // Check if the checker returned all the mutants that was given
+         // When a mutant is missing this will be found in the map underneath
+         const mutantRunPlanMap = toMap(mutantRunPlans);
+@@ -26,7 +30,7 @@ export class CheckerFacade extends ResourceDecorator {
+         return results;
+     }
+     async group(checkerName, mutantRunPlans) {
+-        const mutantIdGroups = await this.innerResource.group(checkerName, mutantRunPlans.map((mr) => mr.mutant));
++        const mutantIdGroups = await this.innerResource.group(checkerName, mutantRunPlans.map(toCheckerMutant));
+         // Check if the checker returned all the mutants that was given
+         // When a mutant is missing this will be found in the map underneath
+         const mutantRunPlanMap = toMap(mutantRunPlans);
+diff --git a/dist/src/concurrent/concurrency-token-provider.d.ts b/dist/src/concurrent/concurrency-token-provider.d.ts
+index 53d34e6bc565c0adc410b3f6468e7579ea8d8cc2..7a9c63e04ab379231093ae22f4bdc394a35f7d6e 100644
+--- a/dist/src/concurrent/concurrency-token-provider.d.ts
++++ b/dist/src/concurrent/concurrency-token-provider.d.ts
+@@ -4,17 +4,33 @@ import { Disposable } from 'typed-inject';
+ import { Logger } from '@stryker-mutator/api/logging';
+ export declare class ConcurrencyTokenProvider implements Disposable {
+     private readonly log;
+-    private readonly concurrencyCheckers;
+-    private readonly concurrencyTestRunners;
+-    private readonly testRunnerTokenSubject;
+-    get testRunnerToken$(): Observable<number>;
++    private readonly checkerCapacitySubject;
++    private readonly testRunnerCapacitySubject;
++    private readonly hasCheckers;
++    private readonly adaptive;
++    private totalConcurrency;
++    private checkerActual;
++    private testRunnerActual;
++    private checkerHasReported;
++    private testRunnerHasReported;
++    private checkersFreed;
++    private isAdjustingCapacity;
++    private lastReportedCapacity;
++    private maximumReportableCapacity;
++    private parentWatchdog;
+     readonly checkerToken$: Observable<number>;
+-    static readonly inject: ["options", "logger"];
++    readonly testRunnerToken$: Observable<number>;
++    static readonly inject: any;
+     constructor(options: Pick<StrykerOptions, 'checkers' | 'concurrency'>, log: Logger);
+-    private computeConcurrency;
+     freeCheckers(): void;
+-    private count;
+-    private tick;
+     dispose(): void;
++    private readonly onMessage;
++    private readonly onDisconnect;
++    private readonly exitIfDisconnected;
++    private splitCapacity;
++    private readAdaptiveCapacity;
++    private reportAppliedCapacity;
++    private growTestRunnersAfterCheckersDrain;
++    private computeConcurrency;
+ }
+ //# sourceMappingURL=concurrency-token-provider.d.ts.map
+\ No newline at end of file
+diff --git a/dist/src/concurrent/concurrency-token-provider.d.ts.map b/dist/src/concurrent/concurrency-token-provider.d.ts.map
+index ad9fcee4ac4b56b5f48d842cb63769da9b863e79..14d99cbe4fab7a6d617c79b55e752a72d834931f 100644
+--- a/dist/src/concurrent/concurrency-token-provider.d.ts.map
++++ b/dist/src/concurrent/concurrency-token-provider.d.ts.map
+@@ -1 +1 @@
+-{"version":3,"file":"concurrency-token-provider.d.ts","sourceRoot":"","sources":["../../../src/concurrent/concurrency-token-provider.ts"],"names":[],"mappings":"AAEA,OAAO,EAAE,cAAc,EAAE,MAAM,2BAA2B,CAAC;AAC3D,OAAO,EAAiB,UAAU,EAAS,MAAM,MAAM,CAAC;AACxD,OAAO,EAAE,UAAU,EAAU,MAAM,cAAc,CAAC;AAElD,OAAO,EAAE,MAAM,EAAE,MAAM,8BAA8B,CAAC;AAEtD,qBAAa,wBAAyB,YAAW,UAAU;IAgBvD,OAAO,CAAC,QAAQ,CAAC,GAAG;IAftB,OAAO,CAAC,QAAQ,CAAC,mBAAmB,CAAS;IAC7C,OAAO,CAAC,QAAQ,CAAC,sBAAsB,CAAS;IAChD,OAAO,CAAC,QAAQ,CAAC,sBAAsB,CAA+B;IAEtE,IAAW,gBAAgB,IAAI,UAAU,CAAC,MAAM,CAAC,CAEhD;IACD,SAAgB,aAAa,EAAE,UAAU,CAAC,MAAM,CAAC,CAAC;IAClD,gBAAuB,MAAM,wBAG3B;IAEF,YACE,OAAO,EAAE,IAAI,CAAC,cAAc,EAAE,UAAU,GAAG,aAAa,CAAC,EACxC,GAAG,EAAE,MAAM,EA4B7B;IAED,OAAO,CAAC,kBAAkB;IA8BnB,YAAY,IAAI,IAAI,CAW1B;IAED,OAAO,CAAC,KAAK,CAAK;IAClB,OAAO,CAAC,IAAI;IAIL,OAAO,IAAI,IAAI,CAErB;CACF"}
+\ No newline at end of file
++{"version":3,"file":"concurrency-token-provider.d.ts","sourceRoot":"","sources":["../../../src/concurrent/concurrency-token-provider.ts"],"names":[],"mappings":"AAIA,OAAO,EAAE,cAAc,EAAE,MAAM,2BAA2B,CAAC;AAC3D,OAAO,EAAmB,UAAU,EAAE,MAAM,MAAM,CAAC;AACnD,OAAO,EAAE,UAAU,EAAU,MAAM,cAAc,CAAC;AAElD,OAAO,EAAE,MAAM,EAAE,MAAM,8BAA8B,CAAC;AAkBtD,qBAAa,wBAAyB,YAAW,UAAU;IAyBvD,OAAO,CAAC,QAAQ,CAAC,GAAG;IAxBtB,OAAO,CAAC,QAAQ,CAAC,sBAAsB,CAA0B;IACjE,OAAO,CAAC,QAAQ,CAAC,yBAAyB,CAA0B;IACpE,OAAO,CAAC,QAAQ,CAAC,WAAW,CAAU;IACtC,OAAO,CAAC,QAAQ,CAAC,QAAQ,CAAU;IACnC,OAAO,CAAC,gBAAgB,CAAS;IACjC,OAAO,CAAC,aAAa,CAAK;IAC1B,OAAO,CAAC,gBAAgB,CAAK;IAC7B,OAAO,CAAC,kBAAkB,CAAU;IACpC,OAAO,CAAC,qBAAqB,CAAS;IACtC,OAAO,CAAC,aAAa,CAAS;IAC9B,OAAO,CAAC,mBAAmB,CAAS;IACpC,OAAO,CAAC,oBAAoB,CAAqB;IACjD,OAAO,CAAC,yBAAyB,CAAS;IAC1C,OAAO,CAAC,cAAc,CAA6B;IAEnD,SAAgB,aAAa,EAAE,UAAU,CAAC,MAAM,CAAC,CAAC;IAClD,SAAgB,gBAAgB,EAAE,UAAU,CAAC,MAAM,CAAC,CAAC;IACrD,gBAAuB,MAAM,MAG3B;gBAGA,OAAO,EAAE,IAAI,CAAC,cAAc,EAAE,UAAU,GAAG,aAAa,CAAC,EACxC,GAAG,EAAE,MAAM;IAqDvB,YAAY,IAAI,IAAI;IAYpB,OAAO,IAAI,IAAI;IAUtB,OAAO,CAAC,QAAQ,CAAC,SAAS,CAyBxB;IAEF,OAAO,CAAC,QAAQ,CAAC,YAAY,CAE3B;IAEF,OAAO,CAAC,QAAQ,CAAC,kBAAkB,CAKjC;IAEF,OAAO,CAAC,aAAa;IAarB,OAAO,CAAC,oBAAoB;IAQ5B,OAAO,CAAC,qBAAqB;IAwB7B,OAAO,CAAC,iCAAiC;IAUzC,OAAO,CAAC,kBAAkB;CA4B3B"}
+\ No newline at end of file
+diff --git a/dist/src/concurrent/concurrency-token-provider.js b/dist/src/concurrent/concurrency-token-provider.js
+index cccf0353d5de9ba8686000210feb740e713926d1..81b72872a0f9424248a749571c7b36801ea711cc 100644
+--- a/dist/src/concurrent/concurrency-token-provider.js
++++ b/dist/src/concurrent/concurrency-token-provider.js
+@@ -1,34 +1,173 @@
+ import os from 'os';
+-import { ReplaySubject, range } from 'rxjs';
++import process from 'node:process';
++import { type } from 'arktype';
++import { BehaviorSubject } from 'rxjs';
+ import { tokens } from 'typed-inject';
+ import { commonTokens } from '@stryker-mutator/api/plugin';
++import { reportActualCapacityWith } from './pool.js';
++const ADAPTIVE_CAPACITY_ENV = 'STRYKER_ADAPTIVE_INITIAL_CAPACITY';
++const SET_CAPACITY_MESSAGE = 'stryker-set-capacity';
++const CAPACITY_APPLIED_MESSAGE = 'stryker-capacity-applied';
++const PROTOCOL_VERSION = 1;
++const SAFE_CAPACITY = '2 <= number.integer <= 9007199254740991';
++const adaptiveCapacityEnvironmentSchema = type({
++    [`${ADAPTIVE_CAPACITY_ENV}?`]: type('string.numeric.parse').to(SAFE_CAPACITY),
++});
++const setCapacityMessageSchema = type({
++    capacity: SAFE_CAPACITY,
++    type: `'${SET_CAPACITY_MESSAGE}'`,
++    version: `${PROTOCOL_VERSION}`,
++});
+ export class ConcurrencyTokenProvider {
+     log;
+-    concurrencyCheckers;
+-    concurrencyTestRunners;
+-    testRunnerTokenSubject = new ReplaySubject();
+-    get testRunnerToken$() {
+-        return this.testRunnerTokenSubject;
+-    }
++    checkerCapacitySubject;
++    testRunnerCapacitySubject;
++    hasCheckers;
++    adaptive;
++    totalConcurrency;
++    checkerActual = 0;
++    testRunnerActual = 0;
++    checkerHasReported;
++    testRunnerHasReported = false;
++    checkersFreed = false;
++    isAdjustingCapacity = false;
++    lastReportedCapacity;
++    maximumReportableCapacity;
++    parentWatchdog;
+     checkerToken$;
++    testRunnerToken$;
+     static inject = tokens(commonTokens.options, commonTokens.logger);
+     constructor(options, log) {
+         this.log = log;
+-        const availableParallelism = os.availableParallelism();
+-        const concurrency = this.computeConcurrency(options.concurrency, availableParallelism);
+-        if (options.checkers.length > 0) {
+-            this.concurrencyCheckers = Math.max(Math.ceil(concurrency / 2), 1);
+-            this.checkerToken$ = range(this.concurrencyCheckers);
+-            this.concurrencyTestRunners = Math.max(Math.floor(concurrency / 2), 1);
+-            log.info('Creating %s checker process(es) and %s test runner process(es).', this.concurrencyCheckers, this.concurrencyTestRunners);
++        this.hasCheckers = options.checkers.length > 0;
++        const adaptiveCapacity = this.readAdaptiveCapacity();
++        this.adaptive = adaptiveCapacity !== undefined;
++        this.totalConcurrency =
++            adaptiveCapacity ??
++                this.computeConcurrency(options.concurrency, os.availableParallelism());
++        this.checkerHasReported = !this.hasCheckers;
++        this.maximumReportableCapacity = this.totalConcurrency;
++        const { checkers, testRunners } = this.splitCapacity();
++        this.checkerCapacitySubject = new BehaviorSubject(checkers);
++        this.testRunnerCapacitySubject = new BehaviorSubject(testRunners);
++        this.checkerToken$ = reportActualCapacityWith(this.checkerCapacitySubject.asObservable(), (actual) => {
++            this.checkerActual = this.hasCheckers ? actual : 0;
++            this.checkerHasReported = true;
++            this.growTestRunnersAfterCheckersDrain();
++            this.reportAppliedCapacity();
++        });
++        this.testRunnerToken$ = reportActualCapacityWith(this.testRunnerCapacitySubject.asObservable(), (actual) => {
++            this.testRunnerActual = actual;
++            this.testRunnerHasReported = true;
++            this.reportAppliedCapacity();
++        });
++        if (this.hasCheckers) {
++            log.info('Creating %s checker process(es) and %s test runner process(es).', checkers, testRunners);
+         }
+         else {
+-            this.concurrencyCheckers = 0;
+-            this.checkerToken$ = range(1); // at least one checker, the `CheckerFacade` will not create worker process.
+-            this.concurrencyTestRunners = concurrency;
+-            log.info('Creating %s test runner process(es).', this.concurrencyTestRunners);
++            log.info('Creating %s test runner process(es).', testRunners);
++        }
++        if (this.adaptive) {
++            if (!process.connected || process.send === undefined) {
++                throw new Error('Adaptive Stryker capacity requires a parent IPC channel');
++            }
++            process.on('message', this.onMessage);
++            process.once('disconnect', this.onDisconnect);
++            this.parentWatchdog = setInterval(this.exitIfDisconnected, 100);
++            this.parentWatchdog.unref();
++        }
++    }
++    freeCheckers() {
++        if (this.hasCheckers && !this.checkersFreed) {
++            this.checkersFreed = true;
++            this.log.debug('Checking done, assigning all %s workers to test runners', this.totalConcurrency);
++            this.checkerCapacitySubject.next(0);
++            this.growTestRunnersAfterCheckersDrain();
++        }
++    }
++    dispose() {
++        process.off('message', this.onMessage);
++        process.off('disconnect', this.onDisconnect);
++        if (this.parentWatchdog !== undefined) {
++            clearInterval(this.parentWatchdog);
++        }
++        this.checkerCapacitySubject.complete();
++        this.testRunnerCapacitySubject.complete();
++    }
++    onMessage = (message) => {
++        const parsed = setCapacityMessageSchema(message);
++        if (parsed instanceof type.errors) {
++            return;
++        }
++        this.maximumReportableCapacity = Math.max(this.totalConcurrency, parsed.capacity);
++        this.totalConcurrency = parsed.capacity;
++        const { checkers, testRunners } = this.splitCapacity();
++        this.log.info('Adjusting mutation worker capacity to %s (%s checker, %s test runner).', this.totalConcurrency, checkers, testRunners);
++        this.isAdjustingCapacity = true;
++        try {
++            this.checkerCapacitySubject.next(checkers);
++            this.testRunnerCapacitySubject.next(testRunners);
++        }
++        finally {
++            this.isAdjustingCapacity = false;
++        }
++        this.reportAppliedCapacity();
++    };
++    onDisconnect = () => {
++        this.exitIfDisconnected();
++    };
++    exitIfDisconnected = () => {
++        if (process.connected) {
++            return;
++        }
++        process.exit(1);
++    };
++    splitCapacity() {
++        if (this.hasCheckers && !this.checkersFreed) {
++            return {
++                checkers: Math.max(Math.ceil(this.totalConcurrency / 2), 1),
++                testRunners: Math.max(Math.floor(this.totalConcurrency / 2), 1),
++            };
++        }
++        return {
++            checkers: this.hasCheckers ? 0 : 1,
++            testRunners: this.totalConcurrency,
++        };
++    }
++    readAdaptiveCapacity() {
++        const parsed = adaptiveCapacityEnvironmentSchema(process.env);
++        if (parsed instanceof type.errors) {
++            throw new Error(parsed.summary);
++        }
++        return parsed[ADAPTIVE_CAPACITY_ENV];
++    }
++    reportAppliedCapacity() {
++        const appliedCapacity = this.checkerActual + this.testRunnerActual;
++        if (!this.adaptive ||
++            process.send === undefined ||
++            this.isAdjustingCapacity ||
++            !this.checkerHasReported ||
++            !this.testRunnerHasReported ||
++            appliedCapacity > this.maximumReportableCapacity ||
++            appliedCapacity === this.lastReportedCapacity) {
++            return;
++        }
++        this.lastReportedCapacity = appliedCapacity;
++        if (appliedCapacity === this.totalConcurrency) {
++            this.maximumReportableCapacity = this.totalConcurrency;
++        }
++        process.send({
++            capacity: appliedCapacity,
++            type: CAPACITY_APPLIED_MESSAGE,
++            version: PROTOCOL_VERSION,
++        });
++    }
++    growTestRunnersAfterCheckersDrain() {
++        if (this.checkersFreed &&
++            this.checkerActual === 0 &&
++            this.testRunnerCapacitySubject.value !== this.totalConcurrency) {
++            this.testRunnerCapacitySubject.next(this.totalConcurrency);
+         }
+-        Array.from({ length: this.concurrencyTestRunners }).forEach(() => this.testRunnerTokenSubject.next(this.tick()));
+     }
+     computeConcurrency(concurrencyOption, availableParallelism) {
+         if (typeof concurrencyOption === 'string') {
+@@ -43,26 +182,9 @@ export class ConcurrencyTokenProvider {
+         if (typeof concurrencyOption === 'number') {
+             return concurrencyOption;
+         }
+-        // Default: n-1 for n > 4, else n
+         return availableParallelism > 4
+             ? availableParallelism - 1
+             : availableParallelism;
+     }
+-    freeCheckers() {
+-        if (this.concurrencyCheckers > 0) {
+-            this.log.debug('Checking done, creating %s additional test runner process(es)', this.concurrencyCheckers);
+-            for (let i = 0; i < this.concurrencyCheckers; i++) {
+-                this.testRunnerTokenSubject.next(this.tick());
+-            }
+-            this.testRunnerTokenSubject.complete();
+-        }
+-    }
+-    count = 0;
+-    tick() {
+-        return this.count++;
+-    }
+-    dispose() {
+-        this.testRunnerTokenSubject.complete();
+-    }
+ }
+ //# sourceMappingURL=concurrency-token-provider.js.map
+\ No newline at end of file
+diff --git a/dist/src/concurrent/concurrency-token-provider.js.map b/dist/src/concurrent/concurrency-token-provider.js.map
+index a991dd802fc617d31a953a0d28c2b05b9adce7a3..548d885847be210d4eb86c6565a4a6c40a91836d 100644
+--- a/dist/src/concurrent/concurrency-token-provider.js.map
++++ b/dist/src/concurrent/concurrency-token-provider.js.map
+@@ -1 +1 @@
+-{"version":3,"file":"concurrency-token-provider.js","sourceRoot":"","sources":["../../../src/concurrent/concurrency-token-provider.ts"],"names":[],"mappings":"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"}
+\ No newline at end of file
++{"version":3,"file":"concurrency-token-provider.js","sourceRoot":"","sources":["../../../src/concurrent/concurrency-token-provider.ts"],"names":[],"mappings":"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"}
+\ No newline at end of file
+diff --git a/dist/src/concurrent/pool.d.ts b/dist/src/concurrent/pool.d.ts
+index 5cbb5e5ca41d63b7f1656884150b4a3795517b28..bfdf0d67ccf0e43640766ffda896f99e568b0aae 100644
+--- a/dist/src/concurrent/pool.d.ts
++++ b/dist/src/concurrent/pool.d.ts
+@@ -2,6 +2,8 @@ import { TestRunner } from '@stryker-mutator/api/test-runner';
+ import { Observable } from 'rxjs';
+ import { Disposable } from 'typed-inject';
+ import { CheckerFacade } from '../checker/index.js';
++/** @internal Attach an actual-capacity reporter to a capacity stream. */
++export declare function reportActualCapacityWith(capacity$: Observable<number>, reporter: (actual: number) => void): Observable<number>;
+ /**
+  * Represents a TestRunner that is also a Resource (with an init and dispose)
+  */
+@@ -10,48 +12,49 @@ export interface Resource extends Partial<Disposable> {
+     init?(): Promise<void>;
+ }
+ export interface PoolOptions {
+-    /**
+-     * Let the first resource populate caches on disk that are shared between resources (e.g. Vite's dependency optimization cache),
+-     * before the other resources are created. Initializing them concurrently on a cold cache makes them race each other while populating it.
+-     * The first resource is already available for work while the others are initializing.
+-     */
+     warmUpSharedCachesWithFirstResource?: boolean;
+ }
+ export declare function createTestRunnerPool(factory: () => TestRunnerResource, concurrencyToken$: Observable<number>): Pool<TestRunner>;
+ export declare namespace createTestRunnerPool {
+-    var inject: ["testRunnerFactory", "testRunnerConcurrencyTokens"];
++    var inject: any;
+ }
+ export declare function createCheckerPool(factory: () => CheckerFacade, concurrencyToken$: Observable<number>): Pool<CheckerFacade>;
+ export declare namespace createCheckerPool {
+-    var inject: ["checkerFactory", "checkerConcurrencyTokens"];
++    var inject: any;
+ }
+ /**
+- * Represents a pool of resources. Use `schedule` to schedule work to be executed on the resources.
+- * The pool will automatically recycle the resources, but will make sure only one task is executed
+- * on one resource at any one time. Creates as many resources as the concurrency tokens allow.
+- * Also takes care of the initialing of the resources (with `init()`)
++ * A dynamically sized pool. Capacity emissions are absolute desired worker
++ * counts. Shrinking retires idle workers immediately and busy workers after
++ * their current task, so mutation timeouts are never distorted by suspension.
+  */
+ export declare class Pool<TResource extends Resource> implements Disposable {
++    private readonly factory;
++    private readonly capacity$;
++    private readonly options;
+     private readonly initSubject;
+-    private readonly disposedSubject;
+-    private readonly dispose$;
+-    private readonly createdResources;
+-    private readonly todoSubject;
+-    constructor(factory: () => TResource, concurrencyToken$: Observable<number>, { warmUpSharedCachesWithFirstResource }?: PoolOptions);
+-    /**
+-     * Returns a promise that resolves if all concurrency tokens have resulted in initialized resources.
+-     * This is optional, resources will get initialized either way.
+-     */
++    private readonly createTasks;
++    private readonly resources;
++    private readonly todo;
++    private readonly capacitySubscription;
++    private desiredCapacity;
++    private lastReportedCapacity;
++    private pendingCreates;
++    private disposed;
++    private failed;
++    private initialized;
++    private sharedCachesWarmed;
++    constructor(factory: () => TResource, capacity$: Observable<number>, options?: PoolOptions);
+     init(): Promise<void>;
+-    /**
+-     * Schedules a task to be executed on resources in the pool. Each input is paired with a resource, which allows async work to be done.
+-     * @param input$ The inputs to pair up with a resource.
+-     * @param task The task to execute on each resource
+-     */
+     schedule<TIn, TOut>(input$: Observable<TIn>, task: (resource: TResource, input: TIn) => Promise<TOut> | TOut): Observable<TOut>;
+-    /**
+-     * Dispose the pool
+-     */
+     dispose(): Promise<void>;
++    private setCapacity;
++    private reconcile;
++    private startCreate;
++    private createResource;
++    private dispatch;
++    private disposeState;
++    private reportAppliedCapacity;
++    private completeInitIfReady;
++    private fail;
+ }
+ //# sourceMappingURL=pool.d.ts.map
+\ No newline at end of file
+diff --git a/dist/src/concurrent/pool.d.ts.map b/dist/src/concurrent/pool.d.ts.map
+index b47fd0f4fbe79413b143d3a8929b286bb04b5625..40d07b667fdd5b1bb25c054b4afe5bf0cb7de51f 100644
+--- a/dist/src/concurrent/pool.d.ts.map
++++ b/dist/src/concurrent/pool.d.ts.map
+@@ -1 +1 @@
+-{"version":3,"file":"pool.d.ts","sourceRoot":"","sources":["../../../src/concurrent/pool.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,UAAU,EAAE,MAAM,kCAAkC,CAAC;AAE9D,OAAO,EAML,UAAU,EAMX,MAAM,MAAM,CAAC;AACd,OAAO,EAAE,UAAU,EAAU,MAAM,cAAc,CAAC;AAElD,OAAO,EAAE,aAAa,EAAE,MAAM,qBAAqB,CAAC;AAKpD;;GAEG;AACH,MAAM,MAAM,kBAAkB,GAAG,QAAQ,GAAG,UAAU,CAAC;AAEvD,MAAM,WAAW,QAAS,SAAQ,OAAO,CAAC,UAAU,CAAC;IACnD,IAAI,CAAC,IAAI,OAAO,CAAC,IAAI,CAAC,CAAC;CACxB;AAED,MAAM,WAAW,WAAW;IAC1B;;;;OAIG;IACH,mCAAmC,CAAC,EAAE,OAAO,CAAC;CAC/C;AAMD,wBAAgB,oBAAoB,CAClC,OAAO,EAAE,MAAM,kBAAkB,EACjC,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,GACpC,IAAI,CAAC,UAAU,CAAC,CAIlB;yBAPe,oBAAoB;;;AAapC,wBAAgB,iBAAiB,CAC/B,OAAO,EAAE,MAAM,aAAa,EAC5B,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,GACpC,IAAI,CAAC,aAAa,CAAC,CAErB;yBALe,iBAAiB;;;AA6CjC;;;;;GAKG;AACH,qBAAa,IAAI,CAAC,SAAS,SAAS,QAAQ,CAAE,YAAW,UAAU;IAEjE,OAAO,CAAC,QAAQ,CAAC,WAAW,CAA6B;IAGzD,OAAO,CAAC,QAAQ,CAAC,eAAe,CAA8B;IAG9D,OAAO,CAAC,QAAQ,CAAC,QAAQ,CAEvB;IAEF,OAAO,CAAC,QAAQ,CAAC,gBAAgB,CAAmB;IAEpD,OAAO,CAAC,QAAQ,CAAC,WAAW,CAExB;IAEJ,YACE,OAAO,EAAE,MAAM,SAAS,EACxB,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,EACrC,EAAE,mCAA2C,EAAE,GAAE,WAAgB,EAiElE;IAED;;;OAGG;IACU,IAAI,IAAI,OAAO,CAAC,IAAI,CAAC,CAEjC;IAED;;;;OAIG;IACI,QAAQ,CAAC,GAAG,EAAE,IAAI,EACvB,MAAM,EAAE,UAAU,CAAC,GAAG,CAAC,EACvB,IAAI,EAAE,CAAC,QAAQ,EAAE,SAAS,EAAE,KAAK,EAAE,GAAG,KAAK,OAAO,CAAC,IAAI,CAAC,GAAG,IAAI,GAC9D,UAAU,CAAC,IAAI,CAAC,CAQlB;IAED;;OAEG;IACU,OAAO,IAAI,OAAO,CAAC,IAAI,CAAC,CAWpC;CACF"}
+\ No newline at end of file
++{"version":3,"file":"pool.d.ts","sourceRoot":"","sources":["../../../src/concurrent/pool.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,UAAU,EAAE,MAAM,kCAAkC,CAAC;AAC9D,OAAO,EAA2B,UAAU,EAAwC,MAAM,MAAM,CAAC;AACjG,OAAO,EAAE,UAAU,EAAU,MAAM,cAAc,CAAC;AAElD,OAAO,EAAE,aAAa,EAAE,MAAM,qBAAqB,CAAC;AASpD,yEAAyE;AACzE,wBAAgB,wBAAwB,CACtC,SAAS,EAAE,UAAU,CAAC,MAAM,CAAC,EAC7B,QAAQ,EAAE,CAAC,MAAM,EAAE,MAAM,KAAK,IAAI,GACjC,UAAU,CAAC,MAAM,CAAC,CAGpB;AAED;;GAEG;AACH,MAAM,MAAM,kBAAkB,GAAG,QAAQ,GAAG,UAAU,CAAC;AAEvD,MAAM,WAAW,QAAS,SAAQ,OAAO,CAAC,UAAU,CAAC;IACnD,IAAI,CAAC,IAAI,OAAO,CAAC,IAAI,CAAC,CAAC;CACxB;AAED,MAAM,WAAW,WAAW;IAC1B,mCAAmC,CAAC,EAAE,OAAO,CAAC;CAC/C;AAMD,wBAAgB,oBAAoB,CAClC,OAAO,EAAE,MAAM,kBAAkB,EACjC,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,GACpC,IAAI,CAAC,UAAU,CAAC,CAIlB;yBAPe,oBAAoB;;;AAapC,wBAAgB,iBAAiB,CAC/B,OAAO,EAAE,MAAM,aAAa,EAC5B,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,GACpC,IAAI,CAAC,aAAa,CAAC,CAErB;yBALe,iBAAiB;;;AAiDjC;;;;GAIG;AACH,qBAAa,IAAI,CAAC,SAAS,SAAS,QAAQ,CAAE,YAAW,UAAU;IAe/D,OAAO,CAAC,QAAQ,CAAC,OAAO;IACxB,OAAO,CAAC,QAAQ,CAAC,SAAS;IAC1B,OAAO,CAAC,QAAQ,CAAC,OAAO;IAhB1B,OAAO,CAAC,QAAQ,CAAC,WAAW,CAA8B;IAC1D,OAAO,CAAC,QAAQ,CAAC,WAAW,CAA4B;IACxD,OAAO,CAAC,QAAQ,CAAC,SAAS,CAAkC;IAC5D,OAAO,CAAC,QAAQ,CAAC,IAAI,CAAuC;IAC5D,OAAO,CAAC,QAAQ,CAAC,oBAAoB,CAAe;IACpD,OAAO,CAAC,eAAe,CAAqB;IAC5C,OAAO,CAAC,oBAAoB,CAAqB;IACjD,OAAO,CAAC,cAAc,CAAK;IAC3B,OAAO,CAAC,QAAQ,CAAS;IACzB,OAAO,CAAC,MAAM,CAAS;IACvB,OAAO,CAAC,WAAW,CAAS;IAC5B,OAAO,CAAC,kBAAkB,CAAS;gBAGhB,OAAO,EAAE,MAAM,SAAS,EACxB,SAAS,EAAE,UAAU,CAAC,MAAM,CAAC,EAC7B,OAAO,GAAE,WAAgB;IAQ/B,IAAI,IAAI,OAAO,CAAC,IAAI,CAAC;IAI3B,QAAQ,CAAC,GAAG,EAAE,IAAI,EACvB,MAAM,EAAE,UAAU,CAAC,GAAG,CAAC,EACvB,IAAI,EAAE,CAAC,QAAQ,EAAE,SAAS,EAAE,KAAK,EAAE,GAAG,KAAK,OAAO,CAAC,IAAI,CAAC,GAAG,IAAI,GAC9D,UAAU,CAAC,IAAI,CAAC;IAeN,OAAO,IAAI,OAAO,CAAC,IAAI,CAAC;IAWrC,OAAO,CAAC,WAAW;IASnB,OAAO,CAAC,SAAS;IAwCjB,OAAO,CAAC,WAAW;YASL,cAAc;IAsC5B,OAAO,CAAC,QAAQ;IAkBhB,OAAO,CAAC,YAAY;IAuBpB,OAAO,CAAC,qBAAqB;IAiB7B,OAAO,CAAC,mBAAmB;IAa3B,OAAO,CAAC,IAAI;CAUb"}
+\ No newline at end of file
+diff --git a/dist/src/concurrent/pool.js b/dist/src/concurrent/pool.js
+index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab1723ecb6004 100644
+--- a/dist/src/concurrent/pool.js
++++ b/dist/src/concurrent/pool.js
+@@ -1,8 +1,13 @@
+-import { notEmpty } from '@stryker-mutator/util';
+-import { BehaviorSubject, filter, ignoreElements, lastValueFrom, mergeMap, ReplaySubject, Subject, takeUntil, tap, zip, } from 'rxjs';
++import { lastValueFrom, mergeMap, ReplaySubject, Subject } from 'rxjs';
+ import { tokens } from 'typed-inject';
+ import { coreTokens } from '../di/index.js';
+ const MAX_CONCURRENT_INIT = 2;
++const actualCapacityReporters = new WeakMap();
++/** @internal Attach an actual-capacity reporter to a capacity stream. */
++export function reportActualCapacityWith(capacity$, reporter) {
++    actualCapacityReporters.set(capacity$, reporter);
++    return capacity$;
++}
+ createTestRunnerPool.inject = tokens(coreTokens.testRunnerFactory, coreTokens.testRunnerConcurrencyTokens);
+ export function createTestRunnerPool(factory, concurrencyToken$) {
+     return new Pool(factory, concurrencyToken$, {
+@@ -21,10 +26,6 @@ class WorkItem {
+     task;
+     resultSubject = new Subject();
+     result$ = this.resultSubject.asObservable();
+-    /**
+-     * @param input The input to the ask
+-     * @param task The task, where a resource and input is presented
+-     */
+     constructor(input, task) {
+         this.input = input;
+         this.task = task;
+@@ -47,106 +48,204 @@ class WorkItem {
+     }
+ }
+ /**
+- * Represents a pool of resources. Use `schedule` to schedule work to be executed on the resources.
+- * The pool will automatically recycle the resources, but will make sure only one task is executed
+- * on one resource at any one time. Creates as many resources as the concurrency tokens allow.
+- * Also takes care of the initialing of the resources (with `init()`)
++ * A dynamically sized pool. Capacity emissions are absolute desired worker
++ * counts. Shrinking retires idle workers immediately and busy workers after
++ * their current task, so mutation timeouts are never distorted by suspension.
+  */
+ export class Pool {
+-    // The init subject. Using an RxJS subject instead of a promise, so errors are silently ignored when nobody is listening
+-    initSubject = new ReplaySubject();
+-    // The disposedSubject emits true when it is disposed, and false when not disposed yet
+-    disposedSubject = new BehaviorSubject(false);
+-    // The dispose$ only emits one `true` value when disposed (never emits `false`). Useful for `takeUntil`
+-    dispose$ = this.disposedSubject.pipe(filter((isDisposed) => isDisposed));
+-    createdResources = [];
+-    // The queued work items. This is a replay subject, so scheduled work items can easily be rejected after it was picked up
+-    todoSubject = new ReplaySubject();
+-    constructor(factory, concurrencyToken$, { warmUpSharedCachesWithFirstResource = false } = {}) {
+-        // Stream resources that are ready to pick up work
+-        const resourcesSubject = new Subject();
+-        // Stream ongoing work.
+-        zip(resourcesSubject, this.todoSubject)
+-            .pipe(mergeMap(async ([resource, workItem]) => {
+-            await workItem.execute(resource);
+-            resourcesSubject.next(resource); // recycle resource so it can pick up more work
+-        }), ignoreElements(), takeUntil(this.dispose$))
+-            .subscribe({
+-            error: (error) => {
+-                this.todoSubject.subscribe((workItem) => workItem.reject(error));
+-            },
+-        });
+-        const createResource = async () => {
+-            if (this.disposedSubject.value) {
+-                // Don't create new resources when disposed
+-                return;
+-            }
+-            const resource = factory();
+-            this.createdResources.push(resource);
+-            await resource.init?.();
+-            return resource;
+-        };
+-        let firstResource;
+-        // Create resources
+-        concurrencyToken$
+-            .pipe(takeUntil(this.dispose$), mergeMap(async () => {
+-            if (!warmUpSharedCachesWithFirstResource) {
+-                return createResource();
+-            }
+-            if (!firstResource) {
+-                firstResource = createResource();
+-                return firstResource;
+-            }
+-            // Wait for the first resource, so it can populate caches shared between resources (e.g. Vite's dependency optimization cache) without other resources racing it
+-            await firstResource;
+-            return createResource();
+-        }, MAX_CONCURRENT_INIT), filter(notEmpty), tap({
+-            complete: () => {
+-                // Signal init complete
+-                this.initSubject.next();
+-                this.initSubject.complete();
+-            },
+-            error: (err) => {
+-                this.initSubject.error(err);
+-            },
+-        }))
+-            .subscribe({
+-            next: (resource) => resourcesSubject.next(resource),
+-            error: (err) => resourcesSubject.error(err),
++    factory;
++    capacity$;
++    options;
++    initSubject = new ReplaySubject(1);
++    createTasks = new Set();
++    resources = [];
++    todo = [];
++    capacitySubscription;
++    desiredCapacity;
++    lastReportedCapacity;
++    pendingCreates = 0;
++    disposed = false;
++    failed = false;
++    initialized = false;
++    sharedCachesWarmed = false;
++    constructor(factory, capacity$, options = {}) {
++        this.factory = factory;
++        this.capacity$ = capacity$;
++        this.options = options;
++        this.capacitySubscription = capacity$.subscribe({
++            next: (capacity) => this.setCapacity(capacity),
++            error: (error) => this.fail(error),
+         });
+     }
+-    /**
+-     * Returns a promise that resolves if all concurrency tokens have resulted in initialized resources.
+-     * This is optional, resources will get initialized either way.
+-     */
+     async init() {
+         await lastValueFrom(this.initSubject);
+     }
+-    /**
+-     * Schedules a task to be executed on resources in the pool. Each input is paired with a resource, which allows async work to be done.
+-     * @param input$ The inputs to pair up with a resource.
+-     * @param task The task to execute on each resource
+-     */
+     schedule(input$, task) {
+         return input$.pipe(mergeMap((input) => {
+             const workItem = new WorkItem(input, task);
+-            this.todoSubject.next(workItem);
++            if (this.disposed) {
++                workItem.complete();
++            }
++            else {
++                this.todo.push(workItem);
++                this.dispatch();
++            }
+             return workItem.result$;
+         }));
+     }
+-    /**
+-     * Dispose the pool
+-     */
+     async dispose() {
+-        if (!this.disposedSubject.value) {
+-            this.disposedSubject.next(true);
+-            this.todoSubject.subscribe((workItem) => workItem.complete());
+-            this.todoSubject.complete();
+-            await Promise.all(
+-            // We're mixing promises with undefined values, which triggers the lint warning. We can safely ignore it here.
+-            // eslint-disable-next-line @typescript-eslint/await-thenable
+-            this.createdResources.map((resource) => resource.dispose?.()));
++        if (this.disposed) {
++            return;
++        }
++        this.disposed = true;
++        this.capacitySubscription.unsubscribe();
++        this.todo.splice(0).forEach((workItem) => workItem.complete());
++        await Promise.all(this.createTasks);
++        await Promise.all(this.resources.map((state) => this.disposeState(state)));
++    }
++    setCapacity(capacity) {
++        if (!Number.isSafeInteger(capacity) || capacity < 0) {
++            this.fail(new Error(`Invalid pool capacity ${capacity}`));
++            return;
++        }
++        this.desiredCapacity = capacity;
++        this.reconcile();
++    }
++    reconcile() {
++        if (this.disposed || this.failed || this.desiredCapacity === undefined) {
++            return;
++        }
++        const availableStates = this.resources.filter((state) => !state.disposing);
++        availableStates.forEach((state) => (state.retiring = false));
++        const retireCount = Math.max(0, availableStates.length + this.pendingCreates - this.desiredCapacity);
++        const retirementOrder = [
++            ...availableStates.filter((state) => !state.busy),
++            ...availableStates.filter((state) => state.busy),
++        ];
++        retirementOrder
++            .slice(0, retireCount)
++            .forEach((state) => (state.retiring = true));
++        retirementOrder
++            .filter((state) => state.retiring && !state.busy)
++            .forEach((state) => {
++            void this.disposeState(state).catch(() => undefined);
++        });
++        while (!this.failed &&
++            this.resources.length + this.pendingCreates < this.desiredCapacity &&
++            this.pendingCreates <
++                (this.options.warmUpSharedCachesWithFirstResource && !this.sharedCachesWarmed
++                    ? 1
++                    : MAX_CONCURRENT_INIT)) {
++            this.startCreate();
++        }
++        this.dispatch();
++        this.completeInitIfReady();
++        this.reportAppliedCapacity();
++    }
++    startCreate() {
++        const task = this.createResource();
++        this.createTasks.add(task);
++        void task.then(() => this.createTasks.delete(task), () => this.createTasks.delete(task));
++    }
++    async createResource() {
++        this.pendingCreates++;
++        let resource;
++        try {
++            resource = this.factory();
++            await resource.init?.();
++        }
++        catch (error) {
++            this.pendingCreates--;
++            if (resource !== undefined) {
++                try {
++                    await resource.dispose?.();
++                }
++                catch (disposeError) {
++                    error = new AggregateError([error, disposeError], 'Resource initialization and cleanup both failed');
++                }
++            }
++            this.fail(error);
++            return;
++        }
++        const state = {
++            resource: resource,
++            busy: false,
++            disposing: false,
++            retiring: false,
++        };
++        this.resources.push(state);
++        this.sharedCachesWarmed = true;
++        this.pendingCreates--;
++        if (this.disposed) {
++            await this.disposeState(state);
++        }
++        else {
++            this.reconcile();
++        }
++    }
++    dispatch() {
++        while (this.todo.length > 0) {
++            const state = this.resources.find((candidate) => !candidate.busy && !candidate.disposing && !candidate.retiring);
++            if (!state) {
++                return;
++            }
++            const workItem = this.todo.shift();
++            state.busy = true;
++            void workItem.execute(state.resource).then(() => {
++                state.busy = false;
++                this.reconcile();
++            });
++        }
++    }
++    disposeState(state) {
++        if (state.disposePromise) {
++            return state.disposePromise;
++        }
++        state.disposing = true;
++        state.disposePromise = Promise.resolve()
++            .then(() => state.resource.dispose?.())
++            .then(() => {
++            const index = this.resources.indexOf(state);
++            if (index >= 0) {
++                this.resources.splice(index, 1);
++            }
++            this.reconcile();
++        }, (error) => {
++            this.fail(error);
++            throw error;
++        });
++        return state.disposePromise;
++    }
++    reportAppliedCapacity() {
++        if (this.desiredCapacity === undefined) {
++            return;
++        }
++        const ownedCapacity = Math.max(this.desiredCapacity, this.resources.length + this.pendingCreates);
++        if (this.lastReportedCapacity === ownedCapacity) {
++            return;
++        }
++        this.lastReportedCapacity = ownedCapacity;
++        actualCapacityReporters.get(this.capacity$)?.(ownedCapacity);
++    }
++    completeInitIfReady() {
++        if (!this.initialized &&
++            this.desiredCapacity !== undefined &&
++            this.pendingCreates === 0 &&
++            this.resources.length === this.desiredCapacity) {
++            this.initialized = true;
++            this.initSubject.next();
++            this.initSubject.complete();
++        }
++    }
++    fail(error) {
++        if (this.failed) {
++            return;
++        }
++        this.failed = true;
++        if (!this.initialized) {
++            this.initSubject.error(error);
+         }
++        this.todo.splice(0).forEach((workItem) => workItem.reject(error));
+     }
+ }
+ //# sourceMappingURL=pool.js.map
+\ No newline at end of file
+diff --git a/dist/src/concurrent/pool.js.map b/dist/src/concurrent/pool.js.map
+index 9ec7da1a3e80f8919d5545f359423345fe6da065..c09234ac003c329415a44b769761c2431d81b372 100644
+--- a/dist/src/concurrent/pool.js.map
++++ b/dist/src/concurrent/pool.js.map
+@@ -1 +1 @@
+-{"version":3,"file":"pool.js","sourceRoot":"","sources":["../../../src/concurrent/pool.ts"],"names":[],"mappings":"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"}
+\ No newline at end of file
++{"version":3,"file":"pool.js","sourceRoot":"","sources":["../../../src/concurrent/pool.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,aAAa,EAAE,QAAQ,EAAc,aAAa,EAAE,OAAO,EAAgB,MAAM,MAAM,CAAC;AACjG,OAAO,EAAc,MAAM,EAAE,MAAM,cAAc,CAAC;AAGlD,OAAO,EAAE,UAAU,EAAE,MAAM,gBAAgB,CAAC;AAE5C,MAAM,mBAAmB,GAAG,CAAC,CAAC;AAC9B,MAAM,uBAAuB,GAAG,IAAI,OAAO,EAGxC,CAAC;AAEJ,yEAAyE;AACzE,MAAM,UAAU,wBAAwB,CACtC,SAA6B,EAC7B,QAAkC;IAElC,uBAAuB,CAAC,GAAG,CAAC,SAAS,EAAE,QAAQ,CAAC,CAAC;IACjD,OAAO,SAAS,CAAC;AACnB,CAAC;AAeD,oBAAoB,CAAC,MAAM,GAAG,MAAM,CAClC,UAAU,CAAC,iBAAiB,EAC5B,UAAU,CAAC,2BAA2B,CACvC,CAAC;AACF,MAAM,UAAU,oBAAoB,CAClC,OAAiC,EACjC,iBAAqC;IAErC,OAAO,IAAI,IAAI,CAAC,OAAO,EAAE,iBAAiB,EAAE;QAC1C,mCAAmC,EAAE,IAAI;KAC1C,CAAC,CAAC;AACL,CAAC;AAED,iBAAiB,CAAC,MAAM,GAAG,MAAM,CAC/B,UAAU,CAAC,cAAc,EACzB,UAAU,CAAC,wBAAwB,CACpC,CAAC;AACF,MAAM,UAAU,iBAAiB,CAC/B,OAA4B,EAC5B,iBAAqC;IAErC,OAAO,IAAI,IAAI,CAAgB,OAAO,EAAE,iBAAiB,CAAC,CAAC;AAC7D,CAAC;AAED;;GAEG;AACH,MAAM,QAAQ;IAKO;IACA;IALF,aAAa,GAAG,IAAI,OAAO,EAAQ,CAAC;IACrC,OAAO,GAAG,IAAI,CAAC,aAAa,CAAC,YAAY,EAAE,CAAC;IAE5D,YACmB,KAAU,EACV,IAGQ;QAJR,UAAK,GAAL,KAAK,CAAK;QACV,SAAI,GAAJ,IAAI,CAGI;IACxB,CAAC;IAEG,KAAK,CAAC,OAAO,CAAC,QAAmB;QACtC,IAAI,CAAC;YACH,MAAM,MAAM,GAAG,MAAM,IAAI,CAAC,IAAI,CAAC,QAAQ,EAAE,IAAI,CAAC,KAAK,CAAC,CAAC;YACrD,IAAI,CAAC,aAAa,CAAC,IAAI,CAAC,MAAM,CAAC,CAAC;YAChC,IAAI,CAAC,aAAa,CAAC,QAAQ,EAAE,CAAC;QAChC,CAAC;QAAC,OAAO,GAAG,EAAE,CAAC;YACb,IAAI,CAAC,aAAa,CAAC,KAAK,CAAC,GAAG,CAAC,CAAC;QAChC,CAAC;IACH,CAAC;IAEM,MAAM,CAAC,KAAc;QAC1B,IAAI,CAAC,aAAa,CAAC,KAAK,CAAC,KAAK,CAAC,CAAC;IAClC,CAAC;IAEM,QAAQ;QACb,IAAI,CAAC,aAAa,CAAC,QAAQ,EAAE,CAAC;IAChC,CAAC;CACF;AAUD;;;;GAIG;AACH,MAAM,OAAO,IAAI;IAeI;IACA;IACA;IAhBF,WAAW,GAAG,IAAI,aAAa,CAAO,CAAC,CAAC,CAAC;IACzC,WAAW,GAAG,IAAI,GAAG,EAAiB,CAAC;IACvC,SAAS,GAA+B,EAAE,CAAC;IAC3C,IAAI,GAAoC,EAAE,CAAC;IAC3C,oBAAoB,CAAe;IAC5C,eAAe,CAAqB;IACpC,oBAAoB,CAAqB;IACzC,cAAc,GAAG,CAAC,CAAC;IACnB,QAAQ,GAAG,KAAK,CAAC;IACjB,MAAM,GAAG,KAAK,CAAC;IACf,WAAW,GAAG,KAAK,CAAC;IACpB,kBAAkB,GAAG,KAAK,CAAC;IAEnC,YACmB,OAAwB,EACxB,SAA6B,EAC7B,UAAuB,EAAE;QAFzB,YAAO,GAAP,OAAO,CAAiB;QACxB,cAAS,GAAT,SAAS,CAAoB;QAC7B,YAAO,GAAP,OAAO,CAAkB;QAE1C,IAAI,CAAC,oBAAoB,GAAG,SAAS,CAAC,SAAS,CAAC;YAC9C,IAAI,EAAE,CAAC,QAAQ,EAAE,EAAE,CAAC,IAAI,CAAC,WAAW,CAAC,QAAQ,CAAC;YAC9C,KAAK,EAAE,CAAC,KAAK,EAAE,EAAE,CAAC,IAAI,CAAC,IAAI,CAAC,KAAK,CAAC;SACnC,CAAC,CAAC;IACL,CAAC;IAEM,KAAK,CAAC,IAAI;QACf,MAAM,aAAa,CAAC,IAAI,CAAC,WAAW,CAAC,CAAC;IACxC,CAAC;IAEM,QAAQ,CACb,MAAuB,EACvB,IAA+D;QAE/D,OAAO,MAAM,CAAC,IAAI,CAChB,QAAQ,CAAC,CAAC,KAAK,EAAE,EAAE;YACjB,MAAM,QAAQ,GAAG,IAAI,QAAQ,CAAC,KAAK,EAAE,IAAI,CAAC,CAAC;YAC3C,IAAI,IAAI,CAAC,QAAQ,EAAE,CAAC;gBAClB,QAAQ,CAAC,QAAQ,EAAE,CAAC;YACtB,CAAC;iBAAM,CAAC;gBACN,IAAI,CAAC,IAAI,CAAC,IAAI,CAAC,QAAQ,CAAC,CAAC;gBACzB,IAAI,CAAC,QAAQ,EAAE,CAAC;YAClB,CAAC;YACD,OAAO,QAAQ,CAAC,OAAO,CAAC;QAC1B,CAAC,CAAC,CACH,CAAC;IACJ,CAAC;IAEM,KAAK,CAAC,OAAO;QAClB,IAAI,IAAI,CAAC,QAAQ,EAAE,CAAC;YAClB,OAAO;QACT,CAAC;QACD,IAAI,CAAC,QAAQ,GAAG,IAAI,CAAC;QACrB,IAAI,CAAC,oBAAoB,CAAC,WAAW,EAAE,CAAC;QACxC,IAAI,CAAC,IAAI,CAAC,MAAM,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,CAAC,QAAQ,EAAE,EAAE,CAAC,QAAQ,CAAC,QAAQ,EAAE,CAAC,CAAC;QAC/D,MAAM,OAAO,CAAC,GAAG,CAAC,IAAI,CAAC,WAAW,CAAC,CAAC;QACpC,MAAM,OAAO,CAAC,GAAG,CAAC,IAAI,CAAC,SAAS,CAAC,GAAG,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,IAAI,CAAC,YAAY,CAAC,KAAK,CAAC,CAAC,CAAC,CAAC;IAC7E,CAAC;IAEO,WAAW,CAAC,QAAgB;QAClC,IAAI,CAAC,MAAM,CAAC,aAAa,CAAC,QAAQ,CAAC,IAAI,QAAQ,GAAG,CAAC,EAAE,CAAC;YACpD,IAAI,CAAC,IAAI,CAAC,IAAI,KAAK,CAAC,yBAAyB,QAAQ,EAAE,CAAC,CAAC,CAAC;YAC1D,OAAO;QACT,CAAC;QACD,IAAI,CAAC,eAAe,GAAG,QAAQ,CAAC;QAChC,IAAI,CAAC,SAAS,EAAE,CAAC;IACnB,CAAC;IAEO,SAAS;QACf,IAAI,IAAI,CAAC,QAAQ,IAAI,IAAI,CAAC,MAAM,IAAI,IAAI,CAAC,eAAe,KAAK,SAAS,EAAE,CAAC;YACvE,OAAO;QACT,CAAC;QAED,MAAM,eAAe,GAAG,IAAI,CAAC,SAAS,CAAC,MAAM,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,CAAC,KAAK,CAAC,SAAS,CAAC,CAAC;QAC3E,eAAe,CAAC,OAAO,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,CAAC,KAAK,CAAC,QAAQ,GAAG,KAAK,CAAC,CAAC,CAAC;QAC7D,MAAM,WAAW,GAAG,IAAI,CAAC,GAAG,CAC1B,CAAC,EACD,eAAe,CAAC,MAAM,GAAG,IAAI,CAAC,cAAc,GAAG,IAAI,CAAC,eAAe,CACpE,CAAC;QACF,MAAM,eAAe,GAAG;YACtB,GAAG,eAAe,CAAC,MAAM,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,CAAC,KAAK,CAAC,IAAI,CAAC;YACjD,GAAG,eAAe,CAAC,MAAM,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,KAAK,CAAC,IAAI,CAAC;SACjD,CAAC;QACF,eAAe;aACZ,KAAK,CAAC,CAAC,EAAE,WAAW,CAAC;aACrB,OAAO,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,CAAC,KAAK,CAAC,QAAQ,GAAG,IAAI,CAAC,CAAC,CAAC;QAC/C,eAAe;aACZ,MAAM,CAAC,CAAC,KAAK,EAAE,EAAE,CAAC,KAAK,CAAC,QAAQ,IAAI,CAAC,KAAK,CAAC,IAAI,CAAC;aAChD,OAAO,CAAC,CAAC,KAAK,EAAE,EAAE;YACjB,KAAK,IAAI,CAAC,YAAY,CAAC,KAAK,CAAC,CAAC,KAAK,CAAC,GAAG,EAAE,CAAC,SAAS,CAAC,CAAC;QACvD,CAAC,CAAC,CAAC;QAEL,OACE,CAAC,IAAI,CAAC,MAAM;YACZ,IAAI,CAAC,SAAS,CAAC,MAAM,GAAG,IAAI,CAAC,cAAc,GAAG,IAAI,CAAC,eAAe;YAClE,IAAI,CAAC,cAAc;gBACjB,CAAC,IAAI,CAAC,OAAO,CAAC,mCAAmC,IAAI,CAAC,IAAI,CAAC,kBAAkB;oBAC3E,CAAC,CAAC,CAAC;oBACH,CAAC,CAAC,mBAAmB,CAAC,EAC1B,CAAC;YACD,IAAI,CAAC,WAAW,EAAE,CAAC;QACrB,CAAC;QAED,IAAI,CAAC,QAAQ,EAAE,CAAC;QAChB,IAAI,CAAC,mBAAmB,EAAE,CAAC;QAC3B,IAAI,CAAC,qBAAqB,EAAE,CAAC;IAC/B,CAAC;IAEO,WAAW;QACjB,MAAM,IAAI,GAAG,IAAI,CAAC,cAAc,EAAE,CAAC;QACnC,IAAI,CAAC,WAAW,CAAC,GAAG,CAAC,IAAI,CAAC,CAAC;QAC3B,KAAK,IAAI,CAAC,IAAI,CACZ,GAAG,EAAE,CAAC,IAAI,CAAC,WAAW,CAAC,MAAM,CAAC,IAAI,CAAC,EACnC,GAAG,EAAE,CAAC,IAAI,CAAC,WAAW,CAAC,MAAM,CAAC,IAAI,CAAC,CACpC,CAAC;IACJ,CAAC;IAEO,KAAK,CAAC,cAAc;QAC1B,IAAI,CAAC,cAAc,EAAE,CAAC;QACtB,IAAI,QAA+B,CAAC;QACpC,IAAI,CAAC;YACH,QAAQ,GAAG,IAAI,CAAC,OAAO,EAAE,CAAC;YAC1B,MAAM,QAAQ,CAAC,IAAI,EAAE,EAAE,CAAC;QAC1B,CAAC;QAAC,OAAO,KAAK,EAAE,CAAC;YACf,IAAI,CAAC,cAAc,EAAE,CAAC;YACtB,IAAI,QAAQ,KAAK,SAAS,EAAE,CAAC;gBAC3B,IAAI,CAAC;oBACH,MAAM,QAAQ,CAAC,OAAO,EAAE,EAAE,CAAC;gBAC7B,CAAC;gBAAC,OAAO,YAAY,EAAE,CAAC;oBACtB,KAAK,GAAG,IAAI,cAAc,CACxB,CAAC,KAAK,EAAE,YAAY,CAAC,EACrB,iDAAiD,CAClD,CAAC;gBACJ,CAAC;YACH,CAAC;YACD,IAAI,CAAC,IAAI,CAAC,KAAK,CAAC,CAAC;YACjB,OAAO;QACT,CAAC;QAED,MAAM,KAAK,GAA6B;YACtC,QAAQ,EAAE,QAAS;YACnB,IAAI,EAAE,KAAK;YACX,SAAS,EAAE,KAAK;YAChB,QAAQ,EAAE,KAAK;SAChB,CAAC;QACF,IAAI,CAAC,SAAS,CAAC,IAAI,CAAC,KAAK,CAAC,CAAC;QAC3B,IAAI,CAAC,kBAAkB,GAAG,IAAI,CAAC;QAC/B,IAAI,CAAC,cAAc,EAAE,CAAC;QACtB,IAAI,IAAI,CAAC,QAAQ,EAAE,CAAC;YAClB,MAAM,IAAI,CAAC,YAAY,CAAC,KAAK,CAAC,CAAC;QACjC,CAAC;aAAM,CAAC;YACN,IAAI,CAAC,SAAS,EAAE,CAAC;QACnB,CAAC;IACH,CAAC;IAEO,QAAQ;QACd,OAAO,IAAI,CAAC,IAAI,CAAC,MAAM,GAAG,CAAC,EAAE,CAAC;YAC5B,MAAM,KAAK,GAAG,IAAI,CAAC,SAAS,CAAC,IAAI,CAC/B,CAAC,SAAS,EAAE,EAAE,CACZ,CAAC,SAAS,CAAC,IAAI,IAAI,CAAC,SAAS,CAAC,SAAS,IAAI,CAAC,SAAS,CAAC,QAAQ,CACjE,CAAC;YACF,IAAI,CAAC,KAAK,EAAE,CAAC;gBACX,OAAO;YACT,CAAC;YACD,MAAM,QAAQ,GAAG,IAAI,CAAC,IAAI,CAAC,KAAK,EAAG,CAAC;YACpC,KAAK,CAAC,IAAI,GAAG,IAAI,CAAC;YAClB,KAAK,QAAQ,CAAC,OAAO,CAAC,KAAK,CAAC,QAAQ,CAAC,CAAC,IAAI,CAAC,GAAG,EAAE;gBAC9C,KAAK,CAAC,IAAI,GAAG,KAAK,CAAC;gBACnB,IAAI,CAAC,SAAS,EAAE,CAAC;YACnB,CAAC,CAAC,CAAC;QACL,CAAC;IACH,CAAC;IAEO,YAAY,CAAC,KAA+B;QAClD,IAAI,KAAK,CAAC,cAAc,EAAE,CAAC;YACzB,OAAO,KAAK,CAAC,cAAc,CAAC;QAC9B,CAAC;QACD,KAAK,CAAC,SAAS,GAAG,IAAI,CAAC;QACvB,KAAK,CAAC,cAAc,GAAG,OAAO,CAAC,OAAO,EAAE;aACrC,IAAI,CAAC,GAAG,EAAE,CAAC,KAAK,CAAC,QAAQ,CAAC,OAAO,EAAE,EAAE,CAAC;aACtC,IAAI,CACH,GAAG,EAAE;YACH,MAAM,KAAK,GAAG,IAAI,CAAC,SAAS,CAAC,OAAO,CAAC,KAAK,CAAC,CAAC;YAC5C,IAAI,KAAK,IAAI,CAAC,EAAE,CAAC;gBACf,IAAI,CAAC,SAAS,CAAC,MAAM,CAAC,KAAK,EAAE,CAAC,CAAC,CAAC;YAClC,CAAC;YACD,IAAI,CAAC,SAAS,EAAE,CAAC;QACnB,CAAC,EACD,CAAC,KAAK,EAAE,EAAE;YACR,IAAI,CAAC,IAAI,CAAC,KAAK,CAAC,CAAC;YACjB,MAAM,KAAK,CAAC;QACd,CAAC,CACF,CAAC;QACJ,OAAO,KAAK,CAAC,cAAc,CAAC;IAC9B,CAAC;IAEO,qBAAqB;QAC3B,IAAI,IAAI,CAAC,eAAe,KAAK,SAAS,EAAE,CAAC;YACvC,OAAO;QACT,CAAC;QAED,MAAM,aAAa,GAAG,IAAI,CAAC,GAAG,CAC5B,IAAI,CAAC,eAAe,EACpB,IAAI,CAAC,SAAS,CAAC,MAAM,GAAG,IAAI,CAAC,cAAc,CAC5C,CAAC;QACF,IAAI,IAAI,CAAC,oBAAoB,KAAK,aAAa,EAAE,CAAC;YAChD,OAAO;QACT,CAAC;QAED,IAAI,CAAC,oBAAoB,GAAG,aAAa,CAAC;QAC1C,uBAAuB,CAAC,GAAG,CAAC,IAAI,CAAC,SAAS,CAAC,EAAE,CAAC,aAAa,CAAC,CAAC;IAC/D,CAAC;IAEO,mBAAmB;QACzB,IACE,CAAC,IAAI,CAAC,WAAW;YACjB,IAAI,CAAC,eAAe,KAAK,SAAS;YAClC,IAAI,CAAC,cAAc,KAAK,CAAC;YACzB,IAAI,CAAC,SAAS,CAAC,MAAM,KAAK,IAAI,CAAC,eAAe,EAC9C,CAAC;YACD,IAAI,CAAC,WAAW,GAAG,IAAI,CAAC;YACxB,IAAI,CAAC,WAAW,CAAC,IAAI,EAAE,CAAC;YACxB,IAAI,CAAC,WAAW,CAAC,QAAQ,EAAE,CAAC;QAC9B,CAAC;IACH,CAAC;IAEO,IAAI,CAAC,KAAc;QACzB,IAAI,IAAI,CAAC,MAAM,EAAE,CAAC;YAChB,OAAO;QACT,CAAC;QACD,IAAI,CAAC,MAAM,GAAG,IAAI,CAAC;QACnB,IAAI,CAAC,IAAI,CAAC,WAAW,EAAE,CAAC;YACtB,IAAI,CAAC,WAAW,CAAC,KAAK,CAAC,KAAK,CAAC,CAAC;QAChC,CAAC;QACD,IAAI,CAAC,IAAI,CAAC,MAAM,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,CAAC,QAAQ,EAAE,EAAE,CAAC,QAAQ,CAAC,MAAM,CAAC,KAAK,CAAC,CAAC,CAAC;IACpE,CAAC;CACF"}
+\ No newline at end of file
+diff --git a/dist/src/config/file-matcher.d.ts b/dist/src/config/file-matcher.d.ts
+index d033c648ec75b206e5e44371ef44ae2e0eade633..159d0b9492012a5f67e9ff52a7f6c28a492ec2ec 100644
+--- a/dist/src/config/file-matcher.d.ts
++++ b/dist/src/config/file-matcher.d.ts
+@@ -2,8 +2,7 @@
+  * A helper class for matching files using the `disableTypeChecks` setting.
+  */
+ export declare class FileMatcher {
+-    private readonly allowHiddenFiles;
+-    private readonly pattern;
++    private readonly matcher;
+     constructor(pattern: boolean | string, allowHiddenFiles?: boolean);
+     matches(fileName: string): boolean;
+ }
+diff --git a/dist/src/config/file-matcher.js b/dist/src/config/file-matcher.js
+index 9f0141b6a6ad09a6e53f10d3e4b7928360867177..1a198225d36033808223989e02c6c401059ef967 100644
+--- a/dist/src/config/file-matcher.js
++++ b/dist/src/config/file-matcher.js
+@@ -1,31 +1,29 @@
+ import path from 'path';
+-import { minimatch } from 'minimatch';
++import { Minimatch } from 'minimatch';
+ import { normalizeFileName } from '@stryker-mutator/util';
+ /**
+  * A helper class for matching files using the `disableTypeChecks` setting.
+  */
+ export class FileMatcher {
+-    allowHiddenFiles;
+-    pattern;
++    matcher;
+     constructor(pattern, allowHiddenFiles = true) {
+-        this.allowHiddenFiles = allowHiddenFiles;
+         if (typeof pattern === 'string') {
+-            this.pattern = normalizeFileName(path.resolve(pattern));
++            this.matcher = new Minimatch(normalizeFileName(path.resolve(pattern)), {
++                dot: allowHiddenFiles,
++            });
+         }
+         else if (pattern) {
+-            this.pattern = '**/*.{js,ts,jsx,tsx,html,vue,mjs,mts,cts,cjs}';
++            this.matcher = new Minimatch('**/*.{js,ts,jsx,tsx,html,vue,mjs,mts,cts,cjs}', { dot: allowHiddenFiles });
+         }
+         else {
+-            this.pattern = pattern;
++            this.matcher = pattern;
+         }
+     }
+     matches(fileName) {
+-        if (typeof this.pattern === 'string') {
+-            return minimatch(normalizeFileName(path.resolve(fileName)), this.pattern, { dot: this.allowHiddenFiles });
+-        }
+-        else {
+-            return this.pattern;
++        if (typeof this.matcher === 'boolean') {
++            return this.matcher;
+         }
++        return this.matcher.match(normalizeFileName(path.resolve(fileName)));
+     }
+ }
+ //# sourceMappingURL=file-matcher.js.map
+diff --git a/dist/src/mutants/mutant-test-planner.d.ts b/dist/src/mutants/mutant-test-planner.d.ts
+index e0d0b18715b55299abea44bfef22201c4fd0082f..9ce3c71d291f49fc22bdebea810c69a7d497d97f 100644
+--- a/dist/src/mutants/mutant-test-planner.d.ts
++++ b/dist/src/mutants/mutant-test-planner.d.ts
+@@ -29,8 +29,12 @@ export declare class MutantTestPlanner {
+     private createMutantRunPlan;
+     private warnAboutSlow;
+     private incrementalDiff;
+-    private readAllOriginalFiles;
+ }
++/**
++ * Applies the incremental report (if any) to the current mutants.
++ * Reuses results of mutants that didn't change and adds the results of mutants that are outside of the mutated scope.
++ */
++export declare function diffWithIncrementalReport(currentMutants: readonly Mutant[], project: I<Project>, testCoverage: I<TestCoverage>, incrementalDiffer: I<IncrementalDiffer>): Promise<readonly Mutant[]>;
+ export declare function isEarlyResult(mutantPlan: MutantTestPlan): mutantPlan is MutantEarlyResultPlan;
+ export declare function isRunPlan(mutantPlan: MutantTestPlan): mutantPlan is MutantRunPlan;
+ //# sourceMappingURL=mutant-test-planner.d.ts.map
+\ No newline at end of file
+diff --git a/dist/src/mutants/mutant-test-planner.js b/dist/src/mutants/mutant-test-planner.js
+index 04bcfffb655d1805c4c391ec9945a94a2a10d1ee..4dd3d818f1a8f5fa717238c39d065234673fcc52 100644
+--- a/dist/src/mutants/mutant-test-planner.js
++++ b/dist/src/mutants/mutant-test-planner.js
+@@ -181,38 +181,42 @@ export class MutantTestPlanner {
+             }
+         }
+     }
+-    async incrementalDiff(currentMutants) {
+-        const { incrementalReport } = this.project;
+-        if (incrementalReport) {
+-            const currentFiles = await this.readAllOriginalFiles(currentMutants, this.testCoverage.testsById.values(), Object.keys(incrementalReport.files), Object.keys(incrementalReport.testFiles ?? {}));
+-            const diffedMutants = this.incrementalDiffer.diff(currentMutants, this.testCoverage, incrementalReport, currentFiles);
+-            return diffedMutants;
+-        }
+-        return currentMutants;
++    incrementalDiff(currentMutants) {
++        return diffWithIncrementalReport(currentMutants, this.project, this.testCoverage, this.incrementalDiffer);
+     }
+-    async readAllOriginalFiles(...thingsWithFileNamesOrFileNames) {
+-        const uniqueFileNames = [
+-            ...new Set(thingsWithFileNamesOrFileNames
+-                .flatMap((container) => [...container].map((thing) => typeof thing === 'string' ? thing : thing.fileName))
+-                .filter(notEmpty)
+-                .map((fileName) => path.resolve(fileName))),
+-        ];
+-        const result = await Promise.all(uniqueFileNames.map(async (fileName) => {
+-            const originalContent = await this.project.files
+-                .get(fileName)
+-                ?.readOriginal();
+-            if (originalContent) {
+-                return [
+-                    toRelativeNormalizedFileName(fileName),
+-                    originalContent,
+-                ];
+-            }
+-            else {
+-                return undefined;
+-            }
+-        }));
+-        return new Map(result.filter(notEmpty));
++}
++/**
++ * Applies the incremental report (if any) to the current mutants.
++ * Reuses results of mutants that didn't change and adds the results of mutants that are outside of the mutated scope.
++ */
++export async function diffWithIncrementalReport(currentMutants, project, testCoverage, incrementalDiffer) {
++    const { incrementalReport } = project;
++    if (incrementalReport) {
++        const currentFiles = await readAllOriginalFiles(project, currentMutants, testCoverage.testsById.values(), Object.keys(incrementalReport.files), Object.keys(incrementalReport.testFiles ?? {}));
++        return incrementalDiffer.diff(currentMutants, testCoverage, incrementalReport, currentFiles);
+     }
++    return currentMutants;
++}
++async function readAllOriginalFiles(project, ...thingsWithFileNamesOrFileNames) {
++    const uniqueFileNames = [
++        ...new Set(thingsWithFileNamesOrFileNames
++            .flatMap((container) => [...container].map((thing) => typeof thing === 'string' ? thing : thing.fileName))
++            .filter(notEmpty)
++            .map((fileName) => path.resolve(fileName))),
++    ];
++    const result = await Promise.all(uniqueFileNames.map(async (fileName) => {
++        const originalContent = await project.files.get(fileName)?.readOriginal();
++        if (originalContent) {
++            return [
++                toRelativeNormalizedFileName(fileName),
++                originalContent,
++            ];
++        }
++        else {
++            return undefined;
++        }
++    }));
++    return new Map(result.filter(notEmpty));
+ }
+ function calculateTotalTime(testResults) {
+     let total = 0;
+diff --git a/dist/src/process/2-mutant-instrumenter-executor.d.ts b/dist/src/process/2-mutant-instrumenter-executor.d.ts
+index 3ac08e7fe9092b97c60542fab423f9984bfd7680..55038647edad65bbbb1a74d04541f1e3c7edf96d 100644
+--- a/dist/src/process/2-mutant-instrumenter-executor.d.ts
++++ b/dist/src/process/2-mutant-instrumenter-executor.d.ts
+@@ -1,6 +1,7 @@
+ import type { execaCommand } from 'execa';
+ import { Injector, commonTokens, PluginContext } from '@stryker-mutator/api/plugin';
+-import { StrykerOptions } from '@stryker-mutator/api/core';
++import { MutantResult, StrykerOptions } from '@stryker-mutator/api/core';
++import { Logger } from '@stryker-mutator/api/logging';
+ import { Reporter } from '@stryker-mutator/api/report';
+ import { I } from '@stryker-mutator/util';
+ import { coreTokens, PluginCreator } from '../di/index.js';
+@@ -30,9 +31,15 @@ export declare class MutantInstrumenterExecutor {
+     private readonly project;
+     private readonly options;
+     private readonly pluginCreator;
+-    static readonly inject: ["$injector", "project", "options", "pluginCreator"];
+-    constructor(injector: Injector<MutantInstrumenterContext>, project: Project, options: StrykerOptions, pluginCreator: PluginCreator);
+-    execute(): Promise<Injector<DryRunContext>>;
++    private readonly log;
++    static readonly inject: ["$injector", "project", "options", "pluginCreator", "logger"];
++    constructor(injector: Injector<MutantInstrumenterContext>, project: Project, options: StrykerOptions, pluginCreator: PluginCreator, log: Logger);
++    /**
++     * Instruments the files and prepares the dry run.
++     * Resolves with the mutant results directly when there are no mutants to test.
++     */
++    execute(): Promise<Injector<DryRunContext> | MutantResult[]>;
++    private reportWithoutTesting;
+     private readFilesToMutate;
+     private writeInstrumentedFiles;
+ }
+diff --git a/dist/src/process/2-mutant-instrumenter-executor.js b/dist/src/process/2-mutant-instrumenter-executor.js
+index 5b24c5b76436fca2f315ca83446efa6ea7351b61..165940f165d1d05db1434832464c0fdf0c03b379 100644
+--- a/dist/src/process/2-mutant-instrumenter-executor.js
++++ b/dist/src/process/2-mutant-instrumenter-executor.js
+@@ -1,29 +1,45 @@
+ import { tokens, commonTokens, PluginKind, } from '@stryker-mutator/api/plugin';
+ import { createInstrumenter, } from '@stryker-mutator/instrumenter';
++import { DryRunStatus, } from '@stryker-mutator/api/test-runner';
++import { requireResolve } from '@stryker-mutator/util';
+ import { coreTokens } from '../di/index.js';
+ import { Sandbox } from '../sandbox/sandbox.js';
+ import { ConcurrencyTokenProvider, createCheckerPool, } from '../concurrent/index.js';
+ import { createCheckerFactory } from '../checker/index.js';
+ import { createPreprocessor } from '../sandbox/index.js';
+ import { IdGenerator } from '../child-proxy/id-generator.js';
++import { IncrementalDiffer, TestCoverage } from '../mutants/index.js';
++import { MutationTestReportHelper } from '../reporters/mutation-test-report-helper.js';
++import { NoMutantsToTestExecutor } from './no-mutants-to-test-executor.js';
+ export class MutantInstrumenterExecutor {
+     injector;
+     project;
+     options;
+     pluginCreator;
+-    static inject = tokens(commonTokens.injector, coreTokens.project, commonTokens.options, coreTokens.pluginCreator);
+-    constructor(injector, project, options, pluginCreator) {
++    log;
++    static inject = tokens(commonTokens.injector, coreTokens.project, commonTokens.options, coreTokens.pluginCreator, commonTokens.logger);
++    constructor(injector, project, options, pluginCreator, log) {
+         this.injector = injector;
+         this.project = project;
+         this.options = options;
+         this.pluginCreator = pluginCreator;
++        this.log = log;
+     }
++    /**
++     * Instruments the files and prepares the dry run.
++     * Resolves with the mutant results directly when there are no mutants to test.
++     */
+     async execute() {
+         // Create the checker and instrumenter
+         const instrumenter = this.injector.injectFunction(createInstrumenter);
+         // Instrument files in-memory
+         const ignorers = this.options.ignorers.map((name) => this.pluginCreator.create(PluginKind.Ignore, name));
+         const instrumentResult = await instrumenter.instrument(await this.readFilesToMutate(), { ignorers, ...this.options.mutator });
++        if (!this.options.dryRunOnly &&
++            !hasMutantsToTest(instrumentResult.mutants)) {
++            this.log.info('No mutants to test. Skipping the checkers, sandbox and initial test run.');
++            return this.reportWithoutTesting(instrumentResult.mutants);
++        }
+         // Preprocess the project
+         const preprocess = this.injector.injectFunction(createPreprocessor);
+         this.writeInstrumentedFiles(instrumentResult);
+@@ -46,6 +62,21 @@ export class MutantInstrumenterExecutor {
+         await sandbox.init();
+         return dryRunProvider;
+     }
++    reportWithoutTesting(mutants) {
++        const dryRunResult = {
++            status: DryRunStatus.Complete,
++            tests: [],
++        };
++        return this.injector
++            .provideValue(coreTokens.mutants, mutants)
++            .provideValue(coreTokens.dryRunResult, dryRunResult)
++            .provideValue(coreTokens.requireFromCwd, requireResolve)
++            .provideFactory(coreTokens.testCoverage, TestCoverage.from)
++            .provideClass(coreTokens.incrementalDiffer, IncrementalDiffer)
++            .provideClass(coreTokens.mutationTestReportHelper, MutationTestReportHelper)
++            .injectClass(NoMutantsToTestExecutor)
++            .execute();
++    }
+     readFilesToMutate() {
+         return Promise.all([...this.project.filesToMutate.values()].map((file) => file.toInstrumenterFile()));
+     }
+@@ -55,4 +86,7 @@ export class MutantInstrumenterExecutor {
+         }
+     }
+ }
++function hasMutantsToTest(mutants) {
++    return mutants.some(({ status }) => status !== 'Ignored');
++}
+ //# sourceMappingURL=2-mutant-instrumenter-executor.js.map
+\ No newline at end of file
+diff --git a/dist/src/process/index.d.ts b/dist/src/process/index.d.ts
+index d5050f2732ac66212a43e053d08bfbcb931c3fea..147b45eeb78938d327d9be8d6f4836f31f376aa6 100644
+--- a/dist/src/process/index.d.ts
++++ b/dist/src/process/index.d.ts
+@@ -2,4 +2,5 @@ export * from './1-prepare-executor.js';
+ export * from './2-mutant-instrumenter-executor.js';
+ export * from './3-dry-run-executor.js';
+ export * from './4-mutation-test-executor.js';
++export * from './no-mutants-to-test-executor.js';
+ //# sourceMappingURL=index.d.ts.map
+\ No newline at end of file
+diff --git a/dist/src/process/index.js b/dist/src/process/index.js
+index 96376254c9f752c142ef76c0360ae969bb07e47c..52cdc2eaa46b1ba5155b94ef7e061b15ada0c1bc 100644
+--- a/dist/src/process/index.js
++++ b/dist/src/process/index.js
+@@ -2,4 +2,5 @@ export * from './1-prepare-executor.js';
+ export * from './2-mutant-instrumenter-executor.js';
+ export * from './3-dry-run-executor.js';
+ export * from './4-mutation-test-executor.js';
++export * from './no-mutants-to-test-executor.js';
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/dist/src/process/no-mutants-to-test-executor.d.ts b/dist/src/process/no-mutants-to-test-executor.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbf5063b18fef38c5ead50783498067036d52f59
+--- /dev/null
++++ b/dist/src/process/no-mutants-to-test-executor.d.ts
+@@ -0,0 +1,26 @@
++import { Mutant, MutantResult } from '@stryker-mutator/api/core';
++import { Logger } from '@stryker-mutator/api/logging';
++import { I } from '@stryker-mutator/util';
++import { Project } from '../fs/index.js';
++import { IncrementalDiffer, TestCoverage } from '../mutants/index.js';
++import { MutationTestReportHelper } from '../reporters/mutation-test-report-helper.js';
++import { StrictReporter } from '../reporters/strict-reporter.js';
++import { Timer } from '../utils/timer.js';
++/**
++ * Reports the results when instrumentation found no mutants that need testing.
++ * It skips the checkers, the sandbox, the dry run and the mutation test phase,
++ * but still writes all configured reports (including the incremental report).
++ */
++export declare class NoMutantsToTestExecutor {
++    private readonly mutants;
++    private readonly project;
++    private readonly testCoverage;
++    private readonly incrementalDiffer;
++    private readonly mutationTestReportHelper;
++    private readonly reporter;
++    private readonly timer;
++    private readonly log;
++    static readonly inject: ["mutants", "project", "testCoverage", "incrementalDiffer", "mutationTestReportHelper", "reporter", "timer", "logger"];
++    constructor(mutants: readonly Mutant[], project: I<Project>, testCoverage: I<TestCoverage>, incrementalDiffer: I<IncrementalDiffer>, mutationTestReportHelper: I<MutationTestReportHelper>, reporter: StrictReporter, timer: I<Timer>, log: Logger);
++    execute(): Promise<MutantResult[]>;
++}
+diff --git a/dist/src/process/no-mutants-to-test-executor.js b/dist/src/process/no-mutants-to-test-executor.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..9c149c26cdfcde8051b7b46f32350d43e361003f
+--- /dev/null
++++ b/dist/src/process/no-mutants-to-test-executor.js
+@@ -0,0 +1,49 @@
++import { PlanKind, } from '@stryker-mutator/api/core';
++import { commonTokens, tokens } from '@stryker-mutator/api/plugin';
++import { coreTokens } from '../di/index.js';
++import { diffWithIncrementalReport, } from '../mutants/index.js';
++/**
++ * Reports the results when instrumentation found no mutants that need testing.
++ * It skips the checkers, the sandbox, the dry run and the mutation test phase,
++ * but still writes all configured reports (including the incremental report).
++ */
++export class NoMutantsToTestExecutor {
++    mutants;
++    project;
++    testCoverage;
++    incrementalDiffer;
++    mutationTestReportHelper;
++    reporter;
++    timer;
++    log;
++    static inject = tokens(coreTokens.mutants, coreTokens.project, coreTokens.testCoverage, coreTokens.incrementalDiffer, coreTokens.mutationTestReportHelper, coreTokens.reporter, coreTokens.timer, commonTokens.logger);
++    constructor(mutants, project, testCoverage, incrementalDiffer, mutationTestReportHelper, reporter, timer, log) {
++        this.mutants = mutants;
++        this.project = project;
++        this.testCoverage = testCoverage;
++        this.incrementalDiffer = incrementalDiffer;
++        this.mutationTestReportHelper = mutationTestReportHelper;
++        this.reporter = reporter;
++        this.timer = timer;
++        this.log = log;
++    }
++    async execute() {
++        const mutants = await diffWithIncrementalReport(this.mutants, this.project, this.testCoverage, this.incrementalDiffer);
++        const mutantPlans = mutants.map(toEarlyResultPlan);
++        this.reporter.onMutationTestingPlanReady({ mutantPlans });
++        const results = mutantPlans.map(({ mutant }) => this.mutationTestReportHelper.reportMutantStatus(mutant, mutant.status));
++        await this.mutationTestReportHelper.reportAll(results);
++        await this.reporter.wrapUp();
++        this.log.info('Done in %s.', this.timer.humanReadableElapsed());
++        return results;
++    }
++}
++function toEarlyResultPlan(mutant) {
++    if (!mutant.status) {
++        throw new Error(`Mutant ${mutant.id} in ${mutant.fileName} has no status, it cannot be reported without testing it.`);
++    }
++    return {
++        plan: PlanKind.EarlyResult,
++        mutant: { ...mutant, status: mutant.status, static: false },
++    };
++}
+diff --git a/dist/src/stryker.js b/dist/src/stryker.js
+index e6045b6d019082295b38efc8e65afdb1f8567d4c..06681df792995fa98fe812cbb627beb3770f8bb9 100644
+--- a/dist/src/stryker.js
++++ b/dist/src/stryker.js
+@@ -46,7 +46,12 @@ export class Stryker {
+             try {
+                 // 2. Mutate and instrument the files and write to the sandbox.
+                 const mutantInstrumenter = mutantInstrumenterInjector.injectClass(MutantInstrumenterExecutor);
+-                const dryRunExecutorInjector = await mutantInstrumenter.execute();
++                const dryRunExecutorInjectorOrResults = await mutantInstrumenter.execute();
++                if (Array.isArray(dryRunExecutorInjectorOrResults)) {
++                    // No mutants to test, the results are already reported.
++                    return dryRunExecutorInjectorOrResults;
++                }
++                const dryRunExecutorInjector = dryRunExecutorInjectorOrResults;
+                 // 3. Perform a 'dry run' (initial test run). Runs the tests without active mutants and collects coverage.
+                 const dryRunExecutor = dryRunExecutorInjector.injectClass(DryRunExecutor);
+                 const mutationRunExecutorInjector = await dryRunExecutor.execute();
+diff --git a/src/checker/checker-facade.ts b/src/checker/checker-facade.ts
+index 810bdb1112ad22265b1b37fec5676a83f1d510f8..58d27f7986981234ae9b1701632767d97b2b48ea 100644
+--- a/src/checker/checker-facade.ts
++++ b/src/checker/checker-facade.ts
+@@ -5,6 +5,11 @@ import { ResourceDecorator } from '../concurrent/index.js';
+ 
+ import { CheckerResource } from './checker-resource.js';
+ 
++function toCheckerMutant({ mutant }: MutantRunPlan) {
++  const { coveredBy, killedBy, ...checkerMutant } = mutant;
++  return checkerMutant;
++}
++
+ function toMap(mutantRunPlans: MutantRunPlan[]) {
+   return new Map<string, MutantRunPlan>(
+     mutantRunPlans.map((mutant) => [mutant.mutant.id, mutant]),
+@@ -19,7 +24,7 @@ export class CheckerFacade extends ResourceDecorator<CheckerResource> {
+     const innerCheckerResult = Object.entries(
+       await this.innerResource.check(
+         checkerName,
+-        mutantRunPlans.map((mr) => mr.mutant),
++        mutantRunPlans.map(toCheckerMutant),
+       ),
+     );
+ 
+@@ -57,7 +62,7 @@ export class CheckerFacade extends ResourceDecorator<CheckerResource> {
+   ): Promise<MutantRunPlan[][]> {
+     const mutantIdGroups = await this.innerResource.group(
+       checkerName,
+-      mutantRunPlans.map((mr) => mr.mutant),
++      mutantRunPlans.map(toCheckerMutant),
+     );
+ 
+     // Check if the checker returned all the mutants that was given
+diff --git a/src/concurrent/concurrency-token-provider.ts b/src/concurrent/concurrency-token-provider.ts
+index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062deda1b301d 100644
+--- a/src/concurrent/concurrency-token-provider.ts
++++ b/src/concurrent/concurrency-token-provider.ts
+@@ -1,20 +1,47 @@
+ import os from 'os';
++import process from 'node:process';
+ 
++import { type } from 'arktype';
+ import { StrykerOptions } from '@stryker-mutator/api/core';
+-import { ReplaySubject, Observable, range } from 'rxjs';
++import { BehaviorSubject, Observable } from 'rxjs';
+ import { Disposable, tokens } from 'typed-inject';
+ import { commonTokens } from '@stryker-mutator/api/plugin';
+ import { Logger } from '@stryker-mutator/api/logging';
+ 
++import { reportActualCapacityWith } from './pool.js';
++
++const ADAPTIVE_CAPACITY_ENV = 'STRYKER_ADAPTIVE_INITIAL_CAPACITY';
++const SET_CAPACITY_MESSAGE = 'stryker-set-capacity';
++const CAPACITY_APPLIED_MESSAGE = 'stryker-capacity-applied';
++const PROTOCOL_VERSION = 1;
++const SAFE_CAPACITY = '2 <= number.integer <= 9007199254740991';
++const adaptiveCapacityEnvironmentSchema = type({
++  [`${ADAPTIVE_CAPACITY_ENV}?`]: type('string.numeric.parse').to(SAFE_CAPACITY),
++});
++const setCapacityMessageSchema = type({
++  capacity: SAFE_CAPACITY,
++  type: `'${SET_CAPACITY_MESSAGE}'`,
++  version: `${PROTOCOL_VERSION}`,
++});
++
+ export class ConcurrencyTokenProvider implements Disposable {
+-  private readonly concurrencyCheckers: number;
+-  private readonly concurrencyTestRunners: number;
+-  private readonly testRunnerTokenSubject = new ReplaySubject<number>();
++  private readonly checkerCapacitySubject: BehaviorSubject<number>;
++  private readonly testRunnerCapacitySubject: BehaviorSubject<number>;
++  private readonly hasCheckers: boolean;
++  private readonly adaptive: boolean;
++  private totalConcurrency: number;
++  private checkerActual = 0;
++  private testRunnerActual = 0;
++  private checkerHasReported: boolean;
++  private testRunnerHasReported = false;
++  private checkersFreed = false;
++  private isAdjustingCapacity = false;
++  private lastReportedCapacity: number | undefined;
++  private maximumReportableCapacity: number;
++  private parentWatchdog: NodeJS.Timeout | undefined;
+ 
+-  public get testRunnerToken$(): Observable<number> {
+-    return this.testRunnerTokenSubject;
+-  }
+   public readonly checkerToken$: Observable<number>;
++  public readonly testRunnerToken$: Observable<number>;
+   public static readonly inject = tokens(
+     commonTokens.options,
+     commonTokens.logger,
+@@ -24,32 +51,170 @@ export class ConcurrencyTokenProvider implements Disposable {
+     options: Pick<StrykerOptions, 'checkers' | 'concurrency'>,
+     private readonly log: Logger,
+   ) {
+-    const availableParallelism = os.availableParallelism();
+-    const concurrency = this.computeConcurrency(
+-      options.concurrency,
+-      availableParallelism,
++    this.hasCheckers = options.checkers.length > 0;
++    const adaptiveCapacity = this.readAdaptiveCapacity();
++    this.adaptive = adaptiveCapacity !== undefined;
++    this.totalConcurrency =
++      adaptiveCapacity ??
++      this.computeConcurrency(options.concurrency, os.availableParallelism());
++    this.checkerHasReported = !this.hasCheckers;
++    this.maximumReportableCapacity = this.totalConcurrency;
++
++    const { checkers, testRunners } = this.splitCapacity();
++    this.checkerCapacitySubject = new BehaviorSubject(checkers);
++    this.testRunnerCapacitySubject = new BehaviorSubject(testRunners);
++    this.checkerToken$ = reportActualCapacityWith(
++      this.checkerCapacitySubject.asObservable(),
++      (actual) => {
++        this.checkerActual = this.hasCheckers ? actual : 0;
++        this.checkerHasReported = true;
++        this.growTestRunnersAfterCheckersDrain();
++        this.reportAppliedCapacity();
++      },
+     );
+-    if (options.checkers.length > 0) {
+-      this.concurrencyCheckers = Math.max(Math.ceil(concurrency / 2), 1);
+-      this.checkerToken$ = range(this.concurrencyCheckers);
+-      this.concurrencyTestRunners = Math.max(Math.floor(concurrency / 2), 1);
++    this.testRunnerToken$ = reportActualCapacityWith(
++      this.testRunnerCapacitySubject.asObservable(),
++      (actual) => {
++        this.testRunnerActual = actual;
++        this.testRunnerHasReported = true;
++        this.reportAppliedCapacity();
++      },
++    );
++
++    if (this.hasCheckers) {
+       log.info(
+         'Creating %s checker process(es) and %s test runner process(es).',
+-        this.concurrencyCheckers,
+-        this.concurrencyTestRunners,
++        checkers,
++        testRunners,
+       );
+     } else {
+-      this.concurrencyCheckers = 0;
+-      this.checkerToken$ = range(1); // at least one checker, the `CheckerFacade` will not create worker process.
+-      this.concurrencyTestRunners = concurrency;
+-      log.info(
+-        'Creating %s test runner process(es).',
+-        this.concurrencyTestRunners,
++      log.info('Creating %s test runner process(es).', testRunners);
++    }
++
++    if (this.adaptive) {
++      if (!process.connected || process.send === undefined) {
++        throw new Error('Adaptive Stryker capacity requires a parent IPC channel');
++      }
++      process.on('message', this.onMessage);
++      process.once('disconnect', this.onDisconnect);
++      this.parentWatchdog = setInterval(this.exitIfDisconnected, 100);
++      this.parentWatchdog.unref();
++    }
++  }
++
++  public freeCheckers(): void {
++    if (this.hasCheckers && !this.checkersFreed) {
++      this.checkersFreed = true;
++      this.log.debug(
++        'Checking done, assigning all %s workers to test runners',
++        this.totalConcurrency,
+       );
++      this.checkerCapacitySubject.next(0);
++      this.growTestRunnersAfterCheckersDrain();
+     }
+-    Array.from({ length: this.concurrencyTestRunners }).forEach(() =>
+-      this.testRunnerTokenSubject.next(this.tick()),
++  }
++
++  public dispose(): void {
++    process.off('message', this.onMessage);
++    process.off('disconnect', this.onDisconnect);
++    if (this.parentWatchdog !== undefined) {
++      clearInterval(this.parentWatchdog);
++    }
++    this.checkerCapacitySubject.complete();
++    this.testRunnerCapacitySubject.complete();
++  }
++
++  private readonly onMessage = (message: unknown): void => {
++    const parsed = setCapacityMessageSchema(message);
++    if (parsed instanceof type.errors) {
++      return;
++    }
++    this.maximumReportableCapacity = Math.max(
++      this.totalConcurrency,
++      parsed.capacity,
++    );
++    this.totalConcurrency = parsed.capacity;
++    const { checkers, testRunners } = this.splitCapacity();
++    this.log.info(
++      'Adjusting mutation worker capacity to %s (%s checker, %s test runner).',
++      this.totalConcurrency,
++      checkers,
++      testRunners,
+     );
++    this.isAdjustingCapacity = true;
++    try {
++      this.checkerCapacitySubject.next(checkers);
++      this.testRunnerCapacitySubject.next(testRunners);
++    } finally {
++      this.isAdjustingCapacity = false;
++    }
++    this.reportAppliedCapacity();
++  };
++
++  private readonly onDisconnect = (): void => {
++    this.exitIfDisconnected();
++  };
++
++  private readonly exitIfDisconnected = (): void => {
++    if (process.connected) {
++      return;
++    }
++    process.exit(1);
++  };
++
++  private splitCapacity(): { checkers: number; testRunners: number } {
++    if (this.hasCheckers && !this.checkersFreed) {
++      return {
++        checkers: Math.max(Math.ceil(this.totalConcurrency / 2), 1),
++        testRunners: Math.max(Math.floor(this.totalConcurrency / 2), 1),
++      };
++    }
++    return {
++      checkers: this.hasCheckers ? 0 : 1,
++      testRunners: this.totalConcurrency,
++    };
++  }
++
++  private readAdaptiveCapacity(): number | undefined {
++    const parsed = adaptiveCapacityEnvironmentSchema(process.env);
++    if (parsed instanceof type.errors) {
++      throw new Error(parsed.summary);
++    }
++    return parsed[ADAPTIVE_CAPACITY_ENV];
++  }
++
++  private reportAppliedCapacity(): void {
++    const appliedCapacity = this.checkerActual + this.testRunnerActual;
++    if (
++      !this.adaptive ||
++      process.send === undefined ||
++      this.isAdjustingCapacity ||
++      !this.checkerHasReported ||
++      !this.testRunnerHasReported ||
++      appliedCapacity > this.maximumReportableCapacity ||
++      appliedCapacity === this.lastReportedCapacity
++    ) {
++      return;
++    }
++    this.lastReportedCapacity = appliedCapacity;
++    if (appliedCapacity === this.totalConcurrency) {
++      this.maximumReportableCapacity = this.totalConcurrency;
++    }
++    process.send({
++      capacity: appliedCapacity,
++      type: CAPACITY_APPLIED_MESSAGE,
++      version: PROTOCOL_VERSION,
++    });
++  }
++
++  private growTestRunnersAfterCheckersDrain(): void {
++    if (
++      this.checkersFreed &&
++      this.checkerActual === 0 &&
++      this.testRunnerCapacitySubject.value !== this.totalConcurrency
++    ) {
++      this.testRunnerCapacitySubject.next(this.totalConcurrency);
++    }
+   }
+ 
+   private computeConcurrency(
+@@ -76,31 +241,8 @@ export class ConcurrencyTokenProvider implements Disposable {
+     if (typeof concurrencyOption === 'number') {
+       return concurrencyOption;
+     }
+-    // Default: n-1 for n > 4, else n
+     return availableParallelism > 4
+       ? availableParallelism - 1
+       : availableParallelism;
+   }
+-
+-  public freeCheckers(): void {
+-    if (this.concurrencyCheckers > 0) {
+-      this.log.debug(
+-        'Checking done, creating %s additional test runner process(es)',
+-        this.concurrencyCheckers,
+-      );
+-      for (let i = 0; i < this.concurrencyCheckers; i++) {
+-        this.testRunnerTokenSubject.next(this.tick());
+-      }
+-      this.testRunnerTokenSubject.complete();
+-    }
+-  }
+-
+-  private count = 0;
+-  private tick() {
+-    return this.count++;
+-  }
+-
+-  public dispose(): void {
+-    this.testRunnerTokenSubject.complete();
+-  }
+ }
+diff --git a/src/concurrent/pool.ts b/src/concurrent/pool.ts
+index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d638f25ba 100644
+--- a/src/concurrent/pool.ts
++++ b/src/concurrent/pool.ts
+@@ -1,24 +1,24 @@
+ import { TestRunner } from '@stryker-mutator/api/test-runner';
+-import { notEmpty } from '@stryker-mutator/util';
+-import {
+-  BehaviorSubject,
+-  filter,
+-  ignoreElements,
+-  lastValueFrom,
+-  mergeMap,
+-  Observable,
+-  ReplaySubject,
+-  Subject,
+-  takeUntil,
+-  tap,
+-  zip,
+-} from 'rxjs';
++import { lastValueFrom, mergeMap, Observable, ReplaySubject, Subject, Subscription } from 'rxjs';
+ import { Disposable, tokens } from 'typed-inject';
+ 
+ import { CheckerFacade } from '../checker/index.js';
+ import { coreTokens } from '../di/index.js';
+ 
+ const MAX_CONCURRENT_INIT = 2;
++const actualCapacityReporters = new WeakMap<
++  Observable<number>,
++  (actual: number) => void
++>();
++
++/** @internal Attach an actual-capacity reporter to a capacity stream. */
++export function reportActualCapacityWith(
++  capacity$: Observable<number>,
++  reporter: (actual: number) => void,
++): Observable<number> {
++  actualCapacityReporters.set(capacity$, reporter);
++  return capacity$;
++}
+ 
+ /**
+  * Represents a TestRunner that is also a Resource (with an init and dispose)
+@@ -30,11 +30,6 @@ export interface Resource extends Partial<Disposable> {
+ }
+ 
+ export interface PoolOptions {
+-  /**
+-   * Let the first resource populate caches on disk that are shared between resources (e.g. Vite's dependency optimization cache),
+-   * before the other resources are created. Initializing them concurrently on a cold cache makes them race each other while populating it.
+-   * The first resource is already available for work while the others are initializing.
+-   */
+   warmUpSharedCachesWithFirstResource?: boolean;
+ }
+ 
+@@ -69,10 +64,6 @@ class WorkItem<TResource extends Resource, TIn, TOut> {
+   private readonly resultSubject = new Subject<TOut>();
+   public readonly result$ = this.resultSubject.asObservable();
+ 
+-  /**
+-   * @param input The input to the ask
+-   * @param task The task, where a resource and input is presented
+-   */
+   constructor(
+     private readonly input: TIn,
+     private readonly task: (
+@@ -100,113 +91,48 @@ class WorkItem<TResource extends Resource, TIn, TOut> {
+   }
+ }
+ 
++interface ResourceState<TResource extends Resource> {
++  readonly resource: TResource;
++  busy: boolean;
++  disposing: boolean;
++  disposePromise?: Promise<void>;
++  retiring: boolean;
++}
++
+ /**
+- * Represents a pool of resources. Use `schedule` to schedule work to be executed on the resources.
+- * The pool will automatically recycle the resources, but will make sure only one task is executed
+- * on one resource at any one time. Creates as many resources as the concurrency tokens allow.
+- * Also takes care of the initialing of the resources (with `init()`)
++ * A dynamically sized pool. Capacity emissions are absolute desired worker
++ * counts. Shrinking retires idle workers immediately and busy workers after
++ * their current task, so mutation timeouts are never distorted by suspension.
+  */
+ export class Pool<TResource extends Resource> implements Disposable {
+-  // The init subject. Using an RxJS subject instead of a promise, so errors are silently ignored when nobody is listening
+-  private readonly initSubject = new ReplaySubject<void>();
+-
+-  // The disposedSubject emits true when it is disposed, and false when not disposed yet
+-  private readonly disposedSubject = new BehaviorSubject(false);
+-
+-  // The dispose$ only emits one `true` value when disposed (never emits `false`). Useful for `takeUntil`
+-  private readonly dispose$ = this.disposedSubject.pipe(
+-    filter((isDisposed) => isDisposed),
+-  );
+-
+-  private readonly createdResources: TResource[] = [];
+-  // The queued work items. This is a replay subject, so scheduled work items can easily be rejected after it was picked up
+-  private readonly todoSubject = new ReplaySubject<
+-    WorkItem<TResource, any, any>
+-  >();
++  private readonly initSubject = new ReplaySubject<void>(1);
++  private readonly createTasks = new Set<Promise<void>>();
++  private readonly resources: ResourceState<TResource>[] = [];
++  private readonly todo: WorkItem<TResource, any, any>[] = [];
++  private readonly capacitySubscription: Subscription;
++  private desiredCapacity: number | undefined;
++  private lastReportedCapacity: number | undefined;
++  private pendingCreates = 0;
++  private disposed = false;
++  private failed = false;
++  private initialized = false;
++  private sharedCachesWarmed = false;
+ 
+   constructor(
+-    factory: () => TResource,
+-    concurrencyToken$: Observable<number>,
+-    { warmUpSharedCachesWithFirstResource = false }: PoolOptions = {},
++    private readonly factory: () => TResource,
++    private readonly capacity$: Observable<number>,
++    private readonly options: PoolOptions = {},
+   ) {
+-    // Stream resources that are ready to pick up work
+-    const resourcesSubject = new Subject<TResource>();
+-
+-    // Stream ongoing work.
+-    zip(resourcesSubject, this.todoSubject)
+-      .pipe(
+-        mergeMap(async ([resource, workItem]) => {
+-          await workItem.execute(resource);
+-          resourcesSubject.next(resource); // recycle resource so it can pick up more work
+-        }),
+-        ignoreElements(),
+-        takeUntil(this.dispose$),
+-      )
+-      .subscribe({
+-        error: (error) => {
+-          this.todoSubject.subscribe((workItem) => workItem.reject(error));
+-        },
+-      });
+-
+-    const createResource = async () => {
+-      if (this.disposedSubject.value) {
+-        // Don't create new resources when disposed
+-        return;
+-      }
+-      const resource = factory();
+-      this.createdResources.push(resource);
+-      await resource.init?.();
+-      return resource;
+-    };
+-    let firstResource: Promise<TResource | undefined> | undefined;
+-
+-    // Create resources
+-    concurrencyToken$
+-      .pipe(
+-        takeUntil(this.dispose$),
+-        mergeMap(async () => {
+-          if (!warmUpSharedCachesWithFirstResource) {
+-            return createResource();
+-          }
+-          if (!firstResource) {
+-            firstResource = createResource();
+-            return firstResource;
+-          }
+-          // Wait for the first resource, so it can populate caches shared between resources (e.g. Vite's dependency optimization cache) without other resources racing it
+-          await firstResource;
+-          return createResource();
+-        }, MAX_CONCURRENT_INIT),
+-        filter(notEmpty),
+-        tap({
+-          complete: () => {
+-            // Signal init complete
+-            this.initSubject.next();
+-            this.initSubject.complete();
+-          },
+-          error: (err) => {
+-            this.initSubject.error(err);
+-          },
+-        }),
+-      )
+-      .subscribe({
+-        next: (resource) => resourcesSubject.next(resource),
+-        error: (err) => resourcesSubject.error(err),
+-      });
++    this.capacitySubscription = capacity$.subscribe({
++      next: (capacity) => this.setCapacity(capacity),
++      error: (error) => this.fail(error),
++    });
+   }
+ 
+-  /**
+-   * Returns a promise that resolves if all concurrency tokens have resulted in initialized resources.
+-   * This is optional, resources will get initialized either way.
+-   */
+   public async init(): Promise<void> {
+     await lastValueFrom(this.initSubject);
+   }
+ 
+-  /**
+-   * Schedules a task to be executed on resources in the pool. Each input is paired with a resource, which allows async work to be done.
+-   * @param input$ The inputs to pair up with a resource.
+-   * @param task The task to execute on each resource
+-   */
+   public schedule<TIn, TOut>(
+     input$: Observable<TIn>,
+     task: (resource: TResource, input: TIn) => Promise<TOut> | TOut,
+@@ -214,25 +140,203 @@ export class Pool<TResource extends Resource> implements Disposable {
+     return input$.pipe(
+       mergeMap((input) => {
+         const workItem = new WorkItem(input, task);
+-        this.todoSubject.next(workItem);
++        if (this.disposed) {
++          workItem.complete();
++        } else {
++          this.todo.push(workItem);
++          this.dispatch();
++        }
+         return workItem.result$;
+       }),
+     );
+   }
+ 
+-  /**
+-   * Dispose the pool
+-   */
+   public async dispose(): Promise<void> {
+-    if (!this.disposedSubject.value) {
+-      this.disposedSubject.next(true);
+-      this.todoSubject.subscribe((workItem) => workItem.complete());
+-      this.todoSubject.complete();
+-      await Promise.all(
+-        // We're mixing promises with undefined values, which triggers the lint warning. We can safely ignore it here.
+-        // eslint-disable-next-line @typescript-eslint/await-thenable
+-        this.createdResources.map((resource) => resource.dispose?.()),
++    if (this.disposed) {
++      return;
++    }
++    this.disposed = true;
++    this.capacitySubscription.unsubscribe();
++    this.todo.splice(0).forEach((workItem) => workItem.complete());
++    await Promise.all(this.createTasks);
++    await Promise.all(this.resources.map((state) => this.disposeState(state)));
++  }
++
++  private setCapacity(capacity: number): void {
++    if (!Number.isSafeInteger(capacity) || capacity < 0) {
++      this.fail(new Error(`Invalid pool capacity ${capacity}`));
++      return;
++    }
++    this.desiredCapacity = capacity;
++    this.reconcile();
++  }
++
++  private reconcile(): void {
++    if (this.disposed || this.failed || this.desiredCapacity === undefined) {
++      return;
++    }
++
++    const availableStates = this.resources.filter((state) => !state.disposing);
++    availableStates.forEach((state) => (state.retiring = false));
++    const retireCount = Math.max(
++      0,
++      availableStates.length + this.pendingCreates - this.desiredCapacity,
++    );
++    const retirementOrder = [
++      ...availableStates.filter((state) => !state.busy),
++      ...availableStates.filter((state) => state.busy),
++    ];
++    retirementOrder
++      .slice(0, retireCount)
++      .forEach((state) => (state.retiring = true));
++    retirementOrder
++      .filter((state) => state.retiring && !state.busy)
++      .forEach((state) => {
++        void this.disposeState(state).catch(() => undefined);
++      });
++
++    while (
++      !this.failed &&
++      this.resources.length + this.pendingCreates < this.desiredCapacity &&
++      this.pendingCreates <
++        (this.options.warmUpSharedCachesWithFirstResource && !this.sharedCachesWarmed
++          ? 1
++          : MAX_CONCURRENT_INIT)
++    ) {
++      this.startCreate();
++    }
++
++    this.dispatch();
++    this.completeInitIfReady();
++    this.reportAppliedCapacity();
++  }
++
++  private startCreate(): void {
++    const task = this.createResource();
++    this.createTasks.add(task);
++    void task.then(
++      () => this.createTasks.delete(task),
++      () => this.createTasks.delete(task),
++    );
++  }
++
++  private async createResource(): Promise<void> {
++    this.pendingCreates++;
++    let resource: TResource | undefined;
++    try {
++      resource = this.factory();
++      await resource.init?.();
++    } catch (error) {
++      this.pendingCreates--;
++      if (resource !== undefined) {
++        try {
++          await resource.dispose?.();
++        } catch (disposeError) {
++          error = new AggregateError(
++            [error, disposeError],
++            'Resource initialization and cleanup both failed',
++          );
++        }
++      }
++      this.fail(error);
++      return;
++    }
++
++    const state: ResourceState<TResource> = {
++      resource: resource!,
++      busy: false,
++      disposing: false,
++      retiring: false,
++    };
++    this.resources.push(state);
++    this.sharedCachesWarmed = true;
++    this.pendingCreates--;
++    if (this.disposed) {
++      await this.disposeState(state);
++    } else {
++      this.reconcile();
++    }
++  }
++
++  private dispatch(): void {
++    while (this.todo.length > 0) {
++      const state = this.resources.find(
++        (candidate) =>
++          !candidate.busy && !candidate.disposing && !candidate.retiring,
++      );
++      if (!state) {
++        return;
++      }
++      const workItem = this.todo.shift()!;
++      state.busy = true;
++      void workItem.execute(state.resource).then(() => {
++        state.busy = false;
++        this.reconcile();
++      });
++    }
++  }
++
++  private disposeState(state: ResourceState<TResource>): Promise<void> {
++    if (state.disposePromise) {
++      return state.disposePromise;
++    }
++    state.disposing = true;
++    state.disposePromise = Promise.resolve()
++      .then(() => state.resource.dispose?.())
++      .then(
++        () => {
++          const index = this.resources.indexOf(state);
++          if (index >= 0) {
++            this.resources.splice(index, 1);
++          }
++          this.reconcile();
++        },
++        (error) => {
++          this.fail(error);
++          throw error;
++        },
+       );
++    return state.disposePromise;
++  }
++
++  private reportAppliedCapacity(): void {
++    if (this.desiredCapacity === undefined) {
++      return;
++    }
++
++    const ownedCapacity = Math.max(
++      this.desiredCapacity,
++      this.resources.length + this.pendingCreates,
++    );
++    if (this.lastReportedCapacity === ownedCapacity) {
++      return;
++    }
++
++    this.lastReportedCapacity = ownedCapacity;
++    actualCapacityReporters.get(this.capacity$)?.(ownedCapacity);
++  }
++
++  private completeInitIfReady(): void {
++    if (
++      !this.initialized &&
++      this.desiredCapacity !== undefined &&
++      this.pendingCreates === 0 &&
++      this.resources.length === this.desiredCapacity
++    ) {
++      this.initialized = true;
++      this.initSubject.next();
++      this.initSubject.complete();
++    }
++  }
++
++  private fail(error: unknown): void {
++    if (this.failed) {
++      return;
++    }
++    this.failed = true;
++    if (!this.initialized) {
++      this.initSubject.error(error);
+     }
++    this.todo.splice(0).forEach((workItem) => workItem.reject(error));
+   }
+ }
+diff --git a/src/config/file-matcher.ts b/src/config/file-matcher.ts
+index 704c1de9e2dc56e5b16717dd77e5f1f80e10f1a9..1e34fce9f82aadfd3424b995c879ef80aa004966 100644
+--- a/src/config/file-matcher.ts
++++ b/src/config/file-matcher.ts
+@@ -1,36 +1,33 @@
+ import path from 'path';
+ 
+-import { minimatch } from 'minimatch';
++import { Minimatch } from 'minimatch';
+ import { normalizeFileName } from '@stryker-mutator/util';
+ 
+ /**
+  * A helper class for matching files using the `disableTypeChecks` setting.
+  */
+ export class FileMatcher {
+-  private readonly pattern: boolean | string;
++  private readonly matcher: Minimatch | boolean;
+ 
+-  constructor(
+-    pattern: boolean | string,
+-    private readonly allowHiddenFiles = true,
+-  ) {
++  constructor(pattern: boolean | string, allowHiddenFiles = true) {
+     if (typeof pattern === 'string') {
+-      this.pattern = normalizeFileName(path.resolve(pattern));
++      this.matcher = new Minimatch(normalizeFileName(path.resolve(pattern)), {
++        dot: allowHiddenFiles,
++      });
+     } else if (pattern) {
+-      this.pattern = '**/*.{js,ts,jsx,tsx,html,vue,mjs,mts,cts,cjs}';
++      this.matcher = new Minimatch(
++        '**/*.{js,ts,jsx,tsx,html,vue,mjs,mts,cts,cjs}',
++        { dot: allowHiddenFiles },
++      );
+     } else {
+-      this.pattern = pattern;
++      this.matcher = pattern;
+     }
+   }
+ 
+   public matches(fileName: string): boolean {
+-    if (typeof this.pattern === 'string') {
+-      return minimatch(
+-        normalizeFileName(path.resolve(fileName)),
+-        this.pattern,
+-        { dot: this.allowHiddenFiles },
+-      );
+-    } else {
+-      return this.pattern;
++    if (typeof this.matcher === 'boolean') {
++      return this.matcher;
+     }
++    return this.matcher.match(normalizeFileName(path.resolve(fileName)));
+   }
+ }
+diff --git a/src/mutants/mutant-test-planner.ts b/src/mutants/mutant-test-planner.ts
+index 8ea60bc47f4966e17fc3f07c542345494525bc92..c367774627e90f34543d0790884e8ebc38f10e9e 100644
+--- a/src/mutants/mutant-test-planner.ts
++++ b/src/mutants/mutant-test-planner.ts
+@@ -268,65 +268,81 @@ export class MutantTestPlanner {
+     }
+   }
+ 
+-  private async incrementalDiff(
++  private incrementalDiff(
+     currentMutants: readonly Mutant[],
+   ): Promise<readonly Mutant[]> {
+-    const { incrementalReport } = this.project;
++    return diffWithIncrementalReport(
++      currentMutants,
++      this.project,
++      this.testCoverage,
++      this.incrementalDiffer,
++    );
++  }
++}
+ 
+-    if (incrementalReport) {
+-      const currentFiles = await this.readAllOriginalFiles(
+-        currentMutants,
+-        this.testCoverage.testsById.values(),
+-        Object.keys(incrementalReport.files),
+-        Object.keys(incrementalReport.testFiles ?? {}),
+-      );
+-      const diffedMutants = this.incrementalDiffer.diff(
+-        currentMutants,
+-        this.testCoverage,
+-        incrementalReport,
+-        currentFiles,
+-      );
++/**
++ * Applies the incremental report (if any) to the current mutants.
++ * Reuses results of mutants that didn't change and adds the results of mutants that are outside of the mutated scope.
++ */
++export async function diffWithIncrementalReport(
++  currentMutants: readonly Mutant[],
++  project: I<Project>,
++  testCoverage: I<TestCoverage>,
++  incrementalDiffer: I<IncrementalDiffer>,
++): Promise<readonly Mutant[]> {
++  const { incrementalReport } = project;
+ 
+-      return diffedMutants;
+-    }
+-    return currentMutants;
++  if (incrementalReport) {
++    const currentFiles = await readAllOriginalFiles(
++      project,
++      currentMutants,
++      testCoverage.testsById.values(),
++      Object.keys(incrementalReport.files),
++      Object.keys(incrementalReport.testFiles ?? {}),
++    );
++    return incrementalDiffer.diff(
++      currentMutants,
++      testCoverage,
++      incrementalReport,
++      currentFiles,
++    );
+   }
++  return currentMutants;
++}
+ 
+-  private async readAllOriginalFiles(
+-    ...thingsWithFileNamesOrFileNames: Array<
+-      Iterable<string | { fileName?: string }>
+-    >
+-  ): Promise<Map<string, string>> {
+-    const uniqueFileNames = [
+-      ...new Set(
+-        thingsWithFileNamesOrFileNames
+-          .flatMap((container) =>
+-            [...container].map((thing) =>
+-              typeof thing === 'string' ? thing : thing.fileName,
+-            ),
+-          )
+-          .filter(notEmpty)
+-          .map((fileName) => path.resolve(fileName)),
+-      ),
+-    ];
+-    const result = await Promise.all(
+-      uniqueFileNames.map(async (fileName) => {
+-        const originalContent = await this.project.files
+-          .get(fileName)
+-          ?.readOriginal();
+-        if (originalContent) {
+-          return [
+-            toRelativeNormalizedFileName(fileName),
+-            originalContent,
+-          ] as const;
+-        } else {
+-          return undefined;
+-        }
+-      }),
+-    );
++async function readAllOriginalFiles(
++  project: I<Project>,
++  ...thingsWithFileNamesOrFileNames: Array<
++    Iterable<string | { fileName?: string }>
++  >
++): Promise<Map<string, string>> {
++  const uniqueFileNames = [
++    ...new Set(
++      thingsWithFileNamesOrFileNames
++        .flatMap((container) =>
++          [...container].map((thing) =>
++            typeof thing === 'string' ? thing : thing.fileName,
++          ),
++        )
++        .filter(notEmpty)
++        .map((fileName) => path.resolve(fileName)),
++    ),
++  ];
++  const result = await Promise.all(
++    uniqueFileNames.map(async (fileName) => {
++      const originalContent = await project.files.get(fileName)?.readOriginal();
++      if (originalContent) {
++        return [
++          toRelativeNormalizedFileName(fileName),
++          originalContent,
++        ] as const;
++      } else {
++        return undefined;
++      }
++    }),
++  );
+ 
+-    return new Map(result.filter(notEmpty));
+-  }
++  return new Map(result.filter(notEmpty));
+ }
+ 
+ function calculateTotalTime(testResults: Iterable<TestResult>): number {
+diff --git a/src/process/2-mutant-instrumenter-executor.ts b/src/process/2-mutant-instrumenter-executor.ts
+index 9cab4f72631fdb1393079214f45cef00cca05235..ba4942bf50df71f815a6c50d1e44677b230f200f 100644
+--- a/src/process/2-mutant-instrumenter-executor.ts
++++ b/src/process/2-mutant-instrumenter-executor.ts
+@@ -10,9 +10,18 @@ import {
+   createInstrumenter,
+   InstrumentResult,
+ } from '@stryker-mutator/instrumenter';
+-import { StrykerOptions } from '@stryker-mutator/api/core';
++import {
++  Mutant,
++  MutantResult,
++  StrykerOptions,
++} from '@stryker-mutator/api/core';
++import { Logger } from '@stryker-mutator/api/logging';
++import {
++  CompleteDryRunResult,
++  DryRunStatus,
++} from '@stryker-mutator/api/test-runner';
+ import { Reporter } from '@stryker-mutator/api/report';
+-import { I } from '@stryker-mutator/util';
++import { I, requireResolve } from '@stryker-mutator/util';
+ 
+ import { coreTokens, PluginCreator } from '../di/index.js';
+ import { Sandbox } from '../sandbox/sandbox.js';
+@@ -27,8 +36,11 @@ import { TemporaryDirectory } from '../utils/temporary-directory.js';
+ import { UnexpectedExitHandler } from '../unexpected-exit-handler.js';
+ import { FileSystem, Project } from '../fs/index.js';
+ import { IdGenerator } from '../child-proxy/id-generator.js';
++import { IncrementalDiffer, TestCoverage } from '../mutants/index.js';
++import { MutationTestReportHelper } from '../reporters/mutation-test-report-helper.js';
+ 
+ import { DryRunContext } from './3-dry-run-executor.js';
++import { NoMutantsToTestExecutor } from './no-mutants-to-test-executor.js';
+ 
+ export interface MutantInstrumenterContext extends PluginContext {
+   [commonTokens.options]: StrykerOptions;
+@@ -51,15 +63,21 @@ export class MutantInstrumenterExecutor {
+     coreTokens.project,
+     commonTokens.options,
+     coreTokens.pluginCreator,
++    commonTokens.logger,
+   );
+   constructor(
+     private readonly injector: Injector<MutantInstrumenterContext>,
+     private readonly project: Project,
+     private readonly options: StrykerOptions,
+     private readonly pluginCreator: PluginCreator,
++    private readonly log: Logger,
+   ) {}
+ 
+-  public async execute(): Promise<Injector<DryRunContext>> {
++  /**
++   * Instruments the files and prepares the dry run.
++   * Resolves with the mutant results directly when there are no mutants to test.
++   */
++  public async execute(): Promise<Injector<DryRunContext> | MutantResult[]> {
+     // Create the checker and instrumenter
+     const instrumenter = this.injector.injectFunction(createInstrumenter);
+ 
+@@ -72,6 +90,16 @@ export class MutantInstrumenterExecutor {
+       { ignorers, ...this.options.mutator },
+     );
+ 
++    if (
++      !this.options.dryRunOnly &&
++      !hasMutantsToTest(instrumentResult.mutants)
++    ) {
++      this.log.info(
++        'No mutants to test. Skipping the checkers, sandbox and initial test run.',
++      );
++      return this.reportWithoutTesting(instrumentResult.mutants);
++    }
++
+     // Preprocess the project
+     const preprocess = this.injector.injectFunction(createPreprocessor);
+     this.writeInstrumentedFiles(instrumentResult);
+@@ -106,6 +134,27 @@ export class MutantInstrumenterExecutor {
+     return dryRunProvider;
+   }
+ 
++  private reportWithoutTesting(
++    mutants: readonly Mutant[],
++  ): Promise<MutantResult[]> {
++    const dryRunResult: CompleteDryRunResult = {
++      status: DryRunStatus.Complete,
++      tests: [],
++    };
++    return this.injector
++      .provideValue(coreTokens.mutants, mutants)
++      .provideValue(coreTokens.dryRunResult, dryRunResult)
++      .provideValue(coreTokens.requireFromCwd, requireResolve)
++      .provideFactory(coreTokens.testCoverage, TestCoverage.from)
++      .provideClass(coreTokens.incrementalDiffer, IncrementalDiffer)
++      .provideClass(
++        coreTokens.mutationTestReportHelper,
++        MutationTestReportHelper,
++      )
++      .injectClass(NoMutantsToTestExecutor)
++      .execute();
++  }
++
+   private readFilesToMutate() {
+     return Promise.all(
+       [...this.project.filesToMutate.values()].map((file) =>
+@@ -120,3 +169,7 @@ export class MutantInstrumenterExecutor {
+     }
+   }
+ }
++
++function hasMutantsToTest(mutants: readonly Mutant[]): boolean {
++  return mutants.some(({ status }) => status !== 'Ignored');
++}
+diff --git a/src/process/index.ts b/src/process/index.ts
+index d0911d31ddcf321b6d9c39ec4d63ff647d7fe741..09fc81a24715eca4b6582cc9ccf5bed393204195 100644
+--- a/src/process/index.ts
++++ b/src/process/index.ts
+@@ -2,3 +2,4 @@ export * from './1-prepare-executor.js';
+ export * from './2-mutant-instrumenter-executor.js';
+ export * from './3-dry-run-executor.js';
+ export * from './4-mutation-test-executor.js';
++export * from './no-mutants-to-test-executor.js';
+diff --git a/src/process/no-mutants-to-test-executor.ts b/src/process/no-mutants-to-test-executor.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e04a45135a950dfe5e1d2190051ee7abf4670d0b
+--- /dev/null
++++ b/src/process/no-mutants-to-test-executor.ts
+@@ -0,0 +1,79 @@
++import {
++  Mutant,
++  MutantEarlyResultPlan,
++  MutantResult,
++  PlanKind,
++} from '@stryker-mutator/api/core';
++import { Logger } from '@stryker-mutator/api/logging';
++import { commonTokens, tokens } from '@stryker-mutator/api/plugin';
++import { I } from '@stryker-mutator/util';
++
++import { coreTokens } from '../di/index.js';
++import { Project } from '../fs/index.js';
++import {
++  diffWithIncrementalReport,
++  IncrementalDiffer,
++  TestCoverage,
++} from '../mutants/index.js';
++import { MutationTestReportHelper } from '../reporters/mutation-test-report-helper.js';
++import { StrictReporter } from '../reporters/strict-reporter.js';
++import { Timer } from '../utils/timer.js';
++
++/**
++ * Reports the results when instrumentation found no mutants that need testing.
++ * It skips the checkers, the sandbox, the dry run and the mutation test phase,
++ * but still writes all configured reports (including the incremental report).
++ */
++export class NoMutantsToTestExecutor {
++  public static readonly inject = tokens(
++    coreTokens.mutants,
++    coreTokens.project,
++    coreTokens.testCoverage,
++    coreTokens.incrementalDiffer,
++    coreTokens.mutationTestReportHelper,
++    coreTokens.reporter,
++    coreTokens.timer,
++    commonTokens.logger,
++  );
++
++  constructor(
++    private readonly mutants: readonly Mutant[],
++    private readonly project: I<Project>,
++    private readonly testCoverage: I<TestCoverage>,
++    private readonly incrementalDiffer: I<IncrementalDiffer>,
++    private readonly mutationTestReportHelper: I<MutationTestReportHelper>,
++    private readonly reporter: StrictReporter,
++    private readonly timer: I<Timer>,
++    private readonly log: Logger,
++  ) {}
++
++  public async execute(): Promise<MutantResult[]> {
++    const mutants = await diffWithIncrementalReport(
++      this.mutants,
++      this.project,
++      this.testCoverage,
++      this.incrementalDiffer,
++    );
++    const mutantPlans = mutants.map(toEarlyResultPlan);
++    this.reporter.onMutationTestingPlanReady({ mutantPlans });
++    const results = mutantPlans.map(({ mutant }) =>
++      this.mutationTestReportHelper.reportMutantStatus(mutant, mutant.status),
++    );
++    await this.mutationTestReportHelper.reportAll(results);
++    await this.reporter.wrapUp();
++    this.log.info('Done in %s.', this.timer.humanReadableElapsed());
++    return results;
++  }
++}
++
++function toEarlyResultPlan(mutant: Mutant): MutantEarlyResultPlan {
++  if (!mutant.status) {
++    throw new Error(
++      `Mutant ${mutant.id} in ${mutant.fileName} has no status, it cannot be reported without testing it.`,
++    );
++  }
++  return {
++    plan: PlanKind.EarlyResult,
++    mutant: { ...mutant, status: mutant.status, static: false },
++  };
++}
+diff --git a/src/stryker.ts b/src/stryker.ts
+index f78395f5c17c66b787ffbd05ecc1ed9c7665c390..4af021c20295a3d61de63cbf51b327ba83209364 100644
+--- a/src/stryker.ts
++++ b/src/stryker.ts
+@@ -71,7 +71,13 @@ export class Stryker {
+         const mutantInstrumenter = mutantInstrumenterInjector.injectClass(
+           MutantInstrumenterExecutor,
+         );
+-        const dryRunExecutorInjector = await mutantInstrumenter.execute();
++        const dryRunExecutorInjectorOrResults =
++          await mutantInstrumenter.execute();
++        if (Array.isArray(dryRunExecutorInjectorOrResults)) {
++          // No mutants to test, the results are already reported.
++          return dryRunExecutorInjectorOrResults;
++        }
++        const dryRunExecutorInjector = dryRunExecutorInjectorOrResults;
+ 
+         // 3. Perform a 'dry run' (initial test run). Runs the tests without active mutants and collects coverage.
+         const dryRunExecutor =

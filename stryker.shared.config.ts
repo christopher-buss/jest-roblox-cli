@@ -93,7 +93,7 @@ export function scopedBreak(floor: number): null | number {
  * @returns The options for the config's `vitest` key.
  */
 export function vitestOptions(configFile: string): VitestRunnerOptions {
-	return { configFile };
+	return { configFile, reuseWorkers: true };
 }
 
 /** Stryker options every project's config starts from. */

@@ -11,6 +11,28 @@ overrides:
   # weld's dts-bundle-generator needs the TypeScript JS API, which 7 lacks.
   dts-bundle-generator>typescript: 6.0.3
 
+patchedDependencies:
+  "@stryker-mutator/core@10.1.1": patches/@stryker-mutator/core/core@10.1.1.patch
+  "@stryker-mutator/typescript-checker@10.1.1": >-
+    patches/@stryker-mutator/typescript-checker/typescript-checker@10.1.1.patch
+  "@stryker-mutator/vitest-runner@10.1.1": >-
+    patches/@stryker-mutator/vitest-runner/vitest-runner@10.1.1.patch
+
+packageExtensions:
+  "@stryker-mutator/core@10.1.1":
+    dependencies:
+      "@types/json-schema": ^7
+      arktype: 3.0.2
+    peerDependencies:
+      "@stryker-mutator/typescript-checker": "*"
+      "@stryker-mutator/vitest-runner": "*"
+      typescript: "*"
+    peerDependenciesMeta:
+      "@stryker-mutator/typescript-checker":
+        optional: true
+      "@stryker-mutator/vitest-runner":
+        optional: true
+
 minimumReleaseAgeExclude:
   - "@ark/aot@3.0.2"
   - "@bedrock-rbx/ocale"

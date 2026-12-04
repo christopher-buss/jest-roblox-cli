@@ -1,0 +1,627 @@
+diff --git a/dist/schema/vitest-runner-options.json b/dist/schema/vitest-runner-options.json
+index 83dcd9436513c2dd6a3f67a465275cc6a622f298..9857fbdbe73c597cdef3c9eab4442ae49eb9a8f1 100644
+--- a/dist/schema/vitest-runner-options.json
++++ b/dist/schema/vitest-runner-options.json
+@@ -29,6 +29,11 @@
+                     "type": "string",
+                     "enum": ["threads", "forks", "vmThreads", "vmForks"],
+                     "default": "threads"
++                },
++                "reuseWorkers": {
++                    "description": "Reuse the Vitest pool worker between test runs instead of starting a new one for each mutant. Applies only to projects with `isolate: false` that use the `threads` or `forks` pool, without browser mode. Requires Vitest 4.0.16 or higher. Disabled by default because it uses Vitest's experimental custom pool API and `vitest/worker`",
++                    "type": "boolean",
++                    "default": false
+                 }
+             }
+         }
+diff --git a/dist/src/reusable-pool.js b/dist/src/reusable-pool.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..68a89026d83a13e6bec26d8c3fc286ffd9483b3d
+--- /dev/null
++++ b/dist/src/reusable-pool.js
+@@ -0,0 +1,218 @@
++import { isDeepStrictEqual } from 'util';
++/**
++ * How long a test run waits for the stops of the previous run, in ms.
++ * A worker that did not stop by then is terminated instead of parked.
++ */
++const PENDING_STOP_TIMEOUT = 500;
++/**
++ * A Vitest pool that keeps (parks) the Vitest pool worker of a project when Vitest stops it,
++ * and starts the next test run in that same worker. Vitest normally stops its pool workers after each `vitest.start()`.
++ * Use one instance per Vitest project: module caches and configs differ between projects.
++ */
++export class ReusablePool {
++    name;
++    factory;
++    parked;
++    handles = new Set();
++    pendingStops = new Map();
++    constructor(name, factory) {
++        this.name = name;
++        this.factory = factory;
++    }
++    createPoolWorker(options) {
++        return new ReusablePoolWorker(this.name, this.factory.cacheFs, options, this);
++    }
++    /**
++     * Take the parked worker if it was started with the same `env`, `execArgv` and test environment, otherwise start a new one.
++     */
++    acquire(options) {
++        const parked = this.unpark();
++        if (parked && isSameWorkerConfig(parked.options, options)) {
++            return parked.handle;
++        }
++        if (parked) {
++            void this.terminate(parked.handle);
++        }
++        const handle = this.factory.create(options);
++        this.handles.add(handle);
++        return handle;
++    }
++    park(handle, options) {
++        const previous = this.unpark();
++        if (previous) {
++            void this.terminate(previous.handle);
++        }
++        handle.on('exit', this.onParkedExit);
++        handle.on('error', this.onParkedError);
++        this.parked = { handle, options };
++    }
++    async terminate(handle) {
++        this.handles.delete(handle);
++        await handle.terminate();
++    }
++    /**
++     * Track a stop that Vitest requested, but did not finish yet.
++     * @param abandon Called when the stop did not settle in time.
++     */
++    addPendingStop(stopped, abandon) {
++        this.pendingStops.set(stopped, abandon);
++        void stopped.then(() => this.pendingStops.delete(stopped));
++    }
++    /**
++     * Wait until the pool workers that Vitest requested to stop are parked or terminated.
++     * Vitest does not wait for this before `vitest.start()` returns.
++     * @returns `false` when a stop did not settle within {@link PENDING_STOP_TIMEOUT}. That worker is not parked.
++     */
++    async waitForPendingStops() {
++        let timer;
++        const settled = await Promise.race([
++            Promise.all(this.pendingStops.keys()).then(() => true),
++            new Promise((resolve) => {
++                timer = setTimeout(() => resolve(false), PENDING_STOP_TIMEOUT);
++            }),
++        ]);
++        clearTimeout(timer);
++        if (!settled) {
++            this.pendingStops.forEach((abandon) => abandon());
++            this.pendingStops.clear();
++        }
++        return settled;
++    }
++    async dispose() {
++        this.unpark();
++        await Promise.all([...this.handles].map((handle) => this.terminate(handle)));
++    }
++    unpark() {
++        const parked = this.parked;
++        this.parked = undefined;
++        parked?.handle.off('exit', this.onParkedExit);
++        parked?.handle.off('error', this.onParkedError);
++        return parked;
++    }
++    onParkedExit = () => {
++        const parked = this.unpark();
++        if (parked) {
++            this.handles.delete(parked.handle);
++        }
++    };
++    onParkedError = () => {
++        const parked = this.unpark();
++        if (parked) {
++            void this.terminate(parked.handle);
++        }
++    };
++}
++/**
++ * Vitest's `PoolWorker` for a {@link ReusablePool}.
++ * It parks its worker only after a clean stop: the worker answered Vitest's `stop` request with `stopped` without an error.
++ * In all other cases (forced stop, timeout, error, exit) it terminates the worker.
++ */
++class ReusablePoolWorker {
++    name;
++    cacheFs;
++    options;
++    pool;
++    #handle;
++    #resolveStop;
++    #abandoned = false;
++    #listeners = [];
++    #stopRequested = false;
++    #stoppedCleanly = false;
++    #failed = false;
++    #stdout;
++    #stderr;
++    constructor(name, cacheFs, options, pool) {
++        this.name = name;
++        this.cacheFs = cacheFs;
++        this.options = options;
++        this.pool = pool;
++        this.#stdout = options.project.vitest.logger.outputStream;
++        this.#stderr = options.project.vitest.logger.errorStream;
++    }
++    on(event, listener) {
++        this.#current.on(event, listener);
++        this.#listeners.push([event, listener]);
++    }
++    off(event, listener) {
++        this.#current.off(event, listener);
++        const index = this.#listeners.findIndex(([e, l]) => e === event && l === listener);
++        if (index !== -1) {
++            this.#listeners.splice(index, 1);
++        }
++    }
++    send(message) {
++        if (message.type === 'stop') {
++            this.#stopRequested = true;
++            this.pool.addPendingStop(new Promise((resolve) => (this.#resolveStop = resolve)), this.#abandon);
++        }
++        this.#current.send(message);
++    }
++    deserialize(data) {
++        return data;
++    }
++    start() {
++        if (this.#handle) {
++            return Promise.resolve();
++        }
++        this.#handle = this.pool.acquire(this.options);
++        this.#handle.on('message', this.#onMessage);
++        this.#handle.on('error', this.#onFailure);
++        this.#handle.on('exit', this.#onFailure);
++        this.#handle.attach(this.#stdout, this.#stderr);
++        return Promise.resolve();
++    }
++    async stop() {
++        const handle = this.#current;
++        this.#handle = undefined;
++        handle.off('message', this.#onMessage);
++        handle.off('error', this.#onFailure);
++        handle.off('exit', this.#onFailure);
++        this.#listeners
++            .splice(0)
++            .forEach(([event, listener]) => handle.off(event, listener));
++        handle.detach(this.#stdout, this.#stderr);
++        try {
++            if (this.#stopRequested &&
++                this.#stoppedCleanly &&
++                !this.#failed &&
++                !this.#abandoned) {
++                this.pool.park(handle, this.options);
++            }
++            else {
++                await this.pool.terminate(handle);
++            }
++        }
++        finally {
++            this.#resolveStop?.();
++        }
++    }
++    #onMessage = (message) => {
++        if (this.#stopRequested &&
++            message?.__vitest_worker_response__ &&
++            message.type === 'stopped') {
++            this.#stoppedCleanly = !message.error;
++        }
++    };
++    #onFailure = () => {
++        this.#failed = true;
++        this.#resolveStop?.();
++        if (this.#abandoned && this.#handle) {
++            void this.pool.terminate(this.#handle);
++        }
++    };
++    #abandon = () => {
++        this.#abandoned = true;
++    };
++    get #current() {
++        if (!this.#handle) {
++            const message = 'The Vitest pool worker was torn down or never started';
++            throw new Error(`${message}. This is a bug in StrykerJS. Please report this issue at https://github.com/stryker-mutator/stryker-js/issues/new?assignees=&labels=%F0%9F%90%9B+Bug&template=bug_report.md&title=${encodeURIComponent(message)}.`);
++        }
++        return this.#handle;
++    }
++}
++function isSameWorkerConfig(a, b) {
++    return (isDeepStrictEqual(a.env, b.env) &&
++        isDeepStrictEqual(a.execArgv, b.execArgv) &&
++        isDeepStrictEqual(a.environment, b.environment));
++}
+diff --git a/dist/src/stryker-setup.js b/dist/src/stryker-setup.js
+index 7c6eedeb4a8ec308a53a246c73a3e15cca15b949..3afd08c4cf9bf742224df515fe4ae2674fb2e2c4 100644
+--- a/dist/src/stryker-setup.js
++++ b/dist/src/stryker-setup.js
+@@ -1,4 +1,4 @@
+-import { beforeEach, afterAll, beforeAll, afterEach, inject, } from 'vitest';
++import { beforeEach, afterAll, beforeAll, afterEach, inject, vi, } from 'vitest';
+ // This file is copied to the sandbox dir, don't import anything local!
+ // See https://github.com/stryker-mutator/stryker-js/issues/5305
+ const globalNamespace = inject('globalNamespace');
+@@ -9,7 +9,19 @@ ns.hitLimit = inject('hitLimit');
+ const isGreaterThanVitest4Point1 = inject('isGreaterThanVitest4Point1');
+ // Must match the separator the runner filters with; see test-helpers.ts
+ const testNameSeparator = inject('testNameSeparator');
++const runId = inject('runId');
++// A reused Vitest pool worker keeps the modules of the previous run.
++// Reset them before the first test file of a run imports them.
++const runState = ns;
++if (runId !== undefined && runState.runId !== runId) {
++    runState.runId = runId;
++    vi.resetModules();
++}
+ if (mode === 'mutant') {
++    if (runId !== undefined) {
++        // A reused Vitest pool worker still holds the state of the previous run
++        ns.hitCount = undefined;
++    }
+     beforeAll(() => {
+         ns.hitCount = 0;
+     });
+@@ -17,6 +29,9 @@ if (mode === 'mutant') {
+         ns.activeMutant = inject('activeMutant');
+     }
+     else {
++        if (runId !== undefined) {
++            ns.activeMutant = undefined;
++        }
+         beforeAll(() => {
+             ns.activeMutant = inject('activeMutant');
+         });
+@@ -47,16 +62,33 @@ else {
+         // Vitest's hooks API requires this empty destructure to allow access to suite.meta
+         // eslint-disable-next-line no-empty-pattern
+         afterAll(({}, suite) => {
+-            suite.meta.mutantCoverage = ns.mutantCoverage;
++            suite.meta.mutantCoverage = takeMutantCoverage();
+         });
+     }
+     else {
+         // @ts-expect-error This was changed in Vitest v4.1
+         afterAll(({ meta }) => {
+-            meta.mutantCoverage = ns.mutantCoverage;
++            meta.mutantCoverage = takeMutantCoverage();
+         });
+     }
+ }
++// Instrumented modules hold a reference to `ns.mutantCoverage`, so empty it in
++// place. Without isolation, test files share it, and each file would report all
++// coverage collected before it.
++function takeMutantCoverage() {
++    const coverage = ns.mutantCoverage;
++    if (coverage === undefined) {
++        return undefined;
++    }
++    const taken = { static: { ...coverage.static }, perTest: { ...coverage.perTest } };
++    for (const id of Object.keys(coverage.static)) {
++        delete coverage.static[id];
++    }
++    for (const id of Object.keys(coverage.perTest)) {
++        delete coverage.perTest[id];
++    }
++    return taken;
++}
+ // Stryker disable all: this file is copied to the sandbox dir
+ function collectTestName({ name, suite, }, separator) {
+     const nameParts = [name];
+diff --git a/dist/src/vitest-test-runner.js b/dist/src/vitest-test-runner.js
+index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ebc1bef65b5460cfef8c8ab0cddb80919b0582f8 100644
+--- a/dist/src/vitest-test-runner.js
++++ b/dist/src/vitest-test-runner.js
+@@ -7,6 +7,8 @@ import { commonTokens, tokens, } from '@stryker-mutator/api/plugin';
+ import { DryRunStatus, toMutantRunResult, determineHitLimitReached, TestStatus, } from '@stryker-mutator/api/test-runner';
+ import { errorToString, escapeRegExp, normalizeFileName, notEmpty, testFilesProvided, } from '@stryker-mutator/util';
+ import { vitestWrapper } from './vitest-wrapper.js';
++import { ReusablePool } from './reusable-pool.js';
++import { vitestWorkerHandleFactories } from './vitest-worker-handles.js';
+ import { VITEST_MODERN_TEST_NAME_SEPARATOR, VITEST_LEGACY_TEST_NAME_SEPARATOR, } from './test-helpers.js';
+ import { convertTestToTestResult, fromTestId, collectTestsFromSuite, normalizeCoverage, isErrorCodeError, VITEST_ERROR_CODES, } from './vitest-helpers.js';
+ const STRYKER_SETUP = fileURLToPath(new URL('./stryker-setup.js', import.meta.url));
+@@ -20,7 +22,9 @@ export class VitestTestRunner {
+     ];
+     ctx;
+     options;
+-    localSetupFile = path.resolve(`./stryker-setup-${process.env.STRYKER_MUTATOR_WORKER ?? 0}.js`);
++    reusablePools = new Map();
++    runId = 0;
++    localSetupFile = normalizeFileName(path.resolve(`./stryker-setup-${process.env.STRYKER_MUTATOR_WORKER ?? 0}.js`));
+     constructor(options, log, globalNamespace) {
+         this.log = log;
+         this.globalNamespace = globalNamespace;
+@@ -149,12 +153,34 @@ export class VitestTestRunner {
+             ];
+             project.config.browser.screenshotFailures = false;
+         });
++        if (this.options.vitest.reuseWorkers) {
++            this.#enableWorkerReuse(this.ctx);
++        }
+         if (this.log.isDebugEnabled()) {
+             this.log.debug(`vitest final config: ${JSON.stringify(this.ctx.config, null, 2)}`);
+         }
+     }
++    #enableWorkerReuse(ctx) {
++        // 4.0.16 is the first version that exports `setupEnvironment` from `vitest/worker`
++        if (!semver.gte(vitestWrapper.version, '4.0.16')) {
++            this.log.warn(`Vitest pool workers will not be reused: \`vitest.reuseWorkers\` requires Vitest 4.0.16 or higher, found ${vitestWrapper.version}.`);
++            return;
++        }
++        ctx.projects.forEach((project) => {
++            const reason = reasonWorkersCannotBeReused(project);
++            if (reason) {
++                this.log.warn(`Vitest pool workers of project "${project.name}" will not be reused: ${reason}.`);
++                return;
++            }
++            const pool = new ReusablePool(`stryker-${project.config.pool}`, vitestWorkerHandleFactories[project.config.pool]);
++            project.config.pool = pool.name;
++            project.config.poolRunner = pool;
++            this.reusablePools.set(project, pool);
++        });
++    }
+     async dryRun(options) {
+         this.ctx.provide('mode', 'dry-run');
++        this.#setIncludeTaskLocation(true);
+         // If testFilter is provided, use those files directly instead of relying on related files
+         // We still need to pass relatedFiles for vitest to properly resolve the test files
+         const testResult = testFilesProvided(options)
+@@ -181,6 +207,7 @@ export class VitestTestRunner {
+     }
+     async mutantRun(options) {
+         this.ctx.provide('mode', 'mutant');
++        this.#setIncludeTaskLocation(false);
+         this.ctx.provide('hitLimit', options.hitLimit);
+         this.ctx.provide('mutantActivation', options.mutantActivation);
+         this.ctx.provide('activeMutant', options.activeMutant.id);
+@@ -192,8 +219,24 @@ export class VitestTestRunner {
+         const timeOut = determineHitLimitReached(hitCount, options.hitLimit);
+         return toMutantRunResult(timeOut ?? dryRunResult);
+     }
++    /**
++     * Test locations are expensive and only the dry run uses them. Takes effect on the next run.
++     */
++    #setIncludeTaskLocation(includeTaskLocation) {
++        this.ctx.config.includeTaskLocation = includeTaskLocation;
++        this.ctx.projects.forEach((project) => {
++            project.config.includeTaskLocation = includeTaskLocation;
++        });
++    }
+     async run({ testIds = [], relatedFiles, testFiles: explicitTestFiles, } = {}) {
++        await Promise.all([...this.reusablePools].map(async ([project, pool]) => {
++            if (!(await pool.waitForPendingStops())) {
++                this.log.debug(`Vitest pool workers of project "${project.name}" did not stop in time; they will not be reused.`);
++            }
++        }));
+         this.resetContext();
++        this.runId++;
++        this.reusablePools.forEach((_, project) => project.provide('runId', this.runId));
+         this.ctx.config.related =
+             this.options.vitest.related && relatedFiles
+                 ? relatedFiles.map(normalizeFileName)
+@@ -315,7 +358,23 @@ export class VitestTestRunner {
+             return fs.promises.rm(this.localSetupFile, { force: true });
+         });
+         await this.ctx?.close();
++        await Promise.all([...this.reusablePools.values()].map((pool) => pool.dispose()));
++    }
++}
++function reasonWorkersCannotBeReused(project) {
++    if (project.config.browser.enabled) {
++        return 'browser mode is enabled';
++    }
++    if (project.config.isolate) {
++        return 'it requires `isolate: false`';
++    }
++    if (!vitestWorkerHandleFactories[project.config.pool]) {
++        return `it requires the \`threads\` or \`forks\` pool, found \`${project.config.pool}\``;
++    }
++    if (project.config.experimental?.viteModuleRunner === false) {
++        return 'it requires the Vite module runner (`experimental.viteModuleRunner: false` loads modules with native `import()`, which `vi.resetModules()` cannot evaluate again)';
+     }
++    return undefined;
+ }
+ export const vitestTestRunnerFactory = createVitestTestRunnerFactory();
+ export function createVitestTestRunnerFactory(namespace = INSTRUMENTER_CONSTANTS.NAMESPACE) {
+diff --git a/dist/src/vitest-worker-handles.js b/dist/src/vitest-worker-handles.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b73200bfc8b6f0104f5a4d6d47c66766d8beb5c
+--- /dev/null
++++ b/dist/src/vitest-worker-handles.js
+@@ -0,0 +1,105 @@
++import { fork } from 'child_process';
++import { createRequire } from 'module';
++import path from 'path';
++import { fileURLToPath, pathToFileURL } from 'url';
++import { Worker } from 'worker_threads';
++const THREADS_WORKER = fileURLToPath(new URL('./workers/threads.js', import.meta.url));
++const FORKS_WORKER = fileURLToPath(new URL('./workers/forks.js', import.meta.url));
++// Same as Vitest's ForksPoolWorker
++const SIGKILL_TIMEOUT = 500;
++/**
++ * Resolves `vitest/worker` of the Vitest instance that runs the tests, so the worker shares its module instances.
++ */
++function vitestWorkerUrl({ distPath }) {
++    const require = createRequire(path.join(distPath, 'index.js'));
++    return pathToFileURL(require.resolve('vitest/worker')).href;
++}
++function createThreadsWorkerHandle(options) {
++    const thread = new Worker(THREADS_WORKER, {
++        env: options.env,
++        execArgv: options.execArgv,
++        stdout: true,
++        stderr: true,
++        workerData: { vitestWorkerUrl: vitestWorkerUrl(options) },
++    });
++    return {
++        on: (event, listener) => thread.on(event, listener),
++        off: (event, listener) => thread.off(event, listener),
++        send: (message) => thread.postMessage(message),
++        attach(stdout, stderr) {
++            thread.ref();
++            pipe(thread.stdout, stdout);
++            pipe(thread.stderr, stderr);
++        },
++        detach(stdout, stderr) {
++            unpipe(thread.stdout, stdout);
++            unpipe(thread.stderr, stderr);
++            thread.unref();
++        },
++        async terminate() {
++            await thread.terminate();
++        },
++    };
++}
++function createForksWorkerHandle(options) {
++    const child = fork(FORKS_WORKER, [vitestWorkerUrl(options)], {
++        env: options.env,
++        execArgv: options.execArgv,
++        stdio: 'pipe',
++        serialization: 'advanced',
++    });
++    return {
++        on: (event, listener) => child.on(event, listener),
++        off: (event, listener) => child.off(event, listener),
++        send: (message) => child.send(message),
++        attach(stdout, stderr) {
++            setRef(child, true);
++            pipe(child.stdout, stdout);
++            pipe(child.stderr, stderr);
++        },
++        detach(stdout, stderr) {
++            unpipe(child.stdout, stdout);
++            unpipe(child.stderr, stderr);
++            setRef(child, false);
++        },
++        terminate: () => terminateChildProcess(child),
++    };
++}
++/**
++ * The Vitest pools that StrykerJS can replace with a `ReusablePool`, with their worker handles.
++ */
++export const vitestWorkerHandleFactories = {
++    threads: { cacheFs: false, create: createThreadsWorkerHandle },
++    forks: { cacheFs: true, create: createForksWorkerHandle },
++};
++function setRef(child, ref) {
++    const handles = [
++        child,
++        child.channel ?? null,
++        child.stdout,
++        child.stderr,
++    ];
++    handles.forEach((handle) => (ref ? handle?.ref?.() : handle?.unref?.()));
++}
++async function terminateChildProcess(child) {
++    if (child.exitCode !== null || child.signalCode !== null) {
++        return;
++    }
++    const exited = new Promise((resolve) => child.once('exit', resolve));
++    const sigkillTimeout = setTimeout(() => child.kill('SIGKILL'), SIGKILL_TIMEOUT);
++    child.kill();
++    await exited;
++    clearTimeout(sigkillTimeout);
++}
++function pipe(from, to) {
++    if (from) {
++        to.setMaxListeners(to.getMaxListeners() + 1);
++        from.pipe(to, { end: false });
++    }
++}
++function unpipe(from, to) {
++    if (from) {
++        from.unpipe(to);
++        to.setMaxListeners(to.getMaxListeners() - 1);
++    }
++}
+diff --git a/dist/src/workers/forks.js b/dist/src/workers/forks.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..08f188cf6e828054b5566c51971ab6e987d1ac33
+--- /dev/null
++++ b/dist/src/workers/forks.js
+@@ -0,0 +1,47 @@
++// Adapted from Vitest's forks worker (packages/vitest/src/runtime/workers/init-forks.ts),
++// but it starts listening again after teardown, so the worker can run the next test run.
++// It does not restore `process.exit` after a test run: Vitest overrides it only once, when it starts its module runner,
++// so a restore would leave the next run in this process without the guard.
++// https://github.com/vitest-dev/vitest/blob/v4.1.12/packages/vitest/src/runtime/workers/init-forks.ts
++// Checked against Vitest 5.1.2 dist/chunks/init-forks.*.js and base.*.js (startModuleRunner).
++if (!process.send) {
++    throw new Error('Expected worker to be run in node:child_process');
++}
++// Store globals in case tests overwrite them
++const processExit = process.exit.bind(process);
++const processSend = process.send.bind(process);
++const processOn = process.on.bind(process);
++const processOff = process.off.bind(process);
++const processRemoveAllListeners = process.removeAllListeners.bind(process);
++// Work-around for https://github.com/nodejs/node/issues/55094
++if (process.execArgv.some((execArg) => execArg.startsWith('--prof') ||
++    execArg.startsWith('--cpu-prof') ||
++    execArg.startsWith('--heap-prof') ||
++    execArg.startsWith('--diagnostic-dir'))) {
++    processOn('SIGTERM', () => processExit());
++}
++// Prevent loops where the worker sends a message to a closed parent, errors, and sends that error
++processOn('error', (error) => {
++    if (error?.code === 'ERR_IPC_CHANNEL_CLOSED' || error?.code === 'EPIPE') {
++        processExit(1);
++    }
++});
++// Vitest 5 exits a fork whose parent is gone. A parked fork must too, so it keeps this listener between runs.
++processOn('disconnect', () => processExit(1));
++const { init, runBaseTests, setupEnvironment } = (await import(process.argv[2]));
++function listen() {
++    init({
++        post: (response) => processSend(response),
++        on: (callback) => processOn('message', callback),
++        off: (callback) => processOff('message', callback),
++        teardown: () => {
++            processRemoveAllListeners('message');
++            listen();
++        },
++        runTests: (state, traces) => runBaseTests('run', state, traces),
++        collectTests: (state, traces) => runBaseTests('collect', state, traces),
++        setup: setupEnvironment,
++    });
++}
++listen();
++export {};
+diff --git a/dist/src/workers/threads.js b/dist/src/workers/threads.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..b59b3f6825f63e311849afa0494525624e3ccff6
+--- /dev/null
++++ b/dist/src/workers/threads.js
+@@ -0,0 +1,25 @@
++import { parentPort, workerData } from 'worker_threads';
++// Adapted from Vitest's threads worker (packages/vitest/src/runtime/workers/init-threads.ts),
++// but it starts listening again after teardown, so the worker can run the next test run.
++// https://github.com/vitest-dev/vitest/blob/v4.1.12/packages/vitest/src/runtime/workers/init-threads.ts
++if (!parentPort) {
++    throw new Error('Expected worker to be run in node:worker_threads');
++}
++const port = parentPort;
++const { vitestWorkerUrl } = workerData;
++const { init, runBaseTests, setupEnvironment } = (await import(vitestWorkerUrl));
++function listen() {
++    init({
++        post: (response) => port.postMessage(response),
++        on: (callback) => port.on('message', callback),
++        off: (callback) => port.off('message', callback),
++        teardown: () => {
++            port.removeAllListeners('message');
++            listen();
++        },
++        runTests: (state, traces) => runBaseTests('run', state, traces),
++        collectTests: (state, traces) => runBaseTests('collect', state, traces),
++        setup: setupEnvironment,
++    });
++}
++listen();
