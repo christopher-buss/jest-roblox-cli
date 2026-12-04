@@ -7,7 +7,7 @@ their results, and shares work between tasks through MemoryStore.
 ## Use
 
 The package is not published to npm. jest-roblox-cli bundles it, and packages in
-this workspace import it by name. `@isentinel/roblox-runner/testing` holds
+this workspace import it by name. `@isentinel/roblox-runner/testing/unit` holds
 helpers for fake task responses.
 
 You need an Open Cloud API key with permission for each operation you use, on

@@ -5,9 +5,43 @@ import type { PartialStrykerOptions } from "@stryker-mutator/api/core";
 import { declareValuePlugin, PluginKind, type ValuePlugin } from "@stryker-mutator/api/plugin";
 import type { babel } from "@stryker-mutator/instrumenter";
 
+import { type } from "arktype";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import process from "node:process";
 
 const ASSERT_MESSAGE_IGNORER = "assert-message";
+
+const HELPER_FOLDER = /^\.\/(test\/helpers\/[^/]+)\//;
+
+const manifestSchema = type({
+	"+": "ignore",
+	"exports?": { "[string]": type("string").or({ "+": "ignore", "source?": "string" }) },
+});
+
+function readHelperFolders(manifestPath: string): Array<string> {
+	if (!existsSync(manifestPath)) {
+		return [];
+	}
+
+	const manifest = manifestSchema(JSON.parse(readFileSync(manifestPath, "utf8")));
+	if (manifest instanceof type.errors) {
+		throw new Error(`Invalid manifest ${manifestPath}: ${manifest.summary}`);
+	}
+
+	const folders = Object.values(manifest.exports ?? {}).flatMap((target) => {
+		const source = typeof target === "string" ? target : target.source;
+		const folder = source === undefined ? undefined : HELPER_FOLDER.exec(source)?.[1];
+		return folder === undefined ? [] : [folder];
+	});
+	return [...new Set(folders)];
+}
+
+const helperMutate = readHelperFolders(join(process.cwd(), "package.json")).flatMap((folder) => [
+	`${folder}/**/*.ts`,
+	`!${folder}/**/*.spec.ts`,
+	`!${folder}/**/*.spec-d.ts`,
+]);
 
 /**
  * Stryker's plugin loader reads this export by name.
@@ -90,6 +124,7 @@ export const sharedConfig: PartialStrykerOptions = {
 		"!src/**/*.test-d.ts",
 		"!src/**/*.bench.ts",
 		"!src/**/*.d.ts",
+		...helperMutate,
 	],
 	plugins: [
 		"@stryker-mutator/vitest-runner",

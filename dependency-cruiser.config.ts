@@ -32,11 +32,6 @@ const ERROR_CLASS_MODULES = [
 ].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
 
 const PROTOCOL_MODULES = `^${SOURCE_ROOT}/protocol/(?!.*[.]spec[.]ts$)`;
-const SHARED_VALUE_MODULES = [
-	"src/config/resolved-config.ts",
-	"src/utils/hash.ts",
-	"src/utils/infrastructure-failure.ts",
-].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
 
 const RUN_PIPELINE_TYPES = `^${SOURCE_ROOT}/run/(?:pipeline|seams)[.]ts$`;
 const RUN_SEAM_MODULES = ["src/run/pipeline.ts", "src/run/seams.ts"].map(
@@ -195,11 +190,6 @@ export default createDependencyCruiserConfig({
 				COVERAGE_MAPPER_MODULES,
 				PROTOCOL_MODULES,
 			].flat(),
-		},
-		"unit-helpers-have-no-runtime-production-imports": {
-			comment:
-				"Protocol modules hold wire names and constants, so a fake speaks the real wire. The config defaults and the hash are shared values a fixture would otherwise copy.",
-			targets: [PROTOCOL_MODULES, SHARED_VALUE_MODULES].flat(),
 		},
 		"unit-spec-imports-only-sibling": {
 			comment:

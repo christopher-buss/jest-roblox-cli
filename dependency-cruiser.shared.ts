@@ -26,8 +26,6 @@ export interface CruiserProjectOptions {
 	exclude?: ReadonlyArray<string>;
 	/** The production files allowed to import `node:fs`. */
 	fileSystemSeam?: ReadonlyArray<string> | string;
-	/** Unit helpers that run production code; each is a recorded exemption. */
-	productionUnitHelpers?: ReadonlyArray<string>;
 	/** Project directory, relative to the workspace root. */
 	projectRoot: string;
 	/** Project-specific rules added after the shared rules. */
@@ -57,7 +55,6 @@ export type SharedRuleName =
 	| "neutral-helpers-do-not-touch-real-disk"
 	| "only-file-system-seam-imports-node-fs"
 	| "test-imports-use-package-alias"
-	| "unit-helpers-have-no-runtime-production-imports"
 	| "unit-specs-do-not-import-integration-helpers"
 	| "unit-tier-does-not-import-workspace-helpers"
 	| "unit-tier-does-not-touch-real-disk";
@@ -173,13 +170,11 @@ function createStructureRules(
 
 type TierRuleOptions = Pick<CruiserProjectOptions, "projectRoot" | "sourceRoots" | "testRoot"> & {
 	fileSystemSeam: ReadonlyArray<string> | string | undefined;
-	productionUnitHelpers: ReadonlyArray<string>;
 	unitHelperRoots: ReadonlyArray<string> | undefined;
 };
 
 function createTierRules({
 	fileSystemSeam,
-	productionUnitHelpers,
 	projectRoot,
 	sourceRoots,
 	testRoot,
@@ -198,7 +193,7 @@ function createTierRules({
 	const testAliasRule = {
 		name: "test-imports-use-package-alias" as const,
 		comment:
-			"Imports into the test tree use #test so they do not depend on caller depth; a helper's spec imports its sibling relatively.",
+			"Imports into the test tree use #test so they do not depend on caller depth; a helper's spec or type spec imports its sibling relatively.",
 		severity: "error" as const,
 	};
 	const testAliasTarget = {
@@ -212,7 +207,7 @@ function createTierRules({
 			...testAliasRule,
 			from: {
 				path: pathPrefix(projectRoot),
-				pathNot: [pathPrefix(`${testRoot}/fixtures`), "[.]spec[.]ts$"],
+				pathNot: [pathPrefix(`${testRoot}/fixtures`), "[.]spec(?:-d)?[.]ts$"],
 			},
 			to: {
 				...testAliasTarget,
@@ -222,7 +217,7 @@ function createTierRules({
 		{
 			...testAliasRule,
 			from: {
-				path: `^(${projectDirectory}.+)[.]spec[.]ts$`,
+				path: `^(${projectDirectory}.+)[.]spec(?:-d)?[.]ts$`,
 				pathNot: pathPrefix(`${testRoot}/fixtures`),
 			},
 			to: {
@@ -231,18 +226,6 @@ function createTierRules({
 			},
 		},
 
-		{
-			name: "unit-helpers-have-no-runtime-production-imports",
-			from: {
-				path: unitHelpers,
-				pathNot: productionUnitHelpers.map((helper) => `^${RegExp.escape(helper)}$`),
-			},
-			severity: "error",
-			to: {
-				dependencyTypesNot: ["type-only"],
-				path: production,
-			},
-		},
 		{
 			name: "integration-imports-only-package-interface",
 			from: {
@@ -385,7 +368,6 @@ export function createDependencyCruiserConfig({
 	disabledRules = [],
 	exclude = [],
 	fileSystemSeam,
-	productionUnitHelpers = [],
 	projectRoot,
 	rules,
 	sourceRoots,
@@ -396,7 +378,6 @@ export function createDependencyCruiserConfig({
 	assertTypeScriptResolves();
 	const tierRules = createTierRules({
 		fileSystemSeam,
-		productionUnitHelpers,
 		projectRoot,
 		sourceRoots,
 		testRoot,

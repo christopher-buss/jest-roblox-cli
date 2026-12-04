@@ -60,18 +60,6 @@ const UNSAFE_IN_LITERAL_PATTERN = /["\\\n\r]/u;
 const PLACE_MISMATCH_PATTERN = new RegExp(`^${PLACE_MISMATCH}:([0-9]+)$`);
 
 /**
- * A refusal as the guard writes it. The guard itself builds this in Luau, so
- * nothing in production calls this. It is here so a fake task standing in for
- * a guarded one speaks the format rather than respelling it.
- *
- * @param bootedVersion - The version the task found itself running.
- * @returns The task output a refusing task returns.
- */
-export function formatPlaceMismatch(bootedVersion: number): string {
-	return `${PLACE_MISMATCH}:${String(bootedVersion)}`;
-}
-
-/**
  * The guard, as one Luau statement: a task that booted anything other than the
  * place the host published names the version it did boot and returns instead of
  * running, so the host can relaunch that one task pinned.

@@ -8,7 +8,6 @@ export default mergeConfig(
 		test: {
 			coverage: {
 				exclude: ["src/**/*-types.ts", "src/**/*.d.ts"],
-				include: ["src/**/*.ts"],
 				reporter: ["text", "json", "json-summary"],
 			},
 			projects: [
@@ -32,7 +31,7 @@ export default mergeConfig(
 							build: true,
 							checker: "tsrs",
 							enabled: true,
-							include: ["src/**/*.spec-d.ts"],
+							include: ["src/**/*.spec-d.ts", "test/helpers/**/*.spec-d.ts"],
 							only: true,
 							tsconfig: "./tsconfig.spec.json",
 						},

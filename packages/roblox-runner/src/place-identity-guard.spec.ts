@@ -1,11 +1,7 @@
 import { describe, it } from "vitest";
 
 import type { ExpectedPlaceIdentity } from "./place-identity-guard.ts";
-import {
-	formatPlaceMismatch,
-	placeIdentityGuardSource,
-	readRefusedPlaceVersion,
-} from "./place-identity-guard.ts";
+import { placeIdentityGuardSource, readRefusedPlaceVersion } from "./place-identity-guard.ts";
 
 describe(placeIdentityGuardSource, () => {
 	it("should compare the stamped content id when the host holds one", ({ expect }) => {
@@ -48,14 +44,6 @@ describe(placeIdentityGuardSource, () => {
 		expect.assertions(1);
 
 		expect(() => placeIdentityGuardSource({ contentId })).toThrow(/cannot be embedded/);
-	});
-});
-
-describe(formatPlaceMismatch, () => {
-	it("should write what the guard writes, so a fake task can stand in for one", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(formatPlaceMismatch(118)).toBe("ROBLOX_RUNNER_PLACE_MISMATCH:118");
 	});
 });
 

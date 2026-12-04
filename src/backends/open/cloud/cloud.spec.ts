@@ -7,7 +7,7 @@ import type {
 	UploadPlaceOptions,
 	UploadPlaceResult,
 } from "@isentinel/roblox-runner";
-import { formatPlaceMismatch, PLACE_MISMATCH } from "@isentinel/roblox-runner/testing";
+import { formatPlaceMismatch, PLACE_MISMATCH } from "@isentinel/roblox-runner/testing/unit";
 
 import * as path from "node:path";
 import { describe, it, vi } from "vitest";

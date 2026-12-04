@@ -24,16 +24,16 @@
 			"default": "./dist/index.mjs"
 		},
 		"./package.json": "./package.json",
-		"./testing": {
-			"source": "./src/testing.ts",
-			"types": "./dist/testing.d.mts",
-			"default": "./dist/testing.mjs"
+		"./testing/unit": {
+			"source": "./test/helpers/unit/index.ts",
+			"default": "./test/helpers/unit/index.ts"
 		}
 	},
 	"types": "./dist/index.d.mts",
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"test/helpers"
 	],
 	"scripts": {
 		"boundaries": "cd ../.. && dependency-cruiser --config packages/roblox-runner/dependency-cruiser.config.ts --output-type err -- packages/roblox-runner/src packages/roblox-runner/test",

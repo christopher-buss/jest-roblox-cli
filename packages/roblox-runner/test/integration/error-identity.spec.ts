@@ -7,12 +7,10 @@ import {
 import {
 	ExecutionTimeoutError,
 	OcaleRunner,
-	readRefusedPlaceVersion,
 	TaskQuotaError,
 	TaskStallError,
 	TaskSubmitError,
 } from "@isentinel/roblox-runner";
-import { formatPlaceMismatch } from "@isentinel/roblox-runner/testing";
 
 import { assert, describe, it, vi } from "vitest";
 
@@ -136,13 +134,5 @@ describe("public error identity", () => {
 		expect(caught).toBeInstanceOf(Error);
 		expect(caught).not.toBeInstanceOf(ExecutionTimeoutError);
 		expect(caught).not.toBeInstanceOf(TaskSubmitError);
-	});
-});
-
-describe("testing entry point", () => {
-	it("should format a refusal the package root reads back", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(readRefusedPlaceVersion(formatPlaceMismatch(7))).toBe(7);
 	});
 });

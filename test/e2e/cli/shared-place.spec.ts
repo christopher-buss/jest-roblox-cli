@@ -1,4 +1,4 @@
-import { PLACE_MISMATCH } from "@isentinel/roblox-runner/testing";
+import { PLACE_MISMATCH } from "@isentinel/roblox-runner/testing/unit";
 
 import * as fs from "node:fs";
 import * as path from "node:path";
