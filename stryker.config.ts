@@ -37,7 +37,7 @@ const config: PartialStrykerOptions = {
 	],
 	timeoutMS: 10_000,
 	tsconfigFile: "tsconfig.json",
-	vitest: vitestOptions(join(import.meta.dirname, "vitest.stryker.config.ts")),
+	vitest: vitestOptions(join(import.meta.dirname, "vitest.config.ts")),
 };
 
 export default config;

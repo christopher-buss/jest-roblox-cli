@@ -14,7 +14,7 @@ const config: PartialStrykerOptions = {
 		"!src/wasm/parser-embedded.ts",
 	],
 	tsconfigFile: "tsconfig.json",
-	vitest: vitestOptions(fileURLToPath(new URL("./vitest.stryker.config.ts", import.meta.url))),
+	vitest: vitestOptions(fileURLToPath(new URL("./vitest.config.ts", import.meta.url))),
 };
 
 export default config;

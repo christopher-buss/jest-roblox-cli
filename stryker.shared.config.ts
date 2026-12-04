@@ -70,6 +70,10 @@ export const strykerPlugins: Array<ValuePlugin<PluginKind.Ignore>> = [
 export interface VitestRunnerOptions {
 	/** The Vitest config file Stryker runs. */
 	configFile: string;
+	/** The Vitest test and hook timeout of each mutant run, in milliseconds. */
+	mutantTimeout?: number;
+	/** The Vitest projects Stryker runs. */
+	project?: Array<string>;
 	/** Whether mutant runs reuse the Vitest pool worker. */
 	reuseWorkers?: boolean;
 }
@@ -93,7 +97,7 @@ export function scopedBreak(floor: number): null | number {
  * @returns The options for the config's `vitest` key.
  */
 export function vitestOptions(configFile: string): VitestRunnerOptions {
-	return { configFile, reuseWorkers: true };
+	return { configFile, mutantTimeout: 100, project: ["unit"], reuseWorkers: true };
 }
 
 /** Stryker options every project's config starts from. */

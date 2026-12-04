@@ -10,7 +10,7 @@ const config: PartialStrykerOptions = {
 	...sharedConfig,
 	mutate: [...(sharedConfig.mutate ?? []), "!src/ports.ts"],
 	tsconfigFile: "tsconfig.json",
-	vitest: vitestOptions(join(import.meta.dirname, "vitest.stryker.config.ts")),
+	vitest: vitestOptions(join(import.meta.dirname, "vitest.config.ts")),
 };
 
 export default config;

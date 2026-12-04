@@ -29,10 +29,8 @@
 		"luau-raw-plugin.ts",
 		"scripts/*.ts",
 		"stryker.config.ts",
-		"vitest.stryker.config.ts",
 		"dependency-cruiser.config.ts",
 		"../../vitest.shared.ts",
-		"../../vitest.stryker.shared.ts",
 		"../../dependency-cruiser.shared.ts",
 		"../../stryker.shared.config.ts"
 	]

@@ -9,7 +9,7 @@ import {
 const config: PartialStrykerOptions = {
 	...sharedConfig,
 	tsconfigFile: "tsconfig.json",
-	vitest: vitestOptions(join(import.meta.dirname, "vitest.stryker.config.ts")),
+	vitest: vitestOptions(join(import.meta.dirname, "vitest.config.ts")),
 };
 
 export default config;

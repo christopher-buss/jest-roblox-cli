@@ -4,7 +4,7 @@ import { defineConfig, mergeConfig } from "vitest/config";
 
 import { sharedConfig, unitProject } from "../../vitest.shared.ts";
 
-export const setupFiles = ["./test/setup/load-fetch.ts"];
+const setupFiles = ["./test/setup/load-fetch.ts"];
 
 export default mergeConfig(
 	sharedConfig,

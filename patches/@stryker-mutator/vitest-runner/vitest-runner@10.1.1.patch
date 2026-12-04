@@ -1,8 +1,8 @@
 diff --git a/dist/schema/vitest-runner-options.json b/dist/schema/vitest-runner-options.json
-index 83dcd9436513c2dd6a3f67a465275cc6a622f298..9857fbdbe73c597cdef3c9eab4442ae49eb9a8f1 100644
+index 83dcd9436513c2dd6a3f67a465275cc6a622f298..a0bacf64afcc55ae78e67eeca4956a3d80a71342 100644
 --- a/dist/schema/vitest-runner-options.json
 +++ b/dist/schema/vitest-runner-options.json
-@@ -29,6 +29,11 @@
+@@ -29,6 +29,23 @@
                      "type": "string",
                      "enum": ["threads", "forks", "vmThreads", "vmForks"],
                      "default": "threads"
@@ -11,6 +11,18 @@ index 83dcd9436513c2dd6a3f67a465275cc6a622f298..9857fbdbe73c597cdef3c9eab4442ae4
 +                    "description": "Reuse the Vitest pool worker between test runs instead of starting a new one for each mutant. Applies only to projects with `isolate: false` that use the `threads` or `forks` pool, without browser mode. Requires Vitest 4.0.16 or higher. Disabled by default because it uses Vitest's experimental custom pool API and `vitest/worker`",
 +                    "type": "boolean",
 +                    "default": false
++                },
++                "project": {
++                    "description": "Configure the `--project <name>` command line option to select one or more named projects out of a Vitest config with `projects`, instead of running every project it defines",
++                    "type": "array",
++                    "items": {
++                        "type": "string"
++                    }
++                },
++                "mutantTimeout": {
++                    "description": "The Vitest test and hook timeout, in milliseconds, of each mutant run. The dry run keeps the timeouts of each project's config. Defaults to the timeouts of each project's config",
++                    "type": "number",
++                    "exclusiveMinimum": 0
                  }
              }
          }
@@ -315,7 +327,7 @@ index 7c6eedeb4a8ec308a53a246c73a3e15cca15b949..3afd08c4cf9bf742224df515fe4ae267
  function collectTestName({ name, suite, }, separator) {
      const nameParts = [name];
 diff --git a/dist/src/vitest-test-runner.js b/dist/src/vitest-test-runner.js
-index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ebc1bef65b5460cfef8c8ab0cddb80919b0582f8 100644
+index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e89b220db 100644
 --- a/dist/src/vitest-test-runner.js
 +++ b/dist/src/vitest-test-runner.js
 @@ -7,6 +7,8 @@ import { commonTokens, tokens, } from '@stryker-mutator/api/plugin';
@@ -338,7 +350,15 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ebc1bef65b5460cfef8c8ab0cddb8091
      constructor(options, log, globalNamespace) {
          this.log = log;
          this.globalNamespace = globalNamespace;
-@@ -149,12 +153,34 @@ export class VitestTestRunner {
+@@ -137,6 +141,7 @@ export class VitestTestRunner {
+             dir: this.options.vitest.dir,
+             bail: this.options.disableBail ? 0 : 1,
+             onConsoleLog: () => false,
++            project: this.options.vitest.project,
+         });
+         this.ctx.provide('globalNamespace', this.globalNamespace);
+         this.ctx.provide('isGreaterThanVitest4Point1', semver.gte(vitestWrapper.version, '4.1.0'));
+@@ -149,12 +154,34 @@ export class VitestTestRunner {
              ];
              project.config.browser.screenshotFailures = false;
          });
@@ -373,15 +393,16 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ebc1bef65b5460cfef8c8ab0cddb8091
          // If testFilter is provided, use those files directly instead of relying on related files
          // We still need to pass relatedFiles for vitest to properly resolve the test files
          const testResult = testFilesProvided(options)
-@@ -181,6 +207,7 @@ export class VitestTestRunner {
+@@ -181,6 +208,8 @@ export class VitestTestRunner {
      }
      async mutantRun(options) {
          this.ctx.provide('mode', 'mutant');
 +        this.#setIncludeTaskLocation(false);
++        this.#setMutantTimeout();
          this.ctx.provide('hitLimit', options.hitLimit);
          this.ctx.provide('mutantActivation', options.mutantActivation);
          this.ctx.provide('activeMutant', options.activeMutant.id);
-@@ -192,8 +219,24 @@ export class VitestTestRunner {
+@@ -192,8 +221,38 @@ export class VitestTestRunner {
          const timeOut = determineHitLimitReached(hitCount, options.hitLimit);
          return toMutantRunResult(timeOut ?? dryRunResult);
      }
@@ -392,6 +413,20 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ebc1bef65b5460cfef8c8ab0cddb8091
 +        this.ctx.config.includeTaskLocation = includeTaskLocation;
 +        this.ctx.projects.forEach((project) => {
 +            project.config.includeTaskLocation = includeTaskLocation;
++        });
++    }
++    /**
++     * `vi.setConfig` in a setup file cannot do this: it saves the config one time per worker and
++     * restores that copy after each file, so a reused worker gets an old `testNamePattern` back.
++     */
++    #setMutantTimeout() {
++        const timeout = this.options.vitest.mutantTimeout;
++        if (timeout === undefined) {
++            return;
++        }
++        this.ctx.projects.forEach((project) => {
++            project.config.testTimeout = timeout;
++            project.config.hookTimeout = timeout;
 +        });
 +    }
      async run({ testIds = [], relatedFiles, testFiles: explicitTestFiles, } = {}) {
@@ -406,7 +441,7 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ebc1bef65b5460cfef8c8ab0cddb8091
          this.ctx.config.related =
              this.options.vitest.related && relatedFiles
                  ? relatedFiles.map(normalizeFileName)
-@@ -315,7 +358,23 @@ export class VitestTestRunner {
+@@ -315,7 +374,23 @@ export class VitestTestRunner {
              return fs.promises.rm(this.localSetupFile, { force: true });
          });
          await this.ctx?.close();

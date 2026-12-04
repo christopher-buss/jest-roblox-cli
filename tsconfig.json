@@ -23,7 +23,6 @@
 	"include": [
 		"*.config.ts",
 		"vitest.shared.ts",
-		"vitest.stryker.shared.ts",
 		"dependency-cruiser.shared.ts",
 		"oxlint.mirror.ts",
 		"oxlint.shared.ts"
