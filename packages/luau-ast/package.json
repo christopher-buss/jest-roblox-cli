@@ -21,37 +21,31 @@
 	"exports": {
 		".": {
 			"source": "./src/index.ts",
-			"types": "./dist/index.d.mts",
-			"default": "./dist/index.mjs"
+			"default": "./src/index.ts"
 		},
 		"./ast": {
 			"source": "./src/ast-types.ts",
-			"types": "./dist/ast.d.mts",
-			"default": "./dist/ast.mjs"
+			"default": "./src/ast-types.ts"
 		},
 		"./compiler": {
 			"source": "./src/compiler.ts",
-			"types": "./dist/compiler.d.mts",
-			"default": "./dist/compiler.mjs"
+			"default": "./src/compiler.ts"
 		},
 		"./cst": {
 			"source": "./src/cst/cst.ts",
-			"types": "./dist/cst.d.mts",
-			"default": "./dist/cst.mjs"
+			"default": "./src/cst/cst.ts"
 		},
 		"./package.json": "./package.json",
 		"./parser": {
 			"source": "./src/parser.ts",
-			"types": "./dist/parser.d.mts",
-			"default": "./dist/parser.mjs"
+			"default": "./src/parser.ts"
 		},
 		"./visit": {
 			"source": "./src/visit.ts",
-			"types": "./dist/visit.d.mts",
-			"default": "./dist/visit.mjs"
+			"default": "./src/visit.ts"
 		}
 	},
-	"types": "./dist/index.d.mts",
+	"types": "./src/index.ts",
 	"files": [
 		"dist",
 		"src"

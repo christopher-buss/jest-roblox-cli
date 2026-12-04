@@ -10,7 +10,8 @@ const sourceEntry = resolve(dirname(fileURLToPath(import.meta.url)), "../src/cli
 
 registerHooks({ load, resolve: resolveLuau });
 
+const packaged = new URL("../dist/cli.mjs", import.meta.url);
 const { main } = existsSync(sourceEntry)
 	? await import("../src/cli.ts")
-	: await import("../dist/cli.mjs");
+	: await import(packaged.href);
 await main();

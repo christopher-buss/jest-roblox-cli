@@ -22,8 +22,8 @@
 			"default": "./src/integration.ts"
 		},
 		"./jest-extended": {
-			"types": "./src/vitest-jest-extended.d.ts",
-			"source": "./src/vitest-jest-extended.d.ts"
+			"source": "./src/vitest-jest-extended.d.ts",
+			"types": "./src/vitest-jest-extended.d.ts"
 		},
 		"./package.json": "./package.json",
 		"./setup/jest-extended": {

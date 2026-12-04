@@ -28,20 +28,20 @@
 	"exports": {
 		".": {
 			"source": "./src/index.ts",
-			"default": "./dist/index.mjs"
+			"default": "./src/index.ts"
 		},
 		"./api": {
 			"source": "./src/api.ts",
-			"default": "./dist/api.mjs"
+			"default": "./src/api.ts"
 		},
 		"./cli": {
 			"source": "./src/cli.ts",
-			"default": "./dist/cli.mjs"
+			"default": "./src/cli.ts"
 		},
 		"./loader": "./loaders/luau-raw.mjs",
 		"./package.json": "./package.json"
 	},
-	"types": "./dist/index.d.mts",
+	"types": "./src/index.ts",
 	"bin": {
 		"jest-roblox": "./bin/jest-roblox.js"
 	},
@@ -58,7 +58,7 @@
 	],
 	"scripts": {
 		"bench": "vitest bench --project \"unit (bench)\"",
-		"boundaries": "dependency-cruiser --config dependency-cruiser.config.ts --output-type err --exclude \"^(?:dist|test/e2e/fixtures)/|/[.]tmp/|^[.][.]/dist/\" -- src scripts loaders bin test",
+		"boundaries": "dependency-cruiser --config dependency-cruiser.config.ts --output-type err --exclude \"^(?:dist|test/e2e/fixtures)/|/[.]tmp/\" -- src scripts loaders bin test",
 		"build": "pnpm build:packages && pnpm build:bundle && tsdown && pnpm build:plugin",
 		"build:bundle": "weld",
 		"build:packages": "pnpm -r --filter !@isentinel/jest-roblox run build",
@@ -188,6 +188,7 @@
 			"./cli": "./dist/cli.mjs",
 			"./loader": "./loaders/luau-raw.mjs",
 			"./package.json": "./package.json"
-		}
+		},
+		"types": "./dist/index.d.mts"
 	}
 }

@@ -211,7 +211,6 @@ export default createDependencyCruiserConfig({
 	exclude: [
 		`^${RegExp.escape(E2E_ROOT)}/fixtures/`,
 		`^${RegExp.escape(PROJECT_ROOT)}/[.]standalone/`,
-		"^[.][.]/dist/",
 	],
 	fileSystemSeam: [
 		"src/utils/file-system.ts",

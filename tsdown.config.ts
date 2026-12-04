@@ -20,6 +20,8 @@ function luauRawPlugin() {
 	};
 }
 
+const ENTRY_NAMES = ["index", "api", "cli"];
+
 // cspell:ignore giget
 const SEA_STUB_MODULES = new Set(["@typescript/native", "giget", "oxc-parser"]);
 
@@ -63,9 +65,26 @@ function sortExports(exportsMap: ExportsMap): ExportsMap {
 	return Object.fromEntries(sorted);
 }
 
-function customizeExports(exportsMap: ExportsMap): ExportsMap {
+function sourceExports(names: ReadonlyArray<string>): Record<string, Record<string, string>> {
+	return Object.fromEntries(
+		names.map((name) => {
+			const source = `./src/${name}.ts`;
+			const conditions = Object.fromEntries([
+				["source", source],
+				["default", source],
+			]);
+			return [name === "index" ? "." : `./${name}`, conditions];
+		}),
+	);
+}
+
+function customizeExports(
+	exportsMap: ExportsMap,
+	{ isPublish }: { isPublish: boolean },
+): ExportsMap {
 	return sortExports({
 		...exportsMap,
+		...(isPublish ? {} : sourceExports(ENTRY_NAMES)),
 		"./loader": "./loaders/luau-raw.mjs",
 	});
 }
@@ -91,7 +110,7 @@ export default defineConfig([
 			build: true,
 			tsconfig: "tsconfig.lib.json",
 		},
-		entry: ["src/index.ts", "src/api.ts", "src/cli.ts", "!src/**/*.spec.ts"],
+		entry: [...ENTRY_NAMES.map((name) => `src/${name}.ts`), "!src/**/*.spec.ts"],
 		exports: {
 			customExports: customizeExports,
 			devExports: "source",
