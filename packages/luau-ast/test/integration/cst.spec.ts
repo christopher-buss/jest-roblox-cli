@@ -18,7 +18,7 @@ function bindingsNamed(root: CstRoot, name: string): Array<number> {
 }
 
 function reverseKeys<T>(value: T): T;
-function reverseKeys(value: unknown): unknown {
+function reverseKeys<T>(value: T): unknown {
 	if (Array.isArray(value)) {
 		return value.map(reverseKeys);
 	}

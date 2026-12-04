@@ -2,6 +2,8 @@ import type { OpenCloudError } from "@bedrock-rbx/ocale";
 import { ApiError, NetworkError, PollTimeoutError } from "@bedrock-rbx/ocale";
 import type { FailedTask, LuauExecutionTaskRef } from "@bedrock-rbx/ocale/luau-execution";
 
+import { type } from "arktype";
+
 export interface PollContext {
 	readonly bootProven: boolean;
 	readonly hasDefaultBudget: boolean;
@@ -20,6 +22,8 @@ const FAILURE_LOG_MESSAGE_LIMIT = 400;
 const TASK_DEADLINE_GRACE_MS = 45_000;
 
 const MAX_TASK_TIMEOUT_SECONDS = 300;
+
+const taskFieldsSchema = type("Record<string, unknown>");
 
 export function resolveBudgets(
 	timeout: number,
@@ -50,7 +54,8 @@ export function describeTaskRef(ref: LuauExecutionTaskRef): string {
 }
 
 export function readTaskField(task: unknown, key: string): unknown {
-	return Reflect.get(Object(task), key);
+	const fields = taskFieldsSchema(task);
+	return fields instanceof type.errors ? undefined : fields[key];
 }
 
 export function toPollError(err: OpenCloudError, context: PollContext): Error {

@@ -43,7 +43,7 @@ describe(createWasmRuntime, () => {
 		expect.assertions(1);
 
 		const { exports } = parserExports();
-		Reflect.set(exports, key, undefined);
+		exports[key] = undefined;
 
 		expect(() => createWasmRuntime(() => exports)).toThrow(
 			"wasm module must export the wrapper surface",

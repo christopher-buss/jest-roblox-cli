@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { callWasm, instantiateWasm } from "./host.ts";
+import type { WasmModuleExports } from "./host.ts";
 import { luauParserWasmBase64 } from "./parser-embedded.ts";
 
 export const PARSE_ERROR_MARKER = "";
@@ -61,9 +62,7 @@ export function createWasmRuntime(
 	};
 }
 
-function isWasmExports(
-	value: Record<string, unknown>,
-): value is Record<string, unknown> & WasmExports {
+function isWasmExports(value: WasmModuleExports): value is WasmExports & WasmModuleExports {
 	return (
 		typeof value["_initialize"] === "function" &&
 		typeof value["free"] === "function" &&

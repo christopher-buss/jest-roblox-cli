@@ -124,4 +124,5 @@ const CLI_ONLY_OPTIONS = {
 	>;
 };
 
-export const CLI_ONLY_ROWS: ReadonlyArray<OptionRow> = rowsOf("cli", CLI_ONLY_OPTIONS);
+export const CLI_ONLY_ROWS: ReadonlyArray<OptionRow<Exclude<CliOnlyKey, "files" | "related">>> =
+	rowsOf("cli", CLI_ONLY_OPTIONS);

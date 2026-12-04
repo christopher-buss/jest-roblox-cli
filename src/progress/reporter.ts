@@ -88,7 +88,10 @@ class RunProgressReporter implements RunProgress {
 			return;
 		}
 
-		const unfinished = [...this.records.values()].filter((record) => record.state === "active");
+		const unfinished = this.records
+			.values()
+			.filter((record) => record.state === "active")
+			.toArray();
 		for (const record of unfinished) {
 			record.state = "unfinished";
 		}

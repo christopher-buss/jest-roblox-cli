@@ -1,5 +1,6 @@
 import { isRojoTreeNode } from "@isentinel/rojo-utils";
 
+import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import * as path from "node:path";
 
@@ -9,6 +10,7 @@ import { hashBuffer } from "../../utils/hash.ts";
 import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
 import { buildWithRojoAsync } from "../../utils/rojo-builder.ts";
 import { readGlobIgnorePaths } from "../glob-ignore.ts";
+import { isJsonObject } from "../relativize-paths.ts";
 import { findStage } from "../stage.ts";
 import type { PinnedMount } from "./mount-scan.ts";
 import { findPinnedMounts } from "./mount-scan.ts";
@@ -63,8 +65,10 @@ export async function demotePinnedMountsAsync({
 		shadowDirectory,
 	});
 
-	Reflect.set(project, "globIgnorePaths", [...ignores]);
-	return JSON.stringify(project, undefined, 2);
+	assert(isJsonObject(project), "a rojo project is a JSON object");
+	const file: JSONObject = project;
+	file["globIgnorePaths"] = [...ignores];
+	return JSON.stringify(file, undefined, 2);
 }
 
 function sourceDigest(source: string): string {
@@ -78,9 +82,11 @@ function foldPinnedClasses(xml: string): string {
 			return match;
 		}
 
-		const kept = [...String(body).matchAll(XML_PROPERTY)]
+		const kept = String(body)
+			.matchAll(XML_PROPERTY)
 			.filter((property) => INSTANCE_PROPERTIES.has(String(property[2])))
 			.map((property) => `\n      ${property[0]}`)
+			.toArray()
 			.join("");
 		return `${open}${kept}\n    ${close}`;
 	});

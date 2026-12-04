@@ -21,7 +21,9 @@ interface WasmCall {
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
-export function instantiateWasm(base64: string): Record<string, unknown> {
+export type WasmModuleExports = Readonly<Record<string, unknown>>;
+
+export function instantiateWasm(base64: string): WasmModuleExports {
 	const module = new WebAssembly.Module(Buffer.from(base64, "base64"));
 	const instance = new WebAssembly.Instance(module, {
 		env: {

@@ -5,7 +5,7 @@ import { createCompilerWasmRuntime } from "./compiler-runtime.ts";
 function compilerExports() {
 	const compile = vi.fn<(...args: Array<number>) => number>(() => 512);
 	const initialize = vi.fn<() => void>();
-	const exports = Object.fromEntries([
+	const exports = Object.fromEntries<readonly [string, unknown]>([
 		["_initialize", initialize],
 		["compile_with_statistics", compile],
 		["free", () => {}],
@@ -23,7 +23,7 @@ describe(createCompilerWasmRuntime, () => {
 			expect.assertions(1);
 
 			const { exports } = compilerExports();
-			Reflect.set(exports, key, undefined);
+			exports[key] = undefined;
 
 			expect(() => createCompilerWasmRuntime(() => exports)).toThrow(
 				"compiler wasm must export the wrapper surface",

@@ -23,7 +23,7 @@ interface ExecuteStub {
 	executeCalls: Array<ExecuteRequest>;
 }
 
-interface DispatchShape {
+interface DispatchCase {
 	jobs: [ConfiguredJob, ...Array<ConfiguredJob>];
 	parallel?: ParallelOption;
 	script?: string;
@@ -42,7 +42,7 @@ function createExecuteStub(handler: ExecuteHandler): ExecuteStub {
 	};
 }
 
-function shardingOf({ parallel, script, workspace }: DispatchShape): OpenCloudSharding {
+function shardingOf({ parallel, script, workspace }: DispatchCase): OpenCloudSharding {
 	if (script !== undefined) {
 		return { bail: false, kind: "work-stealing", parallel };
 	}
@@ -54,17 +54,17 @@ function shardingOf({ parallel, script, workspace }: DispatchShape): OpenCloudSh
 	return { kind: "static", parallel };
 }
 
-async function dispatchAsync(stub: ExecuteStub, shape: DispatchShape) {
+async function dispatchAsync(stub: ExecuteStub, dispatchCase: DispatchCase) {
 	return dispatchJobsAsync({
 		executeAsync: stub.executeAsync,
-		jobs: shape.jobs,
+		jobs: dispatchCase.jobs,
 		prepareStealingAsync: async () => {
-			return "stealing" in shape
-				? shape.stealing
-				: { script: shape.script ?? "", streaming: undefined };
+			return "stealing" in dispatchCase
+				? dispatchCase.stealing
+				: { script: dispatchCase.script ?? "", streaming: undefined };
 		},
-		runSettings: shape.jobs[0].config,
-		sharding: shardingOf(shape),
+		runSettings: dispatchCase.jobs[0].config,
+		sharding: shardingOf(dispatchCase),
 		version: { bootProven: true, versionNumber: 7 },
 	});
 }

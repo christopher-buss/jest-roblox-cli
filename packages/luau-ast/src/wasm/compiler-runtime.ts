@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { luauCompilerWasmBase64 } from "./compiler-embedded.ts";
 import { callWasm, instantiateWasm } from "./host.ts";
+import type { WasmModuleExports } from "./host.ts";
 
 /** The raw JSON surface exposed by the compiler wrapper. */
 export interface CompilerWasmRuntime {
@@ -53,8 +54,8 @@ export function createCompilerWasmRuntime(
 }
 
 function isCompilerWasmExports(
-	value: Record<string, unknown>,
-): value is CompilerWasmExports & Record<string, unknown> {
+	value: WasmModuleExports,
+): value is CompilerWasmExports & WasmModuleExports {
 	return (
 		typeof value["_initialize"] === "function" &&
 		typeof value["compile_with_statistics"] === "function" &&

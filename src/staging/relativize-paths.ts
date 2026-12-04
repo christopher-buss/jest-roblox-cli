@@ -6,6 +6,10 @@ import * as path from "node:path";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { readDeclaredGlobIgnorePaths } from "./glob-ignore.ts";
 
+export function isJsonObject(value: JSONValue): value is JSONObject {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function relativizeProjectPaths(projectJson: string, projectDirectory: string): string {
 	const project = JSON.parse(projectJson);
 	assert(isJsonObject(project), "a rojo project is a JSON object");
@@ -23,10 +27,6 @@ function relativizeMount(mount: string, projectDirectory: string): string {
 	return path.isAbsolute(mount)
 		? normalizeWindowsPath(path.relative(projectDirectory, mount))
 		: mount;
-}
-
-function isJsonObject(value: JSONValue): value is JSONObject {
-	return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function rewrite(value: JSONValue, projectDirectory: string): JSONValue {

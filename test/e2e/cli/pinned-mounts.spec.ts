@@ -61,7 +61,12 @@ describe.skipIf(!rojoOnPath())("staged pinned classes", () => {
 		const staged = descendants(nodeAt(readPlaceTree(placeFile), STAGE_PATH));
 		const stagedClasses = new Set(staged.map((node) => node.instanceClass));
 
-		expect([...stagedClasses].filter((entry) => PINNED_CLASSES.has(entry))).toStrictEqual([]);
+		expect(
+			stagedClasses
+				.values()
+				.filter((entry) => PINNED_CLASSES.has(entry))
+				.toArray(),
+		).toStrictEqual([]);
 		expect(stagedClasses).toContain("ModuleScript");
 	});
 

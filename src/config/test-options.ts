@@ -84,7 +84,7 @@ const PROJECT_ONLY_OPTIONS = {
 	readonly [K in ProjectOnlyKey]-?: ConfigRow<K, ProjectTestConfig[K]>;
 };
 
-export const PROJECT_TEST_ROWS: ReadonlyArray<OptionRow> = [
+export const PROJECT_TEST_ROWS: ReadonlyArray<OptionRow<keyof ProjectTestConfig>> = [
 	...rowsOf("test-shared", SHARED_TEST_OPTIONS),
 	...rowsOf("project", PROJECT_ONLY_OPTIONS),
 ];
@@ -221,7 +221,7 @@ const GLOBAL_ONLY_OPTIONS = {
 	readonly [K in GlobalOnlyKey]-?: ConfigRow<K, GlobalTestConfig[K]>;
 };
 
-export const GLOBAL_TEST_ROWS: ReadonlyArray<OptionRow> = [
+export const GLOBAL_TEST_ROWS: ReadonlyArray<OptionRow<keyof GlobalTestConfig>> = [
 	...rowsOf("test-shared", SHARED_TEST_OPTIONS),
 	...rowsOf("test-global", GLOBAL_ONLY_OPTIONS),
 ];

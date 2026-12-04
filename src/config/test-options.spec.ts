@@ -22,6 +22,8 @@ describe("test options", () => {
 	it("should leave the project-only root key out of the root test block", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(GLOBAL_TEST_ROWS.map(({ key }) => key)).not.toContain("root");
+		const keys: ReadonlyArray<string> = GLOBAL_TEST_ROWS.map(({ key }) => key);
+
+		expect(keys).not.toContain("root");
 	});
 });

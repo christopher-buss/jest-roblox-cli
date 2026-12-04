@@ -6,7 +6,7 @@ import { countLinesThroughLastDirective } from "./directive-header.ts";
 
 const luauParser = loadLuauParser();
 
-const SHAPES = [
+const DIRECTIVE_HEADERS = [
 	"--!strict\n--!native\nlocal x = 1",
 	"local x = 1\n--!native",
 	"--!strict\n\n--!native\nlocal x = 1",
@@ -136,6 +136,8 @@ describe(countLinesThroughLastDirective, () => {
 	it("should agree with the Luau parser on every shape", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(SHAPES.map(countFor)).toStrictEqual(SHAPES.map(parsedDirectiveLines));
+		expect(DIRECTIVE_HEADERS.map(countFor)).toStrictEqual(
+			DIRECTIVE_HEADERS.map(parsedDirectiveLines),
+		);
 	});
 });

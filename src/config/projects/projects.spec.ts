@@ -3,6 +3,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import type { PathKind, RojoTreeNode } from "@isentinel/rojo-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import { type } from "arktype";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
@@ -553,13 +554,15 @@ describe("project resolution", () => {
 			rootConfig,
 		});
 
+		const fields = type("Record<string, unknown>").assert(result.config);
+
 		expect({
-			displayName: Reflect.get(result.config, "displayName"),
-			exclude: Reflect.get(result.config, "exclude"),
-			include: Reflect.get(result.config, "include"),
-			outDir: Reflect.get(result.config, "outDir"),
-			root: Reflect.get(result.config, "root"),
-			typecheck: Reflect.get(result.config, "typecheck"),
+			displayName: fields["displayName"],
+			exclude: fields["exclude"],
+			include: fields["include"],
+			outDir: fields["outDir"],
+			root: fields["root"],
+			typecheck: fields["typecheck"],
 		}).toStrictEqual({
 			displayName: undefined,
 			exclude: undefined,

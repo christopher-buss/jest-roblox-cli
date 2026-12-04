@@ -3,11 +3,12 @@ import { parseArgs as nodeParseArgs } from "node:util";
 
 import { BARE_FLAG_VALUE } from "../config/option-parsers.ts";
 import type { AnyCliFlag } from "../config/option-row.ts";
+import type { OptionKey } from "../config/options.ts";
 import { OPTION_ROWS } from "../config/options.ts";
 import type { CliOptions } from "../config/resolved-config.ts";
 
 interface FlaggedRow {
-	readonly key: string;
+	readonly key: OptionKey;
 	readonly cli: AnyCliFlag;
 }
 
@@ -43,8 +44,9 @@ export function parseArgs(args: Array<string>): CliOptions {
 	});
 
 	const options: CliOptions = {};
+	const fields: Partial<Record<OptionKey, unknown>> = options;
 	for (const { key, cli } of FLAGGED_ROWS) {
-		Reflect.set(options, key, readFlag(cli, values));
+		fields[key] = readFlag(cli, values);
 	}
 
 	if (options.typecheckOnly === true) {

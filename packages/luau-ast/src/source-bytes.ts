@@ -82,6 +82,11 @@ export const BYTE_SPACE = 0x20;
 /** The horizontal tab byte. */
 export const BYTE_TAB = 0x09;
 
+interface LinePosition {
+	column: number;
+	line: number;
+}
+
 /**
  * Index a Luau source for byte-offset math against parser spans.
  *
@@ -232,7 +237,7 @@ function lineAt(offset: number, lineStarts: Array<number>): number {
 	return low + 1;
 }
 
-function positionAt(offset: number, lineStarts: Array<number>): { column: number; line: number } {
+function positionAt(offset: number, lineStarts: Array<number>): LinePosition {
 	const line = lineAt(offset, lineStarts);
 	const start = lineStarts[line - 1];
 	assert(start !== undefined, "lineAt answers a line inside the array");

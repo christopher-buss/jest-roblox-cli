@@ -97,8 +97,8 @@ export interface CliOnlyRow<V> {
 	readonly workspace?: WorkspaceResolution;
 }
 
-export interface OptionRow {
-	readonly key: string;
+export interface OptionRow<Key extends string = string> {
+	readonly key: Key;
 	readonly cli?: AnyCliFlag;
 	readonly jest?: true;
 	readonly joinsBase?: true;
@@ -147,13 +147,15 @@ type CliFlag<V> = [V] extends [boolean]
 
 type FlaggedConfigKey = Exclude<keyof CliOptions, CliOnlyKey>;
 
-export function rowsOf(
-	location: OptionLocation,
-	table: Readonly<Record<string, Except<OptionRow, "key" | "location">>>,
-): Array<OptionRow> {
-	return Object.entries(table).map(([key, row]) => {
-		return { ...row, key, location };
-	});
+export function rowsOf<
+	const T extends Readonly<Record<string, Except<OptionRow, "key" | "location">>>,
+>(location: OptionLocation, table: T): Array<OptionRow<Extract<keyof T, string>>> {
+	const rows: Array<OptionRow<Extract<keyof T, string>>> = [];
+	for (const key in table) {
+		rows.push({ ...table[key], key, location });
+	}
+
+	return rows;
 }
 
 export function objectDefinition(

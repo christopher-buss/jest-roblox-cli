@@ -143,8 +143,11 @@ function mergeStatic({
 	const fileKeys = new Set([...Object.keys(a), ...Object.keys(b)]);
 	for (const fileKey of fileKeys) {
 		const credited = coveringTestIds[fileKey];
-		const ids = [...new Set([...(a[fileKey] ?? []), ...(b[fileKey] ?? [])])]
+		const statementIds = new Set([...(a[fileKey] ?? []), ...(b[fileKey] ?? [])]);
+		const ids = statementIds
+			.values()
 			.filter((statementId) => credited?.[statementId] === undefined)
+			.toArray()
 			.sort((first, second) => Number(first) - Number(second));
 		if (ids.length > 0) {
 			merged[fileKey] = ids;

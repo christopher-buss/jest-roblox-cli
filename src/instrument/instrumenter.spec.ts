@@ -488,7 +488,7 @@ describe("nodeInstrumenter on a luau project", () => {
 
 const luauParser = loadLuauParser();
 
-const coverageMapShape = type({ "branchMap?": { "[string]": { locations: "unknown[]" } } });
+const coverageMapSchema = type({ "branchMap?": { "[string]": { locations: "unknown[]" } } });
 
 function instrumentSource(source: string) {
 	const { fileSystem, volume } = setupFilesystem({ files: { "module.luau": source } });
@@ -496,7 +496,7 @@ function instrumentSource(source: string) {
 		nodeInstrumenter({ fileSystem, luauRoot: LUAU_ROOT, shadowDir: "/shadow" }),
 	)[0]!;
 
-	const coverageMap = coverageMapShape.assert(
+	const coverageMap = coverageMapSchema.assert(
 		JSON.parse(volume.readFileSync(record.coverageMapPath, "utf-8").toString()),
 	);
 	const instrumented = volume.readFileSync(record.instrumentedLuauPath, "utf-8").toString();

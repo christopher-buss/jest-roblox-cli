@@ -73,7 +73,7 @@ export function findRojoProjectFile(
 	try {
 		files = fileSystem.readdirSync(directory, "utf-8");
 	} catch (err) {
-		if (isMissing(err)) {
+		if (err instanceof Error && isMissing(err)) {
 			return undefined;
 		}
 
@@ -112,7 +112,7 @@ export function tryLoadRojoProject(
 	try {
 		content = fileSystem.readFileSync(projectPath, "utf-8");
 	} catch (err) {
-		if (isMissing(err)) {
+		if (err instanceof Error && isMissing(err)) {
 			return undefined;
 		}
 
@@ -138,8 +138,8 @@ export function loadRojoProject(
 	return buildLoadedProject({ content, fileSystem, projectPath });
 }
 
-function isMissing(err: unknown): boolean {
-	return err instanceof Error && "code" in err && err.code === "ENOENT";
+function isMissing(err: Error): boolean {
+	return "code" in err && err.code === "ENOENT";
 }
 
 function orThrow<T>(result: ArkErrors | T, projectPath: string): T {
@@ -150,18 +150,15 @@ function orThrow<T>(result: ArkErrors | T, projectPath: string): T {
 	return result;
 }
 
-function rejectArray(
-	value: unknown,
-	ctx: { reject: (reason: { actual: string; expected: string }) => false },
-): boolean {
-	if (!Array.isArray(value)) {
-		return true;
-	}
+const objectSchema = type("object")
+	.narrow((value, ctx) => {
+		if (!Array.isArray(value)) {
+			return true;
+		}
 
-	return ctx.reject({ actual: "an array", expected: "an object" });
-}
-
-const objectSchema = type("object").narrow(rejectArray).as<JSONObject>();
+		return ctx.reject({ actual: "an array", expected: "an object" });
+	})
+	.as<JSONObject>();
 
 const fieldsSchema = type.declare<RojoProject>().type({
 	"name": "string > 0",

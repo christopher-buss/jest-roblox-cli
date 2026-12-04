@@ -5,6 +5,7 @@ import { isDefined, pickBy } from "remeda";
 import { defaultFormatters } from "./default-formatters.ts";
 import type { FormatterEntry } from "./formatter-selection.ts";
 import type { OptionRow } from "./option-row.ts";
+import type { ConfigFields, ConfigKey } from "./options.ts";
 import { CONFIG_ROWS } from "./options.ts";
 import type { CliOptions, WorkspaceRunOptions } from "./resolved-config.ts";
 import { DEFAULT_CONFIG } from "./resolved-config.ts";
@@ -30,16 +31,19 @@ interface BuildWorkspaceRunOptionsInput {
 
 type TableResolution = "consensus" | "defaulted" | "optional";
 
-function rowsResolvedBy(resolution: TableResolution): ReadonlyArray<OptionRow> {
+const defaults: ConfigFields = DEFAULT_CONFIG;
+
+function rowsResolvedBy(resolution: TableResolution): ReadonlyArray<OptionRow<ConfigKey>> {
 	return CONFIG_ROWS.filter((row) => row.workspace === resolution);
 }
 
-function specOf(row: OptionRow): OptionalFieldSpec<unknown> {
+function specOf(row: OptionRow<ConfigKey>): OptionalFieldSpec<unknown> {
 	return {
 		name: row.key,
-		readCli: (entry) => Reflect.get(entry, row.key),
+		readCli: (entry: ConfigFields) => entry[row.key],
 		readConfig: (entry) => {
-			return Reflect.get(row.location === "root" ? entry : (entry.test ?? {}), row.key);
+			const fields: ConfigFields = row.location === "root" ? entry : (entry.test ?? {});
+			return fields[row.key];
 		},
 	};
 }
@@ -49,7 +53,7 @@ function resolveTableFields(sources: FieldSources): Record<string, unknown> {
 		row.key,
 		resolveField({
 			...sources,
-			spec: { ...specOf(row), default: Reflect.get(DEFAULT_CONFIG, row.key) },
+			spec: { ...specOf(row), default: defaults[row.key] },
 		}),
 	]);
 	const optional = rowsResolvedBy("optional").map((row): [string, unknown] => [

@@ -15,6 +15,10 @@ import {
 } from "./cst.ts";
 import type { CstNode, Token } from "./cst.ts";
 
+function numberWithToken(token: Token): CstNode {
+	return fromAny({ ...numberNode(), token });
+}
+
 const UNION_AND_CALL = "type T = A | B\nlocal x = f(1, 2)\n";
 
 describe(someCstNode, () => {
@@ -74,8 +78,7 @@ describe(someCstNode, () => {
 	it("should name a slot that holds no node, token, or list", ({ expect }) => {
 		expect.assertions(1);
 
-		const number = numberNode();
-		Reflect.set(number, "token", "1");
+		const number = numberWithToken(fromAny("1"));
 
 		expect(() => someCstNode(number, () => false)).toThrow(
 			"Number.token holds no node, token, or list",
@@ -136,8 +139,7 @@ describe(walkCst, () => {
 	it("should reject a slot holding null", ({ expect }) => {
 		expect.assertions(1);
 
-		const number = numberNode();
-		Reflect.set(number, "token", null);
+		const number = numberWithToken(fromAny(null));
 
 		expect(() => {
 			walkCst(number, {});
@@ -246,8 +248,7 @@ describe("cST traversal", () => {
 	])("should reject a slot holding %s through every walk", ([, value], { expect }) => {
 		expect.assertions(5);
 
-		const number = numberNode();
-		Reflect.set(number, "token", value);
+		const number = numberWithToken(fromAny(value));
 		const message = "Number.token holds no node, token, or list";
 
 		expect(() => {
@@ -266,8 +267,7 @@ describe("cST traversal", () => {
 	it("should reject a malformed child slot with its node kind and slot name", ({ expect }) => {
 		expect.assertions(1);
 
-		const number = numberNode();
-		Reflect.set(number, "token", 7);
+		const number = numberWithToken(fromAny(7));
 
 		expect(() => {
 			walkCst(number, {});

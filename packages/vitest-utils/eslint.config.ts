@@ -25,7 +25,6 @@ export default isentinel(
 		rules: {
 			"flawless/no-redundant-type-annotation": "off",
 			"flawless/no-shared-mocks": "off",
-			"flawless/no-unknown-parameters": "off",
 			"flawless/prefer-mock-throw": "off",
 			"flawless/prefer-vitest-local-context": "off",
 			"package-json/restrict-private-properties": "off",

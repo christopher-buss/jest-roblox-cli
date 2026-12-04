@@ -197,7 +197,8 @@ function nodesOfKind<Kind extends CstNodeKind>(
 	}
 
 	const nodes = state.nodes.filter((node) => isOfKind(node, kind));
-	Reflect.set(state.kinds, kind, nodes);
+	const cache: { [Same in Kind]?: ReadonlyArray<CstNodeOfKind<Same>> } = state.kinds;
+	cache[kind] = nodes;
 	return nodes;
 }
 

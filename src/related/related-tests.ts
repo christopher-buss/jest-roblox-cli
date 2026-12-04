@@ -130,7 +130,10 @@ function walkDependents(
 	const pending = [...starts];
 	for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
 		const fileDependents = dependents.get(file) ?? new Set<string>();
-		const unreached = [...fileDependents].filter((dependent) => !reached.has(dependent));
+		const unreached = fileDependents
+			.values()
+			.filter((dependent) => !reached.has(dependent))
+			.toArray();
 		for (const dependent of unreached) {
 			reached.add(dependent);
 			pending.push(dependent);

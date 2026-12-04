@@ -573,20 +573,20 @@ describe("rojo mount detection", () => {
 			{
 				mount: path.join(PROJECT_DIR, "vendor/out"),
 				roots: ["vendor/out", "packages/core/out"],
-				shape: "an absolute mount inside rootDir",
+				scenario: "an absolute mount inside rootDir",
 			},
 			{
 				mount: "/external/out",
 				roots: ["packages/core/out"],
-				shape: "an absolute mount outside rootDir",
+				scenario: "an absolute mount outside rootDir",
 			},
 			{
 				mount: "../outside/out",
 				roots: ["packages/core/out"],
-				shape: "a relative mount that escapes rootDir",
+				scenario: "a relative mount that escapes rootDir",
 			},
-			{ mount: ".", roots: ["packages/core/out"], shape: "a mount naming rootDir itself" },
-		])("should answer $roots for $shape", async ({ mount, roots }, { expect }) => {
+			{ mount: ".", roots: ["packages/core/out"], scenario: "a mount naming rootDir itself" },
+		])("should answer $roots for $scenario", async ({ mount, roots }, { expect }) => {
 			expect.assertions(1);
 
 			const { fileSystem, volume } = createMemoryFileSystem();

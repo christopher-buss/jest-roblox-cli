@@ -2027,9 +2027,9 @@ describe("workspace-mode $path containment", () => {
 		{
 			mount: `${packageDirectory}/out`,
 			roots: ["out"],
-			shape: "an absolute mount inside",
+			scenario: "an absolute mount inside",
 		},
-	])("should answer $roots for $shape the frame", async ({ mount, roots }, { expect }) => {
+	])("should answer $roots for $scenario the frame", async ({ mount, roots }, { expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem, volume } = createMemoryFileSystem();

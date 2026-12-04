@@ -1,18 +1,25 @@
 import { CLI_ONLY_ROWS } from "./cli-only-options.ts";
-import type { OptionRow } from "./option-row.ts";
+import type { Config, GlobalTestConfig, ProjectTestConfig } from "./config-types.ts";
+import type { CliOnlyKey, OptionRow } from "./option-row.ts";
 import { ROOT_ROWS } from "./root-options.ts";
 import { GLOBAL_TEST_ROWS, PROJECT_TEST_ROWS } from "./test-options.ts";
 
-export const OPTION_ROWS: ReadonlyArray<OptionRow> = [
+export type ConfigKey =
+	| Exclude<keyof Config, "test">
+	| keyof GlobalTestConfig
+	| keyof ProjectTestConfig;
+
+export type OptionKey = ConfigKey | Exclude<CliOnlyKey, "files" | "related">;
+
+export const CONFIG_ROWS: ReadonlyArray<OptionRow<ConfigKey>> = [
 	...ROOT_ROWS,
 	...GLOBAL_TEST_ROWS,
 	...PROJECT_TEST_ROWS.filter(({ location }) => location === "project"),
-	...CLI_ONLY_ROWS,
 ];
 
-export const CONFIG_ROWS: ReadonlyArray<OptionRow> = OPTION_ROWS.filter(
-	({ location }) => location !== "cli",
-);
+export type ConfigFields = Partial<Record<ConfigKey, unknown>>;
+
+export const OPTION_ROWS: ReadonlyArray<OptionRow<OptionKey>> = [...CONFIG_ROWS, ...CLI_ONLY_ROWS];
 
 export const JEST_ARGV_KEYS: ReadonlySet<string> = new Set(
 	CONFIG_ROWS.filter((row) => row.jest === true).map(({ key }) => key),

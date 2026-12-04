@@ -107,24 +107,30 @@ function discoverCandidates({
 	discoveryConfig: ResolvedConfig;
 }): { files: Array<string> } {
 	const isPositional = projectCliFiles !== undefined && projectCliFiles.length > 0;
-	const found = isPositional
-		? projectCliFiles.map((file) => path.resolve(discoveryConfig.rootDir, file))
-		: [
-				...new Set(
-					discoveryConfig.testMatch.flatMap((pattern) => {
-						return globSync(pattern, {
-							cache: globCache,
-							cwd: discoveryConfig.rootDir,
-							fileSystem,
-						});
-					}),
-				),
-			].filter((file) => {
-				return discoveryConfig.testPathIgnorePatterns.every(
-					(pattern) => !matchesIgnore(pattern, file),
-				);
+	if (isPositional) {
+		return {
+			files: projectCliFiles.map((file) => path.resolve(discoveryConfig.rootDir, file)),
+		};
+	}
+
+	const matched = new Set(
+		discoveryConfig.testMatch.flatMap((pattern) => {
+			return globSync(pattern, {
+				cache: globCache,
+				cwd: discoveryConfig.rootDir,
+				fileSystem,
 			});
-	return { files: found };
+		}),
+	);
+	const files = matched
+		.values()
+		.filter((file) => {
+			return discoveryConfig.testPathIgnorePatterns.every(
+				(pattern) => !matchesIgnore(pattern, file),
+			);
+		})
+		.toArray();
+	return { files };
 }
 
 function classifyCandidates(

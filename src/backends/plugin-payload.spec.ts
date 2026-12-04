@@ -1,3 +1,4 @@
+import { type } from "arktype";
 import { describe, it } from "vitest";
 
 import { projectJob } from "#test/helpers/unit/project-job.ts";
@@ -123,7 +124,7 @@ describe(buildRunPayload, () => {
 				}),
 			);
 
-			expect(Reflect.get(payload, "vmParallel")).toBe(expected);
+			expect(type("Record<string, unknown>").assert(payload)["vmParallel"]).toBe(expected);
 		},
 	);
 

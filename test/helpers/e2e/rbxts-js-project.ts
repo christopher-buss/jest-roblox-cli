@@ -77,7 +77,11 @@ function collectScopePackages(rootDirectory: string): Map<string, string> {
 			next.push(...dependencies);
 		}
 
-		pending = [...new Set(next)].filter((candidate) => !seen.has(candidate));
+		const unique = new Set(next);
+		pending = unique
+			.values()
+			.filter((candidate) => !seen.has(candidate))
+			.toArray();
 	}
 
 	return found;

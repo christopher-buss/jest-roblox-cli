@@ -43,15 +43,19 @@ function documented(names: Iterable<string>): Array<string> {
 }
 
 function rowsMarkedJoining(markdown: string): Array<string> {
-	return [...markdown.matchAll(/^\| `(?<key>[^`]+)` +\|(?<purpose>[^|\n]*)\|/gmu)]
+	return markdown
+		.matchAll(/^\| `(?<key>[^`]+)` +\|(?<purpose>[^|\n]*)\|/gmu)
 		.filter((match) => match.groups!["purpose"]!.includes(JOINS_BASE))
-		.map((match) => match.groups!["key"]!);
+		.map((match) => match.groups!["key"]!)
+		.toArray();
 }
 
 function keysDocumentedAsJoining(source: string): Array<string> {
-	return [...source.matchAll(/\/\*\*(?<doc>[\s\S]*?)\*\/\s*(?<key>\w+)\?:/gu)]
+	return source
+		.matchAll(/\/\*\*(?<doc>[\s\S]*?)\*\/\s*(?<key>\w+)\?:/gu)
 		.filter((match) => match.groups!["doc"]!.includes(BASE_JOINING_DOC))
-		.map((match) => match.groups!["key"]!);
+		.map((match) => match.groups!["key"]!)
+		.toArray();
 }
 
 function beforeFirstDot(cell: string): string {

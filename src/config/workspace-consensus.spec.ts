@@ -23,7 +23,7 @@ const REQUIRED_BACKEND = {
 	readCli: (cli: { backend?: Config["backend"] }) => cli.backend,
 };
 
-interface ConsensusErrorShape extends Error {
+interface CapturedConsensusError extends Error {
 	readonly field: string;
 	readonly groups: ReadonlyArray<{ packages: ReadonlyArray<string>; value: unknown }>;
 	readonly omittedBy: ReadonlyArray<string>;
@@ -38,12 +38,12 @@ function packages(...backends: Array<Config["backend"]>): Array<PackageConfigEnt
 	});
 }
 
-function captureConsensusError(entries: ReadonlyArray<PackageConfigEntry>): ConsensusErrorShape {
+function captureConsensusError(entries: ReadonlyArray<PackageConfigEntry>): CapturedConsensusError {
 	try {
 		computeConsensus(entries, BACKEND);
 	} catch (err) {
 		if (err instanceof Error && err.name === "WorkspaceConsensusError") {
-			return fromAny<ConsensusErrorShape, unknown>(err);
+			return fromAny<CapturedConsensusError, unknown>(err);
 		}
 
 		throw err;

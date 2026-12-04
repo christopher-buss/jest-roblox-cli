@@ -16,9 +16,14 @@ import { assert, describe, it, vi } from "vitest";
 
 const CREDENTIALS = { apiKey: "test-key", placeId: "456", universeId: "123" };
 
+interface TaskOutcome {
+	error?: { code: string; message: string };
+	output?: { results: Array<string> };
+}
+
 function taskBody(
 	state: "COMPLETE" | "FAILED" | "PROCESSING" | "QUEUED",
-	fields: Record<string, unknown> = {},
+	fields: TaskOutcome = {},
 ): Record<string, unknown> {
 	return {
 		createTime: "2026-01-01T00:00:00Z",
