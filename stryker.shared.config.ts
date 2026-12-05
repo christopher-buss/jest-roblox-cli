@@ -14,8 +14,97 @@ import process from "node:process";
 const ASSERT_MESSAGE_IGNORER = "assert-message";
 /** The name of the ignorer that skips `import.meta.main` blocks. */
 const ENTRY_POINT_IGNORER = "entry-point";
+/** The name of the ignorer that skips static ArkType definitions. */
+const ARKTYPE_STATIC_SCHEMA_IGNORER = "arktype-static-schema";
 
 const HELPER_FOLDER = /^\.\/(test\/helpers\/[^/]+)\//;
+
+const STATIC_LEAVES = new Set(["BooleanLiteral", "NullLiteral", "NumericLiteral", "StringLiteral"]);
+
+function isStaticDefinition(node: babel.NodePath["node"]): boolean {
+	if (node.type === "ArrayExpression") {
+		return node.elements.every((element) => element !== null && isStaticDefinition(element));
+	}
+
+	if (node.type === "ObjectExpression") {
+		return node.properties.every(isStaticDefinition);
+	}
+
+	if (node.type === "ObjectProperty") {
+		return (!node.computed || isStaticDefinition(node.key)) && isStaticDefinition(node.value);
+	}
+
+	if (node.type === "TemplateLiteral") {
+		return node.expressions.length === 0;
+	}
+
+	return STATIC_LEAVES.has(node.type);
+}
+
+function isArktypeValueImport(specifier: babel.NodePath): boolean {
+	const declaration = specifier.parentPath;
+	return (
+		declaration.isImportDeclaration() &&
+		declaration.node.source.value === "arktype" &&
+		declaration.node.importKind !== "type"
+	);
+}
+
+function callsArktypeType(
+	call: babel.NodePath<Extract<babel.NodePath["node"], { type: "CallExpression" }>>,
+): boolean {
+	const callee = call.get("callee");
+	if (callee.isIdentifier()) {
+		const specifier = callee.scope.getBinding(callee.node.name)?.path;
+		if (specifier?.isImportSpecifier() !== true || specifier.node.importKind === "type") {
+			return false;
+		}
+
+		const imported = specifier.get("imported");
+		return (
+			(imported.isIdentifier({ name: "type" }) ||
+				imported.isStringLiteral({ value: "type" })) &&
+			isArktypeValueImport(specifier)
+		);
+	}
+
+	if (!callee.isMemberExpression() || callee.node.computed) {
+		return false;
+	}
+
+	const namespace = callee.get("object");
+	const specifier = namespace.isIdentifier()
+		? namespace.scope.getBinding(namespace.node.name)?.path
+		: undefined;
+	return (
+		callee.get("property").isIdentifier({ name: "type" }) &&
+		specifier?.isImportNamespaceSpecifier() === true &&
+		isArktypeValueImport(specifier)
+	);
+}
+
+function isModuleConstInit(call: babel.NodePath): boolean {
+	const declarator = call.parentPath;
+	const declaration = declarator.parentPath;
+	const container = declaration.parentPath;
+	return (
+		declarator.isVariableDeclarator() &&
+		call.key === "init" &&
+		declaration.isVariableDeclaration({ kind: "const" }) &&
+		(container.isProgram() ||
+			(container.isExportNamedDeclaration() && container.parentPath.isProgram()))
+	);
+}
+
+function isInStaticArktypeCall(path: babel.NodePath): boolean {
+	const call = path.find(({ listKey }) => listKey === "arguments")?.parentPath;
+	return (
+		call?.isCallExpression() === true &&
+		call.node.arguments.every(isStaticDefinition) &&
+		callsArktypeType(call) &&
+		isModuleConstInit(call)
+	);
+}
 
 const manifestSchema = type({
 	"+": "ignore",
@@ -88,6 +177,13 @@ export const strykerPlugins: Array<ValuePlugin<PluginKind.Ignore>> = [
 				: undefined;
 		},
 	}),
+	declareValuePlugin(PluginKind.Ignore, ARKTYPE_STATIC_SCHEMA_IGNORER, {
+		shouldIgnore(path: babel.NodePath): string | undefined {
+			return isInStaticArktypeCall(path)
+				? "An ArkType definition at module load must stay static, so @ark/aot can precompile it."
+				: undefined;
+		},
+	}),
 ];
 
 /** The `vitest` options a project's config sets. */
@@ -139,7 +235,7 @@ export const sharedConfig: PartialStrykerOptions = {
 		"/reports",
 		"*.tgz",
 	],
-	ignorers: [ASSERT_MESSAGE_IGNORER, ENTRY_POINT_IGNORER],
+	ignorers: [ASSERT_MESSAGE_IGNORER, ENTRY_POINT_IGNORER, ARKTYPE_STATIC_SCHEMA_IGNORER],
 	ignoreStatic: true,
 	incremental: true,
 	incrementalFile: "reports/stryker-incremental.json",
