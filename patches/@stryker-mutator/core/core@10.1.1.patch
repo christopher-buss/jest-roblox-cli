@@ -938,10 +938,10 @@ index 3ac08e7fe9092b97c60542fab423f9984bfd7680..55038647edad65bbbb1a74d04541f1e3
      private writeInstrumentedFiles;
  }
 diff --git a/dist/src/process/2-mutant-instrumenter-executor.js b/dist/src/process/2-mutant-instrumenter-executor.js
-index 5b24c5b76436fca2f315ca83446efa6ea7351b61..165940f165d1d05db1434832464c0fdf0c03b379 100644
+index 5b24c5b76436fca2f315ca83446efa6ea7351b61..8e41fac3eac4815201abb8ece52c0dd2a9330d10 100644
 --- a/dist/src/process/2-mutant-instrumenter-executor.js
 +++ b/dist/src/process/2-mutant-instrumenter-executor.js
-@@ -1,29 +1,45 @@
+@@ -1,29 +1,56 @@
  import { tokens, commonTokens, PluginKind, } from '@stryker-mutator/api/plugin';
  import { createInstrumenter, } from '@stryker-mutator/instrumenter';
 +import { DryRunStatus, } from '@stryker-mutator/api/test-runner';
@@ -981,6 +981,17 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..165940f165d1d05db1434832464c0fdf
          // Instrument files in-memory
          const ignorers = this.options.ignorers.map((name) => this.pluginCreator.create(PluginKind.Ignore, name));
          const instrumentResult = await instrumenter.instrument(await this.readFilesToMutate(), { ignorers, ...this.options.mutator });
++        if (process.env.STRYKER_ADAPTIVE_INITIAL_CAPACITY && process.connected) {
++          process.send?.(
++            {
++              incremental: this.options.incremental,
++              mutants: instrumentResult.mutants.length,
++              type: 'stryker-mutation-inputs',
++              version: 1,
++            },
++            () => undefined,
++          );
++        }
 +        if (!this.options.dryRunOnly &&
 +            !hasMutantsToTest(instrumentResult.mutants)) {
 +            this.log.info('No mutants to test. Skipping the checkers, sandbox and initial test run.');
@@ -989,7 +1000,7 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..165940f165d1d05db1434832464c0fdf
          // Preprocess the project
          const preprocess = this.injector.injectFunction(createPreprocessor);
          this.writeInstrumentedFiles(instrumentResult);
-@@ -46,6 +62,21 @@ export class MutantInstrumenterExecutor {
+@@ -46,6 +73,21 @@ export class MutantInstrumenterExecutor {
          await sandbox.init();
          return dryRunProvider;
      }
@@ -1011,7 +1022,7 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..165940f165d1d05db1434832464c0fdf
      readFilesToMutate() {
          return Promise.all([...this.project.filesToMutate.values()].map((file) => file.toInstrumenterFile()));
      }
-@@ -55,4 +86,7 @@ export class MutantInstrumenterExecutor {
+@@ -55,4 +97,7 @@ export class MutantInstrumenterExecutor {
          }
      }
  }
@@ -2081,7 +2092,7 @@ index 8ea60bc47f4966e17fc3f07c542345494525bc92..c367774627e90f34543d0790884e8ebc
  
  function calculateTotalTime(testResults: Iterable<TestResult>): number {
 diff --git a/src/process/2-mutant-instrumenter-executor.ts b/src/process/2-mutant-instrumenter-executor.ts
-index 9cab4f72631fdb1393079214f45cef00cca05235..ba4942bf50df71f815a6c50d1e44677b230f200f 100644
+index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66bdaf0311 100644
 --- a/src/process/2-mutant-instrumenter-executor.ts
 +++ b/src/process/2-mutant-instrumenter-executor.ts
 @@ -10,9 +10,18 @@ import {
@@ -2140,10 +2151,21 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..ba4942bf50df71f815a6c50d1e44677b
      // Create the checker and instrumenter
      const instrumenter = this.injector.injectFunction(createInstrumenter);
  
-@@ -72,6 +90,16 @@ export class MutantInstrumenterExecutor {
+@@ -72,6 +90,27 @@ export class MutantInstrumenterExecutor {
        { ignorers, ...this.options.mutator },
      );
  
++    if (process.env.STRYKER_ADAPTIVE_INITIAL_CAPACITY && process.connected) {
++      process.send?.(
++        {
++          incremental: this.options.incremental,
++          mutants: instrumentResult.mutants.length,
++          type: 'stryker-mutation-inputs',
++          version: 1,
++        },
++        () => undefined,
++      );
++    }
 +    if (
 +      !this.options.dryRunOnly &&
 +      !hasMutantsToTest(instrumentResult.mutants)
@@ -2157,7 +2179,7 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..ba4942bf50df71f815a6c50d1e44677b
      // Preprocess the project
      const preprocess = this.injector.injectFunction(createPreprocessor);
      this.writeInstrumentedFiles(instrumentResult);
-@@ -106,6 +134,27 @@ export class MutantInstrumenterExecutor {
+@@ -106,6 +145,27 @@ export class MutantInstrumenterExecutor {
      return dryRunProvider;
    }
  
@@ -2185,7 +2207,7 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..ba4942bf50df71f815a6c50d1e44677b
    private readFilesToMutate() {
      return Promise.all(
        [...this.project.filesToMutate.values()].map((file) =>
-@@ -120,3 +169,7 @@ export class MutantInstrumenterExecutor {
+@@ -120,3 +180,7 @@ export class MutantInstrumenterExecutor {
      }
    }
  }
