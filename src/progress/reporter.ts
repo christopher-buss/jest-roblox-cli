@@ -115,6 +115,17 @@ class RunProgressReporter implements RunProgress {
 	}
 
 	public note(id: StageId, detail: string): void {
+		const active = this.records.get(id);
+		if (active?.state === "active") {
+			if (this.isRevealed && !this.isSettled) {
+				this.interleave(() => {
+					this.writeStageLine({ ...active, detail });
+				});
+			}
+
+			return;
+		}
+
 		const record = this.openRecord(id, detail);
 		record.state = "done";
 		this.flush(record);

@@ -50,6 +50,7 @@ export type {
 export { TaskQuotaError } from "./task-quota-error.ts";
 export { TaskStallError } from "./task-stall-error.ts";
 export { TaskSubmitError } from "./task-submit-error.ts";
+export { createUploadWaitObserver } from "./upload-wait.ts";
 export { createWorkQueueReader } from "./work-queue/reader.ts";
 export type { ClaimedBatch, WorkQueueReader, WorkQueueReaderOptions } from "./work-queue/reader.ts";
 export {

@@ -1,4 +1,5 @@
 import type { RemoteRunner, RunnerCredentials } from "@isentinel/roblox-runner";
+import { createUploadWaitObserver } from "@isentinel/roblox-runner";
 
 import process from "node:process";
 
@@ -96,6 +97,7 @@ export class PlaceVersionGate {
 
 		const done = progress.begin("upload", describePlaceFile(target.placeFilePath, fileSystem));
 		const upload = await this.runner.uploadPlaceAsync({
+			onAdmissionWait: createUploadWaitObserver(progress.note.bind(progress, "upload")),
 			placeFilePath: target.placeFilePath,
 		});
 		done(`version ${upload.versionNumber.toString()}`);

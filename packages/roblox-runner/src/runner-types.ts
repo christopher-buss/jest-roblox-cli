@@ -1,3 +1,5 @@
+import type { AdmissionWaitObserver } from "@bedrock-rbx/ocale";
+
 import type { OpenCloudConnection } from "./client-options.ts";
 
 /**
@@ -14,6 +16,10 @@ export interface RunnerCredentials extends Pick<OpenCloudConnection, "apiKey" | 
  * Place upload input and publication choice.
  */
 export interface UploadPlaceOptions {
+	/** Absolute Unix deadline in milliseconds for this upload and its waits. */
+	deadlineMs?: number;
+	/** Observe the start and end of SDK-managed admission waits. */
+	onAdmissionWait?: AdmissionWaitObserver;
 	/**
 	 * Binary or XML place file; XML is selected by the .rbxlx extension.
 	 */
@@ -28,6 +34,8 @@ export interface UploadPlaceOptions {
 	 * without disturbing the live slot, making this flag moot for that path.
 	 */
 	publish?: boolean;
+	/** Abort the upload, including any wait for the next attempt. */
+	signal?: AbortSignal;
 }
 
 /**
@@ -173,7 +181,7 @@ export interface RemoteRunner {
 	/**
 	 * Save or publish place bytes and return the accepted version.
 	 *
-	 * @param options - Place file path and save-or-publish selection.
+	 * @param options - Place file path, publication choice, and request controls.
 	 * @returns Accepted place version and elapsed upload time.
 	 */
 	uploadPlaceAsync(options: UploadPlaceOptions): Promise<UploadPlaceResult>;

@@ -85,6 +85,29 @@ function setup() {
 }
 
 describe(PlaceVersionGate, () => {
+	it("should note every upload wait once with its duration, count, and cumulative duration", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { runAsync, uploadPlaceAsync } = setup();
+		const note = vi.fn<RunProgress["note"]>();
+		uploadPlaceAsync.mockImplementation(async ({ onAdmissionWait }) => {
+			assert(onAdmissionWait !== undefined);
+			onAdmissionWait({ durationMs: 42_000, phase: "started", reason: "retry-delay" });
+			onAdmissionWait({ durationMs: 42_000, phase: "ended", reason: "retry-delay" });
+			onAdmissionWait({ durationMs: 48_000, phase: "started", reason: "retry-delay" });
+			return { uploadMs: 90_000, versionNumber: VERSION };
+		});
+
+		await runAsync({ progress: { ...NOOP_PROGRESS, note } });
+
+		expect(note.mock.calls).toStrictEqual([
+			["upload", "Open Cloud retry delay, waiting 42s (wait 1, 42s total)"],
+			["upload", "Open Cloud retry delay, waiting 48s (wait 2, 1m 30s total)"],
+		]);
+	});
+
 	describe("upload cache", () => {
 		it("should upload on the first run and reuse the version on the second", async ({
 			expect,

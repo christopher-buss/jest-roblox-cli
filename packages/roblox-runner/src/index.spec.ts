@@ -20,6 +20,7 @@ describe("package interface", () => {
 				"TaskSubmitError",
 				"allocateTaskSlots",
 				"createJsonWorkQueueWriter",
+				"createUploadWaitObserver",
 				"createWorkQueueHost",
 				"createWorkQueueReader",
 				"createWorkQueueWriter",

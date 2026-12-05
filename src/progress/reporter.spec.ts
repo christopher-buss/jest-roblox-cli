@@ -205,6 +205,31 @@ describe("createStdoutRunProgress with injected options", () => {
 		expect(writes).toStrictEqual([" ✓ upload       cache hit, version 87  0ms\n"]);
 	});
 
+	it.for([false, true])(
+		"should preserve full active upload notes and the closing version (live=%s)",
+		(live, { expect, onTestFinished }) => {
+			expect.assertions(2);
+
+			const { advance, progress, writes } = createHarness({ live, width: 60 });
+			onTestFinished(() => {
+				progress.finish();
+			});
+			progress.reveal({ color: false });
+			const done = progress.begin("upload", "12.4 MB");
+			progress.note("upload", "Open Cloud retry delay, waiting 42s (wait 1, 42s total)");
+			advance(42_000);
+			progress.note("upload", "Open Cloud retry delay, waiting 48s (wait 2, 1m 30s total)");
+			advance(48_000);
+			done("version 88");
+
+			expect(writes.filter((line) => line.includes("Open Cloud"))).toStrictEqual([
+				" → upload       Open Cloud retry delay, waiting 42s (wait 1, 42s total)\n",
+				" → upload       Open Cloud retry delay, waiting 48s (wait 2, 1m 30s total)\n",
+			]);
+			expect(writes.at(-1)).toContain("✓ upload       version 88  90.0s\n");
+		},
+	);
+
 	it("should name the stage a run died inside", ({ expect }) => {
 		expect.assertions(1);
 
@@ -214,6 +239,28 @@ describe("createStdoutRunProgress with injected options", () => {
 		progress.finish();
 
 		expect(writes.at(-1)).toBe(" · boot probe   version 88\n");
+	});
+
+	it("should defer the active stage until the header and ignore notes after the run settles", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { progress, writes } = createHarness();
+		progress.begin("upload", "12.4 MB");
+		progress.note("upload", "waiting before the header");
+
+		expect(writes).toStrictEqual([]);
+
+		progress.reveal({ color: false });
+
+		expect(writes).toStrictEqual([" → upload       12.4 MB\n"]);
+
+		progress.begin("tests")();
+		const settled = [...writes];
+		progress.note("upload", "waiting after settlement");
+
+		expect(writes).toStrictEqual(settled);
 	});
 
 	it("should keep a stage silent when the run never showed a header", ({ expect }) => {

@@ -20,17 +20,25 @@ export class CloudUploads {
 		this.options = options;
 	}
 
-	public async uploadPlaceAsync(options: UploadPlaceOptions): Promise<UploadPlaceResult> {
+	public async uploadPlaceAsync({
+		deadlineMs,
+		onAdmissionWait,
+		placeFilePath: requestedPath,
+		publish: shouldPublish,
+		signal,
+	}: UploadPlaceOptions): Promise<UploadPlaceResult> {
 		const uploadStart = Date.now();
-		const { parameters, placeFilePath } = this.createPlaceParameters(options.placeFilePath);
+		const { parameters, placeFilePath } = this.createPlaceParameters(requestedPath);
+		const requestOptions = {
+			...(deadlineMs === undefined ? {} : { deadlineMs }),
+			...(onAdmissionWait === undefined ? {} : { onAdmissionWait }),
+			retryableStatuses: UPLOAD_RETRYABLE_STATUSES,
+			...(signal === undefined ? {} : { signal }),
+		};
 		const result =
-			options.publish === true
-				? await this.options.places.publish(parameters, {
-						retryableStatuses: UPLOAD_RETRYABLE_STATUSES,
-					})
-				: await this.options.places.save(parameters, {
-						retryableStatuses: UPLOAD_RETRYABLE_STATUSES,
-					});
+			shouldPublish === true
+				? await this.options.places.publish(parameters, requestOptions)
+				: await this.options.places.save(parameters, requestOptions);
 		if (!result.success) {
 			throw new Error(
 				`Failed to upload place ${placeFilePath}: ${describeUploadFailure(result.err)}`,

@@ -10,7 +10,7 @@ export interface RunProgress {
 	finish: () => void;
 	/** Runs `write` with the block cleared; all mid-run stdout goes here. */
 	interleave: (write: () => void) => void;
-	/** Records a stage that was over before it could be announced. */
+	/** Notes an active stage or records an already-completed stage. */
 	note: (id: StageId, detail: string) => void;
 	/** Lets output through; call only after the run header is out. */
 	reveal: (options: {

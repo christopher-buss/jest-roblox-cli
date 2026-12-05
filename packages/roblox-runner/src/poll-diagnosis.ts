@@ -1,5 +1,11 @@
 import type { OpenCloudError } from "@bedrock-rbx/ocale";
-import { ApiError, NetworkError, PollTimeoutError } from "@bedrock-rbx/ocale";
+import {
+	ApiError,
+	NetworkError,
+	PollTimeoutError,
+	RequestDeadlineExceededError,
+	RetryDelayExceededError,
+} from "@bedrock-rbx/ocale";
 import type { FailedTask, LuauExecutionTaskRef } from "@bedrock-rbx/ocale/luau-execution";
 
 import { type } from "arktype";
@@ -74,6 +80,14 @@ export function toPollError(err: OpenCloudError, context: PollContext): Error {
 }
 
 export function describeUploadFailure(err: OpenCloudError): string {
+	if (err instanceof RequestDeadlineExceededError) {
+		const retry =
+			err instanceof RetryDelayExceededError
+				? `retryAfterMs=${String(err.retryAfterMs)}, `
+				: "";
+		return `${err.message} (${retry}deadlineMs=${String(err.deadlineMs)})`;
+	}
+
 	if (!(err instanceof ApiError) && !(err instanceof NetworkError)) {
 		return err.message;
 	}
