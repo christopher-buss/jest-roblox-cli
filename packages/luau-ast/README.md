@@ -55,7 +55,7 @@ also typed as a JSON object, so you can give it to code that reads JSON.
 Spans (`LuauSpan`) use one-based lines and UTF-8 byte columns. Use
 `indexSourceBytes` to convert them to UTF-16 columns. The require resolver has
 no built-in prefixes: `@std`, `@lute` and `@rbx` resolve only when a `.luaurc`
-or `.config.luau` names them.
+or [`.config.luau`](.config.luau) names them.
 
 The parser does not support `(T, ...U) | V`, or bracketed attributes on extern
 type methods and declaration-context function types.

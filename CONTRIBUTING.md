@@ -37,8 +37,9 @@ pnpm test-luau     # Luau harness tests in lute
 
 `test-unit` and `integration` build the bundled Luau test runner
 (`src/test-runner.bundled.luau`) first, because every spec that imports
-`src/runner-payload/test-script.ts` needs it. To run one folder or file, build
-it once with `pnpm build:bundle`, then call vitest with a project:
+[`src/runner-payload/test-script.ts`](src/runner-payload/test-script.ts) needs
+it. To run one folder or file, build it once with `pnpm build:bundle`, then call
+vitest with a project:
 
 ```bash
 pnpm vitest run --project unit src/formatters
