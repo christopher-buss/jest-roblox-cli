@@ -7,12 +7,12 @@ import { configDefaults, defaultExclude, defineConfig, mergeConfig } from "vites
 import { QuotaSkipReporter } from "#test/setup/quota-skip-reporter.ts";
 import { virtualModulesPlugin } from "./loaders/virtual-modules.mjs";
 import { nodeFileSystem } from "./src/utils/file-system.ts";
-import { normalizeWindowsPath } from "./src/utils/normalize-windows-path.ts";
 import {
 	NO_PROCESS_START_SETUP,
 	sharedConfig,
 	unitProject as sharedUnitProject,
 } from "./vitest.shared.ts";
+import { normalizeWindowsPath } from "./src/utils/normalize-windows-path.ts";
 
 const luauPlugin = {
 	name: "luau-raw",
@@ -46,6 +46,7 @@ function readSourceEntry(packageJsonPath: string, subpath: string): string | und
 		return undefined;
 	}
 
+	// eslint-disable-next-line dot-notation -- untyped root file; noPropertyAccessFromIndexSignature needs brackets
 	const exportsField = parsed["exports"];
 	if (
 		typeof exportsField !== "object" ||
@@ -65,6 +66,7 @@ function readSourceEntry(packageJsonPath: string, subpath: string): string | und
 		return undefined;
 	}
 
+	// eslint-disable-next-line dot-notation -- untyped root file; noPropertyAccessFromIndexSignature needs brackets
 	return typeof subpathExport["source"] === "string" ? subpathExport["source"] : undefined;
 }
 
@@ -74,6 +76,7 @@ function readExportSubpaths(packageJsonPath: string): Array<string> {
 		return [];
 	}
 
+	// eslint-disable-next-line dot-notation -- untyped root file; noPropertyAccessFromIndexSignature needs brackets
 	const exportsField = parsed["exports"];
 	if (typeof exportsField !== "object" || exportsField === null) {
 		return [];
