@@ -73,7 +73,6 @@ export class TaskSubmission {
 
 	public async submitAsync(
 		{
-			binaryInput,
 			isSubmitIdempotent = false,
 			observationSignal,
 			placeVersion,
@@ -86,7 +85,6 @@ export class TaskSubmission {
 		{ deadlineMs, timeoutSeconds }: { deadlineMs: number; timeoutSeconds: number },
 	): Promise<LuauExecutionTask> {
 		const taskParameters = buildTaskParameters({
-			binaryInput,
 			credentials: this.credentials,
 			placeVersion,
 			script,

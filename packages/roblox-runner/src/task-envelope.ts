@@ -7,7 +7,6 @@ import type {
 import type { RunnerCredentials, ScriptResult } from "./runner-types.ts";
 
 interface TaskParametersInput {
-	readonly binaryInput: string | undefined;
 	readonly credentials: RunnerCredentials;
 	readonly placeVersion: number | undefined;
 	readonly script: string;
@@ -26,15 +25,12 @@ export function completedResult(task: CompleteTask, startTime: number): ScriptRe
 }
 
 export function buildTaskParameters({
-	// Omit absent keys: the client would send a key set to `undefined`.
-	binaryInput,
 	credentials,
 	placeVersion,
 	script,
 	timeoutSeconds,
 }: TaskParametersInput): SubmitAtHeadParameters | SubmitAtVersionParameters {
 	const base = {
-		...(binaryInput === undefined ? {} : { binaryInput }),
 		placeId: credentials.placeId,
 		script,
 		timeoutSeconds,

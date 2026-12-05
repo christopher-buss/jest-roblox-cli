@@ -24,14 +24,11 @@ export type { ExpectedPlaceIdentity } from "./place-identity-guard.ts";
 export { ProgressMap } from "./progress-map.ts";
 export type { ProgressMapOptions } from "./progress-map.ts";
 export type {
-	BinaryInputUploader,
 	ExecuteScriptOptions,
 	RemoteRunner,
 	RunnerCredentials,
 	ScriptResult,
 	TerminalTaskEvidence,
-	UploadBinaryInputOptions,
-	UploadBinaryInputResult,
 	UploadPlaceOptions,
 	UploadPlaceResult,
 } from "./runner-types.ts";

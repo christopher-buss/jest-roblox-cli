@@ -73,10 +73,6 @@ export function toPollError(err: OpenCloudError, context: PollContext): Error {
 	return new Error(lines.join("\n"), { cause: err });
 }
 
-export function describeStatus(err: OpenCloudError): string {
-	return err instanceof ApiError ? ` (HTTP ${String(err.statusCode)})` : "";
-}
-
 export function describeUploadFailure(err: OpenCloudError): string {
 	if (!(err instanceof ApiError) && !(err instanceof NetworkError)) {
 		return err.message;

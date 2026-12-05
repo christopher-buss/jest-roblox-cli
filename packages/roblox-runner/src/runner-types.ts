@@ -45,43 +45,9 @@ export interface UploadPlaceResult {
 }
 
 /**
- * Bytes to upload through a presigned binary-input slot.
- */
-export interface UploadBinaryInputOptions {
-	/**
-	 * The bytes the task will read back as a `buffer` from its first argument.
-	 */
-	payload: Uint8Array;
-}
-
-/**
- * Accepted binary-input path and host upload duration.
- */
-export interface UploadBinaryInputResult {
-	/**
-	 * Resource path of the input, as `binaryInputs.create` named it. Pass it
-	 * verbatim as {@link ExecuteScriptOptions.binaryInput}.
-	 */
-	path: string;
-	/** Wall time of the slot allocation and the PUT together. */
-	uploadMs: number;
-}
-
-/**
  * Execution identity, source and independent host observation budgets.
  */
 export interface ExecuteScriptOptions {
-	/**
-	 * Resource path an uploader returned (see {@link BinaryInputUploader}),
-	 * which hands the task a payload it reads as a `buffer` rather than one
-	 * baked into its script. One input is valid for fifteen minutes and can
-	 * back every task of a run, whichever version each task binds.
-	 *
-	 * Explicitly `undefined` as well as absent: a caller that ships no bundle
-	 * holds the value rather than the key, and the submit body omits the field
-	 * either way, so no caller has to strip it back out before spreading.
-	 */
-	binaryInput?: string | undefined;
 	/**
 	 * Include a successful same-version probe in timeout diagnostics. This
 	 * proves that probe ran, not whether the current task started or finished.
@@ -211,19 +177,4 @@ export interface RemoteRunner {
 	 * @returns Accepted place version and elapsed upload time.
 	 */
 	uploadPlaceAsync(options: UploadPlaceOptions): Promise<UploadPlaceResult>;
-}
-
-/**
- * A runner that can hand a task a payload out of band. Kept apart from
- * {@link RemoteRunner} because a consumer that only boots whole places has no
- * use for it, and the transport it names (a presigned PUT at a slot the
- * client allocates) is Open Cloud's, not a property of every runner.
- */
-export interface BinaryInputUploader {
-	/**
-	 * Allocate and upload bytes outside the script-source request.
-	 * @param options - Binary input payload.
-	 * @returns Accepted resource path and upload time.
-	 */
-	uploadBinaryInputAsync(options: UploadBinaryInputOptions): Promise<UploadBinaryInputResult>;
 }

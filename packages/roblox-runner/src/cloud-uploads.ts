@@ -1,22 +1,13 @@
-import type { LuauExecutionClient } from "@bedrock-rbx/ocale/luau-execution";
 import type { PlacesClient, PublishParameters } from "@bedrock-rbx/ocale/places";
 
 import type buffer from "node:buffer";
 
 import { createPlacePayload } from "./file-system.ts";
-import { describeStatus, describeUploadFailure } from "./poll-diagnosis.ts";
-import type {
-	RunnerCredentials,
-	UploadBinaryInputOptions,
-	UploadBinaryInputResult,
-	UploadPlaceOptions,
-	UploadPlaceResult,
-} from "./runner-types.ts";
+import { describeUploadFailure } from "./poll-diagnosis.ts";
+import type { RunnerCredentials, UploadPlaceOptions, UploadPlaceResult } from "./runner-types.ts";
 
 interface UploadAdapters {
 	credentials: RunnerCredentials;
-	fetch: typeof globalThis.fetch;
-	luau: LuauExecutionClient;
 	places: PlacesClient;
 	readFile: (filePath: string) => buffer.Buffer;
 }
@@ -27,34 +18,6 @@ export class CloudUploads {
 
 	constructor(options: UploadAdapters) {
 		this.options = options;
-	}
-
-	public async uploadBinaryInputAsync({
-		payload,
-	}: UploadBinaryInputOptions): Promise<UploadBinaryInputResult> {
-		const uploadStart = Date.now();
-		const created = await this.options.luau.binaryInputs.create({
-			size: payload.byteLength,
-			universeId: this.options.credentials.universeId,
-		});
-		if (!created.success) {
-			throw new Error(
-				`Failed to allocate a binary input slot${describeStatus(created.err)}: ${created.err.message}`,
-				{ cause: created.err },
-			);
-		}
-
-		const response = await this.options.fetch(created.data.uploadUri, {
-			body: payload,
-			method: "PUT",
-		});
-		if (!response.ok) {
-			throw new Error(
-				`Failed to PUT the binary input (HTTP ${String(response.status)}): ${await response.text()}`,
-			);
-		}
-
-		return { path: created.data.path, uploadMs: Date.now() - uploadStart };
 	}
 
 	public async uploadPlaceAsync(options: UploadPlaceOptions): Promise<UploadPlaceResult> {

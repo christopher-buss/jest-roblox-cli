@@ -4,21 +4,16 @@ import { buildTaskParameters, completedResult } from "./task-envelope.ts";
 
 describe(buildTaskParameters, () => {
 	it.for([
-		{ binaryInput: undefined, expected: {}, placeVersion: undefined },
-		{
-			binaryInput: "inputs/3",
-			expected: { binaryInput: "inputs/3", versionId: "0" },
-			placeVersion: 0,
-		},
-		{ binaryInput: "", expected: { binaryInput: "", versionId: "17" }, placeVersion: 17 },
+		{ expected: {}, placeVersion: undefined },
+		{ expected: { versionId: "0" }, placeVersion: 0 },
+		{ expected: { versionId: "17" }, placeVersion: 17 },
 	])(
-		"should preserve optional request keys without sending undefined: %j",
-		({ binaryInput, expected, placeVersion }, { expect }) => {
+		"should name the place version only when the caller gives one: %j",
+		({ expected, placeVersion }, { expect }) => {
 			expect.assertions(1);
 
 			expect(
 				buildTaskParameters({
-					binaryInput,
 					credentials: { apiKey: "key", placeId: "2", universeId: "1" },
 					placeVersion,
 					script: "return 7",

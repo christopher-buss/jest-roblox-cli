@@ -12,13 +12,10 @@ import { readPlaceFile } from "./file-system.ts";
 import type { PollContext } from "./poll-diagnosis.ts";
 import { describeTaskFailure, resolveBudgets } from "./poll-diagnosis.ts";
 import type {
-	BinaryInputUploader,
 	ExecuteScriptOptions,
 	RemoteRunner,
 	RunnerCredentials,
 	ScriptResult,
-	UploadBinaryInputOptions,
-	UploadBinaryInputResult,
 	UploadPlaceOptions,
 	UploadPlaceResult,
 } from "./runner-types.ts";
@@ -38,12 +35,6 @@ export interface OcaleRunnerOptions extends Pick<
 	 * Inject capacity polling separately from SDK retry sleep.
 	 */
 	capacityWaitAsync?: (ms: number, signal: AbortSignal | undefined) => Promise<void>;
-	/**
-	 * The `fetch` a binary input's PUT goes over. The presigned upload URI is
-	 * on a host the Open Cloud client does not own, so the client's transport
-	 * cannot carry it; this is that call's own seam, defaulting to the global.
-	 */
-	fetch?: typeof globalThis.fetch;
 	/**
 	 * Max retry attempts the underlying Open Cloud client makes per request.
 	 * Defaults to the client's own default (3). Counts unguided 429s, 5xx and
@@ -70,7 +61,7 @@ interface TaskObservation extends PollContext {
 /**
  * Uploads places and observes remote tasks without duplicating accepted work.
  */
-export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
+export class OcaleRunner implements RemoteRunner {
 	private readonly reads: TaskReads;
 	private readonly submission: TaskSubmission;
 	private readonly uploads: CloudUploads;
@@ -88,8 +79,6 @@ export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
 		});
 		this.uploads = new CloudUploads({
 			credentials,
-			fetch: options?.fetch ?? globalThis.fetch,
-			luau,
 			places: new PlacesClient(clientOptions),
 			readFile: options?.readFile ?? readPlaceFile,
 		});
@@ -128,17 +117,6 @@ export class OcaleRunner implements BinaryInputUploader, RemoteRunner {
 			startTime,
 			submittedState: submitted.state,
 		});
-	}
-
-	/**
-	 * Upload bytes through a presigned binary-input slot.
-	 * @param options - Binary bytes to allocate and PUT.
-	 * @returns Accepted resource path and elapsed upload time.
-	 */
-	public async uploadBinaryInputAsync(
-		options: UploadBinaryInputOptions,
-	): Promise<UploadBinaryInputResult> {
-		return this.uploads.uploadBinaryInputAsync(options);
 	}
 
 	/**

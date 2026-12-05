@@ -5,7 +5,6 @@ import { describe, it } from "vitest";
 
 import { makePollContext } from "#test/helpers/unit/poll-context.ts";
 import {
-	describeStatus,
 	describeTaskFailure,
 	describeTaskRef,
 	describeUploadFailure,
@@ -110,13 +109,6 @@ describe("poll diagnostics", () => {
 		).toBe(
 			"Execution timed out: Roblox never reported a terminal state for the task within 2s.\n  task: universes/1/places/2/versions/7/luau-execution-sessions/session/tasks/task\n  last observed state: unknown\n  This place version is known to boot; another task ran against it.\n  PROCESSING does not establish whether the script started or finished. A timeout alone cannot authorize running it again; recovery requires an execution claim.",
 		);
-	});
-
-	it("should distinguish API statuses from transport errors", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(describeStatus(new ApiError("denied", { statusCode: 403 }))).toBe(" (HTTP 403)");
-		expect(describeStatus(new NetworkError("offline"))).toBe("");
 	});
 
 	it.for<{ error: ApiError | NetworkError | RateLimitError; expected: string }>([

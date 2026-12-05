@@ -34,9 +34,8 @@ const BUDGETED = {
 };
 
 const submitBodySchema = type({
-	"binaryInput?": "string",
-	"script": "string",
-	"timeout": "string",
+	script: "string",
+	timeout: "string",
 });
 
 interface SubmissionOptions {
@@ -220,35 +219,27 @@ async function expectInactivityExpiryAsync(
 }
 
 describe(TaskSubmission, () => {
-	it("should submit the pinned version with its binary input and task timeout", async ({
-		expect,
-	}) => {
+	it("should submit the pinned version with its task timeout", async ({ expect }) => {
 		expect.assertions(3);
 
 		const http = createFakeHttpClient();
 		acceptTask(http);
 
 		await expect(
-			submitScriptAsync(makeSubmission(http), {
-				binaryInput: "universes/123/luau-execution-session-task-binary-inputs/input-1",
-				placeVersion: 99,
-			}),
+			submitScriptAsync(makeSubmission(http), { placeVersion: 99 }),
 		).resolves.toMatchObject({ ref: { taskId: "task-1" }, state: "QUEUED" });
 
 		const { request } = http.requests[0]!;
 
 		expect(request.url).toContain("/places/456/versions/99/luau-execution-session-tasks");
 		expect(submitBodySchema.assert(request.body)).toStrictEqual({
-			binaryInput: "universes/123/luau-execution-session-task-binary-inputs/input-1",
 			script: "return 1",
 			timeout: "30s",
 		});
 	});
 
-	it("should submit against head with no binary input when the caller names neither", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
+	it("should submit against head when the caller names no version", async ({ expect }) => {
+		expect.assertions(1);
 
 		const http = createFakeHttpClient();
 		acceptTask(http);
@@ -257,7 +248,6 @@ describe(TaskSubmission, () => {
 		const { request } = http.requests[0]!;
 
 		expect(request.url).not.toContain("/versions/");
-		expect(submitBodySchema.assert(request.body)).not.toHaveProperty("binaryInput");
 	});
 
 	it("should fail rather than resubmit when the submit body arrives short", async ({

@@ -1,7 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 
 import type {
-	BinaryInputUploader,
 	createJsonWorkQueueWriter,
 	createWorkQueueReader,
 	ExecuteScriptOptions,
@@ -17,9 +16,7 @@ import { maximumSubmitDuration, resolveCredentials, runTaskPool } from "./index.
 
 describe("package entry point types", () => {
 	it("should expose the supported runner and credential contracts", () => {
-		expectTypeOf<InstanceType<typeof OcaleRunner>>().toExtend<
-			BinaryInputUploader & RemoteRunner
-		>();
+		expectTypeOf<InstanceType<typeof OcaleRunner>>().toExtend<RemoteRunner>();
 		expectTypeOf(resolveCredentials).returns.toEqualTypeOf<RunnerCredentials>();
 		expectTypeOf<RemoteRunner["executeScriptAsync"]>().toEqualTypeOf<
 			(options: ExecuteScriptOptions) => Promise<ScriptResult>

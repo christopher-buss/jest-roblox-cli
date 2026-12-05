@@ -8,7 +8,6 @@ import {
 	createFakeHttpClient,
 	createFakeSleep,
 	type FakeHttpClient,
-	validBinaryInputBody,
 } from "@bedrock-rbx/ocale/testing";
 import { fromAny } from "@total-typescript/shoehorn";
 
@@ -65,25 +64,6 @@ function taskBody(overrides: TaskBodyOverrides = {}): TaskBody {
 }
 
 const submitBodySchema = type({ timeout: "string" });
-const createBodySchema = type({ size: "number" });
-
-const INPUT_PATH = "universes/123/luau-execution-session-task-binary-inputs/input-1";
-const UPLOAD_URI = "https://upload.example/slot-1";
-
-function makeFakeFetch(
-	status: number,
-	text = "",
-): { calls: Array<FetchCall>; fetchFn: typeof globalThis.fetch } {
-	const calls: Array<FetchCall> = [];
-	return {
-		calls,
-		fetchFn: fromAny(async (url: string, init: { body: Uint8Array; method: string }) => {
-			calls.push({ body: init.body, method: init.method, url });
-			return new Response(text, { status });
-		}),
-	};
-}
-
 const POLL_STEP_MS = 500;
 
 const POLLS_PER_GRACE = 200;
@@ -169,14 +149,10 @@ function mockCapacityBlocked(http: FakeHttpClient): void {
 	http.mockResponse({ body: { state: "PROCESSING" }, status: 200 });
 }
 
-function makeRunner(
-	httpClient: FakeHttpClient,
-	{ fetchFunc }: { fetchFunc?: typeof globalThis.fetch } = {},
-) {
+function makeRunner(httpClient: FakeHttpClient) {
 	return new OcaleRunner(
 		{ apiKey: "test-key", placeId: "456", universeId: "123" },
 		{
-			...(fetchFunc === undefined ? {} : { fetch: fetchFunc }),
 			httpClient,
 			readFile: () => rbxlBuffer(),
 			sleep: createFakeSleep(),
@@ -1008,33 +984,6 @@ describe(OcaleRunner, () => {
 		});
 	});
 
-	describe("binary input", () => {
-		it("should allocate a slot for the payload's size and PUT the bytes at it", async ({
-			expect,
-		}) => {
-			expect.assertions(5);
-
-			const http = createFakeHttpClient();
-			http.mockResponse({
-				body: validBinaryInputBody({ path: INPUT_PATH, uploadUri: UPLOAD_URI }),
-				status: 200,
-			});
-			const { calls, fetchFn } = makeFakeFetch(200);
-			const payload = new Uint8Array([1, 2, 3, 4, 5]);
-
-			const runner = makeRunner(http, { fetchFunc: fetchFn });
-			const result = await runner.uploadBinaryInputAsync({ payload });
-
-			expect(http.requests[0]!.request.url).toContain(
-				"/universes/123/luau-execution-session-task-binary-inputs",
-			);
-			expect(createBodySchema.assert(http.requests[0]!.request.body).size).toBe(5);
-			expect(calls).toStrictEqual([{ body: payload, method: "PUT", url: UPLOAD_URI }]);
-			expect(result.path).toBe(INPUT_PATH);
-			expect(result.uploadMs).toBeGreaterThanOrEqual(0);
-		});
-	});
-
 	describe("infrastructure failures", () => {
 		it("should classify a task still unfinished at its deadline as a stall, with its evidence", async ({
 			expect,
@@ -1105,12 +1054,6 @@ describe(OcaleRunner, () => {
 		});
 	});
 });
-
-interface FetchCall {
-	body: Uint8Array;
-	method: string;
-	url: string;
-}
 
 function useClock(onTestFinished: TestContext["onTestFinished"]): void {
 	vi.useFakeTimers();
