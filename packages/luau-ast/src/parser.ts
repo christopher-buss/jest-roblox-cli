@@ -1,3 +1,5 @@
+/// <reference path="./webassembly-globals.d.ts" />
+
 import assert from "node:assert/strict";
 
 import type { AstStatBlock, LuauSpan } from "./ast-types.ts";
