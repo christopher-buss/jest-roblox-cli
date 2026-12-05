@@ -69,21 +69,21 @@ function settleCheckerResult({
 }
 
 function armLaunchTimer({
-	child,
 	finish,
+	kill,
 	label,
 	reject,
 	spawnTimeout,
 }: {
-	child: ChildProcess;
 	finish: (action: () => void) => void;
+	kill: () => void;
 	label: string;
 	reject: (reason: Error) => void;
 	spawnTimeout: number;
 }): ReturnType<typeof setTimeout> {
 	const message = `${label} spawn timed out after ${String(spawnTimeout)}ms (spawnTimeout)`;
 	return setTimeout(() => {
-		child.kill();
+		kill();
 		finish(() => {
 			reject(new Error(message));
 		});
@@ -104,18 +104,25 @@ function executeChecker({
 	reject: (reason: Error) => void;
 	resolve: (value: string) => void;
 }): void {
-	let launchTimer: ReturnType<typeof setTimeout> | undefined;
-	const state = { settled: false };
+	let child: ChildProcess | undefined;
+	const launchTimer = armLaunchTimer({
+		finish,
+		kill: () => {
+			child?.kill();
+		},
+		label,
+		reject,
+		spawnTimeout,
+	});
 
 	function finish(action: () => void): void {
-		state.settled = true;
 		clearTimeout(launchTimer);
 
 		action();
 	}
 
 	const settle = { finish, label, reject, resolve, runTimeout };
-	const child = childProcess.execFile(
+	child = childProcess.execFile(
 		command,
 		args,
 		{ cwd, encoding: "utf-8", timeout: runTimeout, windowsHide: true },
@@ -128,8 +135,4 @@ function executeChecker({
 	child.once("spawn", () => {
 		clearTimeout(launchTimer);
 	});
-
-	if (!state.settled) {
-		launchTimer = armLaunchTimer({ child, finish, label, reject, spawnTimeout });
-	}
 }
