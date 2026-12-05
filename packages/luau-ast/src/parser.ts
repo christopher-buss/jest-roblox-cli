@@ -30,8 +30,8 @@ export interface ParseSuccess {
 	comments: Array<CommentSpan>;
 	/** Whether the parse or compilation succeeded. */
 	ok: true;
-	/** The normalized root node of the parsed source. */
-	root: AstStatBlock;
+	/** The normalized root node, as the JSON object it was parsed from. */
+	root: AstStatBlock & JSONObject;
 }
 
 /** The normalized AST or the parser diagnostics. */
@@ -91,9 +91,10 @@ function decodeErrors(raw: string): Array<string> {
 		.filter((line) => line.length > 0);
 }
 
-function isRawParseOutput(
-	value: JSONValue,
-): value is JSONValue & { commentLocations: Array<CommentSpan>; root: AstStatBlock } {
+function isRawParseOutput(value: JSONValue): value is JSONValue & {
+	commentLocations: Array<CommentSpan>;
+	root: AstStatBlock & JSONObject;
+} {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		return false;
 	}
@@ -114,7 +115,7 @@ function decodeResult(raw: string): ParseResult {
 	}
 
 	const parsed = JSON.parse(raw);
-	normalizeSpans(parsed);
+	normalizeTree(parsed);
 	assert(isRawParseOutput(parsed), "wasm wrapper returned an unrecognized JSON shape");
 	return { comments: parsed.commentLocations, ok: true, root: parsed.root };
 }
@@ -146,14 +147,27 @@ function createLuauParser(runtime: WasmRuntime): LuauParser {
 
 const SPAN_PATTERN = /^(\d+),(\d+) - (\d+),(\d+)$/;
 
-function isRecord(value: JSONValue): value is JSONObject {
+function isRecord(value: JSONValue | undefined): value is JSONObject {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function normalizeSpans(node: JSONValue): void {
+function restoreKinds(node: JSONObject): void {
+	const kind = node["type"];
+	if (isRecord(kind)) {
+		node["luauType"] = kind;
+		node["type"] = "AstStatDeclareGlobal";
+	}
+
+	const { indexer } = node;
+	if (isRecord(indexer)) {
+		indexer["type"] = "AstTableIndexer";
+	}
+}
+
+function normalizeTree(node: JSONValue): void {
 	if (Array.isArray(node)) {
 		for (const element of node) {
-			normalizeSpans(element);
+			normalizeTree(element);
 		}
 
 		return;
@@ -163,6 +177,7 @@ function normalizeSpans(node: JSONValue): void {
 		return;
 	}
 
+	restoreKinds(node);
 	for (const [key, value] of Object.entries(node)) {
 		if (typeof value === "string" && (key === "location" || key.endsWith("Location"))) {
 			const match = SPAN_PATTERN.exec(value);
@@ -177,6 +192,6 @@ function normalizeSpans(node: JSONValue): void {
 			continue;
 		}
 
-		normalizeSpans(value);
+		normalizeTree(value);
 	}
 }

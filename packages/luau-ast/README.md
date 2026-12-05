@@ -46,6 +46,12 @@ Other entry points:
   `createStringRequireResolver` finds the file for a require string by Luau's
   require-by-string rules.
 
+`parse` gives the AST that the Luau parser writes as JSON, with each node kind
+in `type`. The parser writes no kind for two nodes, so `parse` adds them: a
+`declare` global is `AstStatDeclareGlobal`, with its type annotation under
+`luauType`, and each table indexer is `AstTableIndexer`. `ParseSuccess.root` is
+also typed as a JSON object, so you can give it to code that reads JSON.
+
 Spans (`LuauSpan`) use one-based lines and UTF-8 byte columns. Use
 `indexSourceBytes` to convert them to UTF-16 columns. The require resolver has
 no built-in prefixes: `@std`, `@lute` and `@rbx` resolve only when a `.luaurc`

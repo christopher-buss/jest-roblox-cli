@@ -2,6 +2,7 @@ import { type Type, type } from "arktype";
 
 export const STUDIO_PROTOCOL_VERSION = 12;
 
+/** The port the Studio plugin connects to when none is set. */
 export const DEFAULT_STUDIO_PORT = 3001;
 
 export const STUDIO_PORT_ATTRIBUTE = "JEST_ROBLOX_PORT";

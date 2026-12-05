@@ -268,6 +268,34 @@ describe("normalized parser output", () => {
 		});
 	});
 
+	it("should keep a declared global's kind and move its annotation to luauType", ({ expect }) => {
+		expect.assertions(1);
+
+		const payload =
+			'{"root":{"type":"AstStatBlock","location":"0,0 - 0,1","body":[{"type":"AstStatDeclareGlobal","location":"0,0 - 0,1","name":"x","type":{"type":"AstTypeReference","location":"0,0 - 0,1"}}]},"commentLocations":[]}';
+
+		expect(parserForPayload(payload).parse("source")).toHaveProperty("root.body.0", {
+			name: "x",
+			location: { beginColumn: 1, beginLine: 1, endColumn: 2, endLine: 1 },
+			luauType: {
+				location: { beginColumn: 1, beginLine: 1, endColumn: 2, endLine: 1 },
+				type: "AstTypeReference",
+			},
+			type: "AstStatDeclareGlobal",
+		});
+	});
+
+	it("should give a table indexer its kind", ({ expect }) => {
+		expect.assertions(1);
+
+		const payload =
+			'{"root":{"type":"AstStatBlock","location":"0,0 - 0,1","body":[{"type":"AstStatTypeAlias","location":"0,0 - 0,1","value":{"type":"AstTypeTable","location":"0,0 - 0,1","props":[],"indexer":{"location":"0,0 - 0,1","indexType":null,"resultType":null}}}]},"commentLocations":[]}';
+
+		expect(parserForPayload(payload).parse("source")).toMatchObject({
+			root: { body: [{ value: { indexer: { type: "AstTableIndexer" } } }] },
+		});
+	});
+
 	it("should prefix a serializer defect with its filename", ({ expect }) => {
 		expect.assertions(1);
 

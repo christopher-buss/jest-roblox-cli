@@ -11,8 +11,8 @@ import cst from "../../fixtures/trees/cst.json" with { type: "json" };
 import rawAst from "../../fixtures/trees/raw-ast.json" with { type: "json" };
 import rawCst from "../../fixtures/trees/raw-cst.json" with { type: "json" };
 
-export function astTree(source: string): AstStatBlock {
-	const trees: Readonly<Record<string, AstStatBlock>> = fromAny(ast);
+export function astTree(source: string): AstStatBlock & JSONObject {
+	const trees: Readonly<Record<string, AstStatBlock & JSONObject>> = fromAny(ast);
 	const tree = trees[source];
 	assert(tree !== undefined, `missing AST fixture for ${source}`);
 	return structuredClone(tree);

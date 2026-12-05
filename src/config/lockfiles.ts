@@ -1,3 +1,4 @@
+/** The lockfile names that mark a project root. */
 export const LOCKFILES: ReadonlyArray<string> = [
 	"bun.lock",
 	"bun.lockb",

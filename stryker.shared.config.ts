@@ -10,7 +10,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
+/** The name of the ignorer that skips assert messages. */
 const ASSERT_MESSAGE_IGNORER = "assert-message";
+/** The name of the ignorer that skips `import.meta.main` blocks. */
 const ENTRY_POINT_IGNORER = "entry-point";
 
 const HELPER_FOLDER = /^\.\/(test\/helpers\/[^/]+)\//;
@@ -38,6 +40,7 @@ function readHelperFolders(manifestPath: string): Array<string> {
 	return [...new Set(folders)];
 }
 
+/** The mutate globs for the package's exported test helper folders. */
 const helperMutate = readHelperFolders(join(process.cwd(), "package.json")).flatMap((folder) => [
 	`${folder}/**/*.ts`,
 	`!${folder}/**/*.spec.ts`,

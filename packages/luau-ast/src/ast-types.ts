@@ -177,6 +177,32 @@ export interface AstStatTypeAlias {
 	value: unknown;
 }
 
+/** A `declare name: T` global declaration with an opaque annotation. */
+export interface AstStatDeclareGlobal {
+	/** Name of the declared global. */
+	name: string;
+	/** Source span with 1-based lines and UTF-8 byte columns. */
+	location: LuauSpan;
+	/** Opaque type annotation of the global. */
+	luauType: unknown;
+	/** Source span of the name. */
+	nameLocation: LuauSpan;
+	/** Node kind used to discriminate the tree union. */
+	type: "AstStatDeclareGlobal";
+}
+
+/** The `[K]: V` indexer of a table type or declared class. */
+export interface AstTableIndexer {
+	/** Opaque key type annotation. */
+	indexType: unknown;
+	/** Source span with 1-based lines and UTF-8 byte columns. */
+	location: LuauSpan;
+	/** Opaque value type annotation. */
+	resultType: unknown;
+	/** Node kind used to discriminate the tree union. */
+	type: "AstTableIndexer";
+}
+
 /** Every statement kind emitted by the Luau AST encoder. */
 export type AstStat =
 	| AstStatAssign
