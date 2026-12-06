@@ -5781,8 +5781,8 @@ packages:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
     engines: {node: '>=20'}
 
-  tapable@2.3.5:
-    resolution: {integrity: sha512-d3v8XoKcB6f2Ez2phHYI8ywkzkSoApnmrgnEkd9JWSZAaWpUI9xWYJFpe1Qorw+iUCnPGAXSZzCQXxmsMib8IA==}
+  tapable@2.3.6:
+    resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
   thingies@2.6.1:
@@ -9386,12 +9386,12 @@ snapshots:
   enhanced-resolve@5.25.1:
     dependencies:
       graceful-fs: 4.2.12
-      tapable: 2.3.5
+      tapable: 2.3.6
 
   enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
-      tapable: 2.3.5
+      tapable: 2.3.6
 
   entities@8.1.0: {}
 
@@ -11342,7 +11342,7 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
-  tapable@2.3.5: {}
+  tapable@2.3.6: {}
 
   thingies@2.6.1(tslib@2.9.1):
     dependencies:
@@ -11392,7 +11392,7 @@ snapshots:
     dependencies:
       chalk: 4.1.2
       enhanced-resolve: 5.25.1
-      tapable: 2.3.5
+      tapable: 2.3.6
       tsconfig-paths: 4.2.0
 
   tsconfig-paths@4.2.0:

@@ -43,7 +43,7 @@ export default mergeConfig(
 				},
 				{
 					extends: true,
-					test: { name: "end-to-end", include: ["test/e2e/**/*.spec.ts"] },
+					test: { name: "e2e", include: ["test/e2e/**/*.spec.ts"] },
 				},
 			],
 		},
