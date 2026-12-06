@@ -28,7 +28,8 @@ export interface TemporaryDirectoryHost {
  */
 export type CreateTemporaryDirectory = (prefix: string, files?: Record<string, string>) => string;
 
-const REMOVE_RETRIES = 5;
+const REMOVE_OPTIONS = { force: true, maxRetries: 5, recursive: true };
+const ASYNC_CLEANUP_TIMEOUT = 60_000;
 
 /**
  * Creates a directory under the host root and removes it when the test that
@@ -37,12 +38,32 @@ const REMOVE_RETRIES = 5;
  * @param options - The test's cleanup hook and the directory name prefix.
  * @returns The directory's real path.
  */
-export type ContextTemporaryDirectory = (options: {
-	/** Registers the cleanup that removes the directory. */
-	readonly onTestFinished: TemporaryDirectoryHost["onTestFinished"];
-	/** The start of the directory name. */
-	readonly prefix: string;
-}) => string;
+export type ContextTemporaryDirectory = (
+	options: (
+		| {
+				/**
+				 * Uses asynchronous removal with an extended cleanup timeout.
+				 */
+				readonly cleanup: "async";
+				/** Registers the asynchronous removal and its timeout. */
+				readonly onTestFinished: (
+					cleanup: () => Promise<void> | void,
+					timeout?: number,
+				) => void;
+		  }
+		| {
+				/** Omits the override to use synchronous removal. */
+				readonly cleanup?: undefined;
+				/** Registers the cleanup that removes the directory. */
+				readonly onTestFinished: TemporaryDirectoryHost["onTestFinished"];
+		  }
+	) & {
+		/** The start of the directory name. */
+		readonly prefix: string;
+	},
+) => string;
+
+type DirectoryHost = Pick<TemporaryDirectoryHost, "fileSystem" | "root">;
 
 export function bindTemporaryDirectory({
 	fileSystem,
@@ -50,13 +71,9 @@ export function bindTemporaryDirectory({
 	root,
 }: TemporaryDirectoryHost): CreateTemporaryDirectory {
 	return (prefix, files = {}) => {
-		const directory = fileSystem.realpathSync(fileSystem.mkdtempSync(path.join(root, prefix)));
+		const directory = makeDirectory({ fileSystem, root }, prefix);
 		onTestFinished(() => {
-			fileSystem.rmSync(directory, {
-				force: true,
-				maxRetries: REMOVE_RETRIES,
-				recursive: true,
-			});
+			fileSystem.rmSync(directory, REMOVE_OPTIONS);
 		});
 		for (const [name, content] of Object.entries(files)) {
 			const destination = path.join(directory, name);
@@ -69,9 +86,22 @@ export function bindTemporaryDirectory({
 }
 
 export function bindContextTemporaryDirectory(
-	host: Pick<TemporaryDirectoryHost, "fileSystem" | "root">,
+	host: DirectoryHost & { readonly removeAsync: typeof nodeFileSystem.promises.rm },
 ): ContextTemporaryDirectory {
-	return ({ onTestFinished, prefix }) => {
-		return bindTemporaryDirectory({ ...host, onTestFinished })(prefix);
+	return ({ cleanup, onTestFinished, prefix }) => {
+		if (cleanup === undefined) {
+			return bindTemporaryDirectory({ ...host, onTestFinished })(prefix);
+		}
+
+		const directory = makeDirectory(host, prefix);
+		onTestFinished(
+			async () => host.removeAsync(directory, REMOVE_OPTIONS),
+			ASYNC_CLEANUP_TIMEOUT,
+		);
+		return directory;
 	};
+}
+
+function makeDirectory({ fileSystem, root }: DirectoryHost, prefix: string): string {
+	return fileSystem.realpathSync(fileSystem.mkdtempSync(path.join(root, prefix)));
 }

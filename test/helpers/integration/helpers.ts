@@ -3,6 +3,7 @@ import type { JestResult } from "@isentinel/jest-roblox/api";
 import { type } from "arktype";
 import { execFile, execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import nodeProcess from "node:process";
 import { assert, inject, onTestFinished } from "vitest";
@@ -163,18 +164,19 @@ async function execCliAsync({
 }
 
 const FIXTURE_RUN_ARTIFACTS = new Set([".jest-roblox", "coverage"]);
+const FIXTURE_CLEANUP_TIMEOUT = 60_000;
 
 export function createFixtureSandbox(sourcePath: string): string {
 	const directory = createSandboxDirectory();
+	onTestFinished(async () => {
+		await rm(directory, { force: true, maxRetries: 5, recursive: true });
+	}, FIXTURE_CLEANUP_TIMEOUT);
 	const sandboxPath = path.join(directory, path.basename(sourcePath));
 	cpSync(sourcePath, sandboxPath, {
 		filter: (source) => !FIXTURE_RUN_ARTIFACTS.has(path.basename(source)),
 		recursive: true,
 	});
 	absolutizeEscapingProjectPaths({ sandboxDirectory: sandboxPath, sourceDirectory: sourcePath });
-	onTestFinished(() => {
-		rmSync(directory, { force: true, recursive: true });
-	});
 	return sandboxPath;
 }
 

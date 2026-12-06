@@ -28,4 +28,8 @@ export const createTemporaryDirectory: CreateTemporaryDirectory = bindTemporaryD
  * tests take the hook from their own test context.
  */
 export const createTestTemporaryDirectory: ContextTemporaryDirectory =
-	bindContextTemporaryDirectory({ fileSystem: fs, root: os.tmpdir() });
+	bindContextTemporaryDirectory({
+		fileSystem: fs,
+		removeAsync: fs.promises.rm,
+		root: os.tmpdir(),
+	});

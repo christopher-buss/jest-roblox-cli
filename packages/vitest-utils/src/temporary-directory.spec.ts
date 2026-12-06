@@ -2,7 +2,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { memfs } from "memfs";
 import path from "node:path";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import {
 	bindContextTemporaryDirectory,
@@ -11,6 +11,8 @@ import {
 } from "./temporary-directory.ts";
 
 const ROOT = path.resolve("/temp");
+
+type RemoveAsync = Parameters<typeof bindContextTemporaryDirectory>[0]["removeAsync"];
 
 interface HostFixture {
 	readonly cleanups: Array<() => void>;
@@ -86,7 +88,10 @@ describe(bindContextTemporaryDirectory, () => {
 
 		const { fs, host } = createHost();
 		const cleanups: Array<() => void> = [];
-		const directory = bindContextTemporaryDirectory(host)({
+		const directory = bindContextTemporaryDirectory({
+			...host,
+			removeAsync: vi.fn<RemoveAsync>(),
+		})({
 			onTestFinished: (cleanup) => {
 				cleanups.push(cleanup);
 			},
@@ -99,5 +104,29 @@ describe(bindContextTemporaryDirectory, () => {
 		cleanups[0]!();
 
 		expect(fs.existsSync(directory)).toBeFalse();
+	});
+
+	it("should register an awaited cleanup with time to retry removal", async ({ expect }) => {
+		expect.assertions(4);
+
+		const { host } = createHost();
+		const failure = new Error("removal failed");
+		const removeAsync = vi.fn<RemoveAsync>().mockRejectedValue(failure);
+		const onTestFinished =
+			vi.fn<(cleanup: () => Promise<void> | void, timeout?: number) => void>();
+		const directory = bindContextTemporaryDirectory({ ...host, removeAsync })({
+			cleanup: "async",
+			onTestFinished,
+			prefix: "context-",
+		});
+
+		expect(removeAsync).not.toHaveBeenCalled();
+		expect(onTestFinished).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 60_000);
+		await expect(onTestFinished.mock.calls[0]![0]()).rejects.toBe(failure);
+		expect(removeAsync).toHaveBeenCalledExactlyOnceWith(directory, {
+			force: true,
+			maxRetries: 5,
+			recursive: true,
+		});
 	});
 });
