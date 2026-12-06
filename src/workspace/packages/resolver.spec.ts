@@ -1047,7 +1047,7 @@ describe("workspace enumeration walk sharing", () => {
 		expect.assertions(2);
 
 		const { enumerated, readdir } = enumerateAppsAndLibs();
-		const directoriesWalked = new Set(readdir.mock.calls.map(([target]) => String(target)));
+		const directoriesWalked = new Set(readdir.mock.calls.map(([target]) => target));
 
 		expect(enumerated).toHaveLength(2);
 		expect(readdir).toHaveBeenCalledTimes(directoriesWalked.size);
@@ -1094,7 +1094,7 @@ describe("workspace pattern-list handling", () => {
 		expect.assertions(2);
 
 		const { enumerated: found, readdir } = enumerateAppsAndLibs();
-		const directoriesWalked = new Set(readdir.mock.calls.map(([target]) => String(target)));
+		const directoriesWalked = new Set(readdir.mock.calls.map(([target]) => target));
 
 		expect(found).toHaveLength(2);
 		expect(readdir).toHaveBeenCalledTimes(directoriesWalked.size);

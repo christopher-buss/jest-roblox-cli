@@ -217,9 +217,7 @@ describe(buildPlaceForBackendAsync, () => {
 
 		expect(fakes.execFile).toHaveBeenCalledOnce();
 		expect(
-			String(
-				volume.readFileSync(path.resolve(CACHE_ROOT, "synthesized.project.json"), "utf8"),
-			),
+			volume.readFileSync(path.resolve(CACHE_ROOT, "synthesized.project.json"), "utf8"),
 		).toContain('"LoadStringEnabled": true');
 	});
 

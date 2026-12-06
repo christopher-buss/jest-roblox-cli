@@ -40,7 +40,7 @@ function resolvePackage(fileSystem: FileSystem): string | undefined {
 }
 
 function readLayout(volume: ReturnType<typeof luauPackage>["volume"]) {
-	return JSON.parse(volume.readFileSync(LAYOUT_PATH, "utf-8").toString());
+	return JSON.parse(volume.readFileSync(LAYOUT_PATH, "utf-8"));
 }
 
 describe(resolveRojoProject, () => {

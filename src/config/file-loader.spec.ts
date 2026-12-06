@@ -7,6 +7,7 @@ import { describe, it, type TestContext, vi } from "vitest";
 
 import { luteExecFile } from "#test/helpers/lute-exec-file.ts";
 import packageJson from "../../package.json" with { type: "json" };
+import type { FileSystem } from "../utils/file-system.ts";
 import { loadConfigFileAsync } from "./file-loader.ts";
 
 type LuteExecFile = ReturnType<typeof luteExecFile>;
@@ -147,7 +148,7 @@ describe(loadConfigFileAsync, () => {
 
 		stubEnvironment({}, onTestFinished);
 		const { fileSystem } = codeConfigFileSystem();
-		const mkdirSync = vi.fn<typeof fileSystem.mkdirSync>(() => {
+		const mkdirSync = vi.fn<FileSystem["mkdirSync"]>(() => {
 			throw new Error("read-only home");
 		});
 

@@ -111,7 +111,7 @@ async function demotedScriptsShadowAsync(): Promise<string> {
 		rojo,
 		stagedProject({ pkg: { $className: "Folder", Scripts: { $path: model } } }),
 	);
-	return String(rojo.volume.readFileSync(String(mountOf(project, "pkg", "Scripts")), "utf-8"));
+	return rojo.volume.readFileSync(String(mountOf(project, "pkg", "Scripts")), "utf-8");
 }
 
 describe(demotePinnedMountsAsync, () => {
@@ -203,7 +203,7 @@ describe(demotePinnedMountsAsync, () => {
 		const [, projectFile, , shadowFile] = buildArgs;
 
 		expect({
-			project: JSON.parse(String(rojo.volume.readFileSync(String(projectFile), "utf-8"))),
+			project: JSON.parse(rojo.volume.readFileSync(String(projectFile), "utf-8")),
 			shadowFile,
 		}).toStrictEqual({
 			project: {

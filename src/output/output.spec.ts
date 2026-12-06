@@ -207,7 +207,7 @@ function makeWorkspaceResult(overrides: Partial<RunResult> = {}): RunResult {
 }
 
 function readSink(volume: MemoryVolume, filePath: string): string {
-	return String(volume.readFileSync(path.resolve(filePath), "utf8"));
+	return volume.readFileSync(path.resolve(filePath), "utf8");
 }
 
 function hasSink(volume: MemoryVolume, filePath: string): boolean {

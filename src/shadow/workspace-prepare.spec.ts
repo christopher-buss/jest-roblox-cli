@@ -273,9 +273,7 @@ const writtenManifestSchema = type({
 }).as<WrittenManifest>();
 
 function readManifest(volume: MemoryVolume, manifestPath: string): WrittenManifest {
-	return writtenManifestSchema.assert(
-		JSON.parse(volume.readFileSync(manifestPath, "utf-8").toString()),
-	);
+	return writtenManifestSchema.assert(JSON.parse(volume.readFileSync(manifestPath, "utf-8")));
 }
 
 const it = baseIt.extend(
@@ -1845,7 +1843,7 @@ describe(emitWorkspaceBuildManifests, () => {
 		);
 
 		const manifest = fromAny<BuildManifest, JSONValue>(
-			JSON.parse(volume.readFileSync(buildManifestPath, "utf-8").toString()),
+			JSON.parse(volume.readFileSync(buildManifestPath, "utf-8")),
 		);
 
 		expect(manifest.buildId).toBe(entries[0]!.manifest.buildId);
@@ -1936,7 +1934,7 @@ function readPackageBuildManifest(volume: MemoryVolume, safeName: string): Build
 		`.jest-roblox/workspace/${safeName}/coverage/build-manifest.json`,
 	);
 	return fromAny<BuildManifest, JSONValue>(
-		JSON.parse(volume.readFileSync(buildManifestPath, "utf-8").toString()),
+		JSON.parse(volume.readFileSync(buildManifestPath, "utf-8")),
 	);
 }
 

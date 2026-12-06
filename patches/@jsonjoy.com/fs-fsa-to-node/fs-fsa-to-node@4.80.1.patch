@@ -1,0 +1,338 @@
+diff --git a/lib/FsaNodeDirent.d.ts b/lib/FsaNodeDirent.d.ts
+index 720b44e..b64a483 100644
+--- a/lib/FsaNodeDirent.d.ts
++++ b/lib/FsaNodeDirent.d.ts
+@@ -1,13 +1,13 @@
+ import type { IDirent, TDataOut } from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+ export declare class FsaNodeDirent implements IDirent {
+-    readonly name: TDataOut;
++    name: TDataOut;
+     readonly parentPath: string;
+     protected readonly kind: 'file' | 'directory';
+     /**
+      * @deprecated Will be removed at any time.
+      * @see https://nodejs.org/api/deprecations.html#DEP0178
+      */
+     path: string;
+     constructor(name: TDataOut, parentPath: string, kind: 'file' | 'directory');
+     isDirectory(): boolean;
+     isFile(): boolean;
+diff --git a/lib/FsaNodeFs.d.ts b/lib/FsaNodeFs.d.ts
+index 9bcb7cc..e1b0463 100644
+--- a/lib/FsaNodeFs.d.ts
++++ b/lib/FsaNodeFs.d.ts
+@@ -73,37 +73,37 @@ export declare class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsS
+     protected readonly statWatchers: Map<string, FsaNodeStatWatcher>;
+     readonly watchFile: (path: misc.PathLike, a: opts.IWatchFileOptions | ((curr: misc.IStats, prev: misc.IStats) => void), b?: (curr: misc.IStats, prev: misc.IStats) => void) => misc.IStatWatcher;
+     readonly unwatchFile: (path: misc.PathLike, listener?: (curr: misc.IStats, prev: misc.IStats) => void) => void;
+     readonly watch: FsCallbackApi['watch'];
+     readonly symlink: FsCallbackApi['symlink'];
+     readonly link: FsCallbackApi['link'];
+     readonly statSync: FsSynchronousApi['statSync'];
+     readonly lstatSync: FsSynchronousApi['lstatSync'];
+     readonly fstatSync: FsSynchronousApi['fstatSync'];
+     readonly accessSync: FsSynchronousApi['accessSync'];
+-    readonly readFileSync: FsSynchronousApi['readFileSync'];
++    readonly readFileSync: FsSynchronousApi["readFileSync"];
+     readonly writeFileSync: FsSynchronousApi['writeFileSync'];
+     readonly appendFileSync: FsSynchronousApi['appendFileSync'];
+     readonly closeSync: FsSynchronousApi['closeSync'];
+     readonly existsSync: FsSynchronousApi['existsSync'];
+     readonly copyFileSync: FsSynchronousApi['copyFileSync'];
+     readonly renameSync: FsSynchronousApi['renameSync'];
+     readonly rmdirSync: FsSynchronousApi['rmdirSync'];
+     readonly rmSync: FsSynchronousApi['rmSync'];
+     readonly mkdirSync: FsSynchronousApi['mkdirSync'];
+-    readonly mkdtempSync: FsSynchronousApi['mkdtempSync'];
++    readonly mkdtempSync: FsSynchronousApi["mkdtempSync"];
+     readonly readlinkSync: FsSynchronousApi['readlinkSync'];
+     readonly truncateSync: FsSynchronousApi['truncateSync'];
+     readonly ftruncateSync: FsSynchronousApi['ftruncateSync'];
+     readonly unlinkSync: FsSynchronousApi['unlinkSync'];
+-    readonly readdirSync: FsSynchronousApi['readdirSync'];
+-    readonly realpathSync: FsSynchronousApi['realpathSync'];
++    readonly readdirSync: FsSynchronousApi["readdirSync"];
++    readonly realpathSync: FsSynchronousApi["realpathSync"];
+     readonly readSync: FsSynchronousApi['readSync'];
+     readonly writeSync: FsSynchronousApi['writeSync'];
+     readonly openSync: FsSynchronousApi['openSync'];
+     readonly writevSync: FsSynchronousApi['writevSync'];
+     readonly fdatasyncSync: FsSynchronousApi['fdatasyncSync'];
+     readonly fsyncSync: FsSynchronousApi['fsyncSync'];
+     readonly chmodSync: FsSynchronousApi['chmodSync'];
+     readonly chownSync: FsSynchronousApi['chownSync'];
+     readonly fchmodSync: FsSynchronousApi['fchmodSync'];
+     readonly fchownSync: FsSynchronousApi['fchownSync'];
+diff --git a/lib/FsaNodeFs.js b/lib/FsaNodeFs.js
+index 31bb0d4..aaea579 100644
+--- a/lib/FsaNodeFs.js
++++ b/lib/FsaNodeFs.js
+@@ -120,26 +120,22 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+                     if (fd === -1) {
+                         const filename = util.pathToFilename(id);
+                         fd = (await this.__open(filename, flagsNum, 0)).fd;
+                     }
+                     const handle = await this.__getFileById(fd, 'readFile');
+                     const file = await handle.getFile();
+                     const buffer = buffer_1.Buffer.from(await file.arrayBuffer());
+                     return util.bufferToEncoding(buffer, opts.encoding);
+                 }
+                 finally {
+-                    try {
+-                        const idWasFd = typeof originalFd === 'number' && originalFd >= 0;
+-                        if (idWasFd)
+-                            await this.__close(originalFd);
+-                    }
+-                    catch { }
++                    if (originalFd === -1 && fd >= 0)
++                        await this.__close(fd);
+                 }
+             })()
+                 .then(data => callback(null, data))
+                 .catch(error => callback(error));
+         };
+         this.write = (fd, a, b, c, d, e) => {
+             const [, asStr, buf, offset, length, position, cb] = util.getWriteArgs(fd, a, b, c, d, e);
+             (async () => {
+                 const openFile = await this.getFileByFd(fd, 'write');
+                 const data = buf.subarray(offset, offset + length);
+@@ -191,26 +187,22 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+                     if (fd === -1) {
+                         const filename = util.pathToFilename(id);
+                         fd = (await this.__open(filename, flagsNum, modeNum)).fd;
+                     }
+                     const file = await this.__getFileById(fd, 'writeFile');
+                     const writable = await file.createWritable({ keepExistingData: false });
+                     await writable.write(buf);
+                     await writable.close();
+                 }
+                 finally {
+-                    try {
+-                        const idWasFd = typeof originalFd === 'number' && originalFd >= 0;
+-                        if (idWasFd)
+-                            await this.__close(originalFd);
+-                    }
+-                    catch { }
++                    if (originalFd === -1 && fd >= 0)
++                        await this.__close(fd);
+                 }
+             })().then(() => cb(null), error => cb(error));
+         };
+         this.copyFile = (src, dest, a, b) => {
+             const srcFilename = util.pathToFilename(src);
+             const destFilename = util.pathToFilename(dest);
+             let flags;
+             let callback;
+             if (typeof a === 'function') {
+                 flags = 0;
+@@ -360,22 +352,25 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+             const [options, callback] = optHelpers.getReaddirOptsAndCb(a, b);
+             const filename = util.pathToFilename(path);
+             const [folder, name] = (0, util_1.pathToLocation)(filename);
+             if (name)
+                 folder.push(name);
+             this.getDir(folder, false, 'readdir')
+                 .then(dir => (async () => {
+                 const parentPath = folder.length ? '/' + folder.join("/" /* FsaToNodeConstants.Separator */) : '/';
+                 const sort = !fs_core_1.isWin && options.encoding !== 'buffer';
+                 const list = await listDir(dir, parentPath, !!options.recursive, sort);
+-                if (options.withFileTypes)
++                if (options.withFileTypes) {
++                    for (const dirent of list)
++                        dirent.name = (0, fs_node_utils_2.strToEncoding)(String(dirent.name), options.encoding);
+                     return list;
++                }
+                 return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), options.encoding));
+             })())
+                 .then(res => callback(null, res), err => callback(err));
+         };
+         this.readlink = (path, a, b) => {
+             const [opts, callback] = optHelpers.getDefaultOptsAndCb(a, b);
+             const filename = util.pathToFilename(path);
+             const buffer = buffer_1.Buffer.from(filename);
+             callback(null, util.bufferToEncoding(buffer, opts.encoding));
+         };
+@@ -698,41 +693,45 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+         this.fstatSync = (fd, options) => {
+             const filename = this.getFileName(fd, 'fstat');
+             return this.statSync(filename, options);
+         };
+         this.accessSync = (path, mode = 0 /* AMODE.F_OK */) => {
+             const filename = util.pathToFilename(path);
+             mode = mode | 0;
+             const adapter = this.getSyncAdapter();
+             adapter.call('access', [filename, mode]);
+         };
+-        this.readFileSync = (id, options) => {
+-            const opts = optHelpers.getReadFileOptions(options);
+-            const flagsNum = util.flagsToNumber(opts.flag);
++        this.readFileSync = ((id, options) => {
++            const { buffer: bufferOption, encoding, flag = 'r' } = optHelpers.getReadFileSyncOptions(options);
++            util.flagsToNumber(flag);
+             const filename = this.getFileName(id, 'fstat');
+             const adapter = this.getSyncAdapter();
+-            const uint8 = adapter.call('readFile', [filename, opts]);
+-            const buffer = buffer_1.Buffer.from(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+-            return util.bufferToEncoding(buffer, opts.encoding);
+-        };
++            const uint8 = adapter.call('readFile', [filename, { flag }]);
++            if (bufferOption !== undefined) {
++                const supplied = optHelpers.getReadFileBuffer(uint8.byteLength, bufferOption);
++                supplied.set(uint8);
++                return util.bufferToEncoding(supplied.subarray(0, uint8.byteLength), encoding);
++            }
++            return util.bufferToEncoding(buffer_1.Buffer.from(uint8), encoding);
++        });
+         this.writeFileSync = (id, data, options) => {
+-            const opts = optHelpers.getWriteFileOptions(options);
+-            const flagsNum = util.flagsToNumber(opts.flag);
+-            const modeNum = util.modeToNumber(opts.mode);
++            const opts = optHelpers.getWriteFileSyncOptions(options, 'w');
++            util.flagsToNumber(opts.flag);
++            util.modeToNumber(opts.mode);
+             const buf = (0, fs_core_1.dataToBuffer)(data, opts.encoding);
+             const filename = this.getFileName(id, 'write');
+             const adapter = this.getSyncAdapter();
+             adapter.call('writeFile', [filename, util.bufToUint8(buf), opts]);
+         };
+         this.appendFileSync = (id, data, options) => {
+-            const opts = optHelpers.getAppendFileOpts(options);
+-            if (!opts.flag || (0, fs_core_1.isFd)(id))
++            const opts = optHelpers.getWriteFileSyncOptions(options, 'a');
++            if ((0, fs_core_1.isFd)(id))
+                 opts.flag = 'a';
+             const filename = this.getFileName(id, 'write');
+             const buf = (0, fs_core_1.dataToBuffer)(data, opts.encoding);
+             const adapter = this.getSyncAdapter();
+             adapter.call('appendFile', [filename, util.bufToUint8(buf), opts]);
+         };
+         this.closeSync = (fd) => {
+             (0, fs_core_1.validateFd)(fd);
+             const file = this.getFileByFd(fd, 'close');
+             file.close().catch(() => { });
+@@ -767,78 +766,78 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+         };
+         this.rmSync = (path, options) => {
+             const filename = util.pathToFilename(path);
+             const adapter = this.getSyncAdapter();
+             adapter.call('rm', [filename, options]);
+         };
+         this.mkdirSync = (path, options) => {
+             const opts = optHelpers.getMkdirOptions(options);
+             const modeNum = util.modeToNumber(opts.mode, 0o777);
+             const filename = util.pathToFilename(path);
+-            return this.getSyncAdapter().call('mkdir', [filename, options]);
++            return this.getSyncAdapter().call('mkdir', [filename, options ?? undefined]);
+         };
+-        this.mkdtempSync = (prefix, options) => {
++        this.mkdtempSync = ((prefix, options) => {
+             const { encoding } = optHelpers.getDefaultOpts(options);
+             if (!prefix || typeof prefix !== 'string')
+                 throw new TypeError('filename prefix is required');
+             util.nullCheck(prefix);
+             const result = this.getSyncAdapter().call('mkdtemp', [prefix, options]);
+             return (0, fs_node_utils_2.strToEncoding)(result, encoding);
+-        };
++        });
+         this.readlinkSync = (path, options) => {
+             const opts = optHelpers.getDefaultOpts(options);
+             const filename = util.pathToFilename(path);
+             const buffer = buffer_1.Buffer.from(filename);
+             return util.bufferToEncoding(buffer, opts.encoding);
+         };
+         this.truncateSync = (id, len) => {
+             if ((0, fs_core_1.isFd)(id))
+                 return this.ftruncateSync(id, len);
+             const filename = util.pathToFilename(id);
+             this.getSyncAdapter().call('trunc', [filename, Number(len) || 0]);
+         };
+         this.ftruncateSync = (fd, len) => {
+             const filename = this.getFileName(fd, 'ftruncate');
+             this.truncateSync(filename, len);
+         };
+         this.unlinkSync = (path) => {
+             const filename = util.pathToFilename(path);
+             this.getSyncAdapter().call('unlink', [filename]);
+         };
+-        this.readdirSync = (path, options) => {
++        this.readdirSync = ((path, options) => {
+             const opts = optHelpers.getReaddirOptions(options);
+             const filename = util.pathToFilename(path);
+             const [folder] = (0, util_1.pathToLocation)(filename);
+             const adapter = this.getSyncAdapter();
+             const separator = "/" /* FsaToNodeConstants.Separator */;
+             const parentPath = folder.length ? separator + folder.join(separator) : separator;
+             const walk = (dir, at) => {
+                 const res = [];
+                 for (const entry of adapter.call('readdir', [dir])) {
+-                    res.push(new FsaNodeDirent_1.FsaNodeDirent(entry.name, at, entry.kind));
++                    res.push(new FsaNodeDirent_1.FsaNodeDirent((0, fs_node_utils_2.strToEncoding)(entry.name, opts.withFileTypes ? opts.encoding : undefined), at, entry.kind));
+                     if (opts.recursive && entry.kind === 'directory')
+                         res.push(...walk(dir.endsWith(separator) ? dir + entry.name : dir + separator + entry.name, at === separator ? at + entry.name : at + separator + entry.name));
+                 }
+                 return res;
+             };
+             const list = walk(filename, parentPath);
+             if (opts.withFileTypes)
+                 return list;
+             return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding));
+-        };
+-        this.realpathSync = (path, options) => {
++        });
++        this.realpathSync = ((path, options) => {
+             let filename = util.pathToFilename(path);
+             const { encoding } = optHelpers.getRealpathOptions(options);
+             if (filename[0] !== "/" /* FsaToNodeConstants.Separator */)
+                 filename = "/" /* FsaToNodeConstants.Separator */ + filename;
+             return (0, fs_node_utils_2.strToEncoding)(filename, encoding);
+-        };
++        });
+         this.readSync = (fd, buffer, offset, length, position) => {
+             (0, fs_core_1.validateFd)(fd);
+             const filename = this.getFileName(fd, 'read');
+             const adapter = this.getSyncAdapter();
+             const uint8 = adapter.call('read', [filename, position, length]);
+             const dest = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+             dest.set(uint8, offset);
+             return uint8.length;
+         };
+         this.writeSync = (fd, a, b, c, d) => {
+diff --git a/lib/types.d.ts b/lib/types.d.ts
+index 4316115..33702f6 100644
+--- a/lib/types.d.ts
++++ b/lib/types.d.ts
+@@ -1,10 +1,11 @@
++import type { FsSynchronousApi } from '@jsonjoy.com/fs-node-utils';
+ import type { IFileSystemFileHandle, IFileSystemObserverConstructable } from '@jsonjoy.com/fs-fsa';
+ import type * as opts from '@jsonjoy.com/fs-node-utils/lib/types/options';
+ import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+ export type FsLocation = [folder: string[], file: string];
+ export interface FsaNodeFsOptions {
+     /**
+      * `FileSystemObserver` constructor used to implement the `watch` API family.
+      * When not provided, the global `FileSystemObserver` is used, if available
+      * (natively shipped in Chrome 133+).
+      */
+@@ -17,21 +18,21 @@ export interface FsaNodeSyncAdapterApi {
+     stat(location: FsLocation): FsaNodeSyncAdapterStats;
+     access(req: [filename: string, mode: number]): void;
+     readFile(req: [filename: string, opts?: opts.IReadFileOptions]): Uint8Array;
+     writeFile(req: [filename: string, data: Uint8Array, opts?: opts.IWriteFileOptions]): void;
+     appendFile(req: [filename: string, data: Uint8Array, opts?: opts.IAppendFileOptions]): void;
+     copy(req: [src: string, dst: string, flags?: number]): void;
+     move(req: [src: string, dst: string]): void;
+     rmdir(req: [filename: string, opts?: opts.IRmdirOptions]): void;
+     rm(req: [filename: string, opts?: opts.IRmOptions]): void;
+     mkdir(req: [filename: string, opts?: misc.TMode | opts.IMkdirOptions]): string | undefined;
+-    mkdtemp(req: [filename: string, opts?: misc.TMode | opts.IOptions]): string;
++    mkdtemp(req: [filename: string, opts?: misc.TMode | Parameters<FsSynchronousApi['mkdtempSync']>[1]]): string;
+     trunc(req: [filename: string, len: number]): void;
+     unlink(req: [filename: string]): void;
+     readdir(req: [filename: string]): FsaNodeSyncAdapterEntry[];
+     read(req: [filename: string, position: number, length: number]): Uint8Array;
+     write(req: [filename: string, data: Uint8Array, position: number | null]): number;
+     open(req: [filename: string, flags: number, mode: number]): IFileSystemFileHandle;
+ }
+ export interface FsaNodeSyncAdapter {
+     call<K extends keyof FsaNodeSyncAdapterApi>(method: K, payload: Parameters<FsaNodeSyncAdapterApi[K]>[0]): ReturnType<FsaNodeSyncAdapterApi[K]>;
+ }

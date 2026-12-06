@@ -1,12 +1,10 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
-import type { Buffer } from "node:buffer";
 import * as path from "node:path";
 import process from "node:process";
 import { setImmediate as yieldAsync } from "node:timers/promises";
 import { describe, it, vi } from "vitest";
-import type { MockInstance } from "vitest";
 
 import { ageFile } from "#test/helpers/unit/aged-file.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/run-constants.ts";
@@ -79,13 +77,10 @@ describe(computePlaceInputsKeyAsync, () => {
 		ageFile(fileSystem, "/cache/assets/model.txt", 60);
 		const first = await keyForAsync(fileSystem);
 
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 
 		await expect(keyForAsync(fileSystem)).resolves.toBe(first);
-		expect(readFile).not.toHaveBeenCalledWith("/cache/assets/model.txt");
+		expect(readFile.mock.calls.map(([file]) => file)).not.toContain("/cache/assets/model.txt");
 	});
 
 	it("should report the same key when nothing changed", async ({ expect }) => {

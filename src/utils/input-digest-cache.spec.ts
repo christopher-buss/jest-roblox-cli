@@ -1,9 +1,7 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
-import type { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { describe, it, vi } from "vitest";
-import type { MockInstance } from "vitest";
 
 import { ageFile, writeAgedFile } from "#test/helpers/unit/aged-file.ts";
 import { openInputDigestCache } from "./input-digest-cache.ts";
@@ -38,13 +36,10 @@ describe(openInputDigestCache, () => {
 		first.save();
 
 		const second = openInputDigestCache(CACHE_FILE, fileSystem);
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 
 		await expect(second.hashOfAsync("/project/a.lua")).resolves.toBe(recorded);
-		expect(readFile).not.toHaveBeenCalledWith("/project/a.lua");
+		expect(readFile.mock.calls.map(([file]) => file)).not.toContain("/project/a.lua");
 	});
 
 	it("should re-read a file whose bytes changed since the last run", async ({ expect }) => {
@@ -89,13 +84,10 @@ describe(openInputDigestCache, () => {
 		first.save();
 
 		const second = openInputDigestCache(CACHE_FILE, fileSystem);
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 		await second.hashOfAsync("/project/a.lua");
 
-		expect(readFile).toHaveBeenCalledWith("/project/a.lua");
+		expect(readFile.mock.calls.map(([file]) => file)).toContain("/project/a.lua");
 	});
 
 	it("should not record a path a line cannot hold", async ({ expect }) => {
@@ -126,13 +118,10 @@ describe(openInputDigestCache, () => {
 		second.save();
 
 		const third = openInputDigestCache(CACHE_FILE, fileSystem);
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 		await third.hashOfAsync("/project/b.lua");
 
-		expect(readFile).toHaveBeenCalledWith("/project/b.lua");
+		expect(readFile.mock.calls.map(([file]) => file)).toContain("/project/b.lua");
 	});
 
 	it("should ignore a cache written in another format", async ({ expect }) => {
@@ -195,12 +184,9 @@ describe(openInputDigestCache, () => {
 		second.save();
 
 		const third = openInputDigestCache(CACHE_FILE, fileSystem);
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 		await third.hashOfAsync("/project/a.lua");
 
-		expect(readFile).not.toHaveBeenCalledWith("/project/a.lua");
+		expect(readFile.mock.calls.map(([file]) => file)).not.toContain("/project/a.lua");
 	});
 });

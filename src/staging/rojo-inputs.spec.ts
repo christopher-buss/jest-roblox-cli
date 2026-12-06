@@ -1,9 +1,8 @@
 import type { MemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
-import type { Buffer } from "node:buffer";
 import process from "node:process";
-import { assert, describe, it, type MockInstance, type TestContext, vi } from "vitest";
+import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import { writeAgedFile } from "#test/helpers/unit/aged-file.ts";
 import type { FileSystem } from "../utils/file-system.ts";
@@ -117,13 +116,10 @@ describe(tryComputeRojoInputsHashAsync, () => {
 		writeAgedFile(fileSystem, "/project/include/a.lua", "-- v1");
 		const before = await hashOfAsync(fileSystem);
 
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 
 		await expect(hashOfAsync(fileSystem)).resolves.toBe(before);
-		expect(readFile).not.toHaveBeenCalledWith("/project/include/a.lua");
+		expect(readFile.mock.calls.map(([file]) => file)).not.toContain("/project/include/a.lua");
 	});
 
 	it("should still move when a file changes under a warm digest cache", async ({ expect }) => {

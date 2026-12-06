@@ -1,19 +1,53 @@
-import { fromAny } from "@total-typescript/shoehorn";
-
 import { memfs } from "memfs";
-import type * as nodeFileSystem from "node:fs";
+import type * as nodeFs from "node:fs";
 import process from "node:process";
 
 /** The memfs volume behind a memory file system. */
 export type MemoryVolume = ReturnType<typeof memfs>["vol"];
-
 /** An in-memory file system and the volume that holds its files. */
 export interface MemoryFileSystem {
-	/** The file system, typed as `node:fs` so any port over it accepts it. */
-	readonly fileSystem: typeof nodeFileSystem;
+	/** The supported filesystem operations over the volume. */
+	readonly fileSystem: FileSystem;
 	/** The volume, for direct reads and writes that bypass the port. */
 	readonly volume: MemoryVolume;
 }
+
+/** The supported filesystem operations over a memory volume. */
+type FileSystem = Pick<
+	typeof nodeFs,
+	| "appendFileSync"
+	| "closeSync"
+	| "copyFileSync"
+	| "existsSync"
+	| "globSync"
+	| "lstatSync"
+	| "mkdir"
+	| "mkdirSync"
+	| "mkdtempSync"
+	| "openSync"
+	| "readdirSync"
+	| "readFileSync"
+	| "readSync"
+	| "realpathSync"
+	| "renameSync"
+	| "rmdir"
+	| "rmdirSync"
+	| "rmSync"
+	| "stat"
+	| "statSync"
+	| "symlinkSync"
+	| "unlinkSync"
+	| "utimes"
+	| "utimesSync"
+	| "writeFileSync"
+	| "writeSync"
+> & {
+	/** Promise-based operations backed by the same volume. */
+	readonly promises: Pick<
+		typeof nodeFs.promises,
+		"mkdir" | "readdir" | "readFile" | "realpath" | "rm" | "stat" | "utimes" | "writeFile"
+	>;
+};
 
 /**
  * Creates a file system on a fresh in-memory volume.
@@ -27,6 +61,6 @@ export function createMemoryFileSystem(
 	seed?: Record<string, string>,
 	cwd: string = process.cwd(),
 ): MemoryFileSystem {
-	const { fs, vol } = memfs(seed, cwd);
-	return { fileSystem: fromAny(fs), volume: vol };
+	const { fs, vol } = memfs(seed, { cwd, process });
+	return { fileSystem: fs, volume: vol };
 }

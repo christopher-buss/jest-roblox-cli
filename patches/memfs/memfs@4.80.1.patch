@@ -1,0 +1,104 @@
+diff --git a/lib/index.d.ts b/lib/index.d.ts
+index 35e34af..9f6c434 100644
+--- a/lib/index.d.ts
++++ b/lib/index.d.ts
+@@ -1,31 +1,64 @@
+ import { Stats, Dir, Dirent, Volume, StatWatcher, FSWatcher } from '@jsonjoy.com/fs-node';
+ import type { IWriteStream } from '@jsonjoy.com/fs-node';
+ import { DirectoryJSON, NestedDirectoryJSON, type IProcess, type ErrnoException } from '@jsonjoy.com/fs-core';
+ import { constants } from '@jsonjoy.com/fs-node-utils';
+-import type { FsPromisesApi } from '@jsonjoy.com/fs-node-utils';
+ import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+ export { DirectoryJSON, NestedDirectoryJSON, Volume };
+ export type { IProcess, ErrnoException };
+ export declare const vol: Volume;
++type PromisifiedMethod<K extends keyof Volume & keyof Volume['promises']> = Volume[K] & {
++    __promisify__: Volume['promises'][K];
++};
++type StatCallback<T> = (err: misc.IError | null, stats: T) => void;
++type StatCallbackOptions<T extends misc.TStatNumber, Missing extends boolean> = {
++    bigint?: (T extends bigint ? true : false) | undefined;
++    throwIfNoEntry?: (Missing extends true ? false : true) | undefined;
++};
++type NodeStat = {
++    (path: misc.PathLike, callback: StatCallback<Stats<number>>): void;
++    (path: misc.PathLike, options: StatCallbackOptions<number, false> | undefined, callback: StatCallback<Stats<number>>): void;
++    (path: misc.PathLike, options: StatCallbackOptions<bigint, false> & {
++        bigint: true;
++    }, callback: StatCallback<Stats<bigint>>): void;
++    (path: misc.PathLike, options: StatCallbackOptions<number, true> & {
++        throwIfNoEntry: false;
++    }, callback: StatCallback<Stats<number> | undefined>): void;
++    (path: misc.PathLike, options: StatCallbackOptions<bigint, true> & {
++        bigint: true;
++        throwIfNoEntry: false;
++    }, callback: StatCallback<Stats<bigint> | undefined>): void;
++    (path: misc.PathLike, options: {
++        bigint?: boolean | undefined;
++        throwIfNoEntry?: true | undefined;
++    }, callback: StatCallback<Stats<number> | Stats<bigint>>): void;
++    (path: misc.PathLike, options: {
++        bigint?: boolean | undefined;
++        throwIfNoEntry?: boolean | undefined;
++    } | undefined, callback: StatCallback<Stats<number> | Stats<bigint> | undefined>): void;
++};
+ export interface IFs extends Volume {
++    mkdir: PromisifiedMethod<'mkdir'>;
++    rmdir: PromisifiedMethod<'rmdir'>;
++    stat: PromisifiedMethod<'stat'> & NodeStat;
++    utimes: PromisifiedMethod<'utimes'>;
+     constants: typeof constants;
+     Stats: new (...args: any[]) => Stats;
+     Dir: new (...args: any[]) => Dir;
+     Dirent: new (...args: any[]) => Dirent;
+     StatWatcher: new () => StatWatcher;
+     FSWatcher: new () => FSWatcher;
+     ReadStream: new (...args: any[]) => misc.IReadStream;
+     WriteStream: new (...args: any[]) => IWriteStream;
+     FileReadStream: new (...args: any[]) => misc.IReadStream;
+     FileWriteStream: new (...args: any[]) => IWriteStream;
+-    promises: FsPromisesApi;
++    promises: Volume['promises'];
+     _toUnixTimestamp: any;
+ }
+ export declare function createFsFromVolume(vol: Volume): IFs;
+ export declare const fs: IFs;
+ /** Options for creating a memfs instance. */
+ export interface MemfsOptions {
+     /** Custom working directory for resolving relative paths. Defaults to `'/'`. */
+     cwd?: string;
+     /** Custom `process`-like object for controlling platform, uid, gid, and cwd behavior. */
+     process?: IProcess;
+diff --git a/lib/index.js b/lib/index.js
+index 63a5003..def922c 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -44,20 +44,28 @@ function createFsFromVolume(vol) {
+         if (typeof vol[method] === 'function')
+             fs[method] = vol[method].bind(vol);
+     for (const method of fs_node_1.fsCallbackApiList)
+         if (typeof vol[method] === 'function')
+             fs[method] = vol[method].bind(vol);
+     fs.StatWatcher = vol.StatWatcher;
+     fs.FSWatcher = vol.FSWatcher;
+     fs[kStreams] = [vol.ReadStream, vol.WriteStream, vol.ReadStream, vol.WriteStream];
+     Object.defineProperties(fs, streamDescriptors);
+     fs.promises = vol.promises;
++    const promisifyCustom = Symbol.for('nodejs.util.promisify.custom');
++    for (const method of ['mkdir', 'rmdir', 'stat', 'utimes']) {
++        const promisified = vol.promises[method];
++        Object.defineProperties(fs[method], {
++            __promisify__: { value: promisified },
++            [promisifyCustom]: { value: promisified },
++        });
++    }
+     // Handle realpath and realpathSync with their .native properties
+     if (typeof vol.realpath === 'function') {
+         fs.realpath = vol.realpath.bind(vol);
+         if (typeof vol.realpath.native === 'function') {
+             fs.realpath.native = vol.realpath.native.bind(vol);
+         }
+     }
+     if (typeof vol.realpathSync === 'function') {
+         fs.realpathSync = vol.realpathSync.bind(vol);
+         if (typeof vol.realpathSync.native === 'function') {

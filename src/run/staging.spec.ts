@@ -178,7 +178,7 @@ describe(stageRunAsync, () => {
 			seams: makeSeams(),
 		});
 
-		const manifest = JSON.parse(String(volume.readFileSync(BUILD_MANIFEST_PATH, "utf8")));
+		const manifest = JSON.parse(volume.readFileSync(BUILD_MANIFEST_PATH, "utf8"));
 
 		expect(manifest).toMatchObject({
 			buildId: "build-1",

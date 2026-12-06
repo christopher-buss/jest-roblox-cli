@@ -38,7 +38,7 @@ function generateClientStub(overrides: Partial<ResolvedConfig>): string {
 		rootDirectory: "/root",
 	});
 
-	return String(volume.readFileSync("/root/out/Client/jest.config.luau", "utf8"));
+	return volume.readFileSync("/root/out/Client/jest.config.luau", "utf8");
 }
 
 describe("stub writing", () => {

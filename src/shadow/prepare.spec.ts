@@ -3,13 +3,11 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
-import type { Buffer } from "node:buffer";
 import * as crypto from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
 import type { Except } from "type-fest";
 import { it as baseIt, describe, vi } from "vitest";
-import type { MockInstance } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { writeAgedFile } from "#test/helpers/unit/aged-file.ts";
@@ -60,7 +58,7 @@ function isoNow(): string {
 
 function readRojoProjectJson(volume: MemoryVolume): JSONValue {
 	const parsed = JSON.parse(
-		volume.readFileSync(".jest-roblox/place/synthesized.project.json", "utf-8").toString(),
+		volume.readFileSync(".jest-roblox/place/synthesized.project.json", "utf-8"),
 	);
 	if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
 		throw new Error("Expected rojo project to be a JSON object");
@@ -430,7 +428,7 @@ const writtenManifestSchema = type({
 
 function readCoverageManifestFile(volume: MemoryVolume, filePath: string): WrittenManifest {
 	const manifest = writtenManifestSchema.assert(
-		JSON.parse(volume.readFileSync(filePath, "utf-8").toString()),
+		JSON.parse(volume.readFileSync(filePath, "utf-8")),
 	);
 	if (manifest.version !== MANIFEST_VERSION) {
 		throw new Error(`unexpected manifest version ${String(manifest.version)}`);
@@ -1760,10 +1758,7 @@ describe(prepareCoverageAsync, () => {
 			const { childProcess } = setupMocks(volume);
 			const first = await prepareRootAsync({ childProcess, fileSystem });
 			const projectFile = path.join(PROJECT_DIR, "default.project.json");
-			volume.writeFileSync(
-				projectFile,
-				`${String(volume.readFileSync(projectFile, "utf8"))}\n`,
-			);
+			volume.writeFileSync(projectFile, `${volume.readFileSync(projectFile, "utf8")}\n`);
 			const second = await prepareRootAsync({ childProcess, fileSystem });
 
 			expect(second.rebuilt).toBeTrue();
@@ -3608,10 +3603,7 @@ describe("when hashing the rojo build inputs", () => {
 			tsconfigReader: noTsconfig,
 		});
 
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(fileSystem.promises, "readFile");
 		await prepareCoverageAsync(config, {
 			childProcess,
 			fileSystem,
@@ -3619,7 +3611,9 @@ describe("when hashing the rojo build inputs", () => {
 			tsconfigReader: noTsconfig,
 		});
 
-		expect(readFile).not.toHaveBeenCalledWith(path.join(PROJECT_DIR, "assets/model.txt"));
+		expect(readFile.mock.calls.map(([file]) => file)).not.toContain(
+			path.join(PROJECT_DIR, "assets/model.txt"),
+		);
 	});
 });
 
@@ -3663,14 +3657,14 @@ describe("when a run bakes generated jest.config stubs into the shadow", () => {
 	const sharedStub = ".jest-roblox/coverage/out/shared/jest.config.luau";
 	const absentStub = ".jest-roblox/coverage/out/absent/jest.config.luau";
 
-	function refuseRemovalOf(volume: MemoryVolume, suffix: string): FileSystem["rmSync"] {
-		return fromAny((target: string, options: object) => {
-			if (posixPath(target).endsWith(suffix)) {
+	function refuseRemovalOf(volume: MemoryVolume, suffix: string): MemoryVolume["rmSync"] {
+		return (target, options) => {
+			if (typeof target === "string" && posixPath(target).endsWith(suffix)) {
 				throw new Error("EBUSY");
 			}
 
 			volume.rmSync(target, options);
-		});
+		};
 	}
 
 	it("should reuse the place on a no-change rerun", async ({ expect }) => {

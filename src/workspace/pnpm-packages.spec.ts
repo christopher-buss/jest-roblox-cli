@@ -70,11 +70,10 @@ describe(pnpmPackages, () => {
 		expect(
 			pnpmPackages({ fileSystem, names: [], workspaceRoot: ROOT }).map(({ name }) => name),
 		).toStrictEqual(["@halcyon/foo", "@halcyon/bar"]);
-		expect(
-			readdirSync.mock.calls.filter(
-				([directory]) => path.resolve(String(directory)) === ROOT,
-			),
-		).toHaveLength(1);
+
+		const scans = readdirSync.mock.calls.map(([folder]) => path.resolve(String(folder)));
+
+		expect(scans.filter((folder) => folder === ROOT)).toHaveLength(1);
 	});
 
 	it("should list from the snapshot when no name is asked for", ({ expect }) => {

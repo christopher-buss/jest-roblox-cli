@@ -358,7 +358,7 @@ function writtenSynthProject(volume: MemoryVolume): {
 	name: string;
 	tree: unknown;
 } {
-	return fromAny(JSON.parse(String(volume.readFileSync(SYNTH_PROJECT, "utf8"))));
+	return fromAny(JSON.parse(volume.readFileSync(SYNTH_PROJECT, "utf8")));
 }
 
 function cacheStubPath(mount: string): string {
@@ -826,7 +826,7 @@ describe(runProjectLayoutAsync, () => {
 			const result = await runClientServerAsync({ config, fileSystem });
 
 			expect(result.coverageDisplayFilter).toBeUndefined();
-			expect(String(volume.readFileSync(cacheStubPath("out/client"), "utf8"))).not.toContain(
+			expect(volume.readFileSync(cacheStubPath("out/client"), "utf8")).not.toContain(
 				"testPathPattern",
 			);
 		});
@@ -1197,7 +1197,7 @@ describe(runProjectLayoutAsync, () => {
 		});
 
 		const stubs = ["out/client", "out/server"].map((mount) => {
-			return String(volume.readFileSync(cacheStubPath(mount), "utf8"));
+			return volume.readFileSync(cacheStubPath(mount), "utf8");
 		});
 
 		expect(stubs).toStrictEqual([
@@ -1858,7 +1858,7 @@ describe(runProjectLayoutAsync, () => {
 
 		await runClientAsync(config, fileSystem);
 
-		expect(String(volume.readFileSync(cacheStubPath("out/client"), "utf8"))).toContain(
+		expect(volume.readFileSync(cacheStubPath("out/client"), "utf8")).toContain(
 			'setupFilesAfterEnv = { "Resolved/post.ts" }',
 		);
 	});
@@ -2103,7 +2103,7 @@ describe(runProjectLayoutAsync, () => {
 
 		await runClientAsync(config, fileSystem);
 
-		expect(String(volume.readFileSync(cacheStubPath("out/client"), "utf8"))).toContain(
+		expect(volume.readFileSync(cacheStubPath("out/client"), "utf8")).toContain(
 			'setupFiles = { "Resolved/setup.ts" }',
 		);
 	});

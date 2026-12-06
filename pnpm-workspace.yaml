@@ -12,11 +12,17 @@ overrides:
   dts-bundle-generator>typescript: 6.0.3
 
 patchedDependencies:
+  "@jsonjoy.com/fs-core@4.80.1": patches/@jsonjoy.com/fs-core/fs-core@4.80.1.patch
+  "@jsonjoy.com/fs-fsa-to-node@4.80.1": >-
+    patches/@jsonjoy.com/fs-fsa-to-node/fs-fsa-to-node@4.80.1.patch
+  "@jsonjoy.com/fs-node@4.80.1": patches/@jsonjoy.com/fs-node/fs-node@4.80.1.patch
+  "@jsonjoy.com/fs-node-utils@4.80.1": patches/@jsonjoy.com/fs-node-utils/fs-node-utils@4.80.1.patch
   "@stryker-mutator/core@10.1.1": patches/@stryker-mutator/core/core@10.1.1.patch
   "@stryker-mutator/typescript-checker@10.1.1": >-
     patches/@stryker-mutator/typescript-checker/typescript-checker@10.1.1.patch
   "@stryker-mutator/vitest-runner@10.1.1": >-
     patches/@stryker-mutator/vitest-runner/vitest-runner@10.1.1.patch
+  memfs@4.80.1: patches/memfs/memfs@4.80.1.patch
 
 packageExtensions:
   "@stryker-mutator/core@10.1.1":

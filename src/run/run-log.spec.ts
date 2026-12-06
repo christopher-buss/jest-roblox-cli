@@ -47,7 +47,7 @@ function makeHarness(formatters: Array<FormatterEntry> = ["default"]) {
 		streams,
 	};
 	function readLog(): string {
-		return String(volume.readFileSync(runLogPath(ROOT), "utf8"));
+		return volume.readFileSync(runLogPath(ROOT), "utf8");
 	}
 
 	return { fileSystem, options, readLog, streams, volume };
@@ -245,7 +245,7 @@ describe("withRunLogAsync with a run target", () => {
 			},
 		);
 
-		expect(String(volume.readFileSync(runLogPath(RUN_ROOT), "utf8"))).toBe("summary\n");
+		expect(volume.readFileSync(runLogPath(RUN_ROOT), "utf8")).toBe("summary\n");
 		expect(volume.existsSync(runLogPath(ROOT))).toBeFalse();
 		expect(streams.stderr.received).toStrictEqual([
 			`jest-roblox: the full output of this run is at ${runLogPath(RUN_ROOT)}\n`,

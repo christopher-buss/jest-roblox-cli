@@ -46,7 +46,7 @@ function makeProject({
 }
 
 function readSink(volume: MemoryVolume, filePath: string): string {
-	return String(volume.readFileSync(path.resolve(filePath), "utf8"));
+	return volume.readFileSync(path.resolve(filePath), "utf8");
 }
 
 async function writeAsync({

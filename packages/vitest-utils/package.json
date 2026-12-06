@@ -58,9 +58,8 @@
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
-		"@total-typescript/shoehorn": "0.1.2",
 		"jest-extended": "7.0.0",
-		"memfs": "4.68.1"
+		"memfs": "4.80.1"
 	},
 	"devDependencies": {
 		"@isentinel/eslint-config": "7.1.0",
@@ -68,6 +67,7 @@
 		"@stryker-mutator/core": "10.1.1",
 		"@stryker-mutator/typescript-checker": "10.1.1",
 		"@stryker-mutator/vitest-runner": "10.1.1",
+		"@total-typescript/shoehorn": "0.1.2",
 		"@types/node": "26.6.6",
 		"@vitest/coverage-v8": "5.1.2",
 		"@vitest/eslint-plugin": "1.6.27",

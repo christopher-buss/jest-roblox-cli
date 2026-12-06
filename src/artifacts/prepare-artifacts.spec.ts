@@ -254,15 +254,15 @@ function readBuildManifest({ volume }: Harness): {
 	cleanPlace?: unknown;
 	coveragePlace: unknown;
 } {
-	return fromAny(JSON.parse(String(volume.readFileSync(COVERAGE_BUILD_MANIFEST_PATH, "utf8"))));
+	return fromAny(JSON.parse(volume.readFileSync(COVERAGE_BUILD_MANIFEST_PATH, "utf8")));
 }
 
 function readCoverageManifest({ volume }: Harness): CoverageManifest {
-	return fromAny(JSON.parse(String(volume.readFileSync(COVERAGE_MANIFEST_PATH, "utf8"))));
+	return fromAny(JSON.parse(volume.readFileSync(COVERAGE_MANIFEST_PATH, "utf8")));
 }
 
 function writtenCleanProject({ volume }: Harness) {
-	return JSON.parse(String(volume.readFileSync(CLEAN_PROJECT_PATH, "utf8")));
+	return JSON.parse(volume.readFileSync(CLEAN_PROJECT_PATH, "utf8"));
 }
 
 function prepareCoverageCall({ seams }: Harness): Parameters<RunSeams["prepareCoverage"]> {

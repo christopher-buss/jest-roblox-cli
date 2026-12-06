@@ -1,0 +1,534 @@
+diff --git a/lib/encoding.d.ts b/lib/encoding.d.ts
+index d0033cf..c75a179 100644
+--- a/lib/encoding.d.ts
++++ b/lib/encoding.d.ts
+@@ -1,4 +1,4 @@
+ import { TDataOut, TEncodingExtended } from './types';
+ export declare const ENCODING_UTF8: BufferEncoding;
+ export declare function assertEncoding(encoding: string | undefined): void;
+-export declare function strToEncoding(str: string, encoding?: TEncodingExtended): TDataOut;
++export declare function strToEncoding(str: string, encoding?: TEncodingExtended | null): TDataOut;
+diff --git a/lib/types/FsPromisesApi.d.ts b/lib/types/FsPromisesApi.d.ts
+index 6dc54b0..23975f7 100644
+--- a/lib/types/FsPromisesApi.d.ts
++++ b/lib/types/FsPromisesApi.d.ts
+@@ -1,49 +1,117 @@
+ import type { constants } from '../constants';
+ import * as misc from './misc';
+ import * as opts from './options';
+-export interface FsPromisesApi {
++type Stat<N extends misc.IStats<number>, B extends misc.IStats<bigint>> = {
++    (path: misc.PathLike, options?: {
++        bigint?: false | undefined;
++        throwIfNoEntry?: true | undefined;
++    }): Promise<N>;
++    (path: misc.PathLike, options: {
++        bigint: true;
++        throwIfNoEntry?: true | undefined;
++    }): Promise<B>;
++    (path: misc.PathLike, options: {
++        bigint?: false | undefined;
++        throwIfNoEntry: false;
++    }): Promise<N | undefined>;
++    (path: misc.PathLike, options: {
++        bigint: true;
++        throwIfNoEntry: false;
++    }): Promise<B | undefined>;
++    (path: misc.PathLike, options: opts.IStatOptions & {
++        throwIfNoEntry?: true | undefined;
++    }): Promise<N | B>;
++    (path: misc.PathLike, options?: opts.IStatOptions): Promise<N | B | undefined>;
++};
++export interface FsPromisesApi<N extends misc.IStats<number> = misc.IStats<number>, B extends misc.IStats<bigint> = misc.IStats<bigint>> {
+     constants: typeof constants;
+     FileHandle: new (...args: unknown[]) => misc.IFileHandle;
+     access: (path: misc.PathLike, mode?: number) => Promise<void>;
+     appendFile: (path: misc.TFileHandle, data: misc.TData, options?: opts.IAppendFileOptions | string) => Promise<void>;
+     chmod: (path: misc.PathLike, mode: misc.TMode) => Promise<void>;
+     chown: (path: misc.PathLike, uid: number, gid: number) => Promise<void>;
+     copyFile: (src: misc.PathLike, dest: misc.PathLike, flags?: misc.TFlagsCopy) => Promise<void>;
+     cp: (src: string | URL, dest: string | URL, options?: opts.ICpOptions) => Promise<void>;
+     lchmod: (path: misc.PathLike, mode: misc.TMode) => Promise<void>;
+     lchown: (path: misc.PathLike, uid: number, gid: number) => Promise<void>;
+     lutimes: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => Promise<void>;
+     link: (existingPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
+-    lstat: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStats>;
+-    mkdir: (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions) => Promise<string | undefined>;
++    lstat: Stat<misc.IStats<number>, misc.IStats<bigint>>;
++    mkdir: {
++        (path: misc.PathLike, options: opts.IMkdirOptions & {
++            recursive: true;
++        }): Promise<string | undefined>;
++        (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & {
++            recursive?: false | undefined;
++        }) | null): Promise<undefined>;
++        (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions | null): Promise<string | undefined>;
++    };
+     mkdtemp: (prefix: string, options?: opts.IOptions) => Promise<misc.TDataOut>;
+     open: (path: misc.PathLike, flags?: misc.TFlags, mode?: misc.TMode) => Promise<misc.IFileHandle>;
+     opendir: (path: misc.PathLike, options?: opts.IOpendirOptions) => Promise<misc.IDir>;
+-    readdir: (path: misc.PathLike, options?: opts.IReaddirOptions | string) => Promise<misc.TDataOut[] | misc.IDirent[]>;
++    readdir: {
++        (path: misc.PathLike, options?: (opts.IReaddirOptions<BufferEncoding> & {
++            withFileTypes?: false | undefined;
++        }) | BufferEncoding | null): Promise<string[]>;
++        (path: misc.PathLike, options: (opts.IReaddirOptions<'buffer'> & {
++            encoding: 'buffer';
++            withFileTypes?: false | undefined;
++        }) | 'buffer'): Promise<ReturnType<typeof Buffer.alloc>[]>;
++        (path: misc.PathLike, options?: (opts.IReaddirOptions & {
++            withFileTypes?: false | undefined;
++        }) | string | null): Promise<string[] | ReturnType<typeof Buffer.alloc>[]>;
++        (path: misc.PathLike, options: opts.IReaddirOptions<BufferEncoding> & {
++            withFileTypes: true;
++        }): Promise<(misc.IDirent & {
++            name: string;
++        })[]>;
++        (path: misc.PathLike, options: opts.IReaddirOptions<'buffer'> & {
++            encoding: 'buffer';
++            withFileTypes: true;
++        }): Promise<(misc.IDirent & {
++            name: ReturnType<typeof Buffer.alloc>;
++        })[]>;
++        (path: misc.PathLike, options?: opts.IReaddirOptions | string | null): Promise<misc.TDataOut[] | misc.IDirent[]>;
++    };
+     readFile: {
+-        (id: misc.TFileHandle, options?: (opts.IReadFileOptions & {
+-            encoding?: 'buffer';
+-        }) | 'buffer'): Promise<Buffer>;
+-        (id: misc.TFileHandle, options: (opts.IReadFileOptions & {
++        <T extends ArrayBufferView>(id: misc.PathLike | misc.TReadFileHandle, options: opts.IReadFileOptionsWithSignal & {
++            encoding?: 'buffer' | null | undefined;
++            buffer: T | ((size: number) => T);
++        }): Promise<Buffer<T['buffer']>>;
++        (id: misc.PathLike | misc.TReadFileHandle, options?: (opts.IReadFileOptionsWithSignal & {
++            encoding?: 'buffer' | null | undefined;
++            buffer?: undefined;
++        }) | 'buffer' | null): Promise<ReturnType<typeof Buffer.alloc>>;
++        (id: misc.PathLike | misc.TReadFileHandle, options: (opts.IReadFileOptionsWithSignal & {
+             encoding: BufferEncoding;
+         }) | BufferEncoding): Promise<string>;
+-        (id: misc.TFileHandle, options?: opts.IReadFileOptions | string): Promise<misc.TDataOut>;
++        (id: misc.PathLike | misc.TReadFileHandle, options: (opts.IReadFileOptionsWithSignal & {
++            buffer?: undefined;
++        }) | string | null): Promise<string | ReturnType<typeof Buffer.alloc>>;
++        (id: misc.PathLike | misc.TReadFileHandle, options?: opts.IReadFileOptionsWithSignal | string | null): Promise<misc.TDataOut>;
+     };
+     readlink: (path: misc.PathLike, options?: opts.IOptions) => Promise<misc.TDataOut>;
+-    realpath: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => Promise<misc.TDataOut>;
++    realpath: {
++        (path: misc.PathLike, options?: opts.IRealpathOptions<BufferEncoding> | BufferEncoding | null): Promise<string>;
++        (path: misc.PathLike, options: {
++            encoding: 'buffer';
++        } | 'buffer'): Promise<ReturnType<typeof Buffer.alloc>>;
++        (path: misc.PathLike, options?: opts.IRealpathOptions | string | null): Promise<string | ReturnType<typeof Buffer.alloc>>;
++    };
+     rename: (oldPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
+     rmdir: (path: misc.PathLike, options?: opts.IRmdirOptions) => Promise<void>;
+     rm: (path: misc.PathLike, options?: opts.IRmOptions) => Promise<void>;
+-    stat: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStats>;
++    stat: Stat<N, B>;
+     statfs: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStatFs>;
+     symlink: (target: misc.PathLike, path: misc.PathLike, type?: misc.symlink.Type) => Promise<void>;
+     truncate: (path: misc.PathLike, len?: number) => Promise<void>;
+     unlink: (path: misc.PathLike) => Promise<void>;
+     utimes: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => Promise<void>;
+     watch: (filename: misc.PathLike, options?: opts.IWatchOptions) => AsyncIterableIterator<{
+         eventType: string;
+         filename: string | Buffer;
+     }>;
+-    writeFile: (id: misc.TFileHandle, data: misc.TPromisesData, options?: opts.IWriteFileOptions) => Promise<void>;
++    writeFile: (id: misc.PathLike | misc.TWriteFileHandle, data: misc.TPromisesData, options?: opts.IWriteFileOptionsWithSignal | BufferEncoding | null) => Promise<void>;
+     glob: (pattern: string | string[], options?: opts.IGlobOptions) => AsyncGenerator<string | misc.IDirent>;
+ }
++export {};
+diff --git a/lib/types/FsSynchronousApi.d.ts b/lib/types/FsSynchronousApi.d.ts
+index d607188..15c2163 100644
+--- a/lib/types/FsSynchronousApi.d.ts
++++ b/lib/types/FsSynchronousApi.d.ts
+@@ -1,15 +1,22 @@
+ import type * as misc from './misc';
+ import type * as opts from './options';
++type ReadFileOptionsWithoutBuffer = opts.IReadFileSyncOptions & {
++    buffer?: undefined;
++};
++type MkdtempEncodingOptions<T extends misc.TEncodingExtended> = T | {
++    encoding?: T | null | undefined;
++} | null;
++type MkdtempBuffer = ReturnType<typeof Buffer.alloc>;
+ export interface FsSynchronousApi {
+     accessSync: (path: misc.PathLike, mode?: number) => void;
+-    appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IAppendFileOptions | string) => void;
++    appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileSyncOptions | string | null) => void;
+     chmodSync: (path: misc.PathLike, mode: misc.TMode) => void;
+     chownSync: (path: misc.PathLike, uid: number, gid: number) => void;
+     closeSync: (fd: number) => void;
+     copyFileSync: (src: misc.PathLike, dest: misc.PathLike, flags?: misc.TFlagsCopy) => void;
+     cpSync: (src: string | URL, dest: string | URL, options?: opts.ICpOptions) => void;
+     existsSync: (path: misc.PathLike) => boolean;
+     fchmodSync: (fd: number, mode: misc.TMode) => void;
+     fchownSync: (fd: number, uid: number, gid: number) => void;
+     fdatasyncSync: (fd: number) => void;
+     fstatSync: {
+@@ -17,21 +24,35 @@ export interface FsSynchronousApi {
+             bigint: false;
+         }): misc.IStats<number>;
+         (fd: number, options: {
+             bigint: true;
+         }): misc.IStats<bigint>;
+         (fd: number): misc.IStats<number>;
+     };
+     fsyncSync: (fd: number) => void;
+     ftruncateSync: (fd: number, len?: number) => void;
+     futimesSync: (fd: number, atime: misc.TTime, mtime: misc.TTime) => void;
+-    globSync: (pattern: string | string[], options?: opts.IGlobOptions) => (string | misc.IDirent)[];
++    globSync: {
++        (pattern: string | readonly string[], options?: opts.IGlobOptions<string> & {
++            withFileTypes?: false | undefined;
++        }): string[];
++        (pattern: string | readonly string[], options: opts.IGlobOptions<misc.IDirent & {
++            name: string;
++        }> & {
++            withFileTypes: true;
++        }): (misc.IDirent & {
++            name: string;
++        })[];
++        (pattern: string | readonly string[], options: opts.IGlobOptions): string[] | (misc.IDirent & {
++            name: string;
++        })[];
++    };
+     lchmodSync: (path: misc.PathLike, mode: misc.TMode) => void;
+     lchownSync: (path: misc.PathLike, uid: number, gid: number) => void;
+     lutimesSync: (path: misc.PathLike, atime: number | string | Date, time: number | string | Date) => void;
+     linkSync: (existingPath: misc.PathLike, newPath: misc.PathLike) => void;
+     lstatSync: {
+         (path: misc.PathLike, options: {
+             bigint: false;
+             throwIfNoEntry: false;
+         }): misc.IStats<number> | undefined;
+         (path: misc.PathLike, options: {
+@@ -52,33 +73,81 @@ export interface FsSynchronousApi {
+         (path: misc.PathLike, options: {
+             throwIfNoEntry?: true | undefined;
+         }): misc.IStats<number>;
+         (path: misc.PathLike): misc.IStats<number>;
+     };
+     mkdirSync: {
+         (path: misc.PathLike, options: opts.IMkdirOptions & {
+             recursive: true;
+         }): string | undefined;
+         (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & {
+-            recursive?: false;
+-        })): void;
+-        (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions): string | undefined;
++            recursive?: false | undefined;
++        }) | null): void;
++        (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions | null): string | undefined;
+     };
+-    mkdtempSync: (prefix: string, options?: opts.IOptions) => misc.TDataOut;
+-    openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;
++    mkdtempSync: {
++        (prefix: string, options?: MkdtempEncodingOptions<BufferEncoding>): string;
++        (prefix: string, options: 'buffer' | {
++            encoding: 'buffer';
++        }): MkdtempBuffer;
++        (prefix: string, options?: MkdtempEncodingOptions<misc.TEncodingExtended>): string | MkdtempBuffer;
++    };
++    openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode | null) => number;
+     opendirSync: (path: misc.PathLike, options?: opts.IOpendirOptions) => misc.IDir;
+-    readdirSync: (path: misc.PathLike, options?: opts.IReaddirOptions | string) => misc.TDataOut[] | misc.IDirent[];
++    readdirSync: {
++        (path: misc.PathLike, options?: (opts.IReaddirOptions<BufferEncoding> & {
++            withFileTypes?: false | undefined;
++        }) | BufferEncoding | null): string[];
++        (path: misc.PathLike, options: (opts.IReaddirOptions<'buffer'> & {
++            encoding: 'buffer';
++            withFileTypes?: false | undefined;
++        }) | 'buffer'): ReturnType<typeof Buffer.alloc>[];
++        (path: misc.PathLike, options?: (opts.IReaddirOptions & {
++            withFileTypes?: false | undefined;
++        }) | string | null): string[] | ReturnType<typeof Buffer.alloc>[];
++        (path: misc.PathLike, options: opts.IReaddirOptions<BufferEncoding> & {
++            withFileTypes: true;
++        }): (misc.IDirent & {
++            name: string;
++        })[];
++        (path: misc.PathLike, options: opts.IReaddirOptions<'buffer'> & {
++            encoding: 'buffer';
++            withFileTypes: true;
++        }): (misc.IDirent & {
++            name: ReturnType<typeof Buffer.alloc>;
++        })[];
++        (path: misc.PathLike, options?: opts.IReaddirOptions | string | null): misc.TDataOut[] | misc.IDirent[];
++    };
+     readlinkSync: (path: misc.PathLike, options?: opts.IOptions) => misc.TDataOut;
+     readSync: (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset: number, length: number, position: number) => number;
+-    readFileSync: (file: misc.TFileId, options?: opts.IReadFileOptions | string) => misc.TDataOut;
++    readFileSync: {
++        <T extends ArrayBufferView>(file: misc.TFileId, options: opts.IReadFileSyncOptions & {
++            encoding?: 'buffer' | null | undefined;
++            buffer: T | ((size: number) => T);
++        }): Buffer<T['buffer']>;
++        (file: misc.TFileId, options?: (ReadFileOptionsWithoutBuffer & {
++            encoding?: 'buffer' | null | undefined;
++        }) | 'buffer' | null): ReturnType<typeof Buffer.alloc>;
++        (file: misc.TFileId, options: (opts.IReadFileSyncOptions & {
++            encoding: BufferEncoding;
++        }) | BufferEncoding): string;
++        (file: misc.TFileId, options?: ReadFileOptionsWithoutBuffer | string | null): string | ReturnType<typeof Buffer.alloc>;
++        (file: misc.TFileId, options?: opts.IReadFileSyncOptions | string | null): misc.TDataOut;
++    };
+     readvSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
+-    realpathSync: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => misc.TDataOut;
++    realpathSync: {
++        (path: misc.PathLike, options?: opts.IRealpathOptions<BufferEncoding> | BufferEncoding | null): string;
++        (path: misc.PathLike, options: {
++            encoding: 'buffer';
++        } | 'buffer'): ReturnType<typeof Buffer.alloc>;
++        (path: misc.PathLike, options?: opts.IRealpathOptions | string | null): string | ReturnType<typeof Buffer.alloc>;
++    };
+     renameSync: (oldPath: misc.PathLike, newPath: misc.PathLike) => void;
+     rmdirSync: (path: misc.PathLike, options?: opts.IRmdirOptions) => void;
+     rmSync: (path: misc.PathLike, options?: opts.IRmOptions) => void;
+     statSync: {
+         (path: misc.PathLike, options: {
+             bigint: false;
+             throwIfNoEntry: false;
+         }): misc.IStats<number> | undefined;
+         (path: misc.PathLike, options: {
+             bigint: false;
+@@ -94,21 +163,22 @@ export interface FsSynchronousApi {
+         }): misc.IStats<bigint>;
+         (path: misc.PathLike, options: {
+             throwIfNoEntry: false;
+         }): misc.IStats<number> | undefined;
+         (path: misc.PathLike, options: {
+             throwIfNoEntry?: true;
+         }): misc.IStats<number>;
+         (path: misc.PathLike): misc.IStats<number>;
+     };
+     statfsSync: (path: misc.PathLike, options?: opts.IStafsOptions) => misc.IStatFs;
+-    symlinkSync: (target: misc.PathLike, path: misc.PathLike, type?: misc.symlink.Type) => void;
++    symlinkSync: (target: misc.PathLike, path: misc.PathLike, type?: misc.symlink.Type | null) => void;
+     truncateSync: (id: misc.TFileId, len?: number) => void;
+     unlinkSync: (path: misc.PathLike) => void;
+     utimesSync: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => void;
+-    writeFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileOptions) => void;
++    writeFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileSyncOptions | BufferEncoding | null) => void;
+     writeSync: {
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset?: number, length?: number, position?: number | null): number;
+         (fd: number, str: string, position?: number, encoding?: BufferEncoding): number;
+     };
+     writevSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
+ }
++export {};
+diff --git a/lib/types/misc.d.ts b/lib/types/misc.d.ts
+index de79a60..f6011ad 100644
+--- a/lib/types/misc.d.ts
++++ b/lib/types/misc.d.ts
+@@ -3,21 +3,33 @@ import type { constants } from '../constants';
+ import type { EventEmitter } from '@jsonjoy.com/fs-node-builtins/lib/events';
+ import type { TSetTimeout } from '../setTimeoutUnref';
+ import type { IAppendFileOptions, IFileHandleReadStreamOptions, IFileHandleWriteStreamOptions, IReadableWebStreamOptions, IReadFileOptions, IStatOptions, IWriteFileOptions, TWatchIgnorePattern } from './options';
+ import type { Readable, Writable } from '@jsonjoy.com/fs-node-builtins/lib/stream';
+ export { symlink };
+ export type PathLike = NodePathLike | Uint8Array;
+ export type TDataOut = string | Buffer;
+ export type TEncodingExtended = BufferEncoding | 'buffer';
+ export type TFileId = PathLike | number;
+ export type TData = TDataOut | ArrayBufferView | DataView;
+-export type TPromisesData = TData | Readable;
++export type TPromisesData = TData | Readable | Iterable<TData> | AsyncIterable<TData>;
++export type TReadFileHandle = {
++    readFile(): Promise<Buffer>;
++    stat(): Promise<{
++        size: number | bigint;
++    }>;
++};
++export type TWriteFileHandle = {
++    write(data: Uint8Array, offset: number, length: number, position: null): Promise<{
++        bytesWritten: number;
++    }>;
++    sync(): Promise<void>;
++};
+ export type TFlags = string | number;
+ export type TMode = string | number;
+ export type TTime = number | string | Date;
+ export type TCallback<TData> = (error?: IError | null, data?: TData) => void;
+ export type TCallback2<T1, T2> = (error: IError | null, bytesRead?: T1, buffers?: T2) => void;
+ export interface IError extends Error {
+     code?: string;
+ }
+ export type TFlagsCopy = typeof constants.COPYFILE_EXCL | typeof constants.COPYFILE_FICLONE | typeof constants.COPYFILE_FICLONE_FORCE;
+ export type TStatNumber = number | bigint;
+@@ -126,22 +138,24 @@ export interface IFileHandle extends EventEmitter {
+     appendFile(data: TData, options?: IAppendFileOptions | string): Promise<void>;
+     chmod(mode: TMode): Promise<void>;
+     chown(uid: number, gid: number): Promise<void>;
+     close(): Promise<void>;
+     createReadStream(options?: IFileHandleReadStreamOptions): IReadStream;
+     createWriteStream(options?: IFileHandleWriteStreamOptions): IWriteStream;
+     datasync(): Promise<void>;
+     readableWebStream(options?: IReadableWebStreamOptions): ReadableStream;
+     read(buffer: Buffer | Uint8Array, offset: number, length: number, position?: number | null): Promise<TFileHandleReadResult>;
+     readv(buffers: ArrayBufferView[], position?: number | null): Promise<TFileHandleReadvResult>;
++    readFile(): Promise<Buffer>;
+     readFile(options?: IReadFileOptions | string): Promise<TDataOut>;
+     stat(options?: IStatOptions): Promise<IStats>;
++    sync(): Promise<void>;
+     truncate(len?: number): Promise<void>;
+     utimes(atime: TTime, mtime: TTime): Promise<void>;
+     write<T extends ArrayBufferView>(buffer: T, offset?: number | null, length?: number | null, position?: number | null): Promise<TFileHandleWriteResult<T>>;
+     write<T extends ArrayBufferView>(buffer: T, options?: {
+         offset?: number | null;
+         length?: number | null;
+         position?: number | null;
+     } | null): Promise<TFileHandleWriteResult<T>>;
+     write(data: string, position?: number | null, encoding?: BufferEncoding | null): Promise<TFileHandleWriteResult<string>>;
+     writev(buffers: ArrayBufferView[], position?: number | null): Promise<TFileHandleWritevResult>;
+diff --git a/lib/types/options.d.ts b/lib/types/options.d.ts
+index 338421f..daadccf 100644
+--- a/lib/types/options.d.ts
++++ b/lib/types/options.d.ts
+@@ -1,31 +1,49 @@
+ import type { IDirent, IFileHandle, TEncodingExtended, TFlags, TMode } from './misc';
+ export interface IOptions {
+     encoding?: BufferEncoding | TEncodingExtended;
+ }
+ export interface IFileOptions extends IOptions {
+     mode?: TMode;
+     flag?: TFlags;
+ }
+ export interface IWriteFileOptions extends IFileOptions {
+ }
++export interface IWriteFileSyncOptions {
++    encoding?: TEncodingExtended | null | undefined;
++    flag?: TFlags | undefined;
++    mode?: TMode | undefined;
++    flush?: boolean | undefined;
++}
+ export interface IReadFileOptions extends IOptions {
+     flag?: TFlags;
+ }
+-export interface IRealpathOptions {
+-    encoding?: TEncodingExtended;
++export type TReadFileBuffer = ArrayBufferView | ((size: number) => ArrayBufferView);
++export interface IReadFileOptionsWithSignal extends IReadFileSyncOptions {
++    signal?: AbortSignal | undefined;
++}
++export interface IWriteFileOptionsWithSignal extends IWriteFileSyncOptions {
++    signal?: AbortSignal | undefined;
++}
++export interface IReadFileSyncOptions {
++    encoding?: TEncodingExtended | null | undefined;
++    flag?: TFlags | undefined;
++    buffer?: TReadFileBuffer | undefined;
++}
++export interface IRealpathOptions<TEncoding extends TEncodingExtended = TEncodingExtended> {
++    encoding?: TEncoding | null | undefined;
+ }
+ export interface IAppendFileOptions extends IFileOptions {
+ }
+ export interface IStatOptions {
+-    bigint?: boolean;
+-    throwIfNoEntry?: boolean;
++    bigint?: boolean | undefined;
++    throwIfNoEntry?: boolean | undefined;
+ }
+ export interface IFStatOptions {
+     bigint?: boolean;
+ }
+ export interface IAppendFileOptions extends IFileOptions {
+ }
+ export interface IReadableWebStreamOptions {
+     type?: 'bytes' | undefined;
+     autoClose?: boolean;
+ }
+@@ -40,38 +58,39 @@ export interface IFileHandleReadStreamOptions {
+     signal?: AbortSignal | undefined;
+ }
+ export interface IFileHandleWriteStreamOptions {
+     encoding?: BufferEncoding;
+     autoClose?: boolean;
+     emitClose?: boolean;
+     start?: number;
+     highWaterMark?: number;
+     flush?: boolean;
+ }
+-export interface IReaddirOptions extends IOptions {
+-    recursive?: boolean;
+-    withFileTypes?: boolean;
++export interface IReaddirOptions<TEncoding extends TEncodingExtended = TEncodingExtended> {
++    encoding?: TEncoding | null | undefined;
++    recursive?: boolean | undefined;
++    withFileTypes?: boolean | undefined;
+ }
+ export interface IMkdirOptions {
+-    mode?: TMode;
+-    recursive?: boolean;
++    mode?: TMode | undefined;
++    recursive?: boolean | undefined;
+ }
+ export interface IRmdirOptions {
+     recursive?: boolean;
+     maxRetries?: number;
+     retryDelay?: number;
+ }
+ export interface IRmOptions {
+-    force?: boolean;
+-    maxRetries?: number;
+-    recursive?: boolean;
+-    retryDelay?: number;
++    force?: boolean | undefined;
++    maxRetries?: number | undefined;
++    recursive?: boolean | undefined;
++    retryDelay?: number | undefined;
+ }
+ export interface IWatchFileOptions {
+     /** Whether the stats passed to the listener should be bigint variants. Default: false. */
+     bigint?: boolean;
+     persistent?: boolean;
+     interval?: number;
+ }
+ export interface IReadStreamOptions extends IOptions {
+     /** Defaults to `'r'`. */
+     flags?: TFlags;
+@@ -183,31 +202,33 @@ export interface ICpOptions {
+     verbatimSymlinks?: boolean;
+ }
+ export interface IStafsOptions {
+     /** Whether the numeric values in the returned `StatFs` object should be bigint. */
+     bigint?: boolean;
+ }
+ export interface IOpenAsBlobOptions {
+     /** An optional mime type for the blob. */
+     type?: string;
+ }
+-export interface IGlobOptions {
++export interface IGlobOptions<TEntry = string | (IDirent & {
++    name: string;
++})> {
+     /** Current working directory. */
+-    cwd?: string | URL;
++    cwd?: string | URL | undefined;
+     /** Glob patterns to drop, or a predicate consulted while descending. */
+-    exclude?: string[] | ((entry: string | IDirent) => boolean);
++    exclude?: readonly string[] | ((entry: TEntry) => boolean) | undefined;
+     /** Maximum search depth. Not a Node option. */
+     maxdepth?: number;
+     /** Whether to report each match as a `Dirent` instead of a path. */
+-    withFileTypes?: boolean;
++    withFileTypes?: boolean | undefined;
+     /** Whether to descend symbolic links to directories, stopping at a cycle. */
+-    followSymlinks?: boolean;
++    followSymlinks?: boolean | undefined;
+ }
+ export interface IOpendirOptions extends IOptions {
+     /**
+      * Number of directory entries that are buffered internally when reading from
+      * the directory. Higher values lead to better performance but higher memory
+      * usage. Default: 32.
+      */
+     bufferSize?: number;
+     /** Default: false. */
+     recursive?: boolean;

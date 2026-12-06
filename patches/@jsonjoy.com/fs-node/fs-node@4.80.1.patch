@@ -1,0 +1,1335 @@
+diff --git a/lib/Dirent.d.ts b/lib/Dirent.d.ts
+index d5d6b63..c7c80b4 100644
+--- a/lib/Dirent.d.ts
++++ b/lib/Dirent.d.ts
+@@ -1,18 +1,18 @@
+ import { Link } from '@jsonjoy.com/fs-core';
+ import { TEncodingExtended, TDataOut } from '@jsonjoy.com/fs-node-utils';
+ import type { IDirent } from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+ /**
+  * A directory entry, like `fs.Dirent`.
+  */
+ export declare class Dirent implements IDirent {
+-    static build(link: Link, encoding: TEncodingExtended | undefined, parentPath?: string): Dirent;
++    static build(link: Link, encoding: TEncodingExtended | null | undefined, parentPath?: string): Dirent;
+     name: TDataOut;
+     parentPath: string;
+     private mode;
+     /**
+      * @deprecated Will be removed at any time.
+      * @see https://nodejs.org/api/deprecations.html#DEP0178
+      */
+     path: string;
+     private _checkModeProperty;
+     isDirectory(): boolean;
+diff --git a/lib/FileHandle.d.ts b/lib/FileHandle.d.ts
+index a163ed4..3f0a07e 100644
+--- a/lib/FileHandle.d.ts
++++ b/lib/FileHandle.d.ts
+@@ -16,20 +16,21 @@ export declare class FileHandle extends EventEmitter implements IFileHandle {
+     appendFile(data: TData, options?: opts.IAppendFileOptions | string): Promise<void>;
+     chmod(mode: TMode): Promise<void>;
+     chown(uid: number, gid: number): Promise<void>;
+     close(): Promise<void>;
+     datasync(): Promise<void>;
+     createReadStream(options?: opts.IFileHandleReadStreamOptions): IReadStream;
+     createWriteStream(options?: opts.IFileHandleWriteStreamOptions): IWriteStream;
+     readableWebStream(options?: opts.IReadableWebStreamOptions): ReadableStream;
+     read(bufferOrParams?: Buffer | Uint8Array | ArrayBufferView | DataView | IReadParams | null, offsetOrOptions?: number | IReadOptions | null, length?: number | null, position?: number | bigint | null): Promise<TFileHandleReadResult>;
+     readv(buffers: ArrayBufferView[], position?: number | null | undefined): Promise<TFileHandleReadvResult>;
++    readFile(): Promise<Buffer>;
+     readFile(options?: opts.IReadFileOptions | string): Promise<TDataOut>;
+     stat(options?: opts.IFStatOptions): Promise<IStats>;
+     sync(): Promise<void>;
+     truncate(len?: number): Promise<void>;
+     utimes(atime: TTime, mtime: TTime): Promise<void>;
+     write<T extends ArrayBufferView>(buffer: T, offsetOrOptions?: number | IWriteOptions | null, length?: number | null, position?: number | null): Promise<TFileHandleWriteResult<T>>;
+     write(data: string, position?: number | null, encoding?: BufferEncoding | null): Promise<TFileHandleWriteResult<string>>;
+     writev(buffers: ArrayBufferView[], position?: number | null | undefined): Promise<TFileHandleWritevResult>;
+     writeFile(data: TData, options?: opts.IWriteFileOptions): Promise<void>;
+     private ref;
+diff --git a/lib/FileHandle.js b/lib/FileHandle.js
+index bbf7001..eabc14b 100644
+--- a/lib/FileHandle.js
++++ b/lib/FileHandle.js
+@@ -140,21 +140,22 @@ class FileHandle extends events_1.EventEmitter {
+         if (args.length === 0)
+             return { __proto__: null, bytesRead: args.length, buffer };
+         const bytesRead = await (0, util_1.promisify)(this.fs, 'read')(this.fd, buffer, args.offset, args.length, args.position);
+         return { __proto__: null, bytesRead, buffer };
+     }
+     async readv(buffers, position) {
+         assertOpen(this.fd, 'readv');
+         const bytesRead = await (0, util_1.promisify)(this.fs, 'readv')(this.fd, buffers, position ?? null);
+         return { __proto__: null, bytesRead, buffers };
+     }
+-    readFile(options) {
++    async readFile(options) {
++        assertOpen(this.fd, 'read');
+         return (0, util_1.promisify)(this.fs, 'readFile')(this.fd, options);
+     }
+     stat(options) {
+         return (0, util_1.promisify)(this.fs, 'fstat')(this.fd, options);
+     }
+     sync() {
+         return (0, util_1.promisify)(this.fs, 'fsync')(this.fd);
+     }
+     truncate(len) {
+         return (0, util_1.promisify)(this.fs, 'ftruncate')(this.fd, len);
+diff --git a/lib/FsPromises.d.ts b/lib/FsPromises.d.ts
+index 991bcd7..cec3b91 100644
+--- a/lib/FsPromises.d.ts
++++ b/lib/FsPromises.d.ts
+@@ -1,14 +1,15 @@
++import { Buffer } from '@jsonjoy.com/fs-node-builtins/lib/internal/buffer';
+ import type * as opts from '@jsonjoy.com/fs-node-utils/lib/types/options';
+ import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+ import type { FsCallbackApi, FsPromisesApi } from '@jsonjoy.com/fs-node-utils';
+-export declare class FsPromises implements FsPromisesApi {
++export declare class FsPromises<N extends misc.IStats<number> = misc.IStats<number>, B extends misc.IStats<bigint> = misc.IStats<bigint>> implements FsPromisesApi<N, B> {
+     protected readonly fs: FsCallbackApi;
+     readonly FileHandle: new (...args: unknown[]) => misc.IFileHandle;
+     readonly constants: {
+         O_RDONLY: number;
+         O_WRONLY: number;
+         O_RDWR: number;
+         S_IFMT: number;
+         S_IFREG: number;
+         S_IFDIR: number;
+         S_IFCHR: number;
+@@ -59,33 +60,33 @@ export declare class FsPromises implements FsPromisesApi {
+     readonly opendir: (...args: any[]) => Promise<any>;
+     readonly statfs: (...args: any[]) => Promise<any>;
+     readonly lutimes: (...args: any[]) => Promise<any>;
+     readonly glob: (pattern: string | string[], options?: opts.IGlobOptions) => AsyncGenerator<string | import("./Dirent").Dirent, any, any>;
+     readonly access: (...args: any[]) => Promise<any>;
+     readonly chmod: (...args: any[]) => Promise<any>;
+     readonly chown: (...args: any[]) => Promise<any>;
+     readonly lchmod: (...args: any[]) => Promise<any>;
+     readonly lchown: (...args: any[]) => Promise<any>;
+     readonly link: (...args: any[]) => Promise<any>;
+-    readonly lstat: (...args: any[]) => Promise<any>;
++    readonly lstat: FsPromisesApi['lstat'];
+     readonly mkdir: (...args: any[]) => Promise<any>;
+     readonly mkdtemp: (...args: any[]) => Promise<any>;
+-    readonly readdir: (...args: any[]) => Promise<any>;
++    readonly readdir: FsPromisesApi['readdir'];
+     readonly readlink: (...args: any[]) => Promise<any>;
+-    readonly realpath: (...args: any[]) => Promise<any>;
++    readonly realpath: FsPromisesApi['realpath'];
+     readonly rename: (...args: any[]) => Promise<any>;
+     readonly rmdir: (...args: any[]) => Promise<any>;
+     readonly rm: (...args: any[]) => Promise<any>;
+-    readonly stat: (...args: any[]) => Promise<any>;
++    readonly stat: FsPromisesApi<N, B>['stat'];
+     readonly symlink: (...args: any[]) => Promise<any>;
+     readonly truncate: (...args: any[]) => Promise<any>;
+     readonly unlink: (...args: any[]) => Promise<any>;
+     readonly utimes: (...args: any[]) => Promise<any>;
+-    readonly readFile: FsPromisesApi['readFile'];
++    readonly readFile: FsPromisesApi["readFile"];
+     readonly appendFile: (path: misc.TFileHandle, data: misc.TData, options?: opts.IAppendFileOptions | string) => Promise<void>;
+     readonly open: (path: misc.PathLike, flags?: misc.TFlags, mode?: misc.TMode) => Promise<any>;
+-    readonly writeFile: (id: misc.TFileHandle, data: misc.TPromisesData, options?: opts.IWriteFileOptions) => Promise<void>;
++    readonly writeFile: (id: misc.PathLike | misc.TWriteFileHandle, data: misc.TPromisesData, options?: opts.IWriteFileOptionsWithSignal | BufferEncoding | null) => Promise<void>;
+     readonly watch: (filename: misc.PathLike, options?: opts.IWatchOptions | string) => AsyncIterableIterator<{
+         eventType: string;
+         filename: string | Buffer;
+     }>;
+ }
+diff --git a/lib/FsPromises.js b/lib/FsPromises.js
+index 5ce0aae..0a4e9ef 100644
+--- a/lib/FsPromises.js
++++ b/lib/FsPromises.js
+@@ -1,14 +1,17 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.FsPromises = void 0;
+ const util_1 = require("./util");
++const options_1 = require("./options");
++const fs_core_1 = require("@jsonjoy.com/fs-core");
++const buffer_1 = require("@jsonjoy.com/fs-node-builtins/lib/internal/buffer");
+ const cp_1 = require("./cp");
+ const glob_1 = require("./glob");
+ const fs_node_utils_1 = require("@jsonjoy.com/fs-node-utils");
+ const newAbortError = (signal) => {
+     const error = new Error('The operation was aborted');
+     error.name = 'AbortError';
+     error.code = 'ABORT_ERR';
+     error.cause = signal.reason;
+     return error;
+ };
+@@ -130,20 +133,24 @@ class FSWatchAsyncIterator {
+         return { value: undefined, done: true };
+     }
+     async throw(error) {
+         this.finish(error);
+         throw error;
+     }
+     [Symbol.asyncIterator]() {
+         return this;
+     }
+ }
++const checkAborted = (signal) => {
++    if (signal?.aborted)
++        throw newAbortError(signal);
++};
+ class FsPromises {
+     constructor(fs, FileHandle) {
+         this.fs = fs;
+         this.FileHandle = FileHandle;
+         this.constants = fs_node_utils_1.constants;
+         this.cp = (src, dest, options) => new Promise((resolve, reject) => {
+             this.fs.cp(src, dest, (0, cp_1.getCpOptions)(options), error => (error ? reject(error) : resolve()));
+         });
+         this.copyFile = (src, dest, mode) => new Promise((resolve, reject) => {
+             this.fs.copyFile(src, dest, mode, error => (error ? reject(error) : resolve()));
+@@ -165,31 +172,73 @@ class FsPromises {
+         this.readlink = (0, util_1.promisify)(this.fs, 'readlink');
+         this.realpath = (0, util_1.promisify)(this.fs, 'realpath');
+         this.rename = (0, util_1.promisify)(this.fs, 'rename');
+         this.rmdir = (0, util_1.promisify)(this.fs, 'rmdir');
+         this.rm = (0, util_1.promisify)(this.fs, 'rm');
+         this.stat = (0, util_1.promisify)(this.fs, 'stat');
+         this.symlink = (0, util_1.promisify)(this.fs, 'symlink');
+         this.truncate = (0, util_1.promisify)(this.fs, 'truncate');
+         this.unlink = (0, util_1.promisify)(this.fs, 'unlink');
+         this.utimes = (0, util_1.promisify)(this.fs, 'utimes');
+-        this.readFile = (id, options) => {
+-            return (0, util_1.promisify)(this.fs, 'readFile')(id instanceof this.FileHandle ? id.fd : id, options);
+-        };
++        this.readFile = (async (id, options) => {
++            const signal = typeof options === 'object' ? options?.signal : undefined;
++            const { encoding, flag, buffer } = (0, options_1.getReadFileSyncOptions)(options);
++            checkAborted(signal);
++            const suppliedHandle = typeof id === 'object' && id !== null && 'readFile' in id;
++            const handle = suppliedHandle ? id : await this.open(id, flag ?? 'r');
++            try {
++                checkAborted(signal);
++                const destination = buffer === undefined ? undefined : (0, util_1.getReadFileBuffer)(Number((await handle.stat()).size), buffer);
++                checkAborted(signal);
++                const bytes = await handle.readFile();
++                checkAborted(signal);
++                if (!destination)
++                    return (0, util_1.bufferToEncoding)(buffer_1.Buffer.from(bytes), encoding);
++                destination.set(bytes);
++                return (0, util_1.bufferToEncoding)(destination.subarray(0, bytes.byteLength), encoding);
++            }
++            finally {
++                if (!suppliedHandle)
++                    await handle.close();
++            }
++        });
+         this.appendFile = (path, data, options) => {
+             return (0, util_1.promisify)(this.fs, 'appendFile')(path instanceof this.FileHandle ? path.fd : path, data, options);
+         };
+         this.open = (path, flags = 'r', mode) => {
+             return (0, util_1.promisify)(this.fs, 'open', fd => new this.FileHandle(this.fs, fd))(path, flags, mode);
+         };
+-        this.writeFile = (id, data, options) => {
+-            const dataPromise = (0, util_1.isReadableStream)(data) ? (0, util_1.streamToBuffer)(data) : Promise.resolve(data);
+-            return dataPromise.then(data => (0, util_1.promisify)(this.fs, 'writeFile')(id instanceof this.FileHandle ? id.fd : id, data, options));
++        this.writeFile = async (id, data, options) => {
++            const signal = typeof options === 'object' ? options?.signal : undefined;
++            const { encoding, flag, mode, flush } = (0, options_1.getWriteFileSyncOptions)(options, 'w');
++            checkAborted(signal);
++            const suppliedHandle = typeof id === 'object' && id !== null && 'sync' in id;
++            const handle = suppliedHandle ? id : await this.open(id, flag, mode);
++            try {
++                const chunks = typeof data === 'string' || ArrayBuffer.isView(data) ? [data] : data;
++                for await (const chunk of chunks) {
++                    checkAborted(signal);
++                    const bytes = (0, fs_core_1.dataToBuffer)(chunk, encoding);
++                    let offset = 0;
++                    while (offset < bytes.byteLength) {
++                        checkAborted(signal);
++                        const { bytesWritten } = await handle.write(bytes, offset, bytes.byteLength - offset, null);
++                        offset += bytesWritten;
++                    }
++                }
++                checkAborted(signal);
++                if (flush)
++                    await handle.sync();
++            }
++            finally {
++                if (!suppliedHandle)
++                    await handle.close();
++            }
+         };
+         this.watch = (filename, options) => {
+             const watchOptions = typeof options === 'string' ? { encoding: options } : options || {};
+             return new FSWatchAsyncIterator(this.fs, filename, watchOptions);
+         };
+     }
+ }
+ exports.FsPromises = FsPromises;
+ //# sourceMappingURL=FsPromises.js.map
+\ No newline at end of file
+diff --git a/lib/Stats.d.ts b/lib/Stats.d.ts
+index 329ddbf..4f9adb0 100644
+--- a/lib/Stats.d.ts
++++ b/lib/Stats.d.ts
+@@ -1,30 +1,39 @@
+ import { Node } from '@jsonjoy.com/fs-core';
+ export type TStatNumber = number | bigint;
++type TemporalInstant = typeof globalThis extends {
++    Temporal: {
++        Instant: new (epochNanoseconds: bigint) => infer T;
++    };
++} ? T : unknown;
+ /**
+  * Statistics about a file/directory, like `fs.Stats`.
+  */
+ export declare class Stats<T = TStatNumber> {
+     static build(node: Node, bigint: false): Stats<number>;
+     static build(node: Node, bigint: true): Stats<bigint>;
+     static build(node: Node, bigint?: boolean): Stats<TStatNumber>;
+     uid: T;
+     gid: T;
+     rdev: T;
+     blksize: T;
+     ino: T;
+     size: T;
+     blocks: T;
+     atime: Date;
+     mtime: Date;
+     ctime: Date;
+     birthtime: Date;
++    atimeInstant: TemporalInstant;
++    mtimeInstant: TemporalInstant;
++    ctimeInstant: TemporalInstant;
++    birthtimeInstant: TemporalInstant;
+     atimeMs: T;
+     mtimeMs: T;
+     ctimeMs: T;
+     birthtimeMs: T;
+     atimeNs: T extends bigint ? T : undefined;
+     mtimeNs: T extends bigint ? T : undefined;
+     ctimeNs: T extends bigint ? T : undefined;
+     birthtimeNs: T extends bigint ? T : undefined;
+     dev: T;
+     mode: T;
+diff --git a/lib/Stats.js b/lib/Stats.js
+index b8e4df3..4949910 100644
+--- a/lib/Stats.js
++++ b/lib/Stats.js
+@@ -1,15 +1,17 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.Stats = void 0;
+ const fs_node_utils_1 = require("@jsonjoy.com/fs-node-utils");
++const argErrors_1 = require("@jsonjoy.com/fs-node-utils/lib/argErrors");
+ const { S_IFMT, S_IFDIR, S_IFREG, S_IFBLK, S_IFCHR, S_IFLNK, S_IFIFO, S_IFSOCK } = fs_node_utils_1.constants;
++const NS_PER_MS = 1000000n;
+ /**
+  * Statistics about a file/directory, like `fs.Stats`.
+  */
+ class Stats {
+     static build(node, bigint = false) {
+         const stats = new Stats();
+         const { uid, gid, atime, mtime, ctime, btime } = node;
+         const getStatNumber = !bigint ? number => number : number => BigInt(number);
+         // Copy all values on Stats from Node, so that if Node values
+         // change, values on Stats would still be the old ones,
+@@ -59,12 +61,33 @@ class Stats {
+         return this._checkModeProperty(S_IFLNK);
+     }
+     isFIFO() {
+         return this._checkModeProperty(S_IFIFO);
+     }
+     isSocket() {
+         return this._checkModeProperty(S_IFSOCK);
+     }
+ }
+ exports.Stats = Stats;
++for (const time of ['atime', 'mtime', 'ctime', 'birthtime']) {
++    const name = time + 'Instant';
++    const store = (stats, value) => {
++        Object.defineProperty(stats, name, { value, configurable: true, enumerable: true, writable: true });
++        return value;
++    };
++    Object.defineProperty(Stats.prototype, name, {
++        configurable: true,
++        enumerable: true,
++        get() {
++            const { Temporal } = globalThis;
++            if (!Temporal)
++                throw (0, argErrors_1.withCode)(new Error('Temporal is not available'), 'ERR_NO_TEMPORAL');
++            const epochNanoseconds = this[`${time}Ns`] ?? BigInt(this[`${time}Ms`]) * NS_PER_MS;
++            return store(this, new Temporal.Instant(epochNanoseconds));
++        },
++        set(instant) {
++            store(this, instant);
++        },
++    });
++}
+ exports.default = Stats;
+ //# sourceMappingURL=Stats.js.map
+\ No newline at end of file
+diff --git a/lib/glob.d.ts b/lib/glob.d.ts
+index 104dd2a..03ed168 100644
+--- a/lib/glob.d.ts
++++ b/lib/glob.d.ts
+@@ -5,25 +5,28 @@ interface GlobFs {
+         mode: number;
+     };
+     statSync(path: string): {
+         mode: number;
+     };
+     realpathSync(path: string): unknown;
+     readdirSync(path: string, options: {
+         withFileTypes: true;
+     }): unknown[];
+ }
++type GlobDirent = Dirent & {
++    name: string;
++};
+ export interface GlobOptions {
+     /** Directory relative patterns are resolved against and matches are reported from. */
+     cwd?: string | URL;
+     /** Glob patterns to drop, or a predicate consulted while descending. */
+-    exclude?: string[] | ((entry: string | Dirent) => boolean);
++    exclude?: readonly string[] | ((entry: string | GlobDirent) => boolean);
+     /** Report each match as a `Dirent` instead of a path. */
+     withFileTypes?: boolean;
+     /** Descend symlinks to directories, stopping at a cycle. */
+     followSymlinks?: boolean;
+     /** memfs extension, absent from Node: deepest directory level to descend from `cwd`. */
+     maxdepth?: number;
+ }
+ export declare const globWalk: (fs: GlobFs, pattern: unknown, options?: GlobOptions) => Generator<string | Dirent>;
+ export declare const globSync: (fs: GlobFs, pattern: unknown, options?: GlobOptions) => (string | Dirent)[];
+ export declare function glob(fs: GlobFs, pattern: unknown, options?: GlobOptions): AsyncGenerator<string | Dirent>;
+diff --git a/lib/glob.js b/lib/glob.js
+index d4e9ebe..8dd26b1 100644
+--- a/lib/glob.js
++++ b/lib/glob.js
+@@ -1,19 +1,20 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.globSync = exports.globWalk = void 0;
+ exports.glob = glob;
+ const path_1 = require("@jsonjoy.com/fs-node-builtins/lib/path");
+ const url_1 = require("@jsonjoy.com/fs-node-builtins/lib/url");
+ const argErrors_1 = require("@jsonjoy.com/fs-node-utils/lib/argErrors");
+ const validators_1 = require("@jsonjoy.com/fs-node-utils/lib/validators");
+ const glob_to_regex_js_1 = require("glob-to-regex.js");
++const fs_core_1 = require("@jsonjoy.com/fs-core");
+ const util_1 = require("./util");
+ const Dirent_1 = require("./Dirent");
+ const { basename, dirname, isAbsolute, join, relative, resolve } = path_1.posix;
+ const internalAssertionError = () => (0, argErrors_1.withCode)(new Error('This is caused by either a bug in Node.js or incorrect usage of Node.js internals.\n' +
+     'Please open an issue with this stack trace at https://github.com/nodejs/node/issues\n'), 'ERR_INTERNAL_ASSERTION');
+ const validateStringArrayOrFunction = (value, name) => {
+     if (Array.isArray(value)) {
+         for (let i = 0; i < value.length; i++)
+             if (typeof value[i] !== 'string')
+                 throw (0, argErrors_1.invalidArgType)(name + '[' + i + ']', 'of type string', value[i]);
+@@ -333,21 +334,23 @@ class Glob {
+     constructor(fs, pattern, options = EMPTY_OPTIONS) {
+         this.fs = fs;
+         this.followSymlinks = false;
+         this.isExcluded = () => false;
+         this.results = new Set();
+         this.queue = [];
+         this.subpatterns = new Map();
+         (0, validators_1.validateObject)(options, 'options');
+         const { exclude, cwd, followSymlinks, withFileTypes, maxdepth } = options;
+         this.cache = new Cache(fs);
+-        this.root = toPathIfFileURL(cwd) ?? '.';
++        const root = toPathIfFileURL(cwd) ?? '.';
++        this.root =
++            fs_core_1.isWin && typeof root === 'string' && /^(?:[a-z]:[\\/]|\\)/i.test(root) ? (0, fs_core_1.resolve)(root) || '/' : root;
+         if (followSymlinks != null) {
+             (0, validators_1.validateBoolean)(followSymlinks, 'options.followSymlinks');
+             this.followSymlinks = followSymlinks;
+         }
+         this.withFileTypes = !!withFileTypes;
+         this.maxdepth = maxdepth ?? Infinity;
+         if (exclude != null) {
+             validateStringArrayOrFunction(exclude, 'options.exclude');
+             if (Array.isArray(exclude)) {
+                 if (typeof this.root !== 'string')
+@@ -518,21 +521,22 @@ class Glob {
+                 const nextIndex = index + 1;
+                 const next = pattern.at(nextIndex);
+                 const fromSymlink = !this.followSymlinks && pattern.symlinks.has(index);
+                 if (current === GLOBSTAR) {
+                     const isDot = name.charCodeAt(0) === 46;
+                     const nextMatches = pattern.test(nextIndex, name);
+                     let nextNonGlobIndex = nextIndex;
+                     while (pattern.at(nextNonGlobIndex) === GLOBSTAR)
+                         nextNonGlobIndex++;
+                     const matchesDot = isDot && pattern.test(nextNonGlobIndex, name);
+-                    if ((isDot && !matchesDot) || (this.exclude && this.exclude(this.withFileTypes ? entry : name)))
++                    if ((isDot && !matchesDot) ||
++                        (this.exclude && this.exclude(this.withFileTypes ? entry : name)))
+                         continue;
+                     if (!fromSymlink && entryIsDirectory)
+                         subPatterns.add(index);
+                     else if (!fromSymlink && index === last && this.accept(entryPath))
+                         yield this.result(entryPath);
+                     if (nextMatches && nextIndex === last && !isLast) {
+                         if (this.accept(entryPath))
+                             yield this.result(entryPath);
+                     }
+                     else if (nextMatches && entryIsDirectory)
+diff --git a/lib/options.d.ts b/lib/options.d.ts
+index f8ad1f9..2f0f0c1 100644
+--- a/lib/options.d.ts
++++ b/lib/options.d.ts
+@@ -1,27 +1,36 @@
+ import type * as opts from '@jsonjoy.com/fs-node-utils/lib/types/options';
+ import * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+ import { IAppendFileOptions } from './volume';
+ export declare const getMkdirOptions: (options: any) => opts.IMkdirOptions;
+-export declare function getOptions<T extends opts.IOptions>(defaults: T, options?: T | string): T;
++export declare function getOptions<T extends {
++    encoding?: opts.IOptions['encoding'] | null;
++}>(defaults: T, options?: T | string | null): T;
+ export declare function optsGenerator<TOpts>(defaults: TOpts): (opts: any) => TOpts;
+ export declare function optsAndCbGenerator<TOpts, TResult>(getOpts: any): (options: any, callback?: any) => [TOpts, misc.TCallback<TResult>];
+ export declare const optsDefaults: opts.IOptions;
+ export declare const getDefaultOpts: (opts: any) => opts.IOptions;
+ export declare const getDefaultOptsAndCb: (options: any, callback?: any) => [opts.IOptions, misc.TCallback<any>];
+ export declare const getRmdirOptions: (options: any) => opts.IRmdirOptions;
+ export declare const getRmOptsAndCb: (options: any, callback?: any) => [opts.IRmOptions, misc.TCallback<any>];
+ export declare const getReadFileOptions: (opts: any) => opts.IReadFileOptions;
+-export declare const getReaddirOptions: (opts: any) => opts.IReaddirOptions;
+-export declare const getReaddirOptsAndCb: (options: any, callback?: any) => [opts.IReaddirOptions, misc.TCallback<misc.TDataOut[] | misc.IDirent[]>];
++export declare function getReadFileSyncOptions(options?: opts.IReadFileSyncOptions | string | null): opts.IReadFileSyncOptions;
++export declare const getReaddirOptions: (opts: any) => opts.IReaddirOptions<misc.TEncodingExtended>;
++export declare const getReaddirOptsAndCb: (options: any, callback?: any) => [opts.IReaddirOptions<misc.TEncodingExtended>, misc.TCallback<misc.TDataOut[] | misc.IDirent[]>];
+ export declare const getOpendirOptions: (opts: any) => opts.IOpendirOptions;
+ export declare const getOpendirOptsAndCb: (options: any, callback?: any) => [opts.IOpendirOptions, misc.TCallback<misc.IDir>];
+ export declare const getAppendFileOpts: (opts: any) => IAppendFileOptions;
+ export declare const getAppendFileOptsAndCb: (options: any, callback?: any) => [IAppendFileOptions, misc.TCallback<void>];
+ export declare const getStatOptions: (options?: any) => opts.IStatOptions;
+ export declare const getStatOptsAndCb: (options: any, callback?: misc.TCallback<misc.IStats>) => [opts.IStatOptions, misc.TCallback<misc.IStats>];
+ export declare const getStatfsOptions: (options?: any) => opts.IStafsOptions;
+ export declare const getStatfsOptsAndCb: (options: any, callback?: misc.TCallback<misc.IStatFs>) => [opts.IStafsOptions, misc.TCallback<misc.IStatFs>];
+-export declare const getRealpathOptions: (opts: any) => opts.IRealpathOptions;
+-export declare const getRealpathOptsAndCb: (options: any, callback?: any) => [opts.IRealpathOptions, misc.TCallback<misc.TDataOut>];
++export declare const getRealpathOptions: (opts: any) => opts.IRealpathOptions<misc.TEncodingExtended>;
++export declare const getRealpathOptsAndCb: (options: any, callback?: any) => [opts.IRealpathOptions<misc.TEncodingExtended>, misc.TCallback<misc.TDataOut>];
+ export declare const writeFileDefaults: opts.IWriteFileOptions;
+ export declare const getWriteFileOptions: (opts: any) => opts.IWriteFileOptions;
++export declare function getWriteFileSyncOptions(options: opts.IWriteFileSyncOptions | string | null | undefined, defaultFlag: 'w' | 'a'): {
++    encoding: misc.TEncodingExtended | undefined;
++    flag: misc.TFlags;
++    mode: misc.TMode;
++    flush: boolean;
++};
+diff --git a/lib/options.js b/lib/options.js
+index eedc0c9..7718efb 100644
+--- a/lib/options.js
++++ b/lib/options.js
+@@ -1,25 +1,28 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.getWriteFileOptions = exports.writeFileDefaults = exports.getRealpathOptsAndCb = exports.getRealpathOptions = exports.getStatfsOptsAndCb = exports.getStatfsOptions = exports.getStatOptsAndCb = exports.getStatOptions = exports.getAppendFileOptsAndCb = exports.getAppendFileOpts = exports.getOpendirOptsAndCb = exports.getOpendirOptions = exports.getReaddirOptsAndCb = exports.getReaddirOptions = exports.getReadFileOptions = exports.getRmOptsAndCb = exports.getRmdirOptions = exports.getDefaultOptsAndCb = exports.getDefaultOpts = exports.optsDefaults = exports.getMkdirOptions = void 0;
+ exports.getOptions = getOptions;
+ exports.optsGenerator = optsGenerator;
+ exports.optsAndCbGenerator = optsAndCbGenerator;
++exports.getReadFileSyncOptions = getReadFileSyncOptions;
++exports.getWriteFileSyncOptions = getWriteFileSyncOptions;
+ const fs_node_utils_1 = require("@jsonjoy.com/fs-node-utils");
++const validators_1 = require("@jsonjoy.com/fs-node-utils/lib/validators");
+ const util_1 = require("./util");
+ const mkdirDefaults = {
+     mode: 511 /* MODE.DIR */,
+     recursive: false,
+ };
+ const getMkdirOptions = (options) => {
+-    if (typeof options === 'number')
+-        return Object.assign({}, mkdirDefaults, { mode: options });
++    if (typeof options === 'number' || typeof options === 'string')
++        return { ...mkdirDefaults, mode: options };
+     return Object.assign({}, mkdirDefaults, options);
+ };
+ exports.getMkdirOptions = getMkdirOptions;
+ const ERRSTR_OPTS = tipeof => `Expected options to be either an object or a string, but got ${tipeof} instead`;
+ function getOptions(defaults, options) {
+     let opts;
+     if (!options)
+         return defaults;
+     else {
+         const tipeof = typeof options;
+@@ -28,21 +31,21 @@ function getOptions(defaults, options) {
+                 opts = Object.assign({}, defaults, { encoding: options });
+                 break;
+             case 'object':
+                 opts = Object.assign({}, defaults, options);
+                 break;
+             default:
+                 throw TypeError(ERRSTR_OPTS(tipeof));
+         }
+     }
+     if (opts.encoding !== 'buffer')
+-        (0, fs_node_utils_1.assertEncoding)(opts.encoding);
++        (0, fs_node_utils_1.assertEncoding)(opts.encoding ?? undefined);
+     return opts;
+ }
+ function optsGenerator(defaults) {
+     return options => getOptions(defaults, options);
+ }
+ function optsAndCbGenerator(getOpts) {
+     return (options, callback) => typeof options === 'function' ? [getOpts(), options] : [getOpts(options), (0, util_1.validateCallback)(callback)];
+ }
+ exports.optsDefaults = {
+     encoding: 'utf8',
+@@ -55,20 +58,26 @@ const rmdirDefaults = {
+ const getRmdirOptions = (options) => {
+     return Object.assign({}, rmdirDefaults, options);
+ };
+ exports.getRmdirOptions = getRmdirOptions;
+ const getRmOpts = optsGenerator(exports.optsDefaults);
+ exports.getRmOptsAndCb = optsAndCbGenerator(getRmOpts);
+ const readFileOptsDefaults = {
+     flag: 'r',
+ };
+ exports.getReadFileOptions = optsGenerator(readFileOptsDefaults);
++function getReadFileSyncOptions(options) {
++    const opts = getOptions(readFileOptsDefaults, options);
++    if (opts.buffer !== undefined && typeof opts.buffer !== 'function')
++        (0, validators_1.validateBuffer)(opts.buffer, 'options.buffer');
++    return opts;
++}
+ const readdirDefaults = {
+     encoding: 'utf8',
+     recursive: false,
+     withFileTypes: false,
+ };
+ exports.getReaddirOptions = optsGenerator(readdirDefaults);
+ exports.getReaddirOptsAndCb = optsAndCbGenerator(exports.getReaddirOptions);
+ const opendirDefaults = {
+     encoding: 'utf8',
+     bufferSize: 32,
+@@ -101,11 +110,16 @@ const getStatfsOptsAndCb = (options, callback) => typeof options === 'function'
+ exports.getStatfsOptsAndCb = getStatfsOptsAndCb;
+ const realpathDefaults = exports.optsDefaults;
+ exports.getRealpathOptions = optsGenerator(realpathDefaults);
+ exports.getRealpathOptsAndCb = optsAndCbGenerator(exports.getRealpathOptions);
+ exports.writeFileDefaults = {
+     encoding: 'utf8',
+     mode: 438 /* MODE.DEFAULT */,
+     flag: fs_node_utils_1.FLAGS[fs_node_utils_1.FLAGS.w],
+ };
+ exports.getWriteFileOptions = optsGenerator(exports.writeFileDefaults);
++function getWriteFileSyncOptions(options, defaultFlag) {
++    const { encoding, flag, mode, flush = false, } = getOptions(defaultFlag === 'w' ? exports.writeFileDefaults : appendFileDefaults, options);
++    (0, validators_1.validateBoolean)(flush, 'options.flush');
++    return { encoding: encoding ?? undefined, flag: flag || defaultFlag, mode: mode ?? 438 /* MODE.DEFAULT */, flush };
++}
+ //# sourceMappingURL=options.js.map
+\ No newline at end of file
+diff --git a/lib/readWriteArgs.d.ts b/lib/readWriteArgs.d.ts
+index 0f86184..05c9308 100644
+--- a/lib/readWriteArgs.d.ts
++++ b/lib/readWriteArgs.d.ts
+@@ -1,15 +1,15 @@
+ import { Buffer } from '@jsonjoy.com/fs-node-builtins/lib/internal/buffer';
+ export interface IReadOptions {
+-    offset?: number | null;
+-    length?: number | null;
+-    position?: number | bigint | null;
++    offset?: number | null | undefined;
++    length?: number | null | undefined;
++    position?: number | bigint | null | undefined;
+ }
+ export interface IReadParams extends IReadOptions {
+     buffer?: Buffer | ArrayBufferView | DataView;
+ }
+ export interface IWriteOptions {
+     offset?: number | null;
+     length?: number | null;
+     position?: number | null;
+ }
+ export type ReadCallback = (err?: Error | null, bytesRead?: number, buffer?: Buffer | ArrayBufferView | DataView) => void;
+diff --git a/lib/util.d.ts b/lib/util.d.ts
+index 70dcb46..e47b91b 100644
+--- a/lib/util.d.ts
++++ b/lib/util.d.ts
+@@ -1,24 +1,26 @@
+ import { TEncodingExtended } from '@jsonjoy.com/fs-node-utils';
+ import { Buffer } from '@jsonjoy.com/fs-node-builtins/lib/internal/buffer';
+ import { Readable } from '@jsonjoy.com/fs-node-builtins/lib/stream';
+ import type { FsCallbackApi } from '@jsonjoy.com/fs-node-utils';
+ import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
++import type { TReadFileBuffer } from '@jsonjoy.com/fs-node-utils/lib/types/options';
+ export { nullCheck, pathToFilename, createError, createStatError, createWatchError } from '@jsonjoy.com/fs-core';
+ export declare function promisify(fs: FsCallbackApi, fn: string, getResult?: (result: any) => any): (...args: any[]) => Promise<any>;
+ /**
+  * @todo `Dir.ts` must call this as `validateCallback(callback, 'callback')`. Node names the argument
+  *     `callback` on `fs.Dir` (`lib/internal/fs/dir.js`) and `cb` everywhere else.
+  *
+  * @param name The name Node gives this callback, which is per call site, not per function
+  */
+ export declare function validateCallback<T>(callback: T, name?: string): misc.AssertCallback<T>;
+ /** `parseFileMode()` of `lib/internal/validators.js`. */
+-export declare function modeToNumber(mode: misc.TMode | undefined, def?: any, name?: string): number;
++export declare function modeToNumber(mode: misc.TMode | null | undefined, def?: any, name?: string): number;
+ export declare function genRndStr6(): string;
+ /** `stringToFlags()` of `lib/internal/fs/utils.js`. */
+ export declare function flagsToNumber(flags: misc.TFlags | undefined): number;
+ export declare function streamToBuffer(stream: Readable): Promise<Buffer<ArrayBufferLike>>;
+ export declare const bufToUint8: (buf: Buffer) => Uint8Array;
+ export { getWriteArgs, getWriteSyncArgs } from './readWriteArgs';
+-export declare function bufferToEncoding(buffer: Buffer, encoding?: TEncodingExtended): misc.TDataOut;
++export declare function getReadFileBuffer(size: number, option: TReadFileBuffer): Buffer;
++export declare function bufferToEncoding(buffer: Buffer, encoding?: TEncodingExtended | null): misc.TDataOut;
+ export declare function isReadableStream(stream: any): stream is Readable;
+diff --git a/lib/util.js b/lib/util.js
+index 5422917..e76c439 100644
+--- a/lib/util.js
++++ b/lib/util.js
+@@ -1,19 +1,20 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.getWriteSyncArgs = exports.getWriteArgs = exports.bufToUint8 = exports.createWatchError = exports.createStatError = exports.createError = exports.pathToFilename = exports.nullCheck = void 0;
+ exports.promisify = promisify;
+ exports.validateCallback = validateCallback;
+ exports.modeToNumber = modeToNumber;
+ exports.genRndStr6 = genRndStr6;
+ exports.flagsToNumber = flagsToNumber;
+ exports.streamToBuffer = streamToBuffer;
++exports.getReadFileBuffer = getReadFileBuffer;
+ exports.bufferToEncoding = bufferToEncoding;
+ exports.isReadableStream = isReadableStream;
+ const fs_node_utils_1 = require("@jsonjoy.com/fs-node-utils");
+ const argErrors_1 = require("@jsonjoy.com/fs-node-utils/lib/argErrors");
+ const validators_1 = require("@jsonjoy.com/fs-node-utils/lib/validators");
+ const buffer_1 = require("@jsonjoy.com/fs-node-builtins/lib/internal/buffer");
+ var fs_core_1 = require("@jsonjoy.com/fs-core");
+ Object.defineProperty(exports, "nullCheck", { enumerable: true, get: function () { return fs_core_1.nullCheck; } });
+ Object.defineProperty(exports, "pathToFilename", { enumerable: true, get: function () { return fs_core_1.pathToFilename; } });
+ Object.defineProperty(exports, "createError", { enumerable: true, get: function () { return fs_core_1.createError; } });
+@@ -78,20 +79,31 @@ function streamToBuffer(stream) {
+         stream.on('data', chunk => chunks.push(chunk));
+         stream.on('end', () => resolve(buffer_1.Buffer.concat(chunks)));
+         stream.on('error', reject);
+     });
+ }
+ const bufToUint8 = (buf) => new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+ exports.bufToUint8 = bufToUint8;
+ var readWriteArgs_1 = require("./readWriteArgs");
+ Object.defineProperty(exports, "getWriteArgs", { enumerable: true, get: function () { return readWriteArgs_1.getWriteArgs; } });
+ Object.defineProperty(exports, "getWriteSyncArgs", { enumerable: true, get: function () { return readWriteArgs_1.getWriteSyncArgs; } });
++function getReadFileBuffer(size, option) {
++    const factory = typeof option === 'function';
++    const buffer = factory ? option(size) : option;
++    const name = factory ? 'options.buffer()' : 'options.buffer';
++    if (factory)
++        (0, validators_1.validateBuffer)(buffer, name);
++    if (buffer.byteLength < size) {
++        throw (0, argErrors_1.invalidArgValue)(name + '.byteLength', buffer.byteLength, 'is smaller than the file size of ' + size + ' bytes');
++    }
++    return buffer_1.Buffer.isBuffer(buffer) ? buffer : buffer_1.Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);
++}
+ function bufferToEncoding(buffer, encoding) {
+     if (!encoding || encoding === 'buffer')
+         return buffer;
+     else
+         return buffer.toString(encoding);
+ }
+ function isReadableStream(stream) {
+     return (stream !== null &&
+         typeof stream === 'object' &&
+         typeof stream.pipe === 'function' &&
+diff --git a/lib/volume.d.ts b/lib/volume.d.ts
+index c8822bf..8dcf844 100644
+--- a/lib/volume.d.ts
++++ b/lib/volume.d.ts
+@@ -48,34 +48,33 @@ export declare class Volume implements FsCallbackApi, FsSynchronousApi {
+     WriteStream: new (...args: any[]) => IWriteStream;
+     FSWatcher: new () => FSWatcher;
+     realpath: {
+         (path: PathLike, callback: misc.TCallback<TDataOut>): void;
+         (path: PathLike, options: opts.IRealpathOptions | string, callback: misc.TCallback<TDataOut>): void;
+         native: {
+             (path: PathLike, callback: misc.TCallback<TDataOut>): void;
+             (path: PathLike, options: opts.IRealpathOptions | string, callback: misc.TCallback<TDataOut>): void;
+         };
+     };
+-    realpathSync: {
+-        (path: PathLike, options?: opts.IRealpathOptions | string): TDataOut;
+-        native: (path: PathLike, options?: opts.IRealpathOptions | string) => TDataOut;
++    realpathSync: FsSynchronousApi['realpathSync'] & {
++        native: FsSynchronousApi['realpathSync'];
+     };
+     private promisesApi;
+-    get promises(): FsPromisesApi;
++    get promises(): FsPromisesApi<Stats<number>, Stats<bigint>>;
+     constructor(_core?: Superblock);
+     private wrapAsync;
+     reset(): void;
+     toJSON(paths?: PathLike | PathLike[], json?: {}, isRelative?: boolean, asBuffer?: boolean): DirectoryJSON<string | null>;
+     fromJSON(json: DirectoryJSON, cwd?: string): void;
+     fromNestedJSON(json: NestedDirectoryJSON, cwd?: string): void;
+     mountSync(mountpoint: string, json: DirectoryJSON): void;
+-    openSync: (path: PathLike, flags: TFlags, mode?: TMode) => number;
++    openSync: (path: PathLike, flags: TFlags, mode?: TMode | null) => number;
+     open: {
+         (path: PathLike, flags: TFlags, /* ... */ callback: misc.TCallback<number>): void;
+         (path: PathLike, flags: TFlags, mode: TMode, callback: misc.TCallback<number>): void;
+     };
+     closeSync: (fd: number) => void;
+     close: (fd: number, callback: misc.TCallback<void>) => void;
+     readSync: {
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset?: number | null, length?: number | null, position?: number | bigint | null): number;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, options?: IReadOptions | null): number;
+     };
+@@ -85,68 +84,68 @@ export declare class Volume implements FsCallbackApi, FsSynchronousApi {
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, callback: ReadCallback): void;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, options: IReadOptions | null, callback: ReadCallback): void;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset: number | null, length: number | null, position: number | bigint | null, callback: ReadCallback): void;
+     };
+     readv: {
+         (fd: number, buffers: ArrayBufferView[], callback: misc.TCallback2<number, ArrayBufferView[]>): void;
+         (fd: number, buffers: ArrayBufferView[], position: number | null, callback: misc.TCallback2<number, ArrayBufferView[]>): void;
+     };
+     readvSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
+     private readonly _readfile;
+-    readFileSync: (file: TFileId, options?: opts.IReadFileOptions | string) => TDataOut;
++    readFileSync: FsSynchronousApi["readFileSync"];
+     readFile: {
+         (id: TFileId, callback: misc.TCallback<TDataOut>): any;
+         (id: TFileId, options: opts.IReadFileOptions | string, callback: misc.TCallback<TDataOut>): any;
+     };
+     private _write;
+     writeSync: {
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset?: number | null, length?: number | null, position?: number | null): number;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, options?: IWriteOptions | null): number;
+-        (fd: number, str: string, position?: number | null, encoding?: BufferEncoding): number;
++        (fd: number, str: string, position?: number | null, encoding?: BufferEncoding | null): number;
+     };
+     write: {
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, callback: (...args: any[]) => void): any;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset: number, callback: (...args: any[]) => void): any;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset: number, length: number, callback: (...args: any[]) => void): any;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, offset: number, length: number, position: number, callback: (...args: any[]) => void): any;
+         (fd: number, str: string, callback: (...args: any[]) => void): any;
+         (fd: number, str: string, position: number, callback: (...args: any[]) => void): any;
+         (fd: number, str: string, position: number, encoding: BufferEncoding, callback: (...args: any[]) => void): any;
+         (fd: number, buffer: Buffer | ArrayBufferView | DataView, options: IWriteOptions | null, callback: (...args: any[]) => void): any;
+     };
+     private writevBase;
+     writev: {
+         (fd: number, buffers: ArrayBufferView[], callback: WritevCallback): void;
+         (fd: number, buffers: ArrayBufferView[], position: number | null, callback: WritevCallback): void;
+     };
+     writevSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
+-    writeFileSync: (id: TFileId, data: TData, options?: opts.IWriteFileOptions) => void;
++    writeFileSync: (id: TFileId, data: TData, options?: opts.IWriteFileSyncOptions | BufferEncoding | null) => void;
+     writeFile: {
+         (id: TFileId, data: TData, callback: misc.TCallback<void>): void;
+         (id: TFileId, data: TData, options: opts.IWriteFileOptions | string, callback: misc.TCallback<void>): void;
+     };
+     copyFileSync: (src: PathLike, dest: PathLike, flags?: TFlagsCopy) => void;
+     copyFile: {
+         (src: PathLike, dest: PathLike, callback: misc.TCallback<void>): any;
+         (src: PathLike, dest: PathLike, flags: TFlagsCopy, callback: misc.TCallback<void>): any;
+     };
+     linkSync: (existingPath: PathLike, newPath: PathLike) => void;
+     link: (existingPath: PathLike, newPath: PathLike, callback: misc.TCallback<void>) => void;
+     unlinkSync: (path: PathLike) => void;
+     unlink: (path: PathLike, callback: misc.TCallback<void>) => void;
+     /**
+      * `type` argument works only on Windows.
+      * @param target
+      * @param path
+      * @param type
+      */
+-    symlinkSync: (target: PathLike, path: PathLike, type?: symlink.Type) => void;
++    symlinkSync: (target: PathLike, path: PathLike, type?: symlink.Type | null) => void;
+     symlink: {
+         (target: PathLike, path: PathLike, callback: misc.TCallback<void>): any;
+         (target: PathLike, path: PathLike, type: symlink.Type, callback: misc.TCallback<void>): any;
+     };
+     private readonly _lstat;
+     lstatSync: {
+         (path: PathLike): Stats<number>;
+         (path: PathLike, options: {
+             throwIfNoEntry?: true | undefined;
+         }): Stats<number>;
+@@ -167,43 +166,40 @@ export declare class Volume implements FsCallbackApi, FsSynchronousApi {
+         }): Stats<number> | undefined;
+         (path: PathLike, options: {
+             bigint: true;
+             throwIfNoEntry: false;
+         }): Stats<bigint> | undefined;
+     };
+     lstat(path: PathLike, callback: misc.TCallback<Stats>): void;
+     lstat(path: PathLike, options: opts.IStatOptions, callback: misc.TCallback<Stats>): void;
+     private _stat;
+     private _statOrThrow;
+-    statSync(path: PathLike): Stats<number>;
+-    statSync(path: PathLike, options: {
+-        throwIfNoEntry?: true;
+-    }): Stats<number>;
+-    statSync(path: PathLike, options: {
+-        throwIfNoEntry: false;
+-    }): Stats<number> | undefined;
+-    statSync(path: PathLike, options: {
+-        bigint: false;
+-        throwIfNoEntry?: true;
++    statSync(path: PathLike, options?: {
++        bigint?: false | undefined;
++        throwIfNoEntry?: true | undefined;
+     }): Stats<number>;
+     statSync(path: PathLike, options: {
+         bigint: true;
+-        throwIfNoEntry?: true;
++        throwIfNoEntry?: true | undefined;
+     }): Stats<bigint>;
+     statSync(path: PathLike, options: {
+-        bigint: false;
++        bigint?: false | undefined;
+         throwIfNoEntry: false;
+     }): Stats<number> | undefined;
+     statSync(path: PathLike, options: {
+         bigint: true;
+         throwIfNoEntry: false;
+     }): Stats<bigint> | undefined;
++    statSync(path: PathLike, options: opts.IStatOptions & {
++        throwIfNoEntry?: true | undefined;
++    }): Stats<number> | Stats<bigint>;
++    statSync(path: PathLike, options?: opts.IStatOptions): Stats<number> | Stats<bigint> | undefined;
+     stat(path: PathLike, callback: misc.TCallback<Stats>): void;
+     stat(path: PathLike, options: opts.IStatOptions, callback: misc.TCallback<Stats>): void;
+     private fstatBase;
+     fstatSync(fd: number): Stats<number>;
+     fstatSync(fd: number, options: {
+         bigint: false;
+     }): Stats<number>;
+     fstatSync(fd: number, options: {
+         bigint: true;
+     }): Stats<bigint>;
+@@ -213,27 +209,27 @@ export declare class Volume implements FsCallbackApi, FsSynchronousApi {
+     rename: (oldPath: PathLike, newPath: PathLike, callback: misc.TCallback<void>) => void;
+     private _exists;
+     existsSync: (path: PathLike) => boolean;
+     exists: (path: PathLike, callback: (exists: boolean) => void) => void;
+     private _access;
+     accessSync: (path: PathLike, mode?: number) => void;
+     access: {
+         (path: PathLike, callback: misc.TCallback<void>): any;
+         (path: PathLike, mode: number, callback: misc.TCallback<void>): any;
+     };
+-    appendFileSync: (id: TFileId, data: TData, options?: IAppendFileOptions | string) => void;
++    appendFileSync: (id: TFileId, data: TData, options?: opts.IWriteFileSyncOptions | string | null) => void;
+     appendFile: {
+         (id: TFileId, data: TData, callback: misc.TCallback<void>): any;
+         (id: TFileId, data: TData, options: IAppendFileOptions | string, callback: misc.TCallback<void>): any;
+     };
+     private readonly _readdir;
+-    readdirSync: (path: PathLike, options?: opts.IReaddirOptions | string) => TDataOut[] | Dirent[];
++    readdirSync: FsSynchronousApi["readdirSync"];
+     readdir: {
+         (path: PathLike, callback: misc.TCallback<TDataOut[] | Dirent[]>): any;
+         (path: PathLike, options: opts.IReaddirOptions | string, callback: misc.TCallback<TDataOut[] | Dirent[]>): any;
+     };
+     private readonly _readlink;
+     readlinkSync: (path: PathLike, options?: opts.IOptions) => TDataOut;
+     readlink: {
+         (path: PathLike, callback: misc.TCallback<TDataOut>): any;
+         (path: PathLike, options: opts.IOptions, callback: misc.TCallback<TDataOut>): any;
+     };
+@@ -257,50 +253,53 @@ export declare class Volume implements FsCallbackApi, FsSynchronousApi {
+     truncateSync: (id: TFileId, len?: number) => void;
+     truncate: {
+         (id: TFileId, callback: misc.TCallback<void>): any;
+         (id: TFileId, len: number, callback: misc.TCallback<void>): any;
+     };
+     private readonly _futimes;
+     futimesSync: (fd: number, atime: TTime, mtime: TTime) => void;
+     futimes: (fd: number, atime: TTime, mtime: TTime, callback: misc.TCallback<void>) => void;
+     private readonly _utimes;
+     utimesSync: (path: PathLike, atime: TTime, mtime: TTime) => void;
+-    utimes: (path: PathLike, atime: TTime, mtime: TTime, callback: misc.TCallback<void>) => void;
++    utimes: (path: PathLike, atime: TTime, mtime: TTime, callback: (error: misc.IError | null) => void) => void;
+     lutimesSync: (path: PathLike, atime: TTime, mtime: TTime) => void;
+     lutimes: (path: PathLike, atime: TTime, mtime: TTime, callback: misc.TCallback<void>) => void;
+     mkdirSync: {
+         (path: PathLike, options: opts.IMkdirOptions & {
+             recursive: true;
+         }): string | undefined;
+         (path: PathLike, options?: TMode | (opts.IMkdirOptions & {
+-            recursive?: false;
+-        })): void;
+-        (path: PathLike, options?: TMode | opts.IMkdirOptions): string | undefined;
++            recursive?: false | undefined;
++        }) | null): void;
++        (path: PathLike, options?: TMode | opts.IMkdirOptions | null): string | undefined;
+     };
+     mkdir: {
++        (path: PathLike, callback: (error: misc.IError | null) => void): void;
++        (path: PathLike, options: TMode | opts.IMkdirOptions | null | undefined, callback: (error: misc.IError | null, path?: string) => void): void;
+         (path: PathLike, callback: misc.TCallback<void>): any;
+         (path: PathLike, mode: TMode | (opts.IMkdirOptions & {
+-            recursive?: false;
+-        }), callback: misc.TCallback<void>): any;
++            recursive?: false | undefined;
++        }) | null | undefined, callback: misc.TCallback<void>): any;
+         (path: PathLike, mode: opts.IMkdirOptions & {
+             recursive: true;
+         }, callback: misc.TCallback<string>): any;
+-        (path: PathLike, mode: TMode | opts.IMkdirOptions, callback: misc.TCallback<string>): any;
++        (path: PathLike, mode: TMode | opts.IMkdirOptions | null | undefined, callback: misc.TCallback<string>): any;
+     };
+     private readonly _mkdtemp;
+-    mkdtempSync: (prefix: string, options?: opts.IOptions) => TDataOut;
++    mkdtempSync: FsSynchronousApi["mkdtempSync"];
+     mkdtemp: {
+         (prefix: string, callback: misc.TCallback<string>): any;
+         (prefix: string, options: opts.IOptions, callback: misc.TCallback<string>): any;
+     };
+     rmdirSync: (path: PathLike, options?: opts.IRmdirOptions) => void;
+     rmdir: {
++        (path: PathLike, callback: (error: misc.IError | null) => void): void;
+         (path: PathLike, callback: misc.TCallback<void>): any;
+         (path: PathLike, options: opts.IRmdirOptions, callback: misc.TCallback<void>): any;
+     };
+     rmSync: (path: PathLike, options?: opts.IRmOptions) => void;
+     rm: {
+         (path: PathLike, callback: misc.TCallback<void>): void;
+         (path: PathLike, options: opts.IRmOptions, callback: misc.TCallback<void>): void;
+     };
+     private readonly _fchmod;
+     fchmodSync: (fd: number, mode: TMode) => void;
+@@ -341,21 +340,21 @@ export declare class Volume implements FsCallbackApi, FsSynchronousApi {
+     statfsSync(path: PathLike, options: {
+         bigint: false;
+     }): StatFs<number>;
+     statfsSync(path: PathLike, options: {
+         bigint: true;
+     }): StatFs<bigint>;
+     statfs(path: PathLike, callback: misc.TCallback<StatFs>): void;
+     statfs(path: PathLike, options: opts.IStafsOptions, callback: misc.TCallback<StatFs>): void;
+     openAsBlob: (path: PathLike, options?: opts.IOpenAsBlobOptions) => Promise<Blob>;
+     glob: FsCallbackApi['glob'];
+-    globSync: FsSynchronousApi['globSync'];
++    globSync: FsSynchronousApi["globSync"];
+     /** @param errorPath Empty for the synchronous form, whose errors carry no `err.path`. */
+     private readonly _opendir;
+     opendirSync: (path: PathLike, options?: opts.IOpendirOptions | string) => Dir;
+     opendir: {
+         (path: PathLike, callback: misc.TCallback<Dir>): any;
+         (path: PathLike, options: opts.IOpendirOptions | string, callback: misc.TCallback<Dir>): any;
+     };
+     toTree(opts?: ToTreeOptions): string;
+     toSnapshot(path?: string): fsSnapshot.SnapshotNode;
+     fromSnapshot(snapshot: fsSnapshot.SnapshotNode, path?: string): void;
+diff --git a/lib/volume.js b/lib/volume.js
+index 3ac2198..87a3d08 100644
+--- a/lib/volume.js
++++ b/lib/volume.js
+@@ -73,23 +73,23 @@ function validateGid(gid) {
+  */
+ class Volume {
+     get promises() {
+         if (this.promisesApi === null)
+             throw new Error('Promise is not supported in this environment.');
+         return this.promisesApi;
+     }
+     constructor(_core = new fs_core_1.Superblock()) {
+         this._core = _core;
+         this.promisesApi = new FsPromises_1.FsPromises(this, FileHandle_1.FileHandle);
+-        this.openSync = (path, flags, mode = 438 /* MODE.DEFAULT */) => {
++        this.openSync = (path, flags, mode) => {
+             // Validate (1) mode; (2) path; (3) flags - in that order.
+-            const modeNum = (0, util_2.modeToNumber)(mode);
++            const modeNum = (0, util_2.modeToNumber)(mode, 438 /* MODE.DEFAULT */);
+             const fileName = (0, util_2.pathToFilename)(path);
+             const flagsNum = (0, util_2.flagsToNumber)(flags);
+             return this._core.open(fileName, flagsNum, modeNum, !(flagsNum & O_SYMLINK));
+         };
+         this.open = (path, flags, a, b) => {
+             let mode = a;
+             let callback = b;
+             if (typeof a === 'function') {
+                 mode = 438 /* MODE.DEFAULT */;
+                 callback = a;
+@@ -123,50 +123,55 @@ class Volume {
+                 }
+             });
+         };
+         this.readvSync = (fd, buffers, position) => {
+             const seek = (0, readWriteArgs_1.getVectorArgs)(buffers, position);
+             (0, fs_core_1.validateFd)(fd);
+             if (!buffers.length)
+                 throw (0, util_2.createError)("EINVAL" /* ERROR_CODE.EINVAL */, 'read');
+             return this._core.readv(fd, buffers, seek);
+         };
+-        this._readfile = (id, flagsNum, encoding) => {
++        this._readfile = (id, flagsNum, encoding, bufferOption) => {
+             let result;
+             const isUserFd = typeof id === 'number';
+             const userOwnsFd = isUserFd && (0, fs_core_1.isFd)(id);
+             let fd;
+             if (userOwnsFd)
+                 fd = id;
+             else
+                 fd = this.openSync(id, flagsNum);
+             try {
+                 const file = this._core.getFileByFdOrThrow(fd, 'fstat');
+                 if (file.node.isDirectory())
+                     throw (0, util_2.createError)("EISDIR" /* ERROR_CODE.EISDIR */, 'read');
++                if (bufferOption !== undefined) {
++                    const size = file.getSize();
++                    const destination = (0, util_2.getReadFileBuffer)(size, bufferOption);
++                    const bytesRead = file.read(destination, 0, size);
++                    return (0, util_2.bufferToEncoding)(destination.subarray(0, bytesRead), encoding);
++                }
+                 const buffer = file.getBuffer();
+                 const start = userOwnsFd ? Math.min(file.position, buffer.length) : 0;
+                 file.position = buffer.length;
+                 result = (0, util_2.bufferToEncoding)(start ? buffer.subarray(start) : buffer, encoding);
+             }
+             finally {
+                 if (!userOwnsFd) {
+                     this.closeSync(fd);
+                 }
+             }
+             return result;
+         };
+-        this.readFileSync = (file, options) => {
+-            const opts = (0, options_1.getReadFileOptions)(options);
+-            const flagsNum = (0, util_2.flagsToNumber)(opts.flag);
+-            return this._readfile(file, flagsNum, opts.encoding);
+-        };
++        this.readFileSync = ((file, options) => {
++            const { encoding, flag, buffer } = (0, options_1.getReadFileSyncOptions)(options);
++            return this._readfile(file, (0, util_2.flagsToNumber)(flag ?? 'r'), encoding, buffer);
++        });
+         this.readFile = (id, a, b) => {
+             const [opts, callback] = (0, options_1.optsAndCbGenerator)(options_1.getReadFileOptions)(a, b);
+             const flagsNum = (0, util_2.flagsToNumber)(opts.flag);
+             this.wrapAsync(this._readfile, [id, flagsNum, opts.encoding], callback);
+         };
+         this.writeSync = (fd, a, b, c, d) => {
+             const [, buf, offset, length, position] = (0, util_2.getWriteSyncArgs)(fd, a, b, c, d);
+             return this._write(fd, buf, offset, length, position);
+         };
+         this.write = (fd, a, b, c, d, e) => {
+@@ -197,25 +202,22 @@ class Volume {
+             });
+         };
+         this.writevSync = (fd, buffers, position) => {
+             const seek = (0, readWriteArgs_1.getVectorArgs)(buffers, position);
+             if (!buffers.length)
+                 return 0;
+             (0, fs_core_1.validateFd)(fd);
+             return this.writevBase(fd, buffers, seek);
+         };
+         this.writeFileSync = (id, data, options) => {
+-            const opts = (0, options_1.getWriteFileOptions)(options);
+-            const flagsNum = (0, util_2.flagsToNumber)(opts.flag);
+-            const modeNum = (0, util_2.modeToNumber)(opts.mode);
+-            const buf = (0, fs_core_1.dataToBuffer)(data, opts.encoding);
+-            this._core.writeFile(id, buf, flagsNum, modeNum);
++            const { encoding, flag, mode, flush } = (0, options_1.getWriteFileSyncOptions)(options, 'w');
++            this._core.writeFile(id, (0, fs_core_1.dataToBuffer)(data, encoding), (0, util_2.flagsToNumber)(flag), (0, util_2.modeToNumber)(mode), flush ? this.fsyncSync : undefined);
+         };
+         this.writeFile = (id, data, a, b) => {
+             let options = a;
+             let callback = b;
+             if (typeof a === 'function')
+                 [options, callback] = [options_1.writeFileDefaults, a];
+             const cb = (0, util_2.validateCallback)(callback);
+             const opts = (0, options_1.getWriteFileOptions)(options);
+             const flagsNum = (0, util_2.flagsToNumber)(opts.flag);
+             const modeNum = (0, util_2.modeToNumber)(opts.mode);
+@@ -341,52 +343,50 @@ class Volume {
+             let mode = F_OK;
+             let callback;
+             if (typeof a !== 'function')
+                 [mode, callback] = [a | 0, (0, util_2.validateCallback)(b)];
+             else
+                 callback = a;
+             const filename = (0, util_2.pathToFilename)(path);
+             this.wrapAsync(this._access, [filename, mode], callback);
+         };
+         this.appendFileSync = (id, data, options) => {
+-            const opts = (0, options_1.getAppendFileOpts)(options);
+-            // Force append behavior when using a supplied file descriptor.
+-            if (!opts.flag || (0, fs_core_1.isFd)(id))
+-                opts.flag = 'a';
+-            this.writeFileSync(id, data, opts);
++            const { encoding, flag, mode, flush } = (0, options_1.getWriteFileSyncOptions)(options, 'a');
++            this._core.writeFile(id, (0, fs_core_1.dataToBuffer)(data, encoding), (0, util_2.flagsToNumber)((0, fs_core_1.isFd)(id) ? 'a' : flag), (0, util_2.modeToNumber)(mode), flush ? this.fsyncSync : undefined);
+         };
+         this.appendFile = (id, data, a, b) => {
+             const [opts, callback] = (0, options_1.getAppendFileOptsAndCb)(a, b);
+             // Force append behavior when using a supplied file descriptor.
+             if (!opts.flag || (0, fs_core_1.isFd)(id))
+                 opts.flag = 'a';
+             this.writeFile(id, data, opts, callback);
+         };
+         this._readdir = (filename, options) => {
+             const steps = (0, fs_core_1.filenameToSteps)(filename);
+             const link = this._core.getResolvedLinkOrThrow(filename, 'scandir');
+             const node = link.getNode();
+             if (!node.isDirectory())
+                 throw (0, util_2.createError)("ENOTDIR" /* ERROR_CODE.ENOTDIR */, 'scandir', filename);
+             // Check we have permissions
+             if (!node.canRead())
+                 throw (0, util_2.createError)("EACCES" /* ERROR_CODE.EACCES */, 'scandir', filename);
+             const list = []; // output list
++            const encoding = options.recursive && !options.withFileTypes ? undefined : options.encoding;
+             for (const name of link.children.keys()) {
+                 const child = link.getChild(name);
+                 if (!child || name === '.' || name === '..')
+                     continue;
+                 // TODO: pass the path readdir was given as `parentPath`, as `Dir` does: Node keeps it verbatim.
+-                list.push(Dirent_1.default.build(child, options.encoding));
++                list.push(Dirent_1.default.build(child, encoding));
+                 // recursion
+                 if (options.recursive && child.children.size) {
+-                    const recurseOptions = { ...options, recursive: true, withFileTypes: true };
++                    const recurseOptions = { ...options, encoding, recursive: true, withFileTypes: true };
+                     const childList = this._readdir(child.getPath(), recurseOptions);
+                     list.push(...childList);
+                 }
+             }
+             if (!fs_core_1.isWin && options.encoding !== 'buffer')
+                 list.sort((a, b) => {
+                     if (a.name < b.name)
+                         return -1;
+                     if (a.name > b.name)
+                         return 1;
+@@ -396,30 +396,30 @@ class Volume {
+                 return list;
+             let filename2 = filename;
+             if (fs_core_1.isWin)
+                 filename2 = filename2.replace(/\\/g, '/');
+             return list.map(dirent => {
+                 if (options.recursive) {
+                     let fullPath = (0, fs_node_utils_2.pathJoin)(dirent.parentPath, dirent.name.toString());
+                     if (fs_core_1.isWin) {
+                         fullPath = fullPath.replace(/\\/g, '/');
+                     }
+-                    return fullPath.replace(filename2 + path_1.posix.sep, '');
++                    return (0, fs_node_utils_1.strToEncoding)(fullPath.replace(filename2 + path_1.posix.sep, ''), options.encoding);
+                 }
+                 return dirent.name;
+             });
+         };
+-        this.readdirSync = (path, options) => {
++        this.readdirSync = ((path, options) => {
+             const opts = (0, options_1.getReaddirOptions)(options);
+             const filename = (0, util_2.pathToFilename)(path);
+             return this._readdir(filename, opts);
+-        };
++        });
+         this.readdir = (path, a, b) => {
+             const [options, callback] = (0, options_1.getReaddirOptsAndCb)(a, b);
+             const filename = (0, util_2.pathToFilename)(path);
+             this.wrapAsync(this._readdir, [filename, options], callback);
+         };
+         this._readlink = (filename, encoding) => {
+             const link = this._core.getLinkOrThrow(filename, 'readlink');
+             const node = link.getNode();
+             if (!node.isSymlink())
+                 throw (0, util_2.createError)("EINVAL" /* ERROR_CODE.EINVAL */, 'readlink', filename);
+@@ -541,27 +541,27 @@ class Volume {
+                 if (err.code === "EEXIST" /* ERROR_CODE.EEXIST */) {
+                     if (retry > 1)
+                         return this._mkdtemp(prefix, encoding, retry - 1);
+                     else
+                         throw Error('Could not create temp dir.');
+                 }
+                 else
+                     throw err;
+             }
+         };
+-        this.mkdtempSync = (prefix, options) => {
++        this.mkdtempSync = ((prefix, options) => {
+             const { encoding } = (0, options_1.getDefaultOpts)(options);
+             if (!prefix || typeof prefix !== 'string')
+                 throw new TypeError('filename prefix is required');
+             (0, util_2.nullCheck)(prefix);
+             return this._mkdtemp(prefix, encoding);
+-        };
++        });
+         this.mkdtemp = (prefix, a, b) => {
+             const [{ encoding }, callback] = (0, options_1.getDefaultOptsAndCb)(a, b);
+             if (!prefix || typeof prefix !== 'string')
+                 throw new TypeError('filename prefix is required');
+             if (!(0, util_2.nullCheck)(prefix))
+                 return;
+             this.wrapAsync(this._mkdtemp, [prefix, encoding], callback);
+         };
+         this.rmdirSync = (path, options) => {
+             const opts = (0, options_1.getRmdirOptions)(options);
+@@ -707,21 +707,21 @@ class Volume {
+             const walk = (0, glob_1.globWalk)(this, pattern, options);
+             Promise.resolve()
+                 .then(() => {
+                 const results = [];
+                 for (const match of walk)
+                     results.push(match);
+                 return results;
+             })
+                 .then(results => cb(null, results), cb);
+         };
+-        this.globSync = (pattern, options) => (0, glob_1.globSync)(this, pattern, options);
++        this.globSync = ((pattern, options) => (0, glob_1.globSync)(this, pattern, options));
+         /** @param errorPath Empty for the synchronous form, whose errors carry no `err.path`. */
+         this._opendir = (filename, options, path, errorPath) => {
+             const result = this._core.getResolvedLinkResult(filename, 'opendir');
+             if (!result.ok)
+                 throw (0, util_2.createError)(result.err.code, 'opendir', errorPath);
+             const link = result.value;
+             const node = link.getNode();
+             if (!node.isDirectory())
+                 throw (0, util_2.createError)("ENOTDIR" /* ERROR_CODE.ENOTDIR */, 'opendir', errorPath);
+             if (!node.canRead())
+@@ -758,21 +758,23 @@ class Volume {
+             }
+         };
+         this.FSWatcher = class extends FSWatcher {
+             constructor() {
+                 super(self);
+             }
+         };
+         const _realpath = (filename, encoding) => {
+             // TODO: Node's JS realpath reports the failing 'lstat'. But realpath.native says 'realpath'.
+             const realLink = this._core.getResolvedLinkOrThrow(filename, 'realpath');
+-            return (0, fs_node_utils_1.strToEncoding)(realLink.getPath() || '/', encoding);
++            const canonical = realLink.getPath() || '/';
++            const drive = fs_core_1.isWin ? /^([a-z]:)[\\/]/i.exec(filename)?.[1] : undefined;
++            return (0, fs_node_utils_1.strToEncoding)(drive ? drive + canonical.replace(/\//g, '\\') : canonical, encoding);
+         };
+         const realpathImpl = (path, a, b) => {
+             const [opts, callback] = (0, options_1.getRealpathOptsAndCb)(a, b);
+             const pathFilename = (0, util_2.pathToFilename)(path);
+             self.wrapAsync(_realpath, [pathFilename, opts.encoding], callback);
+         };
+         const realpathSyncImpl = (path, options) => _realpath((0, util_2.pathToFilename)(path), (0, options_1.getRealpathOptions)(options).encoding);
+         this.realpath = realpathImpl;
+         this.realpath.native = realpathImpl;
+         this.realpathSync = realpathSyncImpl;
+@@ -870,21 +872,21 @@ class Volume {
+     _statOrThrow(filename, bigint = false, throwIfNoEntry = true) {
+         const result = this._stat(filename, bigint, throwIfNoEntry);
+         if (result.ok) {
+             return result.value;
+         }
+         else {
+             throw result.err.toError();
+         }
+     }
+     statSync(path, options) {
+-        const { bigint = true, throwIfNoEntry = true } = (0, options_1.getStatOptions)(options);
++        const { bigint = false, throwIfNoEntry = true } = (0, options_1.getStatOptions)(options);
+         const result = this._stat((0, util_2.pathToFilename)(path), bigint, throwIfNoEntry);
+         if (result.ok) {
+             return result.value;
+         }
+         else {
+             throw result.err.toError();
+         }
+     }
+     stat(path, a, b) {
+         const [{ bigint = false, throwIfNoEntry = true }, callback] = (0, options_1.getStatOptsAndCb)(a, b);

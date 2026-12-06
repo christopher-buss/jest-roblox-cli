@@ -54,7 +54,7 @@ describe(bindTemporaryDirectory, () => {
 		const { fs, host } = createHost();
 		const directory = bindTemporaryDirectory(host)("case-");
 
-		expect(path.dirname(directory)).toBe(String(fs.realpathSync(ROOT)));
+		expect(path.dirname(directory)).toBe(fs.realpathSync(ROOT));
 		expect(path.basename(directory)).toStartWith("case-");
 	});
 

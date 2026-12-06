@@ -7,7 +7,7 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
-import type { Mock, MockInstance } from "vitest";
+import type { Mock } from "vitest";
 import { describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
@@ -66,9 +66,7 @@ function seed(files: Record<string, string>, bytes: string = PLACE_BYTES): Harne
 }
 
 function writtenProject({ volume }: Harness): typeof stagedProjectSchema.infer {
-	return stagedProjectSchema.assert(
-		JSON.parse(String(volume.readFileSync(PROJECT_FILE, "utf8"))),
-	);
+	return stagedProjectSchema.assert(JSON.parse(volume.readFileSync(PROJECT_FILE, "utf8")));
 }
 
 function makeUnwrappedDescriptor(): UnwrappedPackageDescriptor {
@@ -322,13 +320,10 @@ describe("place reuse", () => {
 		const rojo = seedBuild();
 		await buildAsync(rojo);
 
-		const readFile: MockInstance<(file: string) => Promise<Buffer<ArrayBuffer>>> = vi.spyOn(
-			rojo.fileSystem.promises,
-			"readFile",
-		);
+		const readFile = vi.spyOn(rojo.fileSystem.promises, "readFile");
 		await buildAsync(rojo);
 
-		expect(readFile).not.toHaveBeenCalledWith(`${MOUNT_DIR}/init.luau`);
+		expect(readFile.mock.calls.map(([file]) => file)).not.toContain(`${MOUNT_DIR}/init.luau`);
 	});
 
 	it("should skip the rojo build when nothing changed", async ({ expect }) => {

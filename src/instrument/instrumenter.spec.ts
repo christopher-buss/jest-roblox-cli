@@ -23,7 +23,7 @@ function callInstrumentWithDefaults(fileSystem: FileSystem) {
 
 function readEmbeddedFileKey(volume: MemoryVolume, fileKey: string): string | undefined {
 	const relativePath = fileKey.slice("/luau-root/".length);
-	const instrumented = volume.readFileSync(`/shadow/${relativePath}`, "utf-8").toString();
+	const instrumented = volume.readFileSync(`/shadow/${relativePath}`, "utf-8");
 	return /local __cov_file_key = ("(?:[^"\\]|\\.)*")/.exec(instrumented)?.[1];
 }
 
@@ -497,9 +497,9 @@ function instrumentSource(source: string) {
 	)[0]!;
 
 	const coverageMap = coverageMapSchema.assert(
-		JSON.parse(volume.readFileSync(record.coverageMapPath, "utf-8").toString()),
+		JSON.parse(volume.readFileSync(record.coverageMapPath, "utf-8")),
 	);
-	const instrumented = volume.readFileSync(record.instrumentedLuauPath, "utf-8").toString();
+	const instrumented = volume.readFileSync(record.instrumentedLuauPath, "utf-8");
 	const parsed = luauParser.parse(instrumented);
 
 	return {
