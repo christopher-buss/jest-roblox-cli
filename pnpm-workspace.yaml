@@ -32,6 +32,9 @@ packageExtensions:
         optional: true
       "@stryker-mutator/vitest-runner":
         optional: true
+  memfs:
+    dependencies:
+      "@jsonjoy.com/fs-fsa-to-node": ^4
 
 minimumReleaseAgeExclude:
   - "@ark/aot@3.0.2"

@@ -239,7 +239,10 @@ export default mergeConfig(
 						setupFiles,
 						typecheck: {
 							build: true,
-							checker: "tsrs",
+							checker: resolve(
+								dirname(requireFromConfig.resolve("tsrs/package.json")),
+								"bin/tsrs",
+							),
 							enabled: true,
 							include: ["src/**/*.spec-d.ts", "loaders/**/*.spec-d.ts"],
 							only: true,
