@@ -10,6 +10,8 @@ overrides:
   "@typescript-eslint/utils": 8.73.0
   # weld's dts-bundle-generator needs the TypeScript JS API, which 7 lacks.
   dts-bundle-generator>typescript: 6.0.3
+  # tinyexec 1.5.0 breaks pnpm .cmd shims on Windows: https://github.com/tinylibs/tinyexec/pull/204
+  tinyexec: 1.3.1
 
 patchedDependencies:
   "@jsonjoy.com/fs-core@4.80.1": patches/@jsonjoy.com/fs-core/fs-core@4.80.1.patch
