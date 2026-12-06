@@ -68,6 +68,7 @@ export function buildRbxlx(projectPath: string): string {
 	const placeFile = path.join(path.dirname(projectPath), "place.rbxlx");
 	execFileSync("rojo", ["build", projectPath, "-o", placeFile], {
 		stdio: "pipe",
+		timeout: 30_000,
 		windowsHide: true,
 	});
 	return placeFile;

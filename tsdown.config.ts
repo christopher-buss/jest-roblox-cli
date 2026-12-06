@@ -140,7 +140,7 @@ export default defineConfig([
 					fileSystem: fs,
 					platform: process.platform,
 					strip: (file) => {
-						execFileSync("strip", [file], { windowsHide: true });
+						execFileSync("strip", [file], { timeout: 30_000, windowsHide: true });
 					},
 					version: process.version,
 				}),

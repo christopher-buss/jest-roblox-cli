@@ -35,7 +35,7 @@ export async function writeConfigTypesModuleAsync({
 	const formatted = execFileSync(
 		"stylua",
 		["--search-parent-directories", "--stdin-filepath", target, "-"],
-		{ encoding: "utf-8", input: await renderAsync(), windowsHide: true },
+		{ encoding: "utf-8", input: await renderAsync(), timeout: 30_000, windowsHide: true },
 	);
 	writeFileSync(target, formatted);
 }

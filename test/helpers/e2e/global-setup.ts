@@ -10,7 +10,7 @@ export default function globalSetup({ provide }: TestProject): void {
 
 function toolRuns(command: string): boolean {
 	try {
-		execFileSync(command, ["--version"], { stdio: "pipe", windowsHide: true });
+		execFileSync(command, ["--version"], { stdio: "pipe", timeout: 10_000, windowsHide: true });
 		return true;
 	} catch {
 		return false;

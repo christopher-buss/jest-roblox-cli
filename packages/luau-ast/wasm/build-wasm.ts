@@ -11,6 +11,7 @@ import path from "node:path";
 import process from "node:process";
 
 const LUAU_TAG = "0.747";
+const LUAU_REPOSITORY = "https://github.com/luau-lang/luau";
 const EMSDK_VERSION = "6.0.8";
 
 const EMCC_VERSION = /^emcc \D*(\d+\.\d+\.\d+)/;
@@ -113,7 +114,7 @@ const AST_JSON_ENCODER_PATCHES = [
 ] satisfies Array<{ needle: string; replacement: string }>;
 
 function capture(command: string, args: Array<string>): string {
-	return execFileSync(command, args, { encoding: "utf8", windowsHide: true });
+	return execFileSync(command, args, { encoding: "utf8", timeout: 30_000, windowsHide: true });
 }
 
 function assertEmscriptenVersion(): void {
@@ -132,19 +133,16 @@ function checkoutLuau(): LuauCheckout {
 
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "luau-"));
 	const directory = path.join(temporaryRoot, "luau");
-	execFileSync(
-		"git",
-		[
-			"clone",
-			"--depth",
-			"1",
-			"--branch",
-			LUAU_TAG,
-			"https://github.com/luau-lang/luau",
-			directory,
-		],
-		{ stdio: "inherit", windowsHide: true },
-	);
+	try {
+		execFileSync(
+			"git",
+			["clone", "--depth", "1", "--branch", LUAU_TAG, LUAU_REPOSITORY, directory],
+			{ stdio: "inherit", timeout: 120_000, windowsHide: true },
+		);
+	} catch (err) {
+		fs.rmSync(temporaryRoot, { force: true, recursive: true });
+		throw err;
+	}
 
 	return { directory, temporaryRoot };
 }
@@ -207,7 +205,7 @@ function compileWasm(wasmBuild: WasmBuild): void {
 			"-o",
 			wasmBuild.artifact,
 		],
-		{ cwd: WASM_DIRECTORY, stdio: "inherit", windowsHide: true },
+		{ cwd: WASM_DIRECTORY, stdio: "inherit", timeout: 600_000, windowsHide: true },
 	);
 }
 

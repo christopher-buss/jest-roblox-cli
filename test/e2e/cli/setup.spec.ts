@@ -41,16 +41,24 @@ async function checkWithLuteAsync({
 	cwd,
 	environment,
 	file,
+	signal,
 }: {
 	cwd: string;
 	environment: Record<string, string>;
 	file: string;
+	signal: AbortSignal;
 }): Promise<string> {
 	return new Promise((resolve) => {
 		execFile(
 			CHECKER,
 			[CHECK, file],
-			{ cwd, encoding: "utf-8", env: { ...process.env, ...environment }, windowsHide: true },
+			{
+				cwd,
+				encoding: "utf-8",
+				env: { ...process.env, ...environment },
+				signal,
+				windowsHide: true,
+			},
 			(error, stdout, stderr) => {
 				resolve(
 					error === null
@@ -195,6 +203,7 @@ describe("jest-roblox setup", () => {
 	it("should let lute check resolve the config type through the alias", async ({
 		expect,
 		onTestFinished,
+		signal,
 	}) => {
 		expect.assertions(2);
 
@@ -211,6 +220,7 @@ describe("jest-roblox setup", () => {
 				cwd: sandbox.project,
 				environment: sandbox.environment,
 				file: "jest.config.luau",
+				signal,
 			}),
 		).resolves.toBe("");
 	});

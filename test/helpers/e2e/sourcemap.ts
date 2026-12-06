@@ -22,7 +22,7 @@ export function readSourcemap(projectPath: string): SourcemapNode {
 	const output = cp.execFileSync(
 		"rojo",
 		["sourcemap", projectPath, "--absolute", "--include-non-scripts"],
-		{ encoding: "utf-8", windowsHide: true },
+		{ encoding: "utf-8", timeout: 30_000, windowsHide: true },
 	);
 	return sourcemapNodeSchema.assert(JSON.parse(output));
 }

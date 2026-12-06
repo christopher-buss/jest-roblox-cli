@@ -19,6 +19,7 @@ export function initGitRepository(root: string): GitRepository {
 			cwd: root,
 			env: environment,
 			stdio: "pipe",
+			timeout: 15_000,
 			windowsHide: true,
 		});
 	}

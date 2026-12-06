@@ -24,7 +24,12 @@ describe("package source entry", () => {
 			execFileSync(
 				process.execPath,
 				["--input-type=module", "--eval", LOAD_THROUGH_C12, SOURCE_ENTRY],
-				{ cwd: path.dirname(SOURCE_ENTRY), stdio: "pipe", windowsHide: true },
+				{
+					cwd: path.dirname(SOURCE_ENTRY),
+					stdio: "pipe",
+					timeout: 15_000,
+					windowsHide: true,
+				},
 			);
 		}).not.toThrow();
 	});

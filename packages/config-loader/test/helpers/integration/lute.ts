@@ -1,14 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 
-function whichLute(): string {
-	try {
-		return execFileSync("mise", ["which", "lute"], {
-			encoding: "utf-8",
-			windowsHide: true,
-		}).trim();
-	} catch {
-		return "lute";
-	}
-}
+const lute = spawnSync("mise", ["which", "lute"], {
+	encoding: "utf-8",
+	timeout: 10_000,
+	windowsHide: true,
+});
 
-export const LUTE_BINARY = whichLute();
+export const LUTE_BINARY = lute.status === 0 ? lute.stdout.trim() : "lute";
