@@ -1,27 +1,8 @@
 diff --git a/lib/Superblock.d.ts b/lib/Superblock.d.ts
-index 2c0fb1d..d22fdfd 100644
+index 2c0fb1d..267a929 100644
 --- a/lib/Superblock.d.ts
 +++ b/lib/Superblock.d.ts
-@@ -1,17 +1,18 @@
- import { Node } from './Node';
- import { Link } from './Link';
- import { File } from './File';
- import { Buffer } from '@jsonjoy.com/fs-node-builtins/lib/internal/buffer';
- import { type IProcess } from './process';
- import { DirectoryJSON, NestedDirectoryJSON } from './json';
- import type { PathLike } from '@jsonjoy.com/fs-node-utils/lib/types/misc';
-+import { ERROR_CODE } from './constants';
- import { TFileId, StatError } from './types';
- import { Result } from './result';
- import { FanOut } from 'thingies/lib/fanout';
- import { FsEvent } from './watch/FsEvent';
- /**
-  * Represents a filesystem superblock, which is the root of a virtual
-  * filesystem in Linux.
-  * @see https://lxr.linux.no/linux+v3.11.2/include/linux/fs.h#L1242
-  */
- export declare class Superblock {
-@@ -90,32 +91,32 @@ export declare class Superblock {
+@@ -90,21 +90,21 @@ export declare class Superblock {
      _toJSON(link?: Link, json?: {}, path?: string, asBuffer?: boolean): DirectoryJSON<string | null>;
      toJSON(paths?: PathLike | PathLike[], json?: {}, isRelative?: boolean, asBuffer?: boolean): DirectoryJSON<string | null>;
      fromJSON(json: DirectoryJSON, cwd?: string): void;
@@ -44,20 +25,8 @@ index 2c0fb1d..d22fdfd 100644
      /**
       * Creates directory tree recursively.
       */
--    readonly mkdirp: (filename: string, modeNum: number) => string | undefined;
-+    readonly mkdirp: (filename: string, modeNum: number, existingFileError?: ERROR_CODE) => string | undefined;
-     readonly rmdir: (filename: string, recursive?: boolean) => void;
-     readonly rm: (filename: string, force?: boolean, recursive?: boolean) => void;
-     protected closeFile(file: File): void;
-     readonly close: (fd: number) => void;
-     write(fd: number, buf: Buffer, offset?: number, length?: number, position?: number | null): number;
-     readonly ftruncate: (fd: number, len?: number) => void;
-     readonly fchmod: (fd: number, modeNum: number) => void;
-     readonly chmod: (filename: string, modeNum: number) => void;
-     readonly lchmod: (filename: string, modeNum: number) => void;
-     readonly fchown: (fd: number, uid: number, gid: number) => void;
 diff --git a/lib/Superblock.js b/lib/Superblock.js
-index 2dfc124..1e2de91 100644
+index 2dfc124..a52c3b3 100644
 --- a/lib/Superblock.js
 +++ b/lib/Superblock.js
 @@ -60,35 +60,36 @@ class Superblock {
@@ -98,8 +67,7 @@ index 2dfc124..1e2de91 100644
              if (offset < 0)
                  throw (0, argErrors_1.outOfRange)('offset', '>= 0 && <= 9007199254740991', offset);
              if (length === 0)
-@@ -253,55 +254,60 @@ class Superblock {
-                 throw (0, errors_1.createError)("EEXIST" /* ERROR_CODE.EEXIST */, 'mkdir', filename);
+@@ -254,54 +255,56 @@ class Superblock {
              const node = dir.getNode();
              if (!node.canWrite() || !node.canExecute())
                  throw (0, errors_1.createError)("EACCES" /* ERROR_CODE.EACCES */, 'mkdir', filename);
@@ -109,9 +77,8 @@ index 2dfc124..1e2de91 100644
          /**
           * Creates directory tree recursively.
           */
--        this.mkdirp = (filename, modeNum) => {
+         this.mkdirp = (filename, modeNum) => {
 -            let created = false;
-+        this.mkdirp = (filename, modeNum, existingFileError = "EEXIST" /* ERROR_CODE.EEXIST */) => {
              const steps = this.filenameToSteps(filename);
              let curr = null;
              let i = steps.length;
@@ -131,11 +98,8 @@ index 2dfc124..1e2de91 100644
              curr = this.getResolvedLinkOrThrow(fs_node_utils_2.pathSep + steps.slice(0, i).join(fs_node_utils_2.pathSep), 'mkdir');
 -            // Start creating directories:
 -            for (i; i < steps.length; i++) {
-+            if (i === steps.length) {
-+                if (!curr.getNode().isDirectory())
-+                    throw (0, errors_1.createError)(existingFileError, 'mkdir', filename);
++            if (i === steps.length)
 +                return;
-+            }
 +            let firstCreated = filename;
 +            for (let j = steps.length - 1; j > i; j--)
 +                firstCreated = (0, path_1.dirname)(firstCreated);
@@ -165,35 +129,6 @@ index 2dfc124..1e2de91 100644
          };
          this.rm = (filename, force = false, recursive = false) => {
              let link;
-@@ -654,26 +660,26 @@ class Superblock {
-         for (const link of links)
-             this._toJSON(link, json, isRelative ? link.getPath() : '', asBuffer);
-         return json;
-     }
-     fromJSON(json, cwd = this.process.cwd()) {
-         for (let filename in json) {
-             const data = json[filename];
-             filename = (0, util_1.resolve)(filename, cwd);
-             if (typeof data === 'string' || data instanceof buffer_1.Buffer) {
-                 const dir = (0, path_1.dirname)(filename);
--                this.mkdirp(dir, 511 /* MODE.DIR */);
-+                this.mkdirp(dir, 511 /* MODE.DIR */, "ENOTDIR" /* ERROR_CODE.ENOTDIR */);
-                 const buffer = (0, util_1.dataToBuffer)(data);
-                 this.writeFile(filename, buffer, fs_node_utils_2.FLAGS.w, 438 /* MODE.DEFAULT */);
-             }
-             else {
--                this.mkdirp(filename, 511 /* MODE.DIR */);
-+                this.mkdirp(filename, 511 /* MODE.DIR */, "ENOTDIR" /* ERROR_CODE.ENOTDIR */);
-             }
-         }
-     }
-     fromNestedJSON(json, cwd) {
-         this.fromJSON((0, json_1.flattenJSON)(json), cwd);
-     }
-     reset() {
-         this.ino = 0;
-         this.inodes = {};
-         this.releasedInos = [];
 diff --git a/lib/util.js b/lib/util.js
 index f3baf5a..eab75d0 100644
 --- a/lib/util.js

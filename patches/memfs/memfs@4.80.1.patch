@@ -69,36 +69,3 @@ index 35e34af..9f6c434 100644
      cwd?: string;
      /** Custom `process`-like object for controlling platform, uid, gid, and cwd behavior. */
      process?: IProcess;
-diff --git a/lib/index.js b/lib/index.js
-index 63a5003..def922c 100644
---- a/lib/index.js
-+++ b/lib/index.js
-@@ -44,20 +44,28 @@ function createFsFromVolume(vol) {
-         if (typeof vol[method] === 'function')
-             fs[method] = vol[method].bind(vol);
-     for (const method of fs_node_1.fsCallbackApiList)
-         if (typeof vol[method] === 'function')
-             fs[method] = vol[method].bind(vol);
-     fs.StatWatcher = vol.StatWatcher;
-     fs.FSWatcher = vol.FSWatcher;
-     fs[kStreams] = [vol.ReadStream, vol.WriteStream, vol.ReadStream, vol.WriteStream];
-     Object.defineProperties(fs, streamDescriptors);
-     fs.promises = vol.promises;
-+    const promisifyCustom = Symbol.for('nodejs.util.promisify.custom');
-+    for (const method of ['mkdir', 'rmdir', 'stat', 'utimes']) {
-+        const promisified = vol.promises[method];
-+        Object.defineProperties(fs[method], {
-+            __promisify__: { value: promisified },
-+            [promisifyCustom]: { value: promisified },
-+        });
-+    }
-     // Handle realpath and realpathSync with their .native properties
-     if (typeof vol.realpath === 'function') {
-         fs.realpath = vol.realpath.bind(vol);
-         if (typeof vol.realpath.native === 'function') {
-             fs.realpath.native = vol.realpath.native.bind(vol);
-         }
-     }
-     if (typeof vol.realpathSync === 'function') {
-         fs.realpathSync = vol.realpathSync.bind(vol);
-         if (typeof vol.realpathSync.native === 'function') {

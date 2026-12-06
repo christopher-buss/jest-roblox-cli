@@ -1,22 +1,3 @@
-diff --git a/lib/FsaNodeDirent.d.ts b/lib/FsaNodeDirent.d.ts
-index 720b44e..b64a483 100644
---- a/lib/FsaNodeDirent.d.ts
-+++ b/lib/FsaNodeDirent.d.ts
-@@ -1,13 +1,13 @@
- import type { IDirent, TDataOut } from '@jsonjoy.com/fs-node-utils/lib/types/misc';
- export declare class FsaNodeDirent implements IDirent {
--    readonly name: TDataOut;
-+    name: TDataOut;
-     readonly parentPath: string;
-     protected readonly kind: 'file' | 'directory';
-     /**
-      * @deprecated Will be removed at any time.
-      * @see https://nodejs.org/api/deprecations.html#DEP0178
-      */
-     path: string;
-     constructor(name: TDataOut, parentPath: string, kind: 'file' | 'directory');
-     isDirectory(): boolean;
-     isFile(): boolean;
 diff --git a/lib/FsaNodeFs.d.ts b/lib/FsaNodeFs.d.ts
 index 9bcb7cc..e1b0463 100644
 --- a/lib/FsaNodeFs.d.ts
@@ -64,11 +45,53 @@ index 9bcb7cc..e1b0463 100644
      readonly fchmodSync: FsSynchronousApi['fchmodSync'];
      readonly fchownSync: FsSynchronousApi['fchownSync'];
 diff --git a/lib/FsaNodeFs.js b/lib/FsaNodeFs.js
-index 31bb0d4..aaea579 100644
+index 31bb0d4..232039b 100644
 --- a/lib/FsaNodeFs.js
 +++ b/lib/FsaNodeFs.js
-@@ -120,26 +120,22 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
-                     if (fd === -1) {
+@@ -21,39 +21,39 @@ const fs_core_1 = require("@jsonjoy.com/fs-core");
+ const argErrors_1 = require("@jsonjoy.com/fs-node-utils/lib/argErrors");
+ const validators_1 = require("@jsonjoy.com/fs-node-utils/lib/validators");
+ const notSupported = () => {
+     throw new Error('Method not supported by the File System Access API.');
+ };
+ const notImplemented = () => {
+     throw new Error('Not implemented');
+ };
+ const noop = () => { };
+ /** Lists a directory, descending into sub-directories when `recursive`. */
+-const listDir = async (dir, parentPath, recursive, sort) => {
++const listDir = async (dir, parentPath, recursive, sort, encoding) => {
+     const separator = "/" /* FsaToNodeConstants.Separator */;
+     const entries = [];
+     for await (const entry of dir.entries())
+         entries.push(entry);
+     if (sort)
+         entries.sort((a, b) => {
+             if (a[0] < b[0])
+                 return -1;
+             if (a[0] > b[0])
+                 return 1;
+             return 0;
+         });
+     const list = [];
+     for (const [name, handle] of entries) {
+-        list.push(new FsaNodeDirent_1.FsaNodeDirent(name, parentPath, handle.kind));
++        list.push(new FsaNodeDirent_1.FsaNodeDirent((0, fs_node_utils_2.strToEncoding)(name, encoding), parentPath, handle.kind));
+         if (recursive && handle.kind === 'directory') {
+             const childPath = parentPath === separator ? parentPath + name : parentPath + separator + name;
+-            list.push(...(await listDir(handle, childPath, true, sort)));
++            list.push(...(await listDir(handle, childPath, true, sort, encoding)));
+         }
+     }
+     return list;
+ };
+ const direntToRelative = (dirent, parentPath) => {
+     const separator = "/" /* FsaToNodeConstants.Separator */;
+     const name = String(dirent.name);
+     if (dirent.parentPath === parentPath)
+         return name;
+     const prefix = parentPath === separator ? parentPath : parentPath + separator;
+@@ -121,25 +121,24 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
                          const filename = util.pathToFilename(id);
                          fd = (await this.__open(filename, flagsNum, 0)).fd;
                      }
@@ -78,14 +101,15 @@ index 31bb0d4..aaea579 100644
                      return util.bufferToEncoding(buffer, opts.encoding);
                  }
                  finally {
--                    try {
+                     try {
 -                        const idWasFd = typeof originalFd === 'number' && originalFd >= 0;
 -                        if (idWasFd)
 -                            await this.__close(originalFd);
--                    }
++                        if (originalFd === -1 && fd >= 0)
++                            await this.__close(fd);
+                     }
 -                    catch { }
-+                    if (originalFd === -1 && fd >= 0)
-+                        await this.__close(fd);
++                    catch (error) { }
                  }
              })()
                  .then(data => callback(null, data))
@@ -96,8 +120,7 @@ index 31bb0d4..aaea579 100644
              (async () => {
                  const openFile = await this.getFileByFd(fd, 'write');
                  const data = buf.subarray(offset, offset + length);
-@@ -191,26 +187,22 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
-                     if (fd === -1) {
+@@ -192,25 +191,24 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
                          const filename = util.pathToFilename(id);
                          fd = (await this.__open(filename, flagsNum, modeNum)).fd;
                      }
@@ -107,14 +130,15 @@ index 31bb0d4..aaea579 100644
                      await writable.close();
                  }
                  finally {
--                    try {
+                     try {
 -                        const idWasFd = typeof originalFd === 'number' && originalFd >= 0;
 -                        if (idWasFd)
 -                            await this.__close(originalFd);
--                    }
++                        if (originalFd === -1 && fd >= 0)
++                            await this.__close(fd);
+                     }
 -                    catch { }
-+                    if (originalFd === -1 && fd >= 0)
-+                        await this.__close(fd);
++                    catch (error) { }
                  }
              })().then(() => cb(null), error => cb(error));
          };
@@ -125,7 +149,8 @@ index 31bb0d4..aaea579 100644
              let callback;
              if (typeof a === 'function') {
                  flags = 0;
-@@ -360,22 +352,25 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+@@ -359,24 +357,25 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+         this.readdir = (path, a, b) => {
              const [options, callback] = optHelpers.getReaddirOptsAndCb(a, b);
              const filename = util.pathToFilename(path);
              const [folder, name] = (0, util_1.pathToLocation)(filename);
@@ -135,14 +160,13 @@ index 31bb0d4..aaea579 100644
                  .then(dir => (async () => {
                  const parentPath = folder.length ? '/' + folder.join("/" /* FsaToNodeConstants.Separator */) : '/';
                  const sort = !fs_core_1.isWin && options.encoding !== 'buffer';
-                 const list = await listDir(dir, parentPath, !!options.recursive, sort);
--                if (options.withFileTypes)
-+                if (options.withFileTypes) {
-+                    for (const dirent of list)
-+                        dirent.name = (0, fs_node_utils_2.strToEncoding)(String(dirent.name), options.encoding);
+-                const list = await listDir(dir, parentPath, !!options.recursive, sort);
++                const encoding = options.withFileTypes ? (options.encoding ?? undefined) : undefined;
++                const list = await listDir(dir, parentPath, !!options.recursive, sort, encoding);
+                 if (options.withFileTypes)
                      return list;
-+                }
-                 return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), options.encoding));
+-                return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), options.encoding));
++                return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), options.encoding ?? undefined));
              })())
                  .then(res => callback(null, res), err => callback(err));
          };
@@ -152,7 +176,30 @@ index 31bb0d4..aaea579 100644
              const buffer = buffer_1.Buffer.from(filename);
              callback(null, util.bufferToEncoding(buffer, opts.encoding));
          };
-@@ -698,41 +693,45 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+         /** @todo Could this use `FileSystemSyncAccessHandle.flush` through a Worker thread? */
+@@ -679,60 +678,65 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+                     signal.addEventListener('abort', onAbort, { once: true });
+                     watcher.once('close', () => signal.removeEventListener('abort', onAbort));
+                 }
+             }
+             return watcher;
+         };
+         this.symlink = notSupported;
+         this.link = notSupported;
+         // --------------------------------------------------------- FsSynchronousApi
+         this.statSync = (path, options) => {
+-            const { bigint = true, throwIfNoEntry = true } = optHelpers.getStatOptions(options);
++            const { bigint = false, throwIfNoEntry = true } = optHelpers.getStatOptions(options);
+             const filename = util.pathToFilename(path);
+             const location = (0, util_1.pathToLocation)(filename);
+             const adapter = this.getSyncAdapter();
+             const res = adapter.call('stat', location);
+-            const stats = new FsaNodeStats_1.FsaNodeStats(bigint, res.size ?? 0, res.kind);
++            const size = res.size ?? 0;
++            const stats = new FsaNodeStats_1.FsaNodeStats(bigint, bigint ? BigInt(size) : size, res.kind);
+             return stats;
+         };
+         this.lstatSync = this.statSync;
          this.fstatSync = (fd, options) => {
              const filename = this.getFileName(fd, 'fstat');
              return this.statSync(filename, options);
@@ -210,7 +257,7 @@ index 31bb0d4..aaea579 100644
              (0, fs_core_1.validateFd)(fd);
              const file = this.getFileByFd(fd, 'close');
              file.close().catch(() => { });
-@@ -767,78 +766,78 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
+@@ -767,95 +771,95 @@ class FsaNodeFs extends FsaNodeCore_1.FsaNodeCore {
          };
          this.rmSync = (path, options) => {
              const filename = util.pathToFilename(path);
@@ -275,9 +322,10 @@ index 31bb0d4..aaea579 100644
              const list = walk(filename, parentPath);
              if (opts.withFileTypes)
                  return list;
-             return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding));
+-            return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding));
 -        };
 -        this.realpathSync = (path, options) => {
++            return list.map(dirent => util.bufferToEncoding(buffer_1.Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding ?? undefined));
 +        });
 +        this.realpathSync = ((path, options) => {
              let filename = util.pathToFilename(path);
@@ -297,6 +345,24 @@ index 31bb0d4..aaea579 100644
              return uint8.length;
          };
          this.writeSync = (fd, a, b, c, d) => {
+             const [, buf, offset, length, position] = util.getWriteSyncArgs(fd, a, b, c, d);
+             const filename = this.getFileName(fd, 'write');
+             const data = new Uint8Array(buf.buffer, buf.byteOffset + offset, length);
+             return this.getSyncAdapter().call('write', [filename, data, position || null]);
+         };
+         this.openSync = (path, flags, mode = 438 /* MODE.DEFAULT */) => {
+-            const modeNum = util.modeToNumber(mode);
++            const modeNum = util.modeToNumber(mode, 438 /* MODE.DEFAULT */);
+             const filename = util.pathToFilename(path);
+             const flagsNum = util.flagsToNumber(flags);
+             const adapter = this.getSyncAdapter();
+             const handle = adapter.call('open', [filename, flagsNum, modeNum]);
+             const openFile = this.__open2(handle, filename, flagsNum, modeNum);
+             return openFile.fd;
+         };
+         this.writevSync = (fd, buffers, position) => {
+             if (buffers.length === 0)
+                 return 0;
 diff --git a/lib/types.d.ts b/lib/types.d.ts
 index 4316115..33702f6 100644
 --- a/lib/types.d.ts

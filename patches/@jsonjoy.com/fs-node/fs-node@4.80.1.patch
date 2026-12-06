@@ -49,7 +49,7 @@ index a163ed4..3f0a07e 100644
      writeFile(data: TData, options?: opts.IWriteFileOptions): Promise<void>;
      private ref;
 diff --git a/lib/FileHandle.js b/lib/FileHandle.js
-index bbf7001..eabc14b 100644
+index bbf7001..0b15d63 100644
 --- a/lib/FileHandle.js
 +++ b/lib/FileHandle.js
 @@ -140,21 +140,22 @@ class FileHandle extends events_1.EventEmitter {
@@ -65,7 +65,7 @@ index bbf7001..eabc14b 100644
      }
 -    readFile(options) {
 +    async readFile(options) {
-+        assertOpen(this.fd, 'read');
++        assertOpen(this.fd, 'readFile');
          return (0, util_1.promisify)(this.fs, 'readFile')(this.fd, options);
      }
      stat(options) {
@@ -310,15 +310,14 @@ index 329ddbf..4f9adb0 100644
      dev: T;
      mode: T;
 diff --git a/lib/Stats.js b/lib/Stats.js
-index b8e4df3..4949910 100644
+index b8e4df3..4a83db5 100644
 --- a/lib/Stats.js
 +++ b/lib/Stats.js
-@@ -1,15 +1,17 @@
+@@ -1,15 +1,16 @@
  "use strict";
  Object.defineProperty(exports, "__esModule", { value: true });
  exports.Stats = void 0;
  const fs_node_utils_1 = require("@jsonjoy.com/fs-node-utils");
-+const argErrors_1 = require("@jsonjoy.com/fs-node-utils/lib/argErrors");
  const { S_IFMT, S_IFDIR, S_IFREG, S_IFBLK, S_IFCHR, S_IFLNK, S_IFIFO, S_IFSOCK } = fs_node_utils_1.constants;
 +const NS_PER_MS = 1000000n;
  /**
@@ -331,7 +330,7 @@ index b8e4df3..4949910 100644
          const getStatNumber = !bigint ? number => number : number => BigInt(number);
          // Copy all values on Stats from Node, so that if Node values
          // change, values on Stats would still be the old ones,
-@@ -59,12 +61,33 @@ class Stats {
+@@ -59,12 +60,33 @@ class Stats {
          return this._checkModeProperty(S_IFLNK);
      }
      isFIFO() {
@@ -342,26 +341,26 @@ index b8e4df3..4949910 100644
      }
  }
  exports.Stats = Stats;
-+for (const time of ['atime', 'mtime', 'ctime', 'birthtime']) {
-+    const name = time + 'Instant';
-+    const store = (stats, value) => {
-+        Object.defineProperty(stats, name, { value, configurable: true, enumerable: true, writable: true });
-+        return value;
-+    };
-+    Object.defineProperty(Stats.prototype, name, {
-+        configurable: true,
-+        enumerable: true,
-+        get() {
-+            const { Temporal } = globalThis;
-+            if (!Temporal)
-+                throw (0, argErrors_1.withCode)(new Error('Temporal is not available'), 'ERR_NO_TEMPORAL');
-+            const epochNanoseconds = this[`${time}Ns`] ?? BigInt(this[`${time}Ms`]) * NS_PER_MS;
-+            return store(this, new Temporal.Instant(epochNanoseconds));
-+        },
-+        set(instant) {
-+            store(this, instant);
-+        },
-+    });
++const { Temporal } = globalThis;
++if (Temporal) {
++    for (const time of ['atime', 'mtime', 'ctime', 'birthtime']) {
++        const name = time + 'Instant';
++        const store = (stats, value) => {
++            Object.defineProperty(stats, name, { value, configurable: true, enumerable: true, writable: true });
++            return value;
++        };
++        Object.defineProperty(Stats.prototype, name, {
++            configurable: true,
++            enumerable: true,
++            get() {
++                const epochNanoseconds = this[`${time}Ns`] ?? BigInt(this[`${time}Ms`]) * NS_PER_MS;
++                return store(this, new Temporal.Instant(epochNanoseconds));
++            },
++            set(instant) {
++                store(this, instant);
++            },
++        });
++    }
 +}
  exports.default = Stats;
  //# sourceMappingURL=Stats.js.map
@@ -521,7 +520,7 @@ index f8ad1f9..2f0f0c1 100644
 +    flush: boolean;
 +};
 diff --git a/lib/options.js b/lib/options.js
-index eedc0c9..7718efb 100644
+index eedc0c9..7a3d03d 100644
 --- a/lib/options.js
 +++ b/lib/options.js
 @@ -1,25 +1,28 @@
@@ -619,7 +618,7 @@ index eedc0c9..7718efb 100644
 +function getWriteFileSyncOptions(options, defaultFlag) {
 +    const { encoding, flag, mode, flush = false, } = getOptions(defaultFlag === 'w' ? exports.writeFileDefaults : appendFileDefaults, options);
 +    (0, validators_1.validateBoolean)(flush, 'options.flush');
-+    return { encoding: encoding ?? undefined, flag: flag || defaultFlag, mode: mode ?? 438 /* MODE.DEFAULT */, flush };
++    return { encoding: encoding ?? undefined, flag: flag ?? defaultFlag, mode: mode ?? 438 /* MODE.DEFAULT */, flush };
 +}
  //# sourceMappingURL=options.js.map
 \ No newline at end of file

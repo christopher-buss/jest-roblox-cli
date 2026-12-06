@@ -143,7 +143,7 @@ index 6dc54b0..23975f7 100644
  }
 +export {};
 diff --git a/lib/types/FsSynchronousApi.d.ts b/lib/types/FsSynchronousApi.d.ts
-index d607188..15c2163 100644
+index d607188..0ccdf53 100644
 --- a/lib/types/FsSynchronousApi.d.ts
 +++ b/lib/types/FsSynchronousApi.d.ts
 @@ -1,15 +1,22 @@
@@ -170,7 +170,7 @@ index d607188..15c2163 100644
      fchownSync: (fd: number, uid: number, gid: number) => void;
      fdatasyncSync: (fd: number) => void;
      fstatSync: {
-@@ -17,21 +24,35 @@ export interface FsSynchronousApi {
+@@ -17,98 +24,161 @@ export interface FsSynchronousApi {
              bigint: false;
          }): misc.IStats<number>;
          (fd: number, options: {
@@ -203,12 +203,28 @@ index d607188..15c2163 100644
      linkSync: (existingPath: misc.PathLike, newPath: misc.PathLike) => void;
      lstatSync: {
          (path: misc.PathLike, options: {
-             bigint: false;
+-            bigint: false;
++            bigint?: false | undefined;
              throwIfNoEntry: false;
          }): misc.IStats<number> | undefined;
          (path: misc.PathLike, options: {
-@@ -52,33 +73,81 @@ export interface FsSynchronousApi {
+-            bigint: false;
++            bigint?: false | undefined;
+             throwIfNoEntry?: true | undefined;
+         }): misc.IStats<number>;
          (path: misc.PathLike, options: {
+             bigint: true;
+             throwIfNoEntry: false;
+         }): misc.IStats<bigint> | undefined;
+         (path: misc.PathLike, options: {
+             bigint: true;
+             throwIfNoEntry?: true | undefined;
+         }): misc.IStats<bigint>;
+         (path: misc.PathLike, options: {
+             throwIfNoEntry: false;
+         }): misc.IStats<number> | undefined;
+-        (path: misc.PathLike, options: {
++        (path: misc.PathLike, options?: {
              throwIfNoEntry?: true | undefined;
          }): misc.IStats<number>;
          (path: misc.PathLike): misc.IStats<number>;
@@ -292,18 +308,32 @@ index d607188..15c2163 100644
      rmSync: (path: misc.PathLike, options?: opts.IRmOptions) => void;
      statSync: {
          (path: misc.PathLike, options: {
-             bigint: false;
+-            bigint: false;
++            bigint?: false | undefined;
              throwIfNoEntry: false;
          }): misc.IStats<number> | undefined;
          (path: misc.PathLike, options: {
-             bigint: false;
-@@ -94,21 +163,22 @@ export interface FsSynchronousApi {
+-            bigint: false;
+-            throwIfNoEntry?: true;
++            bigint?: false | undefined;
++            throwIfNoEntry?: true | undefined;
+         }): misc.IStats<number>;
+         (path: misc.PathLike, options: {
+             bigint: true;
+             throwIfNoEntry: false;
+         }): misc.IStats<bigint> | undefined;
+         (path: misc.PathLike, options: {
+             bigint: true;
+-            throwIfNoEntry?: true;
++            throwIfNoEntry?: true | undefined;
          }): misc.IStats<bigint>;
          (path: misc.PathLike, options: {
              throwIfNoEntry: false;
          }): misc.IStats<number> | undefined;
-         (path: misc.PathLike, options: {
-             throwIfNoEntry?: true;
+-        (path: misc.PathLike, options: {
+-            throwIfNoEntry?: true;
++        (path: misc.PathLike, options?: {
++            throwIfNoEntry?: true | undefined;
          }): misc.IStats<number>;
          (path: misc.PathLike): misc.IStats<number>;
      };
