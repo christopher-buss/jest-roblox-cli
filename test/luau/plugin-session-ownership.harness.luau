@@ -38,7 +38,12 @@ function HttpService:CreateWebStreamClient()
 	}
 end
 
+local children = {}
 local ReplicatedStorage = {}
+function ReplicatedStorage:FindFirstChild(name)
+	return children[name]
+end
+
 function ReplicatedStorage:GetAttribute(name)
 	return attributes[name]
 end
@@ -120,11 +125,15 @@ __MODULES__
 
 Studio = loadModule("protocol").studio
 if sideChannelPayload ~= nil then
-	attributes[Studio.sideChannelAttribute] = HttpService:JSONEncode({
-		url = "ws://127.0.0.1:12345",
-		requestId = "request-123",
-		payload = sideChannelPayload,
-	})
+	children[Studio.sideChannelValue] = {
+		Value = HttpService:JSONEncode({
+			url = "ws://127.0.0.1:12345",
+			requestId = "request-123",
+			payload = sideChannelPayload,
+		}),
+		IsA = function(_self, className) return className == "StringValue" end,
+		Destroy = function(_self) children[Studio.sideChannelValue] = nil end,
+	}
 end
 
 local function runPlugin()

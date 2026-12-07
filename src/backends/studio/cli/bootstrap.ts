@@ -4,7 +4,7 @@ import type { Except } from "type-fest";
 import { encodeRunFailure, luauRunFailure } from "../../../protocol/envelope.ts";
 import { luauLongString } from "../../../protocol/long-string.ts";
 import {
-	RUN_SIDE_CHANNEL_ATTRIBUTE,
+	RUN_SIDE_CHANNEL_VALUE,
 	STUDIO_FRAME,
 	STUDIO_PROTOCOL_VERSION,
 } from "../../../protocol/studio.ts";
@@ -107,7 +107,13 @@ const BOOTSTRAP_SEND_LINES = [
 
 const BOOTSTRAP_SIDE_CHANNEL_LINES = [
 	"local sideChannelSet, sideChannelError = pcall(function()",
-	`\tReplicatedStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))`,
+	`\tlocal carrier = ReplicatedStorage:FindFirstChild("${RUN_SIDE_CHANNEL_VALUE}")`,
+	'\tif carrier == nil or not carrier:IsA("StringValue") then',
+	'\t\tcarrier = Instance.new("StringValue")',
+	`\t\tcarrier.Name = "${RUN_SIDE_CHANNEL_VALUE}"`,
+	"\t\tcarrier.Parent = ReplicatedStorage",
+	"\tend",
+	"\t(carrier :: StringValue).Value = HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL })",
 	"end)",
 	"if not sideChannelSet then",
 	'\tprint("studio-cli: failed to set the run side channel: " .. tostring(sideChannelError))',

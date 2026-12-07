@@ -19,7 +19,7 @@ describe(renderLuauProtocol, () => {
 
 		expect(source).toStartWith("--!strict\n");
 		expect(source).toContain("\tstudio = {\n");
-		expect(source).toContain('\t\tsideChannelAttribute = "JestRobloxRunSideChannel",\n');
+		expect(source).toContain('\t\tsideChannelValue = "JestRobloxRunSideChannel",\n');
 		expect(source).toContain("\t\tprotocolVersion = 12,\n");
 	});
 });

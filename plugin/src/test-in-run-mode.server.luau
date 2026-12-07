@@ -9,8 +9,17 @@ local Protocol = require(script.Parent.shared.protocol)
 local FRAME = Protocol.studio.frame
 local PROTOCOL_VERSION = Protocol.studio.protocolVersion
 local RUNNING_WAIT_SECONDS = Protocol.studio.runningWaitSeconds
-local SIDE_CHANNEL_ATTRIBUTE = Protocol.studio.sideChannelAttribute
+local SIDE_CHANNEL_VALUE = Protocol.studio.sideChannelValue
 local RUNNING_POLL_SECONDS = 0.05
+
+local function readSideChannel(): string?
+	local carrier = ReplicatedStorage:FindFirstChild(SIDE_CHANNEL_VALUE)
+	if carrier ~= nil and carrier:IsA("StringValue") then
+		return (carrier :: StringValue).Value
+	end
+
+	return nil
+end
 
 local function waitUntilRunning(): boolean
 	local deadline = os.clock() + RUNNING_WAIT_SECONDS
@@ -31,7 +40,7 @@ if not RunService:IsRunning() then
 	end
 
 	if not waitUntilRunning() then
-		if typeof(ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)) == "string" then
+		if readSideChannel() ~= nil then
 			warn(
 				"[jest-roblox] the play server did not start running within "
 					.. tostring(RUNNING_WAIT_SECONDS)
@@ -66,7 +75,7 @@ local NIL_RELAY_WAIT_SECONDS = Protocol.studio.nilRelayWaitSeconds
 local ARGS_WAIT_SECONDS = 5
 
 local sideChannel: any = nil
-local rawSideChannel = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
+local rawSideChannel = readSideChannel()
 if typeof(rawSideChannel) == "string" then
 	local decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, rawSideChannel)
 	if decodeOk and typeof(decoded) == "table" then
@@ -206,7 +215,10 @@ end
 -- Claim the run before doing anything that takes time, so the copies that
 -- cannot serve it stand down rather than answering in our place.
 ReplicatedStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
-ReplicatedStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
+local sideChannelCarrier = ReplicatedStorage:FindFirstChild(SIDE_CHANNEL_VALUE)
+if sideChannelCarrier ~= nil then
+	sideChannelCarrier:Destroy()
+end
 
 local loadStringEnabled = pcall(function()
 	loadstring("return true")
