@@ -4,6 +4,7 @@ import { type } from "arktype";
 import { execFile, execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import nodeProcess from "node:process";
 import { assert, inject, onTestFinished } from "vitest";
@@ -122,6 +123,10 @@ function normalizeRunOptions(options: RunCliOptions | string | undefined): RunCl
 	return typeof options === "string" ? { cwd: options } : (options ?? {});
 }
 
+function signalExitCode(signal: NodeJS.Signals | null | undefined): number {
+	return signal === null || signal === undefined ? 1 : 128 + os.constants.signals[signal];
+}
+
 async function execCliAsync({
 	args,
 	command,
@@ -154,7 +159,7 @@ async function execCliAsync({
 				const status = "code" in error ? error.code : undefined;
 
 				resolve({
-					exitCode: typeof status === "number" ? status : 1,
+					exitCode: typeof status === "number" ? status : signalExitCode(error.signal),
 					stderr,
 					stdout,
 				});
