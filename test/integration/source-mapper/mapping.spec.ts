@@ -10,7 +10,7 @@ import { buildProjectSourceMapperAsync } from "#test/helpers/integration/project
 const RBXTS_FIXTURE = path.resolve(__dirname, "../../e2e/fixtures/rbxts-project");
 const LUAU_FIXTURE = path.resolve(__dirname, "../../e2e/fixtures/luau-project");
 
-describe("source mapping", { timeout: 30_000 }, () => {
+describe("source mapping", () => {
 	describe("roblox-ts project", () => {
 		it("should map luau line to typescript source", async ({ expect }) => {
 			expect.assertions(3);

@@ -29,7 +29,7 @@ async function buildCoverageResultAsync(coverage?: RawCoverageData) {
 	};
 }
 
-describe("coverage mapping pipeline (roblox-ts)", { timeout: 30_000 }, () => {
+describe("coverage mapping pipeline (roblox-ts)", () => {
 	it("should map luau coverage data to typescript file paths", async ({ expect }) => {
 		expect.assertions(3);
 

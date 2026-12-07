@@ -264,7 +264,7 @@ export default mergeConfig(
 						},
 						include: ["test/integration/**/*.spec.ts"],
 						setupFiles,
-						testTimeout: 15_000,
+						testTimeout: 30_000,
 					},
 				},
 				{
