@@ -28,7 +28,7 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { createGlobCache, type GlobCache } from "../utils/glob.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { toTypeTestPattern } from "../utils/test-file-kind.ts";
-import { createInstancePathResolver } from "./instance-path.ts";
+import { createInstancePathResolver, type InstancePathOptions } from "./instance-path.ts";
 import { selectProjectFiles } from "./project-files.ts";
 
 export interface EmptyRunPolicy {
@@ -144,20 +144,28 @@ function discoveryPatterns(
 		: project.include;
 }
 
+function mountedPaths(
+	{ scope, tsconfigMappings }: ScopeContext,
+	{ config, project }: ResolvedProjectInput,
+): InstancePathOptions {
+	return {
+		mountBase: scope.rootDirectory,
+		mounts: project.rojoMounts,
+		rootDirectory: config.rootDir,
+		tsconfigMappings,
+	};
+}
+
 function planProject(context: ScopeContext, input: ResolvedProjectInput): DiscoveredProject {
 	const { config, project, typecheck } = input;
+	const mounted = mountedPaths(context, input);
 	const selected = selectProjectFiles({
 		fileSystem: context.fileSystem,
 		filterRelated: context.filterRelated,
 		globCache: context.globCache,
 		project: { ...project, config },
 		projectCliFiles: input.cliFiles === undefined ? undefined : [...input.cliFiles],
-		toInstancePath: createInstancePathResolver({
-			mountBase: context.scope.rootDirectory,
-			mounts: project.rojoMounts,
-			rootDirectory: config.rootDir,
-			tsconfigMappings: context.tsconfigMappings,
-		}),
+		toInstancePath: createInstancePathResolver(mounted),
 		typecheck,
 	});
 	return {

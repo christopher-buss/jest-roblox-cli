@@ -27,20 +27,27 @@ interface MountPrefix {
 	instanceName: string;
 }
 
+type MountName = (dataModelPath: string) => string;
+
 export function toInstanceStem(filePath: string): string {
 	const stripped = stripTsExtension(filePath);
 	return isTsSource(filePath) ? stripped.replace(INDEX_STEM, "$1init$2") : stripped;
 }
 
-export function createInstancePathResolver({
-	mountBase,
-	mounts,
-	rootDirectory,
-	tsconfigMappings = [],
-}: InstancePathOptions): InstancePathResolver {
+export function createInstancePathResolver(options: InstancePathOptions): InstancePathResolver {
+	return createMountPathResolver(options, (dataModelPath) => {
+		// oxlint-disable-next-line typescript/no-non-null-assertion -- split always yields one
+		return dataModelPath.split("/").at(-1)!;
+	});
+}
+
+function createMountPathResolver(
+	{ mountBase, mounts, rootDirectory, tsconfigMappings = [] }: InstancePathOptions,
+	nameOf: MountName,
+): InstancePathResolver {
 	const fileBase = toComparablePath(rootDirectory);
 	const mountRoot = toComparablePath(mountBase);
-	const prefixes = toMountPrefixes(mounts, mountRoot);
+	const prefixes = toMountPrefixes({ base: mountRoot, mounts, nameOf });
 	const mappings = tsconfigMappings.map((mapping) => {
 		return {
 			outDir: toAbsolute(mapping.outDir, mountRoot),
@@ -61,43 +68,4 @@ export function createInstancePathResolver({
 
 		return undefined;
 	};
-}
-
-function toOutputCandidates(
-	absoluteFile: string,
-	mappings: ReadonlyArray<TsconfigMapping>,
-): Array<string> {
-	const stem = toInstanceStem(absoluteFile);
-	if (!isTsSource(absoluteFile)) {
-		return [stem];
-	}
-
-	return [
-		...mappings.map((mapping) => {
-			return replacePrefix({ filePath: stem, from: mapping.rootDir, to: mapping.outDir });
-		}),
-		stem,
-	];
-}
-
-function toComparablePath(filePath: string): string {
-	return dropDriveLetter(normalizeWindowsPath(filePath));
-}
-
-function toAbsolute(filePath: string, base: string): string {
-	const normalized = toComparablePath(filePath);
-	return isAbsolutePath(normalized) ? normalized : path.posix.join(base, normalized);
-}
-
-function toMountPrefixes(mounts: ReadonlyArray<Mount>, base: string): Array<MountPrefix> {
-	return mounts
-		.map((mount) => {
-			const segments = mount.dataModelPath.split("/");
-			return {
-				fsPrefix: toAbsolute(mount.fsPath, base),
-				// oxlint-disable-next-line typescript/no-non-null-assertion -- split always yields one
-				instanceName: segments.at(-1)!,
-			};
-		})
-		.sort((a, b) => b.fsPrefix.length - a.fsPrefix.length);
 }

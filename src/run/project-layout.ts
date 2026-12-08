@@ -93,6 +93,37 @@ interface SelectProjectsOptions {
 	rootDirectory: string;
 }
 
+export function createProjectLayout(input: ProjectLayoutInput): RunLayout<ProjectLayoutTypes> {
+	const { cli } = input;
+	const context = {
+		...input,
+		cliTypecheck: toTypecheckCliOptions(cli),
+		rootConfig: withRojoProject(input.rootConfig, input.fileSystem),
+	} satisfies ProjectLayoutContext;
+
+	return {
+		buildResult: (run) => buildProjectResult(context, run),
+		dispatchAsync: async ({ backend, selection, staged }) => {
+			return dispatchProjectJobsAsync(context, {
+				backend,
+				plan: selection.plan,
+				staged,
+			});
+		},
+		noRuntime: () => noProjectRuntime(input.rootConfig),
+		openBackend: () => {
+			const { fileSystem, rootConfig, seams } = input;
+			return seams.openBackend({ cli, config: rootConfig, fileSystem, workspace: false });
+		},
+		resolveUnitsAsync: async () => resolveProjectUnitsAsync(context),
+		selectTests: ({ allProjects }) => selectProjectTests(context, allProjects),
+		stageAsync: async ({ backend, selection }) => {
+			return stageProjectsAsync(context, { backend, selection });
+		},
+		typecheckAsync: async ({ plan }) => typecheckProjectsAsync(context, plan),
+	};
+}
+
 export async function runProjectLayoutAsync(input: ProjectLayoutInput): Promise<RunResult> {
 	return runPipelineAsync(createProjectLayout(input), input);
 }
@@ -287,35 +318,4 @@ function noProjectRuntime(
 		stagingMs: 0,
 	};
 	return { dispatched: [], staged: { placeBuildMs: 0, staged } };
-}
-
-function createProjectLayout(input: ProjectLayoutInput): RunLayout<ProjectLayoutTypes> {
-	const { cli } = input;
-	const context = {
-		...input,
-		cliTypecheck: toTypecheckCliOptions(cli),
-		rootConfig: withRojoProject(input.rootConfig, input.fileSystem),
-	} satisfies ProjectLayoutContext;
-
-	return {
-		buildResult: (run) => buildProjectResult(context, run),
-		dispatchAsync: async ({ backend, selection, staged }) => {
-			return dispatchProjectJobsAsync(context, {
-				backend,
-				plan: selection.plan,
-				staged,
-			});
-		},
-		noRuntime: () => noProjectRuntime(input.rootConfig),
-		openBackend: () => {
-			const { fileSystem, rootConfig, seams } = input;
-			return seams.openBackend({ cli, config: rootConfig, fileSystem, workspace: false });
-		},
-		resolveUnitsAsync: async () => resolveProjectUnitsAsync(context),
-		selectTests: ({ allProjects }) => selectProjectTests(context, allProjects),
-		stageAsync: async ({ backend, selection }) => {
-			return stageProjectsAsync(context, { backend, selection });
-		},
-		typecheckAsync: async ({ plan }) => typecheckProjectsAsync(context, plan),
-	};
 }

@@ -1,7 +1,12 @@
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { TypecheckCliOptions } from "../config/resolve-typecheck-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { EmptyRunPolicy, PlanScope, TestsPlan } from "../discovery/test-plan.ts";
+import type {
+	EmptyRunPolicy,
+	PlannedProject,
+	PlanScope,
+	TestsPlan,
+} from "../discovery/test-plan.ts";
 import { ANY_PROJECT_EMPTY, planTests } from "../discovery/test-plan.ts";
 import type { ConfiguredJob } from "../executor/executor-types.ts";
 import { buildPlannedJob } from "../executor/planned-job.ts";
@@ -77,8 +82,26 @@ function toPlanScope({ cliFiles, filesByProject, projects, rootConfig }: RunDisc
 	};
 }
 
-function collectJobs(
+function planJob(
 	{ fileSystem, rootConfig, seams, timing }: RunDiscovery,
+	{ planned, tsconfigCache }: { planned: PlannedProject; tsconfigCache: TsconfigMappingCache },
+): ReturnType<typeof buildPlannedJob> {
+	return buildPlannedJob({
+		fileSystem,
+		planned,
+		runnerTiming: timing.enabled,
+		runtimeInjectionPaths: mountsWithoutUserConfig({
+			fileSystem,
+			mounts: planned.project.rojoMounts,
+			rootDirectory: rootConfig.rootDir,
+		}).map((mount) => mount.dataModelPath),
+		tsconfigCache,
+		tsconfigReader: seams.tsconfigReader,
+	});
+}
+
+function collectJobs(
+	discovery: RunDiscovery,
 	{ scopes, tsconfigCache }: TestsPlan,
 ): Pick<TestPlan, "jobs" | "matchedRuntimeFiles" | "projects"> {
 	const jobs: Array<ConfiguredJob> = [];
@@ -89,20 +112,13 @@ function collectJobs(
 				return planned.project;
 			}
 
-			const { job, project } = buildPlannedJob({
-				fileSystem,
-				planned,
-				runnerTiming: timing.enabled,
-				runtimeInjectionPaths: mountsWithoutUserConfig({
-					fileSystem,
-					mounts: planned.project.rojoMounts,
-					rootDirectory: rootConfig.rootDir,
-				}).map((mount) => mount.dataModelPath),
-				tsconfigCache,
-				tsconfigReader: seams.tsconfigReader,
-			});
+			const { job, project } = planJob(discovery, { planned, tsconfigCache });
 			jobs.push(job);
 			return project;
 		});
-	return { jobs, matchedRuntimeFiles: jobs.flatMap((job) => job.testFiles), projects };
+	return {
+		jobs,
+		matchedRuntimeFiles: jobs.flatMap((job) => job.testFiles),
+		projects,
+	};
 }
