@@ -41,6 +41,51 @@ export function createInstancePathResolver(options: InstancePathOptions): Instan
 	});
 }
 
+function toOutputCandidates(
+	absoluteFile: string,
+	mappings: ReadonlyArray<TsconfigMapping>,
+): Array<string> {
+	const stem = toInstanceStem(absoluteFile);
+	if (!isTsSource(absoluteFile)) {
+		return [stem];
+	}
+
+	return [
+		...mappings.map((mapping) => {
+			return replacePrefix({ filePath: stem, from: mapping.rootDir, to: mapping.outDir });
+		}),
+		stem,
+	];
+}
+
+function toComparablePath(filePath: string): string {
+	return dropDriveLetter(normalizeWindowsPath(filePath));
+}
+
+function toAbsolute(filePath: string, base: string): string {
+	const normalized = toComparablePath(filePath);
+	return isAbsolutePath(normalized) ? normalized : path.posix.join(base, normalized);
+}
+
+function toMountPrefixes({
+	base,
+	mounts,
+	nameOf,
+}: {
+	base: string;
+	mounts: ReadonlyArray<Mount>;
+	nameOf: MountName;
+}): Array<MountPrefix> {
+	return mounts
+		.map((mount) => {
+			return {
+				fsPrefix: toAbsolute(mount.fsPath, base),
+				instanceName: nameOf(mount.dataModelPath),
+			};
+		})
+		.sort((a, b) => b.fsPrefix.length - a.fsPrefix.length);
+}
+
 function createMountPathResolver(
 	{ mountBase, mounts, rootDirectory, tsconfigMappings = [] }: InstancePathOptions,
 	nameOf: MountName,
