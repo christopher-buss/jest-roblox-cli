@@ -9,6 +9,13 @@ import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config
 /** Setup file that fails a unit test which starts a child process. */
 export const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-process-start";
 
+/**
+ * The Vitest pool of a project whose tests load the Nx native module. Worker
+ * threads crash the process when they exit:
+ * https://github.com/nrwl/nx/issues/38202.
+ */
+export const NX_NATIVE_POOL = "forks";
+
 const MACHINE_BUDGET_SOURCE = resolve(
 	import.meta.dirname,
 	"libs/vitest-utils/src/machine-budget.ts",
@@ -124,6 +131,7 @@ export const sharedConfig = defineConfig({
 			: [],
 		isolate: false,
 		maxWorkers: 4,
+		pool: "threads",
 		restoreMocks: true,
 		setupFiles: ["@isentinel/dev-vitest-utils/setup/jest-extended"],
 		slowTestThreshold: 30,

@@ -263,6 +263,7 @@ export default mergeConfig(
 							JITI_ALIAS: JITI_SOURCE_ALIAS,
 						},
 						include: ["test/integration/**/*.spec.ts"],
+						pool: "forks",
 						setupFiles,
 						testTimeout: 30_000,
 					},
