@@ -16,7 +16,7 @@ export default mergeConfig(
 			},
 			projects: [
 				mergeConfig(unitProject, {
-					plugins: [precompile.vite()],
+					plugins: [precompile.vite({ cwd: import.meta.dirname })],
 					test: {
 						deps: {
 							optimizer: {
