@@ -33,8 +33,23 @@ const luauPlugin = {
 const setupFiles = ["./test/setup/enable-colors.ts"];
 
 const LIVE_DIRECTORY = "test/e2e/live";
+const STUDIO_SPEC = "test/e2e/cli/workspace-studio-cli.spec.ts";
 
 const SANDBOX_EXCLUDE = ["**/.tmp", "**/.tmp/**"];
+
+const e2eTest = {
+	benchmark: {
+		include: [],
+	},
+	env: {
+		// Blank the live flag so a misfiled live spec cannot use CI credentials.
+		JEST_ROBLOX_LIVE: "",
+	},
+	globalSetup: ["./test/helpers/e2e/global-setup.ts"],
+	hookTimeout: 30_000,
+	setupFiles,
+	testTimeout: 60_000,
+};
 
 const baseConfig = { ...sharedConfig, environments: {} } satisfies ViteUserConfig;
 
@@ -283,28 +298,25 @@ export default mergeConfig(
 				{
 					extends: true,
 					test: {
+						...e2eTest,
 						name: "e2e",
-						// Empty: benchmarks belong to the `unit` project.
-						benchmark: {
-							include: [],
-						},
-						// Blank the live flag: CI exports it with the
-						// credentials, so a misfiled live spec would reach the
-						// real wire from here.
-						env: {
-							JEST_ROBLOX_LIVE: "",
-						},
 						exclude: [
 							...defaultExclude,
 							...SANDBOX_EXCLUDE,
 							`${LIVE_DIRECTORY}/**`,
 							"test/e2e/fixtures/**",
+							STUDIO_SPEC,
 						],
-						globalSetup: ["./test/helpers/e2e/global-setup.ts"],
-						hookTimeout: 30_000,
 						include: ["test/e2e/**/*.spec.ts"],
-						setupFiles,
-						testTimeout: 60_000,
+					},
+				},
+				{
+					extends: true,
+					test: {
+						...e2eTest,
+						name: "e2e-studio",
+						disableConsoleIntercept: true,
+						include: [STUDIO_SPEC],
 					},
 				},
 				{

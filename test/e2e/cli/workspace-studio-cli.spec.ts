@@ -2,12 +2,8 @@ import * as path from "node:path";
 import { describe, it } from "vitest";
 
 import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
-import {
-	createFixtureSandbox,
-	hostStudioEnvironment,
-	isStudioOnHost,
-	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+import { hostStudioEnvironment, isStudioOnHost } from "#test/helpers/e2e/workspace-studio-host.ts";
+import { createFixtureSandbox, runCliAsync } from "#test/helpers/integration/helpers.ts";
 
 const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace-studio");
 const RUN_TIMEOUT_MS = 180_000;

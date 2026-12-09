@@ -2,17 +2,14 @@ import type { JestResult } from "@isentinel/jest-roblox/api";
 
 import { type } from "arktype";
 import { execFile, execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import nodeProcess from "node:process";
 import { assert, inject, onTestFinished } from "vitest";
 
-import {
-	buildCliEnvironment,
-	hermeticEnvironment,
-} from "#test/helpers/integration/cli-environment.ts";
+import { buildCliEnvironment } from "#test/helpers/integration/cli-environment.ts";
 import { absolutizeEscapingProjectPaths } from "#test/helpers/integration/project-path-rewrite.ts";
 import { writeRbxtsCompiledOutput } from "#test/helpers/integration/rbxts-compiled-fixture.ts";
 import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
@@ -268,31 +265,6 @@ export function createOpenCloudEnvironment(baseUrl: string): NonNullable<RunCliO
 		ROBLOX_PLACE_ID: "456",
 		ROBLOX_UNIVERSE_ID: "123",
 	};
-}
-
-export function hostStudioEnvironment(): Record<string, string | undefined> {
-	return Object.fromEntries(
-		Object.keys(hermeticEnvironment()).map((key) => [key, nodeProcess.env[key]]),
-	);
-}
-
-export function isStudioOnHost(): boolean {
-	const directory = createSandboxDirectory();
-	try {
-		mkdirSync(path.join(directory, "src"));
-		writeFileSync(path.join(directory, "src", "probe.spec.luau"), "return {}\n");
-		writeFileSync(
-			path.join(directory, "jest.config.luau"),
-			'return { luauRoots = { "src" }, placeFile = "game.rbxl", test = {} }\n',
-		);
-		const probe = runCli(["--backend", "auto", "--experimental-vm-parallel", "999"], {
-			cwd: directory,
-			env: hostStudioEnvironment(),
-		});
-		return probe.stderr.includes("Backend: studio-cli");
-	} finally {
-		rmSync(directory, { force: true, recursive: true });
-	}
 }
 
 function withIsolatedBackend(args: Array<string>): Array<string> {

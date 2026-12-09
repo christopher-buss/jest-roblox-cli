@@ -78,7 +78,7 @@ jobs:
           pnpm exec vitest run --project unit --coverage
           pnpm exec vitest run --project integration
           pnpm exec vitest run --project luau
-          pnpm exec vitest run --project e2e
+          pnpm exec vitest run --project e2e --project e2e-studio
 
       - name: Publish to npm
         run: pnpm publish --access public --no-git-checks
