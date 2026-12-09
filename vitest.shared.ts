@@ -10,6 +10,12 @@ import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config
 export const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-process-start";
 
 /**
+ * The Stryker sandboxes a mutation run makes in its project folder. A test
+ * project that includes `**\/*.spec.ts` must exclude them.
+ */
+export const STRYKER_SANDBOXES = ".stryker-tmp/**";
+
+/**
  * The Vitest pool of a project whose tests load the Nx native module. Worker
  * threads crash the process when they exit:
  * https://github.com/nrwl/nx/issues/38202.
