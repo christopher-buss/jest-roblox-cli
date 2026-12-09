@@ -2,6 +2,7 @@ import { findRojoProjectFile, type RojoTreeNode } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
 
+import { atomicWrite } from "../utils/atomic-write.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { ResolvedConfig } from "./resolved-config.ts";
 
@@ -132,6 +133,14 @@ function buildLayoutProject(
 	};
 }
 
+function readLayoutContents(projectPath: string, fileSystem: FileSystem): string | undefined {
+	try {
+		return fileSystem.readFileSync(projectPath, "utf-8");
+	} catch {
+		return undefined;
+	}
+}
+
 function writeLayoutProject(rootDirectory: string, fileSystem: FileSystem): string | undefined {
 	const files = fileSystem.readdirSync(rootDirectory, "utf-8");
 	const isLuauOnly =
@@ -142,9 +151,10 @@ function writeLayoutProject(rootDirectory: string, fileSystem: FileSystem): stri
 	}
 
 	const projectPath = path.join(rootDirectory, LAYOUT_PROJECT_FILE);
-	fileSystem.writeFileSync(
-		projectPath,
-		JSON.stringify(buildLayoutProject(rootDirectory, fileSystem)),
-	);
+	const contents = JSON.stringify(buildLayoutProject(rootDirectory, fileSystem));
+	if (readLayoutContents(projectPath, fileSystem) !== contents) {
+		atomicWrite({ contents, fileSystem, targetPath: projectPath });
+	}
+
 	return projectPath;
 }

@@ -1,7 +1,7 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
-import { describe, it } from "vitest";
+import { assert, describe, it, vi } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { FileSystem } from "../utils/file-system.ts";
@@ -199,14 +199,39 @@ describe(resolveRojoProject, () => {
 		expect(rojoProject).toBeUndefined();
 	});
 
-	it("should rebuild a layout project left by an earlier run", ({ expect }) => {
-		expect.assertions(1);
+	it("should replace a stale layout project without exposing a partial file", ({ expect }) => {
+		expect.assertions(4);
 
 		const { fileSystem, volume } = luauPackage({ [LAYOUT_PATH]: "{}" });
+		const writeFile = fileSystem.writeFileSync;
+		const write = vi.spyOn(fileSystem, "writeFileSync").mockImplementation((file, contents) => {
+			writeFile(file, "{");
+
+			expect(volume.readFileSync(LAYOUT_PATH, "utf-8")).toBe("{}");
+			expect(path.dirname(String(file))).toBe(path.dirname(LAYOUT_PATH));
+
+			writeFile(file, contents);
+		});
+		const rename = vi.spyOn(fileSystem, "renameSync");
 
 		resolvePackage(fileSystem);
 
+		const [writeCall] = write.mock.calls;
+		assert(writeCall !== undefined);
+
+		expect(rename).toHaveBeenCalledExactlyOnceWith(writeCall[0], LAYOUT_PATH);
 		expect(readLayout(volume)).toMatchObject({ name: "pkg" });
+	});
+
+	it("should reuse an unchanged layout project without writing it again", ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem } = luauPackage();
+		resolvePackage(fileSystem);
+		const write = vi.spyOn(fileSystem, "writeFileSync");
+
+		expect(resolvePackage(fileSystem)).toBe(LAYOUT_PATH);
+		expect(write).not.toHaveBeenCalled();
 	});
 
 	it("should take the default file as configured when the config names none", ({ expect }) => {
