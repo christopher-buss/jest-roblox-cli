@@ -402,7 +402,7 @@ export function createDependencyCruiserConfig({
 				exportsFields: ["exports"],
 			},
 			exclude: {
-				path: [generatedOutput(projectRoot), "/[.]tmp/", ...exclude],
+				path: [generatedOutput(projectRoot), "/[.]tmp/", "/[.]stryker-tmp/", ...exclude],
 			},
 			tsConfig: {
 				fileName: tsConfig,
