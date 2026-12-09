@@ -554,7 +554,6 @@ describe("resolveSnapshot", () => {
 			},
 		});
 
-		// cspell:ignore srcput
 		expect(
 			resolver.resolve("ReplicatedStorage/lib/__snapshots__/foo.spec.snap.luau")!.filePath,
 		).toBe("output/client/lib/__snapshots__/foo.spec.snap.luau");

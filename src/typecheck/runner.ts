@@ -46,7 +46,6 @@ export type CheckerSpawnOptions = TypecheckOptions & {
 	runTimeout: number;
 	spawnTimeout: number;
 };
-// cspell:ignore tsgo
 /** The signature of {@link runTypecheckAsync}, for injection. */
 export type RunTypecheck = typeof runTypecheckAsync;
 

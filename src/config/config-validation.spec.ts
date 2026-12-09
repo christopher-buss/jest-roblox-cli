@@ -1,4 +1,3 @@
-// cspell:words bakcend includ
 import { type } from "arktype";
 import { assert, it as baseIt, describe } from "vitest";
 
@@ -29,7 +28,7 @@ const it = baseIt.extend(
 			test: { collectCoverage: true, coverageDirectory: "my-cov", projectTimeout: 1 },
 			timeout: 60_000,
 		});
-		schemaAcceptsBackend("bakcend");
+		schemaAcceptsBackend("backends");
 	}),
 );
 
@@ -462,7 +461,7 @@ describe(configSchema, () => {
 		it("should reject undeclared keys (typos)", ({ expect }) => {
 			expect.assertions(1);
 
-			const result = configSchema({ bakcend: "studio" });
+			const result = configSchema({ backends: "studio" });
 
 			expect(result).toBeInstanceOf(type.errors);
 		});
@@ -610,11 +609,11 @@ describe(configSchema, () => {
 		it("should produce readable error for undeclared key", ({ expect }) => {
 			expect.assertions(1);
 
-			const result = configSchema({ bakcend: "studio" });
+			const result = configSchema({ backends: "studio" });
 
 			assert(result instanceof type.errors);
 
-			expect(result.summary).toMatchInlineSnapshot('"bakcend must be removed"');
+			expect(result.summary).toMatchInlineSnapshot('"backends must be removed"');
 		});
 
 		it.for([String.raw`Roblox\Plugins`, "~/Plugins"])(
@@ -954,7 +953,7 @@ describe(projectConfigLayerSchema, () => {
 	it("should refuse an undeclared key", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(projectConfigLayerSchema({ includ: [] })).toBeInstanceOf(type.errors);
+		expect(projectConfigLayerSchema({ includes: [] })).toBeInstanceOf(type.errors);
 	});
 });
 

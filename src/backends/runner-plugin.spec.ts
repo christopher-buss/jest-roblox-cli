@@ -1,4 +1,3 @@
-// cspell:ignore LOCALAPPDATA
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 

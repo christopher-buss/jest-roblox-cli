@@ -17,7 +17,6 @@ return {
 `;
 /* eslint-enable unicorn/no-incorrect-template-string-interpolation */
 
-// cspell:ignore AACC AACD AAEA AACA
 const RBXTS_EXAMPLE_LUAU_MAP = JSON.stringify({
 	file: "example.luau",
 	ignoreList: [],

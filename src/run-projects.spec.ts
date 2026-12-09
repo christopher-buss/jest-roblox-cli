@@ -1594,7 +1594,6 @@ describe("execute single-project helper", () => {
 		expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
 	});
 
-	// cspell:ignore rootdirs testrc
 	it("should dual-write snapshots correctly when tsconfig uses rootDirs (rootDir collapses to '.')", async ({
 		expect,
 	}) => {
@@ -1602,7 +1601,7 @@ describe("execute single-project helper", () => {
 
 		const { fileSystem, volume } = memoryFileSystem();
 
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-rootdirs-");
+		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-root-dirs-");
 
 		fileSystem.writeFileSync(
 			path.join(temporaryDirectory, "tsconfig.spec.json"),
@@ -1636,6 +1635,7 @@ describe("execute single-project helper", () => {
 		);
 		const corruptedSnapshot = path.join(
 			temporaryDirectory,
+			// cspell:disable-next-line
 			"out-testrc/shared/foo/__snapshots__/Bar.spec.snap.luau",
 		);
 

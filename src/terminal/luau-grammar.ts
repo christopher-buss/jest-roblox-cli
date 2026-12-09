@@ -1,5 +1,5 @@
 // Based on highlightjs-luau, with fixes for string handling.
-// cspell:ignore newindex metatable idiv getfenv setfenv apos metatags
+// cspell:ignore newindex idiv
 
 import type { HLJSApi, Language, Mode } from "highlight.js";
 

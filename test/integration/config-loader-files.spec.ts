@@ -108,8 +108,7 @@ describe(loadConfig, () => {
 		const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
 		const configPath = path.join(temporaryDirectory, "jest.config.mjs");
 
-		// cspell:disable-next-line
-		fs.writeFileSync(configPath, 'export default { bakcend: "studio" };');
+		fs.writeFileSync(configPath, 'export default { backends: "studio" };');
 
 		await expect(loadConfig({ configPath, cwd: temporaryDirectory })).rejects.toThrow(
 			"Invalid config",
@@ -700,8 +699,7 @@ describe(loadConfig, () => {
 			);
 		});
 
-		// cspell:disable-next-line
-		it("should resolve extensionless extends via c12 extension search", async ({
+		it("should resolve an extends path with no extension via c12 extension search", async ({
 			expect,
 			onTestFinished,
 		}) => {

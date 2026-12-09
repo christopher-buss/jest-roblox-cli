@@ -43,7 +43,6 @@ function isTemplateLiteral(node: Expression): node is TemplateLiteral {
 }
 
 function extractStringArgument(node: Expression, source: string): string {
-	// cspell:ignore quasis
 	if (isStringLiteral(node)) {
 		return node.value;
 	}

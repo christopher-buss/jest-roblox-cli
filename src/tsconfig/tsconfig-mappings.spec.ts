@@ -15,7 +15,6 @@ import {
 	resolveTsconfigDirectories,
 } from "./tsconfig-mappings.ts";
 
-// cspell:ignore xtsconfig
 const collator = new Intl.Collator("en");
 
 function createReader(): ReturnType<typeof vi.fn<TsconfigReader>> {
@@ -165,6 +164,7 @@ describe(resolveAllTsconfigMappings, () => {
 			"/project/tsconfig.json": "{}",
 			"/project/tsconfig.json.bak": "{}",
 			"/project/tsconfig.lib.json": "{}",
+			// cspell:disable-next-line
 			"/project/xtsconfig.json": "{}",
 		});
 		const outputDirectories = new Map([

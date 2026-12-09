@@ -1,5 +1,3 @@
-// cspell:ignore APOS
-
 import { fromAny } from "@total-typescript/shoehorn";
 
 import type { HLJSApi, Mode } from "highlight.js";

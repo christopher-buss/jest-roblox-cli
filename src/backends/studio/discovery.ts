@@ -1,4 +1,3 @@
-// cspell:ignore LOCALAPPDATA mtimes
 import { type } from "arktype";
 import * as os from "node:os";
 import * as path from "node:path";

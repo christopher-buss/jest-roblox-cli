@@ -1,6 +1,5 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
-// cspell:ignore SSTR
 import { Buffer } from "node:buffer";
 import * as path from "node:path";
 import { assert, describe, it, vi } from "vitest";
@@ -233,6 +232,7 @@ describe(readDeclaredClasses, () => {
 		const model = Buffer.concat([
 			binaryHeader(),
 			chunk("META", Buffer.alloc(4)),
+			// cspell:disable-next-line
 			chunk("SSTR", Buffer.alloc(4)),
 			chunk("INST", instancePayload("Terrain")),
 		]);

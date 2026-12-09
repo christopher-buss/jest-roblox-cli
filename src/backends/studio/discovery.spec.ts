@@ -1,7 +1,6 @@
 import type { MemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
-// cspell:ignore LOCALAPPDATA mtime mtimes
 import { describe, it, vi } from "vitest";
 
 import { discoverStudioPath, discoverUserDirectories } from "./discovery.ts";
@@ -76,7 +75,9 @@ describe(discoverStudioPath, () => {
 		);
 	});
 
-	it("should keep the first Studio executable when mtimes are equal", ({ expect }) => {
+	it("should keep the first Studio executable when modification times are equal", ({
+		expect,
+	}) => {
 		expect.assertions(1);
 
 		const { fileSystem, volume } = seed({

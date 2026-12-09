@@ -1,5 +1,3 @@
-// cspell:words includ
-
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
@@ -185,12 +183,15 @@ describe(loadProjectConfigFile, () => {
 		expect.assertions(1);
 
 		const { importScript, seams } = createProjectSeams();
-		importScript.mockResolvedValueOnce({ displayName: "client", includ: ["src/**/*.spec.ts"] });
+		importScript.mockResolvedValueOnce({
+			displayName: "client",
+			includes: ["src/**/*.spec.ts"],
+		});
 
 		await expect(
 			loadProjectConfigFile({ cwd: "/project", filePath: "./typo.config.ts", input: seams }),
 		).rejects.toThrow(
-			/Failed to load project config file \.\/typo\.config\.ts: Invalid config in .*includ/,
+			/Failed to load project config file \.\/typo\.config\.ts: Invalid config in .*includes/,
 		);
 	});
 

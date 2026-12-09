@@ -1,4 +1,3 @@
-// cspell:ignore getenv
 import type { AstStatBlock } from "@isentinel/luau-ast/ast";
 import { loadLuauParser } from "@isentinel/luau-ast/parser";
 

@@ -3,7 +3,7 @@ import nodeProcess from "node:process";
 
 import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
 
-// cspell:ignore LOCALAPPDATA MSYSTEM PATHEXT PROGRAMDATA WINDIR
+// cspell:ignore MSYSTEM PROGRAMDATA WINDIR
 const ALLOWED_ENV_VARS = [
 	"CI",
 	"ComSpec",

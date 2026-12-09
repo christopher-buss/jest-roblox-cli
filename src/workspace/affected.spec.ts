@@ -507,7 +507,6 @@ describe(getAffectedPackages, () => {
 		);
 	});
 
-	// cspell:words PATHEXT
 	it("should leave the command unquoted on Windows so npm-cli shim %~dp0 resolves correctly", ({
 		expect,
 		onTestFinished,
