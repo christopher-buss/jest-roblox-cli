@@ -8,7 +8,13 @@ local payload = HttpService:JSONDecode([=[{"pluginKey":"1.2.3-abcdef01","protoco
 local URL = "ws://localhost:<port>"
 local REQUEST_ID = [=[<request-id>]=]
 local sideChannelSet, sideChannelError = pcall(function()
-	ReplicatedStorage:SetAttribute("JestRobloxRunSideChannel", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))
+	local carrier = ReplicatedStorage:FindFirstChild("JestRobloxRunSideChannel")
+	if carrier == nil or not carrier:IsA("StringValue") then
+		carrier = Instance.new("StringValue")
+		carrier.Name = "JestRobloxRunSideChannel"
+		carrier.Parent = ReplicatedStorage
+	end
+	(carrier :: StringValue).Value = HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL })
 end)
 if not sideChannelSet then
 	print("studio-cli: failed to set the run side channel: " .. tostring(sideChannelError))

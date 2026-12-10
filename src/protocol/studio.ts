@@ -7,7 +7,12 @@ export const DEFAULT_STUDIO_PORT = 3001;
 
 export const STUDIO_PORT_ATTRIBUTE = "JEST_ROBLOX_PORT";
 
-export const RUN_SIDE_CHANNEL_ATTRIBUTE = "JestRobloxRunSideChannel";
+/**
+ * Name of the StringValue under ReplicatedStorage that hands a run to the
+ * run-mode plugin when `ExecuteRunModeAsync` returns nil. Not an attribute: a
+ * game script cannot set a string attribute longer than 50 characters.
+ */
+export const RUN_SIDE_CHANNEL_VALUE = "JestRobloxRunSideChannel";
 
 export const RUN_TESTS_ACTION = "run_tests";
 

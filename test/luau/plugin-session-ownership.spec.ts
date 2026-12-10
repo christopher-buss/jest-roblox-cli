@@ -241,6 +241,19 @@ assert(frame.requestId == "request-123" and output.entries ~= nil and #output.en
 		).toContain("ALL OK");
 	});
 
+	it("should take the side channel away once it claims a recovered payload", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#relayedResults == 1, "Marked nil-relay payload must return through the socket")
+assert(children[Studio.sideChannelValue] == nil, "The side channel outlived the claim")`,
+				request: "nil",
+				sideChannelPayload: MARKED_WORKSPACE_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
 	it("should run a marked session whose play server starts running after the plugin", ({
 		expect,
 	}) => {

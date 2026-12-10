@@ -8,7 +8,7 @@ import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import initSource from "../../../../plugin/src/init.server.luau";
 import runModeSource from "../../../../plugin/src/test-in-run-mode.server.luau";
 import type { ResolvedConfig } from "../../../config/resolved-config.ts";
-import { RUN_SIDE_CHANNEL_ATTRIBUTE } from "../../../protocol/studio.ts";
+import { RUN_SIDE_CHANNEL_VALUE } from "../../../protocol/studio.ts";
 import type { ProjectJob } from "../../interface.ts";
 import type { RunPayloadRequest } from "../../plugin-payload.ts";
 import { buildStudioArgs, studioOutputFile } from "./bootstrap.ts";
@@ -181,15 +181,14 @@ describe("protocol version parity", () => {
 		expect(runModeSource).toContain("testArgs.pluginKey");
 	});
 
-	it("should hand the studio-cli bootstrap payload over the attribute the runner reads", ({
+	it("should hand the studio-cli bootstrap payload over the StringValue the runner reads", ({
 		expect,
 	}) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		const { bootstrap } = writeBootstrap();
 
-		expect(bootstrap).toContain(
-			`ReplicatedStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}",`,
-		);
+		expect(bootstrap).toContain(`carrier.Name = "${RUN_SIDE_CHANNEL_VALUE}"`);
+		expect(bootstrap).not.toContain(`SetAttribute("${RUN_SIDE_CHANNEL_VALUE}"`);
 	});
 });

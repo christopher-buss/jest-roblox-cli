@@ -74,7 +74,7 @@ return {
 		protocolVersion = 12,
 		runningWaitSeconds = 10,
 		runTestsAction = "run_tests",
-		sideChannelAttribute = "JestRobloxRunSideChannel",
+		sideChannelValue = "JestRobloxRunSideChannel",
 		vmHostReadyAttribute = "JestRobloxVmHostReady",
 	},
 	timeoutFormat = "Timed out after %gs, aborting tests. Raise test.projectTimeout",
