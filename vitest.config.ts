@@ -340,6 +340,9 @@ export default mergeConfig(
 						include: [`${LIVE_DIRECTORY}/**/*.spec.ts`],
 						pool: "forks",
 						retry: 0,
+						sequence: {
+							groupOrder: 2,
+						},
 						setupFiles,
 						testTimeout: 120_000,
 					},
