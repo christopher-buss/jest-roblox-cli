@@ -30,6 +30,7 @@ const PACKAGE_COUNTS = [10, 50, 200];
 describe(buildWorkspaceRunOptions, () => {
 	it("should benchmark the agreeing-packages consensus path", async ({ bench }) => {
 		await bench.compare(
+			// eslint-disable-next-line vitest/valid-title -- takes bench handles
 			...PACKAGE_COUNTS.map((count) => {
 				const perPackageConfigs = agreeingConfigs(count);
 				return bench(`${String(count)} packages`, () => {

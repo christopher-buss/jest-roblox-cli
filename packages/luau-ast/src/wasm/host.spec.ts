@@ -3,8 +3,8 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { Buffer } from "node:buffer";
 import { describe, it, vi } from "vitest";
 
-import { callWasm, instantiateWasm } from "./host.ts";
 import type { WasmHeap } from "./host.ts";
+import { callWasm, instantiateWasm } from "./host.ts";
 
 const WASM_HEADER = [0, 97, 115, 109, 1, 0, 0, 0];
 

@@ -15,8 +15,8 @@ export function createCoverageMap(
 		branchMap,
 		functionMap,
 	}: {
-		branchMap?: CoverageMapFile["branchMap"] | undefined;
-		functionMap?: CoverageMapFile["functionMap"] | undefined;
+		branchMap?: CoverageMapFile["branchMap"];
+		functionMap?: CoverageMapFile["functionMap"];
 	} = {},
 ): CoverageMapFile {
 	let coverageMap: CoverageMapFile = { statementMap };

@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 
 import type { LuauSpan } from "./ast-types.ts";
-import { createCompilerWasmRuntime } from "./wasm/compiler-runtime.ts";
 import type { CompilerWasmRuntime } from "./wasm/compiler-runtime.ts";
+import { createCompilerWasmRuntime } from "./wasm/compiler-runtime.ts";
 
 /** The optimization or debug setting accepted by the Luau compiler. */
 export type LuauCompileLevel = 0 | 1 | 2;

@@ -3,8 +3,8 @@ import { fromAny } from "@total-typescript/shoehorn";
 import type * as childProcess from "node:child_process";
 import * as path from "node:path";
 import process from "node:process";
-import { it as baseIt, describe, vi } from "vitest";
 import type { MockInstance } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";

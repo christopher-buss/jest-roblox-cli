@@ -1,9 +1,6 @@
 [env]
 _.file = { path = ".env" }
-_.path = [
-  '{{config_root}}/node_modules/.bin',
-  '{{cwd}}/node_modules/.bin',
-]
+_.path = ['{{config_root}}/node_modules/.bin', '{{cwd}}/node_modules/.bin']
 
 [tools]
 "github:jacktabscode/drillbit" = "0.2.0"

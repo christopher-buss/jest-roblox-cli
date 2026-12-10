@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { runnerFieldsSchema } from "./runner-fields.ts";
 
-describe("runnerFieldsSchema", () => {
+describe(runnerFieldsSchema, () => {
 	it("should keep a field of any shape for the parser to judge", ({ expect }) => {
 		expect.assertions(1);
 

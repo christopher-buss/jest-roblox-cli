@@ -4,8 +4,8 @@ import type { CoverageMap, SourceLocation } from "../../coverage-data/coverage-m
 import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
 import { resolveSourcePath } from "../../coverage-data/source-path.ts";
 import type { PositionResolver } from "./mapper.ts";
-import { fileStatementsFor, pendingListFor, pushPendingBranch } from "./pending.ts";
 import type { PendingCoverage, PendingStatement } from "./pending.ts";
+import { fileStatementsFor, pendingListFor, pushPendingBranch } from "./pending.ts";
 
 export interface SourceMapped {
 	coverageMap: CoverageMap;

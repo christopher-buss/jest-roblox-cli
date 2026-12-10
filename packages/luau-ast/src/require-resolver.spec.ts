@@ -3,8 +3,8 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { describe, it } from "vitest";
 
 import { fixtureCstParser } from "#test/helpers/unit/trees";
-import { createStringRequireResolver } from "./require-resolver.ts";
 import type { StringRequireResolution, StringRequireResolver } from "./require-resolver.ts";
+import { createStringRequireResolver } from "./require-resolver.ts";
 
 const ALIASES =
 	'return { luau = { aliases = { Shared = "./shared", ["Deep-Lib"] = "lib/deep", abs = "/abs/root" } } }\n';

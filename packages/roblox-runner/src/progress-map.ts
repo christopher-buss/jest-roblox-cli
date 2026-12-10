@@ -3,7 +3,7 @@ import { SortedMapInbox, type SortedMapInboxOptions } from "./sorted-map-inbox.t
 /**
  * SortedMap transport and decoding options for progress events.
  *
- * @template T
+ * @template T - The decoded type of a progress event.
  */
 export type ProgressMapOptions<T> = SortedMapInboxOptions<T>;
 
@@ -14,7 +14,7 @@ export type ProgressMapOptions<T> = SortedMapInboxOptions<T>;
  * Node-side aggregator. The map is never written from Node (the Luau tasks own
  * the writes), so this is the read counterpart to the work queue, kept minimal
  * and injectable (fake `httpClient`) for tests.
- * @template T
+ * @template T - The decoded type of a progress event.
  */
 export class ProgressMap<T> {
 	private readonly inbox: SortedMapInbox<T>;

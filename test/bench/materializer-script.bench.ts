@@ -30,6 +30,7 @@ const PACKAGE_COUNTS = [10, 50, 200];
 describe(generateMaterializerScript, () => {
 	it("should benchmark the materializer payload build", async ({ bench }) => {
 		await bench.compare(
+			// eslint-disable-next-line vitest/valid-title -- takes bench handles
 			...PACKAGE_COUNTS.map((count) => {
 				const inputs = materializerInputs(count);
 				return bench(`${String(count)} packages`, () => {

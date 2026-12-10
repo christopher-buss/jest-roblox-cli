@@ -1955,9 +1955,9 @@ describe(runProjectLayoutAsync, () => {
 	});
 
 	it.for([
-		"should call filterProjectsByFiles with cli files when --project is absent",
-		"should select the owner of a relative positional file",
-	])("%s", async (_value, { expect }) => {
+		"call filterProjectsByFiles with cli files when --project is absent",
+		"select the owner of a relative positional file",
+	])("should %s", async (_value, { expect }) => {
 		expect.assertions(1);
 
 		const { config, fileSystem, volume } = setupDefaults();

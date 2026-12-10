@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
 import { luauCompilerWasmBase64 } from "./compiler-embedded.ts";
-import { callWasm, instantiateWasm } from "./host.ts";
 import type { WasmModuleExports } from "./host.ts";
+import { callWasm, instantiateWasm } from "./host.ts";
 
 /** The raw JSON surface exposed by the compiler wrapper. */
 export interface CompilerWasmRuntime {

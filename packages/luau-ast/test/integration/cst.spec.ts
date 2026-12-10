@@ -34,7 +34,7 @@ function reverseKeys<T>(value: T): unknown {
 	);
 }
 
-describe("parseCst", () => {
+describe(parseCst, () => {
 	it("should print a zero-edit tree byte-identical to its source", ({ expect }) => {
 		expect.assertions(1);
 

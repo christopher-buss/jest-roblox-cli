@@ -1,9 +1,9 @@
-import { defineConfig, type OxlintConfig } from "oxlint";
+import type { OxlintConfig } from "oxlint";
 
 import { standaloneOxlint } from "./oxlint.shared.ts";
 
-export default defineConfig<OxlintConfig>({
-	...standaloneOxlint(
+const config: OxlintConfig = {
+	...(await standaloneOxlint(
 		{
 			name: "tools/jest-roblox-cli",
 			antiSlop: false,
@@ -48,9 +48,11 @@ export default defineConfig<OxlintConfig>({
 				"import/no-default-export": "off",
 			},
 		},
-	),
+	)),
 	options: {
 		typeAware: true,
 		typeCheck: false,
 	},
-});
+};
+
+export default config;

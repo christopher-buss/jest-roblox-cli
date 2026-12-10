@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import type { AstStatBlock, LuauSpan } from "./ast-types.ts";
 import { constructExpression, constructStatements } from "./cst/construct.ts";
 import type { CstBlock, CstExpr } from "./cst/cst.ts";
-import { materializeCst } from "./cst/materialize.ts";
 import type { CstParseResult } from "./cst/materialize.ts";
-import { createWasmRuntime, DEFECT_MARKER, PARSE_ERROR_MARKER } from "./wasm/parser-runtime.ts";
+import { materializeCst } from "./cst/materialize.ts";
 import type { WasmRuntime } from "./wasm/parser-runtime.ts";
+import { createWasmRuntime, DEFECT_MARKER, PARSE_ERROR_MARKER } from "./wasm/parser-runtime.ts";
 
 /** A comment's span; the encoder gives no text, only where it sits. */
 export interface CommentSpan {

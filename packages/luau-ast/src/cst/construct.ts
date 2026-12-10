@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
 import type { CstParseOptions } from "../parser.ts";
-import { forEachToken } from "./cst.ts";
 import type { CstBlock, CstExpr, CstNode, CstRoot } from "./cst.ts";
+import { forEachToken } from "./cst.ts";
 import type { CstParseResult } from "./materialize.ts";
 
 type ParseCst = (options: CstParseOptions) => CstParseResult;

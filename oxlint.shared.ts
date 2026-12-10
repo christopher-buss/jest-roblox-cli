@@ -34,11 +34,11 @@ const OXLINT_OVERRIDES: Array<OxlintOverride> = [
 	},
 ];
 
-export function standaloneOxlint(
+export async function standaloneOxlint(
 	options: OxlintFactoryOptions,
 	...userConfigs: Array<TypedOxlintConfigItem>
-): OxlintConfig {
-	const { options: _rootOnly, ...config } = isentinel(
+): Promise<OxlintConfig> {
+	const { options: _rootOnly, ...config } = await isentinel(
 		{ jsPlugins: false, roblox: false, ...options },
 		...userConfigs,
 	);

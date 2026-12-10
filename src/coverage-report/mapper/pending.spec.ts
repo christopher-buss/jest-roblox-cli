@@ -2,6 +2,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { describe, it } from "vitest";
 
+import type { PendingBranch } from "./pending.ts";
 import {
 	buildMappedResult,
 	createPendingCoverage,
@@ -9,7 +10,6 @@ import {
 	pendingListFor,
 	pushPendingBranch,
 } from "./pending.ts";
-import type { PendingBranch } from "./pending.ts";
 
 const span = { end: { column: 4, line: 2 }, start: { column: 0, line: 1 } };
 

@@ -11,7 +11,7 @@ import {
 
 /**
  * A phase's value and its duration in whole milliseconds.
- * @template T
+ * @template T - The type of the value the phase returned.
  */
 export interface TimedPhase<T> {
 	/** Rounded duration of the phase. */

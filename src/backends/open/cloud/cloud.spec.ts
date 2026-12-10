@@ -26,8 +26,8 @@ import type { ConfiguredJob } from "../../../executor/executor-types.ts";
 import type { prepareWorkStealingQueueAsync } from "../../../memory-store/work-stealing.ts";
 import type { JestResult } from "../../../types/jest-result-types.ts";
 import type { ParallelOption } from "../../interface.ts";
-import { OpenCloudBackend } from "./cloud.ts";
 import type { OpenCloudOptions } from "./cloud.ts";
+import { OpenCloudBackend } from "./cloud.ts";
 import type { OpenCloudDispatch } from "./dispatch.ts";
 
 interface RunnerStubOptions {

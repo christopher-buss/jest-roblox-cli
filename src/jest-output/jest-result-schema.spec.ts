@@ -16,7 +16,7 @@ function makeResult(testResults: Array<unknown>): Record<string, unknown> {
 	};
 }
 
-describe("jestResultSchema", () => {
+describe(jestResultSchema, () => {
 	it("should accept a result with its file and test results", ({ expect }) => {
 		expect.assertions(1);
 

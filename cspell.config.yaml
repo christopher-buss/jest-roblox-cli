@@ -28,46 +28,175 @@ words:
   - absolutize
   - absolutized
   - absolutizes
+  - apos
+  - arktype
+  - basenames
   - begincolumn
   - beginline
+  - buildid
+  - buildinfo
+  - bumpp
+  - childitem
+  - claudecode
+  - cmax
+  - codegen
+  - compoundassign
+  - confbox
+  - cooldown
   - covmap
+  - debugname
+  - dedup
+  - dedups
+  - depcruise
   - difftime
+  - dmaas
+  - dndebug
+  - doublestar
+  - effectful
+  - elocked
   - elseBlock
   - elseExpr
+  - elsebody
+  - elseifs
+  - emcc
+  - emscripten
+  - emsdk
+  - emxx
   - endcolumn
+  - endgroup
+  - esac
+  - fgrep
+  - findstr
   - fmod
   - foreachi
+  - forin
+  - freshable
   - frexp
+  - fwasm
+  - getenv
+  - getfenv
   - getmetatable
   - getn
   - gmatch
   - gsub
+  - hashids
+  - healthchecks
+  - highlightjs
+  - indexexpr
+  - indexname
+  - initialises
+  - injective
+  - inlines
   - instrumentability
   - instrumentable
+  - instrumenter
+  - internalid
+  - interp
+  - interpolatedstring
+  - interpstring
+  - ipairs
+  - isentinel
+  - jecs
+  - jsons
+  - killable
+  - koffi
   - languagemode
   - ldexp
   - lhsOperand
+  - localappdata
+  - localfunction
   - lockfiles
+  - luau
+  - luaurc
+  - lute
+  - makespan
   - materializer
   - maxn
+  - metatable
   - misresolution
+  - modelcontextprotocol
   - modf
+  - moonwave
   - mountless
+  - multiplace
   - newproxy
+  - normalisation
+  - normalised
+  - nosystem
+  - ntfy
+  - ocale
   - osascript
+  - oxlint
+  - pathext
+  - pathglob
+  - pcall
   - pesde
+  - pipefail
+  - pncat
   - pnpmfile
   - pnpmfiles
+  - prereq
+  - prereqs
+  - quasis
+  - randomised
   - randomseed
+  - rawequal
   - rawget
   - rawlen
+  - rawset
+  - rbxl
+  - rbxlx
+  - rbxm
   - rbxmx
+  - rbxtsc
+  - recognised
+  - rewalking
   - rhsOperand
+  - rojo
+  - serialise
+  - setfenv
+  - setmetatable
+  - sloptor
+  - smol
+  - statfunction
+  - statlocalfunction
+  - stylua
+  - syncback
+  - synthesised
+  - taskkill
+  - tempfail
   - thenBlock
   - thenExpr
+  - thenbody
+  - tinyrainbow
+  - tmpl
+  - tses
+  - tsgolint
+  - tsrs
+  - typealias
+  - typeassertion
+  - typedarrays
+  - typefunction
+  - typeguard
+  - typeguards
   - typetest
+  - unbash
   - uncompiled
+  - undefinedtype
+  - uninvoked
+  - unmappable
+  - unparseable
   - unprobed
+  - unrecognised
+  - unstarted
+  - unstub
   - upgraders
+  - vararg
+  - varargs
+  - watchexec
+  - worktree
+  - worktreeinclude
+  - worktrees
+  - worktrunk
   - writeback
   - xpcall

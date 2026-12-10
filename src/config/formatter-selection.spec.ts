@@ -79,7 +79,7 @@ describe(findGitHubActionsOptions, () => {
 	});
 });
 
-describe("formatterEntriesSchema", () => {
+describe(formatterEntriesSchema, () => {
 	it("should accept a formatter name or a name with options", ({ expect }) => {
 		expect.assertions(1);
 

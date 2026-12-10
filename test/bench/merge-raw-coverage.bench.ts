@@ -31,6 +31,7 @@ const FILE_COUNTS = [50, 200, 800];
 describe(mergeRawCoverage, () => {
 	it("should benchmark the additive merge", async ({ bench }) => {
 		await bench.compare(
+			// eslint-disable-next-line vitest/valid-title -- takes bench handles
 			...FILE_COUNTS.map((count) => {
 				const target = rawCoverage(count);
 				const source = rawCoverage(count);

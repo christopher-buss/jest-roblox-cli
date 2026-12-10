@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { streamingResultSchema } from "./streaming-summary.ts";
 
-describe("streamingResultSchema", () => {
+describe(streamingResultSchema, () => {
 	it("should reject a summary with no package", ({ expect }) => {
 		expect.assertions(1);
 

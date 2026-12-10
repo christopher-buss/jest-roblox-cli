@@ -174,18 +174,18 @@ describe("workspace coverage: collectCoverageFrom scopes instrumentation", () =>
 describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", () => {
 	it.skipIf(!rojoOnPath()).for([
 		{
-			name: "should instrument only the luauRoot-listed mounts, skipping vendored $path dirs",
+			name: "instrument only the luauRoot-listed mounts, skipping vendored $path dirs",
 			configure: (_sandbox: string) => {},
 		},
 		{
-			name: "should respect per-package coveragePathIgnorePatterns over workspace defaults",
+			name: "respect per-package coveragePathIgnorePatterns over workspace defaults",
 			configure: (sandbox: string) => {
 				writeVendoredMountConfig(sandbox, {
 					test: { coveragePathIgnorePatterns: ["**/vendored-packages/**"] },
 				});
 			},
 		},
-	])("$name", { timeout: RUN_TIMEOUT_MS + 5000 }, async ({ configure }, { expect }) => {
+	])("should $name", { timeout: RUN_TIMEOUT_MS + 5000 }, async ({ configure }, { expect }) => {
 		expect.assertions(5);
 
 		const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);

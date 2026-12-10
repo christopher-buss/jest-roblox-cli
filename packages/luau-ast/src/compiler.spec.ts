@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
-import { loadLuauCompiler } from "./compiler.ts";
 import type { LuauCompileFailure, LuauCompileSuccess } from "./compiler.ts";
+import { loadLuauCompiler } from "./compiler.ts";
 import type { CompilerWasmRuntime } from "./wasm/compiler-runtime.ts";
 
 describe(loadLuauCompiler, () => {

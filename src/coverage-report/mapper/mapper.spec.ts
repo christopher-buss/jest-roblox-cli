@@ -3,8 +3,8 @@ import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import { describe, it, type TestContext } from "vitest";
 
-import { createCoverageMap, span } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import type { CoverageMapFile, FileLocation } from "#test/helpers/unit/coverage-spec-mapper.ts";
+import { createCoverageMap, span } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { buildSourceMap } from "#test/helpers/unit/source-map.ts";
 import type { CoverageManifest } from "../../coverage-data/manifest/manifest.ts";

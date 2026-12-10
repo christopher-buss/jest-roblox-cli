@@ -1,6 +1,5 @@
 import { describe, expectTypeOf, it } from "vitest";
 
-import { loadLuauCompiler } from "./compiler.ts";
 import type {
 	LuauCompileFailure,
 	LuauCompileLevel,
@@ -9,6 +8,7 @@ import type {
 	LuauCompileResult,
 	LuauCompileSuccess,
 } from "./compiler.ts";
+import { loadLuauCompiler } from "./compiler.ts";
 
 describe("compiler interface", () => {
 	it("should constrain settings and discriminate compilation results", () => {

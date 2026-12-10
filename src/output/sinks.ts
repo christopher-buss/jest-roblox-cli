@@ -9,6 +9,7 @@ import {
 	resolveGitHubActions,
 } from "../formatters/github-actions.ts";
 import { formatJson, writeJsonFileAsync } from "../formatters/json.ts";
+import type { PackageGameOutput } from "../game-output/game-output.ts";
 import {
 	buildBatchGameOutput,
 	buildGroupedGameOutput,
@@ -18,7 +19,6 @@ import {
 	writeGameOutput,
 	writeGroupedGameOutput,
 } from "../game-output/game-output.ts";
-import type { PackageGameOutput } from "../game-output/game-output.ts";
 import type {
 	OutputSettings,
 	ProjectResult,

@@ -8,7 +8,7 @@ import { msToSecondsCeil } from "./shared.ts";
 /**
  * Queue transport and producer encoding policy.
  *
- * @template T
+ * @template T - The type of a queue item before it is encoded.
  */
 export interface WorkQueueWriterOptions<T> extends PacedConnection {
 	/**
@@ -34,7 +34,7 @@ export interface JsonWorkQueueWriterOptions extends PacedConnection {
 /**
  * Produces work without holding consumer claims.
  *
- * @template T
+ * @template T - The type of a queue item before it is encoded.
  */
 export interface WorkQueueWriter<T> {
 	/**
@@ -56,7 +56,7 @@ export interface WorkQueueWriter<T> {
 
 /**
  * Host-side queue control used by protocols that settle worker receipts.
- * @template T
+ * @template T - The type of a queue item before it is encoded.
  */
 export interface WorkQueueHost<T> extends WorkQueueWriter<T> {
 	/**
@@ -136,7 +136,7 @@ class OpenCloudWorkQueueWriter<T> implements WorkQueueHost<T> {
  * Create a producer for values already compatible with JSON.
  * @param options - Queue identity, transport and JSON payload lifetime.
  * @returns Queue writer retaining JSON payloads without a custom encoder.
- * @template T
+ * @template T - The JSON-compatible type of a queue item.
  */
 export function createJsonWorkQueueWriter<T>(
 	options: JsonWorkQueueWriterOptions,
@@ -148,7 +148,7 @@ export function createJsonWorkQueueWriter<T>(
  * Create a producer that can acknowledge opaque worker receipts.
  * @param options - Queue identity, transport and payload encoder.
  * @returns Queue producer with opaque worker-receipt acknowledgement.
- * @template T
+ * @template T - The type of a queue item before it is encoded.
  */
 export function createWorkQueueHost<T>(options: WorkQueueWriterOptions<T>): WorkQueueHost<T> {
 	return new OpenCloudWorkQueueWriter(options);
@@ -158,7 +158,7 @@ export function createWorkQueueHost<T>(options: WorkQueueWriterOptions<T>): Work
  * Create a producer using the supplied encoder.
  * @param options - Queue identity, transport and payload encoder.
  * @returns Queue writer using the supplied encoder.
- * @template T
+ * @template T - The type of a queue item before it is encoded.
  */
 export function createWorkQueueWriter<T>(options: WorkQueueWriterOptions<T>): WorkQueueWriter<T> {
 	return new OpenCloudWorkQueueWriter(options);

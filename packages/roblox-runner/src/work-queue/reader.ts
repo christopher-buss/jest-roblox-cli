@@ -7,7 +7,7 @@ import { dequeueOrEmptyAsync, msToSecondsCeil } from "./shared.ts";
 /**
  * Queue transport and consumer decoding policy.
  *
- * @template T
+ * @template T - The decoded type of a queue item.
  */
 export interface WorkQueueReaderOptions<T> extends PacedConnection {
 	/**
@@ -23,7 +23,7 @@ export interface WorkQueueReaderOptions<T> extends PacedConnection {
 /**
  * Decoded claim with its own acknowledgement operation.
  *
- * @template T
+ * @template T - The decoded type of a queue item.
  */
 export interface ClaimedBatch<T> {
 	/**
@@ -39,7 +39,7 @@ export interface ClaimedBatch<T> {
 /**
  * Claims work without interpreting empty queues as errors.
  *
- * @template T
+ * @template T - The decoded type of a queue item.
  */
 export interface WorkQueueReader<T> {
 	/**
@@ -106,7 +106,7 @@ class OpenCloudWorkQueueReader<T> implements WorkQueueReader<T> {
  * Bind transport and decoding to one work queue.
  * @param options - Queue identity, transport and payload decoder.
  * @returns Queue reader bound to the supplied transport and decoder.
- * @template T
+ * @template T - The decoded type of a queue item.
  */
 export function createWorkQueueReader<T>(options: WorkQueueReaderOptions<T>): WorkQueueReader<T> {
 	return new OpenCloudWorkQueueReader(options);

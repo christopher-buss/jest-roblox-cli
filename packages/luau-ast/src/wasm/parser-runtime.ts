@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { callWasm, instantiateWasm } from "./host.ts";
 import type { WasmModuleExports } from "./host.ts";
+import { callWasm, instantiateWasm } from "./host.ts";
 import { luauParserWasmBase64 } from "./parser-embedded.ts";
 
 export const PARSE_ERROR_MARKER = "";

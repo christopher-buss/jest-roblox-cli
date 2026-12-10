@@ -2,7 +2,6 @@ import { describe, expectTypeOf, it } from "vitest";
 
 import type { CstBlock, CstExpr } from "./cst/cst.ts";
 import type { CstParseResult } from "./cst/materialize.ts";
-import { loadLuauParser } from "./parser.ts";
 import type {
 	CstParseOptions,
 	LuauParser,
@@ -10,6 +9,7 @@ import type {
 	ParseResult,
 	ParseSuccess,
 } from "./parser.ts";
+import { loadLuauParser } from "./parser.ts";
 
 describe("parser interface", () => {
 	it("should separate success and diagnostics while retaining snippet types", () => {

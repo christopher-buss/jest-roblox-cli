@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { treeSchema } from "./project-schema.ts";
 
-describe("treeSchema", () => {
+describe(treeSchema, () => {
 	it("should preserve valid metadata and reject invalid roots and optional mounts", ({
 		expect,
 	}) => {

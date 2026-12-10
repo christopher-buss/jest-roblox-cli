@@ -3,8 +3,8 @@ import { ApiError, RateLimitError } from "@bedrock-rbx/ocale";
 import { describe, it, vi } from "vitest";
 
 import type { ScriptResult } from "./runner-types.ts";
-import { allocateTaskSlots, runTaskPoolAsync } from "./task-pool.ts";
 import type { TaskPoolBackoff, TaskPoolPlace } from "./task-pool.ts";
+import { allocateTaskSlots, runTaskPoolAsync } from "./task-pool.ts";
 
 type TaskRejection = Error | { readonly code: string };
 

@@ -4,6 +4,7 @@ import { assert, describe, it, vi } from "vitest";
 
 import { numberNode } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
+import type { CstNode, Token } from "./cst.ts";
 import {
 	forEachCstNode,
 	forEachToken,
@@ -13,7 +14,6 @@ import {
 	tokenBounds,
 	walkCst,
 } from "./cst.ts";
-import type { CstNode, Token } from "./cst.ts";
 
 function numberWithToken(token: Token): CstNode {
 	return fromAny({ ...numberNode(), token });

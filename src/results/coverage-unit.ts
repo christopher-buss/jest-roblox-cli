@@ -18,7 +18,7 @@ export interface CoverageUnitSettings {
 	coverageDirectory: string;
 	coveragePathIgnorePatterns?: Array<string> | undefined;
 	coverageReporters: Array<CoverageReporter>;
-	coverageThreshold?: ResolvedConfig["coverageThreshold"] | undefined;
+	coverageThreshold?: ResolvedConfig["coverageThreshold"];
 	rootDir: string;
 }
 

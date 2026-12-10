@@ -1,8 +1,8 @@
 import { describe, expectTypeOf, it } from "vitest";
 
 import type { AstExpr, AstStat, AstStatBlock } from "./ast-types.ts";
-import { visitBlock, visitExpression, visitStatement } from "./visit.ts";
 import type { LuauVisitor } from "./visit.ts";
+import { visitBlock, visitExpression, visitStatement } from "./visit.ts";
 
 describe("visitor interface", () => {
 	it("should type callbacks by node kind and require boolean descent decisions", () => {

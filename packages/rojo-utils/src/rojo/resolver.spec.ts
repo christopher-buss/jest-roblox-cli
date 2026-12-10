@@ -5,8 +5,8 @@ import { describe, it, type TestContext, vi } from "vitest";
 
 import { makeFileSystem } from "#test/helpers/unit/file-system";
 import type { FileSystem } from "../file-system.ts";
-import { FileRelation, NetworkType, RbxType, RojoResolver } from "./resolver.ts";
 import type { RojoResolverState } from "./resolver.ts";
+import { FileRelation, NetworkType, RbxType, RojoResolver } from "./resolver.ts";
 import type { RojoTree } from "./walker.ts";
 
 function project(tree: RojoTree, name = "Game"): string {

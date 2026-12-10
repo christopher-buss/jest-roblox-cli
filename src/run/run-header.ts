@@ -1,7 +1,7 @@
 import process from "node:process";
 
-import { isDefaultHumanFormatter } from "../config/formatter-selection.ts";
 import type { FormatterEntry } from "../config/formatter-selection.ts";
+import { isDefaultHumanFormatter } from "../config/formatter-selection.ts";
 import { formatRunHeader } from "../formatters/summary.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import { createStyles } from "../terminal/palette.ts";

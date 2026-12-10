@@ -1,6 +1,6 @@
 import type { LuauSpan } from "../ast-types.ts";
-import { forEachCstNode, isCstNode, tokenBounds, walkCst } from "./cst.ts";
 import type { CstNode, Token } from "./cst.ts";
+import { forEachCstNode, isCstNode, tokenBounds, walkCst } from "./cst.ts";
 
 /**
  * Text printed in a node's place. The node's outer trivia stays on both

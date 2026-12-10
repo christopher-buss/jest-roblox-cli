@@ -27,7 +27,7 @@ export interface ResolveCredentialsInput {
  * by value below (`normalize(overrides?.[field])`), so a present-but-undefined
  * key behaves exactly like an absent one, and callers forwarding optional CLI
  * flags would otherwise need a conditional spread per field.
- * @template T
+ * @template T - The type whose properties become optional.
  */
 type Tolerant<T> = { [K in keyof T]?: T[K] | undefined };
 

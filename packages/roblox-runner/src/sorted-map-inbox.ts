@@ -7,7 +7,7 @@ import { createStorageClient } from "./client-options.ts";
 /**
  * Transport and decoding policy for one run-owned SortedMap.
  *
- * @template T
+ * @template T - The decoded type of a map value.
  */
 export interface SortedMapInboxOptions<T> extends PacedConnection {
 	/**
@@ -23,7 +23,7 @@ export interface SortedMapInboxOptions<T> extends PacedConnection {
 /**
  * Decoded value paired with the key the consumer acknowledges.
  *
- * @template T
+ * @template T - The decoded type of a map value.
  */
 export interface SortedMapEntry<T> {
 	/**
@@ -42,7 +42,7 @@ const PAGE_SIZE = 100;
  * Host side of a MemoryStore SortedMap the Luau tasks write: list every entry
  * with its key, and delete the ones consumed. Injectable (fake `httpClient`)
  * for tests.
- * @template T
+ * @template T - The decoded type of a map value.
  */
 export class SortedMapInbox<T> {
 	private readonly decode: (value: JSONValue) => T;

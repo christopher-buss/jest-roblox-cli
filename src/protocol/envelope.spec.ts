@@ -21,7 +21,7 @@ describe(encodeRunFailure, () => {
 	});
 });
 
-describe("taskEnvelopeSchema", () => {
+describe(taskEnvelopeSchema, () => {
 	it("should reject a scope other than batch", ({ expect }) => {
 		expect.assertions(1);
 

@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 
+import type { CstEdits, CstNode, LuauParser, RenameOptions, SourceBytes } from "./index.ts";
 import {
 	createCstEdits,
 	indexSourceBytes,
@@ -7,7 +8,6 @@ import {
 	printCst,
 	renameBinding,
 } from "./index.ts";
-import type { CstEdits, CstNode, LuauParser, RenameOptions, SourceBytes } from "./index.ts";
 
 describe("package interface", () => {
 	it("should retain parser, editing, printing and byte-index signatures", () => {

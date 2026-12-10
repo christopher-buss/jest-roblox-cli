@@ -28,8 +28,8 @@ import {
 	type RunPayloadRequest,
 	type StudioDispatch,
 } from "./plugin-payload.ts";
-import { nodeWebSocketServerFactory } from "./web-socket-server-factory.ts";
 import type { WebSocketServerFactory } from "./web-socket-server-factory.ts";
+import { nodeWebSocketServerFactory } from "./web-socket-server-factory.ts";
 
 interface StudioOptions {
 	port: number;

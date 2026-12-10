@@ -6,13 +6,13 @@ import process from "node:process";
 import { pickCoverageSettings } from "../config/coverage-settings.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { requireRojoProject } from "../config/rojo-project.ts";
-import { toBuildManifestFiles } from "../coverage-data/build-manifest.ts";
 import type {
 	BuildManifestArtifact,
 	BuildManifestFileRecord,
 	BuildManifestProject,
 	CoverageArtifacts,
 } from "../coverage-data/build-manifest.ts";
+import { toBuildManifestFiles } from "../coverage-data/build-manifest.ts";
 import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
 import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
@@ -36,8 +36,8 @@ import { narrowConfiguredRoots } from "./luau-roots.ts";
 import type { NarrowedMount } from "./narrow-roots.ts";
 import type { ShadowTree } from "./shadow-tree.ts";
 import { createCoverageManifest, prepareShadowTree } from "./shadow-tree.ts";
-import { createShadowLayout } from "./spine.ts";
 import type { ShadowBake } from "./spine.ts";
+import { createShadowLayout } from "./spine.ts";
 
 const INPUT_DIGEST_PATH = `${WORK_DIRECTORY}/input-digests`;
 

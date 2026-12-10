@@ -17,13 +17,13 @@ import type { CapacitySubmitClientOptions } from "./capacity-submit-client.ts";
 import { createCapacitySubmitClient } from "./capacity-submit-client.ts";
 import { createSubmitRequestOptions } from "./client-options.ts";
 import type { ExecuteScriptOptions, RunnerCredentials } from "./runner-types.ts";
+import type { SubmitBudgetController } from "./submit-budget.ts";
 import {
 	combineSubmitSignals,
 	createSubmitBudgetController,
 	pauseBudgetWhileWaiting,
 	waitForSubmitRetryAsync,
 } from "./submit-budget.ts";
-import type { SubmitBudgetController } from "./submit-budget.ts";
 import { isEdgeRateLimited, refuseUnfitWait, toSubmitError } from "./submit-diagnosis.ts";
 import { buildTaskParameters } from "./task-envelope.ts";
 

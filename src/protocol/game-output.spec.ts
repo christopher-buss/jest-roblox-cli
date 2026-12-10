@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { gameOutputEntriesSchema } from "./game-output.ts";
 
-describe("gameOutputEntriesSchema", () => {
+describe(gameOutputEntriesSchema, () => {
 	it("should decode a captured message list", ({ expect }) => {
 		expect.assertions(1);
 

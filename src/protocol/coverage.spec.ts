@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { perTestCoverageSchema } from "./coverage.ts";
 
-describe("perTestCoverageSchema", () => {
+describe(perTestCoverageSchema, () => {
 	it("should accept the records the runner reports", ({ expect }) => {
 		expect.assertions(1);
 

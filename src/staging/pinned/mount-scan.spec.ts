@@ -2,8 +2,8 @@ import type { MemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
-import { describe, it, vi } from "vitest";
 import type { MockInstance } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { configErrorLike } from "#test/helpers/unit/run-config-error.ts";
