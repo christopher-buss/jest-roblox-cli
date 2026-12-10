@@ -15,17 +15,10 @@ watchexec = "2.8.0"
 [tasks.dev]
 description = "Starts the Rojo server and compiler in watch mode"
 alias = "d"
-depends = [
-  "watch-drillbit",
-  "compile --watch",
-  "serve" 
-]
+depends = ["watch-drillbit", "compile --watch", "serve"]
 
 [tasks.drillbit]
-run = [
-  "pnpm build:plugin",
-  "drillbit" 
-]
+run = ["pnpm build:plugin", "drillbit"]
 # `plugin/JestRobloxRunner.rbxm` and `plugin/src/version.luau` are build outputs;
 # watching them would re-trigger this task on its own output.
 sources = [
@@ -35,7 +28,7 @@ sources = [
   "plugin/host/**/*.luau",
   "plugin/plugin.project.json",
   "plugin/src/init.server.luau",
-  "plugin/src/test-in-run-mode.server.luau"
+  "plugin/src/test-in-run-mode.server.luau",
 ]
 
 [tasks.watch-drillbit]

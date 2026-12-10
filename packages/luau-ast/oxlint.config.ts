@@ -4,11 +4,7 @@ export default standaloneOxlint({
 	name: "packages/luau-ast",
 	antiSlop: false,
 	configDirectory: import.meta.dirname,
-	ignores: [
-		"**/out-tsc/**/*",
-		"src/wasm/compiler-embedded.ts",
-		"src/wasm/parser-embedded.ts",
-	],
+	ignores: ["**/out-tsc/**/*", "src/wasm/compiler-embedded.ts", "src/wasm/parser-embedded.ts"],
 	jsdoc: true,
 	test: {
 		vitest: {
