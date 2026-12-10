@@ -9,6 +9,7 @@ import {
 	createFakeSleep,
 	type FakeHttpClient,
 } from "@bedrock-rbx/ocale/testing";
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
@@ -147,6 +148,24 @@ function mockCapacityBlocked(http: FakeHttpClient): void {
 		}),
 	);
 	http.mockResponse({ body: { state: "PROCESSING" }, status: 200 });
+}
+
+function createLockoutStore({ onTestFinished }: Pick<TestContext, "onTestFinished">) {
+	vi.useFakeTimers({ now: new Date("2026-09-22T12:00:51Z") });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+	return { directory: "/state", fileSystem: createMemoryFileSystem({}, "/").fileSystem };
+}
+
+function makeLockoutRunner(
+	httpClient: FakeHttpClient,
+	quotaLockout: OcaleRunnerOptions["quotaLockout"],
+): OcaleRunner {
+	return new OcaleRunner(
+		{ apiKey: "test-key", placeId: "456", universeId: "123" },
+		{ httpClient, quotaLockout, readFile: () => rbxlBuffer(), sleep: createFakeSleep() },
+	);
 }
 
 function makeRunner(httpClient: FakeHttpClient) {
@@ -1014,6 +1033,99 @@ describe(OcaleRunner, () => {
 				timeoutSeconds: 1,
 				updateTime: "2026-01-01T00:00:00.000Z",
 			});
+		});
+	});
+
+	describe("quota lockout", () => {
+		it("should remember a quota refusal and refuse the next create without a request", async ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(3);
+
+			const quotaLockout = createLockoutStore({ onTestFinished });
+			const http = createFakeHttpClient();
+			http.mockError(
+				new RateLimitError("Rate limited", {
+					code: "RESOURCE_EXHAUSTED",
+					responseHeaders: { "retry-after": "1856" },
+					retryAfterSeconds: 1856,
+					statusCode: 429,
+				}),
+			);
+			const run = { placeVersion: 7, script: "return 1", timeout: 30_000 };
+			await rejectionOfAsync(makeLockoutRunner(http, quotaLockout).executeScriptAsync(run));
+			vi.advanceTimersByTime(56_000);
+			const requestsBefore = http.requests.length;
+
+			const caught = await rejectionOfAsync(
+				makeLockoutRunner(http, quotaLockout).executeScriptAsync(run),
+			);
+
+			expect(http.requests).toHaveLength(requestsBefore);
+			expect(caught.message).toContain("this run created no task");
+			expect(caught).toHaveProperty("evidence", {
+				code: undefined,
+				headers: {},
+				kind: "create-quota",
+				placeVersion: 7,
+				retryAfterSeconds: 1800,
+				timeoutSeconds: 30,
+				unlockTime: "2026-09-22T12:31:47.000Z",
+			});
+		});
+
+		it("should create a task once the remembered refusal has ended", async ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(1);
+
+			const quotaLockout = createLockoutStore({ onTestFinished });
+			const http = createFakeHttpClient();
+			http.mockError(
+				new RateLimitError("Rate limited", {
+					code: "RESOURCE_EXHAUSTED",
+					retryAfterSeconds: 120,
+					statusCode: 429,
+				}),
+			);
+			const run = { placeVersion: 7, script: "return 1", timeout: 30_000 };
+			await rejectionOfAsync(makeLockoutRunner(http, quotaLockout).executeScriptAsync(run));
+			vi.advanceTimersByTime(121_000);
+			const requestsBefore = http.requests.length;
+			await rejectionOfAsync(makeLockoutRunner(http, quotaLockout).executeScriptAsync(run));
+
+			expect(http.requests.length).toBeGreaterThan(requestsBefore);
+		});
+
+		it.for([
+			{
+				name: "a dmaas refusal within the per-minute window",
+				refusal: { code: "RESOURCE_EXHAUSTED", retryAfterSeconds: 60 },
+			},
+			{
+				name: "an edge refusal",
+				refusal: {
+					details: { errors: [{ code: 0, message: "" }] },
+					retryAfterSeconds: 1856,
+				},
+			},
+		])("should not remember $name", async ({ refusal }, { expect, onTestFinished }) => {
+			expect.assertions(2);
+
+			const quotaLockout = createLockoutStore({ onTestFinished });
+			const http = createFakeHttpClient();
+			http.mockError(new RateLimitError("Rate limited", { ...refusal, statusCode: 429 }));
+			const run = { placeVersion: 7, script: "return 1", timeout: 30_000 };
+			const first = await rejectionOfAsync(
+				makeLockoutRunner(http, quotaLockout).executeScriptAsync(run),
+			);
+			const requestsBefore = http.requests.length;
+			await rejectionOfAsync(makeLockoutRunner(http, quotaLockout).executeScriptAsync(run));
+
+			expect(first.name).toBe("TaskQuotaError");
+			expect(http.requests.length).toBeGreaterThan(requestsBefore);
 		});
 	});
 

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, it, vi } from "vitest";
 
 import { resolveOpenCloudBaseUrl, resolveRunnerOptions } from "./environment.ts";
@@ -77,15 +78,52 @@ describe("the retry override", () => {
 });
 
 describe(resolveRunnerOptions, () => {
-	it("should carry the base URL and retry overrides", ({ expect }) => {
-		expect.assertions(1);
+	it("should carry the base URL, retry and quota state overrides", ({ expect }) => {
+		expect.assertions(2);
 
 		vi.stubEnv("JEST_ROBLOX_OPEN_CLOUD_BASE_URL", "https://apis.example.test/");
 		vi.stubEnv("JEST_ROBLOX_OCALE_MAX_RETRIES", "8");
 
-		expect(resolveRunnerOptions()).toStrictEqual({
-			baseUrl: "https://apis.example.test",
-			maxRetries: 8,
-		});
+		vi.stubEnv("JEST_ROBLOX_QUOTA_STATE_DIR", "/state/quota");
+		const { quotaLockout, ...options } = resolveRunnerOptions();
+
+		expect(options).toStrictEqual({ baseUrl: "https://apis.example.test", maxRetries: 8 });
+		expect(quotaLockout!.directory).toBe(path.resolve("/state/quota"));
+	});
+});
+
+describe("the quota state folder", () => {
+	it("should keep quota refusals in a jest-roblox folder under the OS temp folder", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		vi.stubEnv("JEST_ROBLOX_QUOTA_STATE_DIR", "");
+
+		expect(
+			resolveRunnerOptions().quotaLockout!.directory.endsWith(
+				path.join("jest-roblox", "quota"),
+			),
+		).toBeTrue();
+	});
+
+	it("should treat a blank JEST_ROBLOX_QUOTA_STATE_DIR as unset", ({ expect }) => {
+		expect.assertions(1);
+
+		vi.stubEnv("JEST_ROBLOX_QUOTA_STATE_DIR", " ".repeat(3));
+
+		expect(
+			resolveRunnerOptions().quotaLockout!.directory.endsWith(
+				path.join("jest-roblox", "quota"),
+			),
+		).toBeTrue();
+	});
+
+	it("should use the folder JEST_ROBLOX_QUOTA_STATE_DIR names", ({ expect }) => {
+		expect.assertions(1);
+
+		vi.stubEnv("JEST_ROBLOX_QUOTA_STATE_DIR", "/state/quota");
+
+		expect(resolveRunnerOptions().quotaLockout!.directory).toBe(path.resolve("/state/quota"));
 	});
 });

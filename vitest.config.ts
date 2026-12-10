@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import type { TestProjectInlineConfiguration, ViteUserConfig } from "vitest/config";
 import { configDefaults, defaultExclude, defineConfig, mergeConfig } from "vitest/config";
 
@@ -37,6 +39,8 @@ const STUDIO_SPEC = "test/e2e/cli/workspace-studio-cli.spec.ts";
 
 const SANDBOX_EXCLUDE = ["**/.tmp", "**/.tmp/**"];
 
+const QUOTA_STATE_DIR = join(tmpdir(), "jest-roblox", "quota-vitest", randomUUID());
+
 const e2eTest = {
 	benchmark: {
 		include: [],
@@ -44,6 +48,7 @@ const e2eTest = {
 	env: {
 		// Blank the live flag so a misfiled live spec cannot use CI credentials.
 		JEST_ROBLOX_LIVE: "",
+		JEST_ROBLOX_QUOTA_STATE_DIR: QUOTA_STATE_DIR,
 	},
 	globalSetup: ["./test/helpers/e2e/global-setup.ts"],
 	hookTimeout: 30_000,
@@ -186,6 +191,7 @@ const unitProject = {
 			JEST_ROBLOX_OCALE_MAX_RETRIES: "",
 			JEST_ROBLOX_OPEN_CLOUD_BASE_URL: "",
 			JEST_ROBLOX_PLACE_ID: "",
+			JEST_ROBLOX_QUOTA_STATE_DIR: QUOTA_STATE_DIR,
 			JEST_ROBLOX_STUDIO_DISCOVERY: "",
 			JEST_ROBLOX_STUDIO_HOME: "",
 			JEST_ROBLOX_UNIVERSE_ID: "",
@@ -276,6 +282,7 @@ export default mergeConfig(
 						env: {
 							GITHUB_ACTIONS: "",
 							JEST_ROBLOX_LUTE_PATH: "",
+							JEST_ROBLOX_QUOTA_STATE_DIR: QUOTA_STATE_DIR,
 							JITI_ALIAS: JITI_SOURCE_ALIAS,
 						},
 						include: ["test/integration/**/*.spec.ts"],
@@ -329,6 +336,7 @@ export default mergeConfig(
 						benchmark: {
 							include: [],
 						},
+						fileParallelism: false,
 						include: [`${LIVE_DIRECTORY}/**/*.spec.ts`],
 						pool: "forks",
 						retry: 0,

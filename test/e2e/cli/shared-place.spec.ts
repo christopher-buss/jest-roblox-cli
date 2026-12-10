@@ -150,6 +150,45 @@ describe.skipIf(!rojoOnPath())("an ordinary Open Cloud run on a Shared Place", (
 		expect(output).toContain("retry-after: 1856");
 	});
 
+	it("should refuse a later run without a task create while a recorded refusal lasts", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const quotaStateDirectory = path.join(createRbxtsFixtureSandbox(RBXTS_FIXTURE), "quota");
+		const quotaState = { JEST_ROBLOX_QUOTA_STATE_DIR: quotaStateDirectory };
+
+		const refusing = await startFakeOpenCloudServerAsync(
+			[{ jestOutput: buildMixedOutput(buildPassingPayload()) }],
+			{
+				submitFailures: [
+					{
+						body: { code: "RESOURCE_EXHAUSTED", message: "dmaas (Too Many Requests)" },
+						headers: { "retry-after": "1856" },
+						status: 429,
+					},
+				],
+			},
+		);
+		await runCliAsync([], {
+			cwd: createRbxtsFixtureSandbox(RBXTS_FIXTURE),
+			env: { ...createOpenCloudEnvironment(refusing.baseUrl), ...quotaState },
+		});
+		const server = await startFakeOpenCloudServerAsync([
+			{ jestOutput: buildMixedOutput(buildPassingPayload()) },
+		]);
+
+		const result = await runCliAsync([], {
+			cwd: createRbxtsFixtureSandbox(RBXTS_FIXTURE),
+			env: { ...createOpenCloudEnvironment(server.baseUrl), ...quotaState },
+		});
+
+		expect(result.exitCode, `stderr: ${result.stderr}`).toBe(3);
+		expect(server.requests).toBeEmpty();
+		expect(result.stderr).toContain("kind: create-quota");
+		expect(result.stderr).toMatch(/unlockTime: \d{4}-\d{2}-\d{2}T/);
+	});
+
 	it("should retry a create the edge rate limit refused before dmaas saw it", async ({
 		expect,
 	}) => {

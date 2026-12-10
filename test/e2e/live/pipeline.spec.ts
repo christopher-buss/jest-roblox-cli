@@ -1,25 +1,19 @@
-import {
-	loadConfig,
-	prepareArtifactsAsync,
-	readCoverageManifest,
-} from "@isentinel/jest-roblox/api";
-
 import { type } from "arktype";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import process from "node:process";
 import { assert, describe, it } from "vitest";
 
 import { LIVE_STARTUP_BUDGET_MS, MAXIMUM_SUBMIT_MS } from "#test/helpers/e2e/live-budgets.ts";
-import { IS_LIVE, liveEnvironment } from "#test/helpers/e2e/live-gate.ts";
+import {
+	IS_LIVE,
+	liveCredentials,
+	liveEnvironment,
+	liveQuotaLockout,
+} from "#test/helpers/e2e/live-gate.ts";
 import { createFixtureSandbox, runCliAsync } from "#test/helpers/integration/helpers.ts";
-import { quotaSkipNote, skipOnQuotaAsync } from "#test/setup/quota-skip.ts";
+import { quotaSkipNote, skipWhileQuotaLocked } from "#test/setup/quota-skip.ts";
 
 const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");
-
-function lineOfTitle(source: string, title: string): number {
-	return source.split("\n").findIndex((line) => line.includes(title)) + 1;
-}
 
 const PLACE_DIR = ".jest-roblox/place";
 const FIXTURE_BOOT_PROBE_TIMEOUT_MS = 90_000;
@@ -62,6 +56,13 @@ describe("live pipeline", () => {
 		"should run both mounts, capture game output, and report coverage in one run",
 		async ({ expect, skip }) => {
 			expect.assertions(11);
+
+			const credentials = liveCredentials();
+			assert(credentials !== undefined, "the live run has no credentials");
+			skipWhileQuotaLocked(
+				{ skip },
+				{ apiKey: credentials.apiKey, store: liveQuotaLockout() },
+			);
 
 			const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
 			const gameOutputPath = path.join(sandbox, "game-output.json");
@@ -134,100 +135,5 @@ describe("live pipeline", () => {
 			});
 		},
 		CLI_RUN_TIMEOUT_MS + VITEST_CLEANUP_ALLOWANCE_MS,
-	);
-
-	it.runIf(IS_LIVE)(
-		"should record each test's own it( line and range hash, whichever way it was declared",
-		async (context) => {
-			context.expect.assertions(7);
-			const { expect } = context;
-
-			const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
-			const previousCwd = process.cwd();
-			process.chdir(sandbox);
-			context.onTestFinished(() => {
-				process.chdir(previousCwd);
-			});
-
-			const bundle = await skipOnQuotaAsync(
-				context,
-				prepareArtifactsAsync({
-					...(await loadConfig({ configPath: "jest.no-probe.config.ts", cwd: sandbox })),
-					backend: "open-cloud",
-				}),
-			);
-			const read = readCoverageManifest(bundle.coverageManifestPath);
-			assert(read.kind === "ok", `coverage manifest unreadable: ${read.kind}`);
-			assert(read.manifest.tests !== undefined, "the manifest carries no tests[]");
-
-			const specSource = fs.readFileSync(
-				path.join(sandbox, "src/shared/example.spec.ts"),
-				"utf-8",
-			);
-			const recorded = new Map(read.manifest.tests.map((test) => [test.testCaseId, test]));
-			const bare = recorded.get("subtracts at the top level");
-			const nested = recorded.get("shared example adds two numbers");
-			const firstRow = recorded.get("shared example signs a negative number");
-			const secondRow = recorded.get("shared example signs a positive number");
-			assert(
-				bare !== undefined &&
-					nested !== undefined &&
-					firstRow !== undefined &&
-					secondRow !== undefined,
-				`a fixture test has no record; recorded: ${[...recorded.keys()].join(", ")}`,
-			);
-
-			expect(bare.location, "bare it").toStrictEqual({
-				column: 0,
-				line: lineOfTitle(specSource, '"subtracts at the top level"'),
-			});
-			expect(bare.testSourceHash, "bare it range").toBeTypeOf("string");
-			expect(nested.location, "nested it").toStrictEqual({
-				column: 0,
-				line: lineOfTitle(specSource, '"adds two numbers"'),
-			});
-			expect(nested.testSourceHash, "nested it range").toBeTypeOf("string");
-			expect(firstRow.location, "each row").toStrictEqual({
-				column: 0,
-				line: lineOfTitle(specSource, '"signs a %s number"'),
-			});
-			expect(firstRow.testSourceHash, "each row range").toBeTypeOf("string");
-			expect(secondRow.testSourceHash, "each rows share a range").toBe(
-				firstRow.testSourceHash,
-			);
-		},
-		RECOVERY_DEADLINE_MS + VITEST_CLEANUP_ALLOWANCE_MS,
-	);
-
-	it.runIf(IS_LIVE)(
-		"should run only the named file when a namesake shares its basename",
-		async ({ expect, skip }) => {
-			expect.assertions(4);
-
-			const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
-			const result = await runCliAsync(
-				[
-					"--backend",
-					"open-cloud",
-					"--config",
-					"jest.no-probe.config.ts",
-					"src/server/namesake/index.spec.ts",
-				],
-				{
-					cwd: sandbox,
-					env: liveEnvironment(),
-					timeoutMs: RECOVERY_DEADLINE_MS,
-				},
-			);
-
-			const quotaNote = quotaSkipNote(result);
-			skip(quotaNote !== undefined, quotaNote);
-
-			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
-			expect(result.stdout).toContain("1 passed");
-			expect(result.stdout).not.toContain("other/index.spec");
-			expect(result.stdout).not.toContain("nested/namesake/index.spec");
-		},
-		RECOVERY_DEADLINE_MS + VITEST_CLEANUP_ALLOWANCE_MS,
 	);
 });

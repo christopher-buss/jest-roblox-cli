@@ -1,9 +1,14 @@
 import type { OcaleRunnerOptions } from "@isentinel/roblox-runner";
 
+import os from "node:os";
+import path from "node:path";
 import process from "node:process";
+
+import { nodeFileSystem } from "../../../utils/file-system.ts";
 
 const BASE_URL_ENV = "JEST_ROBLOX_OPEN_CLOUD_BASE_URL";
 const MAX_RETRIES_ENV = "JEST_ROBLOX_OCALE_MAX_RETRIES";
+const QUOTA_STATE_DIR_ENV = "JEST_ROBLOX_QUOTA_STATE_DIR";
 
 export function resolveOpenCloudBaseUrl(): string | undefined {
 	const override = process.env[BASE_URL_ENV]?.trim();
@@ -25,7 +30,15 @@ export function resolveRunnerOptions(): OcaleRunnerOptions {
 	return {
 		baseUrl,
 		maxRetries,
+		quotaLockout: { directory: resolveQuotaStateDirectory(), fileSystem: nodeFileSystem },
 	};
+}
+
+function resolveQuotaStateDirectory(): string {
+	const override = process.env[QUOTA_STATE_DIR_ENV]?.trim();
+	return override === undefined || override === ""
+		? path.join(os.tmpdir(), "jest-roblox", "quota")
+		: path.resolve(override);
 }
 
 function resolveOcaleMaxRetries(): number | undefined {

@@ -1,4 +1,6 @@
 import { TaskQuotaError } from "@isentinel/roblox-runner";
+import type { QuotaLockoutScope } from "@isentinel/roblox-runner/testing/unit";
+import { readQuotaLockout } from "@isentinel/roblox-runner/testing/unit";
 
 import type { TestContext } from "vitest";
 
@@ -21,8 +23,7 @@ export function quotaSkipNote(result: CliResult): string | undefined {
 		return undefined;
 	}
 
-	const unlockTime = UNLOCK_TIME_PATTERN.exec(result.stderr)?.[1] ?? "an unknown time";
-	return `${NOTE_PREFIX} Roblox refused the task create until ${unlockTime}`;
+	return refusalNote(UNLOCK_TIME_PATTERN.exec(result.stderr)?.[1] ?? "an unknown time");
 }
 
 export async function skipOnQuotaAsync<T>(context: TestContext, run: Promise<T>): Promise<T> {
@@ -35,10 +36,22 @@ export async function skipOnQuotaAsync<T>(context: TestContext, run: Promise<T>)
 	}
 }
 
+export function skipWhileQuotaLocked(
+	context: Pick<TestContext, "skip">,
+	{ apiKey, store }: QuotaLockoutScope,
+): void {
+	const lockout = readQuotaLockout(store, apiKey);
+	context.skip(lockout !== undefined, refusalNote(lockout?.unlockTime ?? ""));
+}
+
+function refusalNote(unlockTime: string): string {
+	return `${NOTE_PREFIX} Roblox refused the task create until ${unlockTime}`;
+}
+
 function quotaErrorNote(err: unknown): string | undefined {
 	if (!(err instanceof TaskQuotaError)) {
 		return undefined;
 	}
 
-	return `${NOTE_PREFIX} Roblox refused the task create until ${err.evidence.unlockTime}`;
+	return refusalNote(err.evidence.unlockTime);
 }

@@ -11,6 +11,7 @@ import { CloudUploads } from "./cloud-uploads.ts";
 import { readPlaceFile } from "./file-system.ts";
 import type { PollContext } from "./poll-diagnosis.ts";
 import { describeTaskFailure, resolveBudgets } from "./poll-diagnosis.ts";
+import type { QuotaLockoutScope, QuotaLockoutStore } from "./quota-lockout.ts";
 import type {
 	ExecuteScriptOptions,
 	RemoteRunner,
@@ -19,6 +20,7 @@ import type {
 	UploadPlaceOptions,
 	UploadPlaceResult,
 } from "./runner-types.ts";
+import { refuseRememberedLockout, rememberQuotaRefusal } from "./submit-diagnosis.ts";
 import { completedResult } from "./task-envelope.ts";
 import { TaskReads } from "./task-reads.ts";
 import { toExecutionError } from "./task-stall-error.ts";
@@ -47,6 +49,12 @@ export interface OcaleRunnerOptions extends Pick<
 	 */
 	pollDelay?: (elapsedMs: number) => number;
 	/**
+	 * Where to remember a task-create quota refusal. While a recorded refusal
+	 * is in force, a task create fails with `TaskQuotaError` and sends no
+	 * request. Off when unset.
+	 */
+	quotaLockout?: QuotaLockoutStore | undefined;
+	/**
 	 * Supply place bytes without accessing the host filesystem.
 	 */
 	readFile?: (filePath: string) => buffer.Buffer;
@@ -62,6 +70,7 @@ interface TaskObservation extends PollContext {
  * Uploads places and observes remote tasks without duplicating accepted work.
  */
 export class OcaleRunner implements RemoteRunner {
+	private readonly quotaLockout: QuotaLockoutScope | undefined;
 	private readonly reads: TaskReads;
 	private readonly submission: TaskSubmission;
 	private readonly uploads: CloudUploads;
@@ -77,6 +86,8 @@ export class OcaleRunner implements RemoteRunner {
 			credentials,
 			luau,
 		});
+		const store = options?.quotaLockout;
+		this.quotaLockout = store === undefined ? undefined : { apiKey: credentials.apiKey, store };
 		this.uploads = new CloudUploads({
 			credentials,
 			places: new PlacesClient(clientOptions),
@@ -100,7 +111,7 @@ export class OcaleRunner implements RemoteRunner {
 		const budgets = resolveBudgets(options.timeout, options.pollBudget);
 		const deadlineMs = startTime + budgets.pollBudgetMs;
 
-		const submitted = await this.submission.submitAsync(options, {
+		const submitted = await this.submitOnceUnlockedAsync(options, {
 			deadlineMs,
 			timeoutSeconds: budgets.timeoutSeconds,
 		});
@@ -151,6 +162,24 @@ export class OcaleRunner implements RemoteRunner {
 			...context,
 			observationSignal: signal,
 			pollBudgetMs: context.recoveryPollBudgetMs,
+		});
+	}
+
+	private async submitOnceUnlockedAsync(
+		options: ExecuteScriptOptions,
+		budget: { deadlineMs: number; timeoutSeconds: number },
+	): Promise<LuauExecutionTask> {
+		const quota = this.quotaLockout;
+		if (quota === undefined) {
+			return this.submission.submitAsync(options, budget);
+		}
+
+		refuseRememberedLockout(quota, {
+			placeVersion: options.placeVersion,
+			timeoutSeconds: budget.timeoutSeconds,
+		});
+		return this.submission.submitAsync(options, budget).catch((err) => {
+			throw rememberQuotaRefusal(err, quota);
 		});
 	}
 

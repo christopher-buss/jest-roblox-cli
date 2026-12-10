@@ -264,6 +264,11 @@ fails, the CLI does not try Open Cloud.
 Add `JEST_` to the start of a name (for example `JEST_ROBLOX_PLACE_ID`) to
 override the value without the prefix.
 
+When Roblox refuses a task create for its quota, the CLI remembers the refusal
+until its unlock time. Until then, a run with the same API key fails at once
+with exit code `3` and creates no task. Set `JEST_ROBLOX_QUOTA_STATE_DIR` to
+keep the record in another folder.
+
 `studio` needs the `JestRobloxRunner.rbxm` plugin in Studio.
 
 For the API key scopes, CI setup, timeouts, plugin install and the experimental

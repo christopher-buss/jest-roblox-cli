@@ -14,6 +14,8 @@ import {
 	computeUnlockTime,
 	redactSecret,
 } from "./infrastructure-evidence.ts";
+import type { ActiveQuotaLockout, QuotaLockoutScope } from "./quota-lockout.ts";
+import { readQuotaLockout, recordQuotaLockout } from "./quota-lockout.ts";
 import { TaskQuotaError } from "./task-quota-error.ts";
 import { TaskSubmitError } from "./task-submit-error.ts";
 
@@ -22,6 +24,15 @@ const ISO_MILLISECONDS = /\.\d{3}Z$/u;
 const edgeRateLimitSchema = type({ errors: "unknown[]" });
 function isEdgeRefusal(err: RateLimitError): boolean {
 	return !(edgeRateLimitSchema(err.details) instanceof type.errors);
+}
+
+function isLockoutRefusal(err: RateLimitError): boolean {
+	return !isEdgeRefusal(err) && err.retryAfterSeconds > MINUTE_WINDOW_SECONDS;
+}
+
+function isLockoutQuotaError(error: TaskQuotaError): boolean {
+	const rateLimit = error.cause instanceof RateLimitError ? error.cause : error.cause.cause;
+	return rateLimit instanceof RateLimitError && isLockoutRefusal(rateLimit);
 }
 
 const serverErrorSchema = type({ code: "string", message: "string" });
@@ -44,6 +55,30 @@ export function toSubmitError(err: OpenCloudError, task: RefusedCreate): Error {
 	const headline =
 		details instanceof type.errors ? err.message : `${details.code}: ${details.message}`;
 	return toQuotaError({ err, headline, rateLimit: err, task });
+}
+
+export function refuseRememberedLockout(
+	{ apiKey, store }: QuotaLockoutScope,
+	task: Pick<RefusedCreate, "placeVersion" | "timeoutSeconds">,
+): void {
+	const lockout = readQuotaLockout(store, apiKey);
+	if (lockout !== undefined) {
+		throw toRememberedQuotaError(lockout, task);
+	}
+}
+
+export function rememberQuotaRefusal(
+	error: unknown,
+	{ apiKey, store }: QuotaLockoutScope,
+): unknown {
+	if (error instanceof TaskQuotaError && isLockoutQuotaError(error)) {
+		recordQuotaLockout(store, {
+			apiKey,
+			unlockTime: error.evidence.unlockTime,
+		});
+	}
+
+	return error;
 }
 
 export function isEdgeRateLimited(
@@ -76,7 +111,7 @@ export function refuseUnfitWait({
 }
 
 function describeLockoutUnlock(err: RateLimitError): Array<string> {
-	if (isEdgeRefusal(err) || err.retryAfterSeconds <= MINUTE_WINDOW_SECONDS) {
+	if (!isLockoutRefusal(err)) {
 		return [];
 	}
 
@@ -111,5 +146,28 @@ function toQuotaError({
 		cause: err,
 		evidence: collectQuotaEvidence(rateLimit, task),
 		message: redactSecret(message, task.apiKey),
+	});
+}
+
+function toRememberedQuotaError(
+	lockout: ActiveQuotaLockout,
+	task: Pick<RefusedCreate, "placeVersion" | "timeoutSeconds">,
+): TaskQuotaError {
+	const message = [
+		`Roblox refused task creates for this API key until ${lockout.unlockTime}; this run created no task.`,
+		`  An earlier run on this machine recorded the refusal in ${lockout.recordPath}.`,
+	].join("\n");
+	return new TaskQuotaError({
+		cause: new RateLimitError(message, { retryAfterSeconds: lockout.retryAfterSeconds }),
+		evidence: {
+			code: undefined,
+			headers: {},
+			kind: "create-quota",
+			placeVersion: task.placeVersion,
+			retryAfterSeconds: lockout.retryAfterSeconds,
+			timeoutSeconds: task.timeoutSeconds,
+			unlockTime: lockout.unlockTime,
+		},
+		message,
 	});
 }

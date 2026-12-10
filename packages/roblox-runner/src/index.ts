@@ -24,6 +24,12 @@ export type { ExpectedPlaceIdentity } from "./place-identity-guard.ts";
 export { ProgressMap } from "./progress-map.ts";
 export type { ProgressMapOptions } from "./progress-map.ts";
 export type {
+	ActiveQuotaLockout,
+	QuotaLockoutFileSystem,
+	QuotaLockoutStore,
+	QuotaRefusal,
+} from "./quota-lockout.ts";
+export type {
 	ExecuteScriptOptions,
 	RemoteRunner,
 	RunnerCredentials,

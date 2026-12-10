@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import nodeProcess from "node:process";
 
@@ -53,6 +54,11 @@ export function buildCliEnvironment(
 	}
 
 	Object.assign(environment, hermeticEnvironment());
+	environment["JEST_ROBLOX_QUOTA_STATE_DIR"] = path.join(
+		environment["HOME"] ?? "",
+		"quota",
+		randomUUID(),
+	);
 
 	const overrideEntries = Object.entries(overrides ?? {});
 	for (const [key, value] of overrideEntries) {

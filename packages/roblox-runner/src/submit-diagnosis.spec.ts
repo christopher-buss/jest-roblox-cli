@@ -7,7 +7,12 @@ import {
 
 import { describe, it, vi } from "vitest";
 
-import { isEdgeRateLimited, refuseUnfitWait, toSubmitError } from "./submit-diagnosis.ts";
+import {
+	isEdgeRateLimited,
+	refuseRememberedLockout,
+	refuseUnfitWait,
+	toSubmitError,
+} from "./submit-diagnosis.ts";
 
 const TASK = { apiKey: "secret", placeVersion: 4, timeoutSeconds: 6 };
 
@@ -147,5 +152,45 @@ describe("wrapped transport failure", () => {
 		expect(
 			toSubmitError(error, { apiKey: "key", placeVersion: 1, timeoutSeconds: 30 }),
 		).toMatchObject({ name: "TaskSubmitError", cause: error });
+	});
+});
+
+describe(refuseRememberedLockout, () => {
+	it("should name the record that holds a remembered refusal", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		vi.useFakeTimers({ now: new Date("2026-09-22T12:00:00Z") });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const readPaths: Array<string> = [];
+		const fileSystem = {
+			mkdirSync: vi.fn<() => unknown>(),
+			readFileSync: (filePath: string) => {
+				readPaths.push(filePath);
+				return JSON.stringify({ unlockTime: "2026-09-22T12:30:00.000Z" });
+			},
+			renameSync: vi.fn<() => void>(),
+			rmSync: vi.fn<() => void>(),
+			writeFileSync: vi.fn<() => void>(),
+		};
+
+		let thrown: unknown;
+		try {
+			refuseRememberedLockout(
+				{ apiKey: "secret", store: { directory: "/state", fileSystem } },
+				{ placeVersion: 4, timeoutSeconds: 6 },
+			);
+		} catch (err) {
+			thrown = err;
+		}
+
+		expect(thrown).toHaveProperty(
+			"message",
+			[
+				"Roblox refused task creates for this API key until 2026-09-22T12:30:00.000Z; this run created no task.",
+				`  An earlier run on this machine recorded the refusal in ${readPaths[0]}.`,
+			].join("\n"),
+		);
 	});
 });

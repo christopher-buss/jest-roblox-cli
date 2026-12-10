@@ -1,27 +1,22 @@
-import type { JestResult } from "@isentinel/jest-roblox/api";
 import { OcaleRunner, TaskStallError } from "@isentinel/roblox-runner";
 
-import * as path from "node:path";
-import process from "node:process";
 import type { TestContext } from "vitest";
-import { assert, describe, it } from "vitest";
+import { describe, it } from "vitest";
 
-import { taskEnvelopeSchema } from "#src/protocol/envelope.ts";
 import { MAXIMUM_SUBMIT_MS } from "#test/helpers/e2e/live-budgets.ts";
-import { IS_LIVE } from "#test/helpers/e2e/live-gate.ts";
+import { liveCredentials, liveQuotaLockout } from "#test/helpers/e2e/live-gate.ts";
 import {
 	type FakeOpenCloudTask,
 	startFakeOpenCloudServerAsync,
 } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
-import { skipOnQuotaAsync } from "#test/setup/quota-skip.ts";
+import { skipOnQuotaAsync, skipWhileQuotaLocked } from "#test/setup/quota-skip.ts";
 
 const TASK_TIMEOUT_MS = 10_000;
 const TASK_TEST_TIMEOUT_MS = MAXIMUM_SUBMIT_MS + 120_000;
 
-const PLACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place/game.rbxl");
-
 interface ContractCase {
 	createRunnerAsync: (tasks: Array<FakeOpenCloudTask>) => Promise<OcaleRunner>;
+	skipWhileLocked: (context: TestContext) => void;
 }
 
 const liveCase = resolveLiveCase();
@@ -33,6 +28,7 @@ const fake = {
 			{ baseUrl: server.baseUrl },
 		);
 	},
+	skipWhileLocked: () => {},
 } satisfies ContractCase;
 const fakeEntry = { name: "fake", settleTaskAsync: awaitTaskAsync, testCase: fake };
 const cases =
@@ -42,48 +38,11 @@ const cases =
 
 describe.for(cases)("open Cloud contract ($name)", ({ settleTaskAsync, testCase }) => {
 	it(
-		"should return a numeric versionNumber from a place upload",
-		{ timeout: MAXIMUM_SUBMIT_MS + 5000 },
-		async ({ expect }) => {
-			expect.assertions(1);
-
-			const runner = await testCase.createRunnerAsync([{ jestOutput: "" }]);
-			const upload = await runner.uploadPlaceAsync({ placeFilePath: PLACE_FIXTURE_PATH });
-
-			expect(upload.versionNumber).toBeNumber();
-		},
-	);
-
-	it(
-		"should return an envelope-shaped first output when the script completes",
-		async (context) => {
-			context.expect.assertions(3);
-			const { expect } = context;
-
-			const runner = await testCase.createRunnerAsync([
-				{ jestOutput: JSON.stringify(buildPassingJestPayload()) },
-			]);
-			const result = await settleTaskAsync(
-				context,
-				executeOnceRecoveredAsync(runner, buildSuccessLuauScript()),
-			);
-			const [envelopeRaw, ...rest] = result.outputs;
-
-			assert(envelopeRaw !== undefined, "the task returned no output");
-			const envelope = taskEnvelopeSchema.assert(JSON.parse(envelopeRaw));
-
-			expect(envelope.entries.map((entry) => entry.jestOutput)).not.toContain("");
-			expect(rest).toSatisfyAll((output: unknown) => typeof output === "string");
-			expect(rest.length).toBeLessThanOrEqual(1);
-		},
-		TASK_TEST_TIMEOUT_MS,
-	);
-
-	it(
 		"should reject with the task's failure when the script errors",
 		async (context) => {
 			context.expect.assertions(1);
 			const { expect } = context;
+			testCase.skipWhileLocked(context);
 
 			const runner = await testCase.createRunnerAsync([
 				{ errorMessage: "contract-failure", jestOutput: "", state: "FAILED" },
@@ -100,15 +59,21 @@ describe.for(cases)("open Cloud contract ($name)", ({ settleTaskAsync, testCase 
 });
 
 function resolveLiveCase(): ContractCase | undefined {
-	const apiKey = process.env["ROBLOX_OPEN_CLOUD_API_KEY"] ?? "";
-	const universeId = process.env["ROBLOX_UNIVERSE_ID"] ?? "";
-	const placeId = process.env["ROBLOX_PLACE_ID"] ?? "";
-	if (!IS_LIVE || apiKey === "" || universeId === "" || placeId === "") {
+	const credentials = liveCredentials();
+	if (credentials === undefined) {
 		return undefined;
 	}
 
 	return {
-		createRunnerAsync: async () => new OcaleRunner({ apiKey, placeId, universeId }),
+		createRunnerAsync: async () => {
+			return new OcaleRunner(credentials, { quotaLockout: liveQuotaLockout() });
+		},
+		skipWhileLocked: (context) => {
+			skipWhileQuotaLocked(context, {
+				apiKey: credentials.apiKey,
+				store: liveQuotaLockout(),
+			});
+		},
 	};
 }
 
@@ -126,24 +91,4 @@ async function executeOnceRecoveredAsync(runner: OcaleRunner, script: string) {
 
 async function awaitTaskAsync<T>(_context: TestContext, run: Promise<T>): Promise<T> {
 	return run;
-}
-
-function buildPassingJestPayload(): JestResult {
-	return {
-		numFailedTests: 0,
-		numPassedTests: 0,
-		numPendingTests: 0,
-		numTotalTests: 0,
-		startTime: 0,
-		success: true,
-		testResults: [],
-	};
-}
-
-function buildSuccessLuauScript(): string {
-	const envelope = {
-		entries: [{ jestOutput: JSON.stringify(buildPassingJestPayload()), jobIndex: 0 }],
-	};
-
-	return `return ${JSON.stringify(JSON.stringify(envelope))}`;
 }

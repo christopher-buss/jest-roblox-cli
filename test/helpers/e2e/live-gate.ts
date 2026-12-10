@@ -1,12 +1,48 @@
+import type { QuotaLockoutStore } from "@isentinel/roblox-runner";
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import process from "node:process";
 
 export const IS_LIVE = process.env["JEST_ROBLOX_LIVE"] === "1";
 
+export interface LiveCredentials {
+	apiKey: string;
+	placeId: string;
+	universeId: string;
+}
+
+export function liveCredentials(): LiveCredentials | undefined {
+	const apiKey = readWithFallback("ROBLOX_E2E_OPEN_CLOUD_API_KEY", "ROBLOX_OPEN_CLOUD_API_KEY");
+	const universeId = readWithFallback("ROBLOX_E2E_UNIVERSE_ID", "ROBLOX_UNIVERSE_ID");
+	const placeId = readWithFallback("ROBLOX_E2E_PLACE_ID", "ROBLOX_PLACE_ID");
+	if (!IS_LIVE || apiKey === "" || universeId === "" || placeId === "") {
+		return undefined;
+	}
+
+	return { apiKey, placeId, universeId };
+}
+
+export function liveQuotaLockout(): QuotaLockoutStore {
+	return { directory: path.join(os.tmpdir(), "jest-roblox", "quota-e2e-live"), fileSystem: fs };
+}
+
 export function liveEnvironment(): Record<string, string | undefined> {
+	const credentials = liveCredentials();
 	return {
 		JEST_ROBLOX_LIVE: process.env["JEST_ROBLOX_LIVE"],
-		ROBLOX_OPEN_CLOUD_API_KEY: process.env["ROBLOX_OPEN_CLOUD_API_KEY"],
-		ROBLOX_PLACE_ID: process.env["ROBLOX_PLACE_ID"],
-		ROBLOX_UNIVERSE_ID: process.env["ROBLOX_UNIVERSE_ID"],
+		JEST_ROBLOX_OPEN_CLOUD_API_KEY: undefined,
+		JEST_ROBLOX_PLACE_ID: undefined,
+		JEST_ROBLOX_QUOTA_STATE_DIR: liveQuotaLockout().directory,
+		JEST_ROBLOX_UNIVERSE_ID: undefined,
+		ROBLOX_OPEN_CLOUD_API_KEY: credentials?.apiKey,
+		ROBLOX_PLACE_ID: credentials?.placeId,
+		ROBLOX_UNIVERSE_ID: credentials?.universeId,
 	};
+}
+
+function readWithFallback(name: string, fallback: string): string {
+	const value = process.env[name] ?? "";
+	return value === "" ? (process.env[fallback] ?? "") : value;
 }

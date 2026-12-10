@@ -1,11 +1,13 @@
 import { RateLimitError } from "@bedrock-rbx/ocale";
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { TaskQuotaError } from "@isentinel/roblox-runner";
+import { recordQuotaLockout } from "@isentinel/roblox-runner/testing/unit";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
-import { quotaSkipNote, skipOnQuotaAsync } from "./quota-skip.ts";
+import { quotaSkipNote, skipOnQuotaAsync, skipWhileQuotaLocked } from "./quota-skip.ts";
 
 const QUOTA_STDERR = [
 	"RESOURCE_EXHAUSTED: Luau task creation rate limit exceeded.",
@@ -92,5 +94,41 @@ describe(skipOnQuotaAsync, () => {
 
 		await expect(skipOnQuotaAsync(context, Promise.reject(failure))).rejects.toBe(failure);
 		expect(skip).toHaveBeenCalledWith(false, undefined);
+	});
+});
+
+describe(skipWhileQuotaLocked, () => {
+	it("should skip while an earlier refusal of the key is in force", ({ expect }) => {
+		expect.assertions(1);
+
+		const { context, skip } = fakeContext();
+		const store = {
+			directory: "/quota",
+			fileSystem: createMemoryFileSystem({}, "/").fileSystem,
+		};
+		const unlock = new Date(Date.now() + 600_000);
+		const unlockTime = unlock.toISOString();
+		recordQuotaLockout(store, { apiKey: "live-key", unlockTime });
+
+		skipWhileQuotaLocked(context, { apiKey: "live-key", store });
+
+		expect(skip).toHaveBeenCalledWith(
+			true,
+			`open-cloud-quota: Roblox refused the task create until ${unlockTime}`,
+		);
+	});
+
+	it("should run when no refusal is on record", ({ expect }) => {
+		expect.assertions(1);
+
+		const { context, skip } = fakeContext();
+		const store = {
+			directory: "/quota",
+			fileSystem: createMemoryFileSystem({}, "/").fileSystem,
+		};
+
+		skipWhileQuotaLocked(context, { apiKey: "live-key", store });
+
+		expect(skip).toHaveBeenCalledWith(false, expect.any(String));
 	});
 });
