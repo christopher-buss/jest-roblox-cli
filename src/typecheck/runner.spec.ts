@@ -664,39 +664,6 @@ describe(runTypecheckAsync, () => {
 		expect(posixPath(invocations[0]!.arguments[0]!)).toBe("/typescript/bin/tsc");
 	});
 
-	it("should fall back to '@typescript/native-preview'", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { childProcess, invocations } = stubTsgo((callback) => {
-			callback(null, "", "");
-		});
-		const { fileSystem } = createMemoryFileSystem({
-			"/preview/package.json": JSON.stringify({
-				bin: { tsgo: "./bin/tsgo" },
-				version: "7.0.0-dev.20260707.2",
-			}),
-			"/project/src/test.spec.ts": 'it("passes", () => {});',
-			"/project/tsconfig.json": "{}",
-			"/typescript/package.json": JSON.stringify({
-				bin: { tsc: "./bin/tsc" },
-				version: "6.0.3",
-			}),
-		});
-
-		await runTypecheckAsync({
-			childProcess,
-			files: ["/project/src/test.spec.ts"],
-			fileSystem,
-			resolveModule: resolvingManifests({
-				"@typescript/native-preview/package.json": "/preview/package.json",
-				"typescript/package.json": "/typescript/package.json",
-			}),
-			rootDir: "/project",
-		});
-
-		expect(posixPath(invocations[0]!.arguments[0]!)).toBe("/preview/bin/tsgo");
-	});
-
 	it("should not run a 'typescript' older than 7", async ({ expect }) => {
 		expect.assertions(1);
 

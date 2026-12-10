@@ -109,10 +109,6 @@ describe(spawnTsgoAsync, () => {
 
 		const manifests: Record<string, string> = {
 			"@typescript/native": TSC_MANIFEST,
-			"@typescript/native-preview": JSON.stringify({
-				bin: { tsgo: "./bin/tsgo" },
-				version: "7.0.0-dev.20260707.2",
-			}),
 			"tsrs": JSON.stringify({ bin: { tsrs: "./bin/tsrs" }, version: "0.25.0-ts7.1.0-beta" }),
 			"typescript": TSC_MANIFEST,
 		};

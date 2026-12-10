@@ -49,7 +49,7 @@ minimumReleaseAgeExclude:
   - "@bedrock-rbx/ocale"
   - "@isentinel/eslint-config"
   - arktype@3.0.2
-  - tsrs@7.1.0-beta.tsrs9
+  - tsrs@7.1.0-rc.1
 
 publicHoistPattern:
   - "*@rbxts*"

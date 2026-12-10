@@ -14,14 +14,14 @@
 	"workspaces": {
 		".": {
 			"ignoreDependencies": [
-				"@typescript/native-preview",
 				"eslint-plugin-pnpm",
 				"oxlint-plugin-oxlint-comments",
 				"@rbxts/types",
 				"better-typescript-lib",
 				"@isentinel/dict-rbxts",
 				"@isentinel/dict-roblox",
-				"tsrs"
+				"tsrs",
+				"@typescript/native"
 			],
 			"ignoreUnresolved": ["^file:///.*/stryker[.]shared[.]config[.]ts$"],
 			"entry": [

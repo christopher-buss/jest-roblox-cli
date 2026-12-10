@@ -127,8 +127,7 @@
 		"@types/node": "26.6.6",
 		"@types/picomatch": "4.0.3",
 		"@types/ws": "8.18.1",
-		"@typescript/native": "npm:typescript@7.0.2",
-		"@typescript/native-preview": "7.0.0-dev.20260707.2",
+		"@typescript/native": "npm:tsrs@7.1.0-rc.1",
 		"@vitest/coverage-v8": "5.1.2",
 		"@vitest/eslint-plugin": "1.6.27",
 		"better-typescript-lib": "2.12.0",
@@ -146,7 +145,7 @@
 		"publint": "0.3.24",
 		"remeda": "2.52.0",
 		"tsdown": "0.23.0",
-		"tsrs": "7.1.0-beta.tsrs9",
+		"tsrs": "7.1.0-rc.1",
 		"type-fest": "5.7.0",
 		"typescript": "6.0.3",
 		"undici-types": "8.9.0",
@@ -154,15 +153,11 @@
 	},
 	"peerDependencies": {
 		"@typescript/native": ">=7.0.0",
-		"@typescript/native-preview": ">=7.0.0-0",
 		"tsrs": ">=0.25.0-0 || >=7.1.0-0",
 		"typescript": ">=7.0.0"
 	},
 	"peerDependenciesMeta": {
 		"@typescript/native": {
-			"optional": true
-		},
-		"@typescript/native-preview": {
 			"optional": true
 		},
 		"tsrs": {

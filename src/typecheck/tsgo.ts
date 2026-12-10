@@ -21,7 +21,6 @@ const TSGO_PACKAGES = [
 	{ name: "tsrs", bin: "tsrs", minimumMajor: 0 },
 	{ name: "@typescript/native", bin: "tsc", minimumMajor: 7 },
 	{ name: "typescript", bin: "tsc", minimumMajor: 7 },
-	{ name: "@typescript/native-preview", bin: "tsgo", minimumMajor: 7 },
 ] as const;
 
 const tsgoManifestSchema = type({
