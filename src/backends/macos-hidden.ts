@@ -1,5 +1,4 @@
 import type { ChildProcess } from "node:child_process";
-import process from "node:process";
 
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
 import { launchThroughHelper } from "./hidden-helper.ts";
@@ -74,7 +73,7 @@ function spawnHelper(request: HiddenLaunchRequest, bundle: string): ChildProcess
 	return request.childProcess.spawn("osascript", ["-l", "JavaScript", "-e", HELPER_SCRIPT], {
 		detached: true,
 		env: {
-			...process.env,
+			...request.environment,
 			[ARGS_ENV]: JSON.stringify(request.args),
 			[BUNDLE_ENV]: bundle,
 		},

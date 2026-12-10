@@ -11,6 +11,7 @@ export interface StudioCliProcess {
 export interface StudioCliLaunchRequest {
 	args: Array<string>;
 	childProcess: ChildProcessRunner;
+	environment: NodeJS.ProcessEnv;
 	fileSystem: FileSystem;
 	headed: boolean;
 	hiddenDesktop: boolean;

@@ -347,6 +347,86 @@ describe(discoverUserDirectories, () => {
 		).toBe("/from/config");
 	});
 
+	it("should find the plugins folder under JEST_ROBLOX_STUDIO_HOME on macOS", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			discoverUserDirectories({
+				environment: { JEST_ROBLOX_STUDIO_HOME: "/Users/dev/studio-home" },
+				homeDirectory: "/Users/dev",
+				platform: "darwin",
+			}),
+		).toStrictEqual({
+			plugins: "/Users/dev/studio-home/Documents/Roblox/Plugins",
+			state: "/Users/dev/Library/Caches/jest-roblox",
+		});
+	});
+
+	it("should prefer JEST_ROBLOX_PLUGINS_DIR over JEST_ROBLOX_STUDIO_HOME", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			discoverUserDirectories({
+				environment: {
+					JEST_ROBLOX_PLUGINS_DIR: "/from/env",
+					JEST_ROBLOX_STUDIO_HOME: "/Users/dev/studio-home",
+				},
+				homeDirectory: "/Users/dev",
+				platform: "darwin",
+			})!.plugins,
+		).toBe("/from/env");
+	});
+
+	it("should prefer the pluginsDirectory setting over JEST_ROBLOX_STUDIO_HOME", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			discoverUserDirectories({
+				environment: { JEST_ROBLOX_STUDIO_HOME: "/Users/dev/studio-home" },
+				homeDirectory: "/Users/dev",
+				platform: "darwin",
+				pluginsDirectory: "/from/config",
+			})!.plugins,
+		).toBe("/from/config");
+	});
+
+	it("should reject a relative JEST_ROBLOX_STUDIO_HOME", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			return discoverUserDirectories({
+				environment: { JEST_ROBLOX_STUDIO_HOME: "studio-home" },
+				homeDirectory: "/Users/dev",
+				platform: "darwin",
+			});
+		}).toThrowWithMessage(Error, "JEST_ROBLOX_STUDIO_HOME must be an absolute path");
+	});
+
+	it.for(["win32", "linux"] as const)(
+		"should reject JEST_ROBLOX_STUDIO_HOME on %s",
+		(platform, { expect }) => {
+			expect.assertions(1);
+
+			expect(() => {
+				return discoverUserDirectories({
+					environment: { ...WIN_ENV, JEST_ROBLOX_STUDIO_HOME: "/studio-home" },
+					platform,
+				});
+			}).toThrowWithMessage(Error, "JEST_ROBLOX_STUDIO_HOME is supported on macOS only.");
+		},
+	);
+
+	it("should reject a relative JEST_ROBLOX_STUDIO_HOME on linux as macOS only", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			return discoverUserDirectories({
+				environment: { ...WIN_ENV, JEST_ROBLOX_STUDIO_HOME: "studio-home" },
+				platform: "linux",
+			});
+		}).toThrowWithMessage(Error, "JEST_ROBLOX_STUDIO_HOME is supported on macOS only.");
+	});
+
 	it.for([
 		{
 			environment: { JEST_ROBLOX_PLUGINS_DIR: "~/Plugins" },
@@ -372,7 +452,7 @@ describe(discoverUserDirectories, () => {
 
 	it.for([
 		{ environment: {}, platform: "win32" },
-		{ environment: { LOCALAPPDATA: "" }, platform: "win32" },
+		{ environment: { JEST_ROBLOX_STUDIO_HOME: "", LOCALAPPDATA: "" }, platform: "win32" },
 		{ environment: WIN_ENV, platform: "linux" },
 		{ environment: { JEST_ROBLOX_PLUGINS_DIR: "/plugins" }, platform: "linux" },
 	] as const)(

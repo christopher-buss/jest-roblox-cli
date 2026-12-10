@@ -51,6 +51,7 @@ function makeLaunch(
 		{
 			args: ["-task", "RunScript", "/my place/place.rbxl"],
 			childProcess,
+			environment: { CFFIXED_USER_HOME: "/studio-home" },
 			fileSystem,
 			placeFile: PLACE_FILE,
 			studioPath: STUDIO,
@@ -95,6 +96,7 @@ describe(launchHiddenOnMacos, () => {
 		expect(call.options).toMatchObject({
 			detached: true,
 			env: {
+				CFFIXED_USER_HOME: "/studio-home",
 				JEST_ROBLOX_MACOS_ARGS: '["-task","RunScript","/my place/place.rbxl"]',
 				JEST_ROBLOX_MACOS_BUNDLE: BUNDLE,
 			},

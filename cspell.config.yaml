@@ -22,6 +22,7 @@ ignoreRegExpList:
   - '/mappings\w*["'']?\s*[:=]\s*(["''`])[^"''`\n]*\1/gi'
 
 words:
+  - CFFIXED
   - IMAGENAME
   - NSURL
   - NSUTF

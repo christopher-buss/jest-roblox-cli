@@ -187,6 +187,7 @@ const unitProject = {
 			JEST_ROBLOX_OPEN_CLOUD_BASE_URL: "",
 			JEST_ROBLOX_PLACE_ID: "",
 			JEST_ROBLOX_STUDIO_DISCOVERY: "",
+			JEST_ROBLOX_STUDIO_HOME: "",
 			JEST_ROBLOX_UNIVERSE_ID: "",
 		},
 		exclude: [

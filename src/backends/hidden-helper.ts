@@ -13,6 +13,7 @@ const HELPER_EXIT_CAP_MS = 5000;
 export interface HiddenLaunchRequest {
 	args: Array<string>;
 	childProcess: ChildProcessRunner;
+	environment: NodeJS.ProcessEnv;
 	fileSystem: FileSystem;
 	placeFile: string;
 	studioPath: string;

@@ -1,6 +1,5 @@
 import { Buffer } from "node:buffer";
 import type { ChildProcess } from "node:child_process";
-import process from "node:process";
 
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
 import { launchThroughHelper } from "./hidden-helper.ts";
@@ -191,7 +190,7 @@ function spawnHelper(request: HiddenLaunchRequest): ChildProcess {
 		],
 		{
 			env: {
-				...process.env,
+				...request.environment,
 				[APPLICATION_ENV]: request.studioPath,
 				[COMMAND_LINE_ENV]: buildWindowsCommandLine([request.studioPath, ...request.args]),
 				[DESKTOP_ENV]: HIDDEN_DESKTOP_NAME,

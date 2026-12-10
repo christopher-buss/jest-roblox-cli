@@ -18,6 +18,7 @@ export interface StudioDiscoveryOptions {
 const STUDIO_PATH_ENV = "JEST_ROBLOX_STUDIO_PATH";
 const PLUGINS_DIRECTORY_ENV = "JEST_ROBLOX_PLUGINS_DIR";
 const DISCOVERY_ENV = "JEST_ROBLOX_STUDIO_DISCOVERY";
+const STUDIO_HOME_ENV = "JEST_ROBLOX_STUDIO_HOME";
 
 const WINDOWS_STUDIO_EXECUTABLE = "RobloxStudioBeta.exe";
 const MACOS_STUDIO_EXECUTABLES = [
@@ -46,6 +47,20 @@ export function configuredStudioPath(
 	environment: NodeJS.ProcessEnv = process.env,
 ): string | undefined {
 	return studioPath ?? fromEnvironment(environment, STUDIO_PATH_ENV);
+}
+
+export function configuredStudioHome({
+	environment,
+	platform,
+}: {
+	readonly environment: NodeJS.ProcessEnv;
+	readonly platform: NodeJS.Platform;
+}): string | undefined {
+	if (platform !== "darwin" && fromEnvironment(environment, STUDIO_HOME_ENV) !== undefined) {
+		throw new Error(`${STUDIO_HOME_ENV} is supported on macOS only.`);
+	}
+
+	return absoluteFromEnvironment(environment, STUDIO_HOME_ENV);
 }
 
 export function isStudioDiscoveryOn(environment: NodeJS.ProcessEnv = process.env): boolean {
@@ -107,8 +122,10 @@ export function discoverUserDirectories({
 	platform = process.platform,
 	pluginsDirectory,
 }: UserDirectoryOptions = {}): undefined | UserDirectories {
-	const configured = pluginsDirectory ?? environmentPluginsDirectory(environment);
-	const defaults = defaultUserDirectories({ environment, homeDirectory, platform });
+	const studioHome = configuredStudioHome({ environment, platform });
+	const configured =
+		pluginsDirectory ?? absoluteFromEnvironment(environment, PLUGINS_DIRECTORY_ENV);
+	const defaults = defaultUserDirectories({ environment, homeDirectory, platform, studioHome });
 	if (defaults === undefined || configured === undefined) {
 		return defaults;
 	}
@@ -122,6 +139,20 @@ export function discoverUserDirectories({
 function fromEnvironment(environment: NodeJS.ProcessEnv, name: string): string | undefined {
 	const value = environment[name];
 	return value === "" ? undefined : value;
+}
+
+function absoluteFromEnvironment(environment: NodeJS.ProcessEnv, name: string): string | undefined {
+	const value = fromEnvironment(environment, name);
+	if (value === undefined) {
+		return undefined;
+	}
+
+	const result = absolutePathSchema(value);
+	if (result instanceof type.errors) {
+		throw new Error(`${name} ${result.summary}`);
+	}
+
+	return result;
 }
 
 function notFound(): Error {
@@ -190,28 +221,16 @@ function discoverMacOs(fileSystem: FileSystem): string {
 	return executable;
 }
 
-function environmentPluginsDirectory(environment: NodeJS.ProcessEnv): string | undefined {
-	const value = fromEnvironment(environment, PLUGINS_DIRECTORY_ENV);
-	if (value === undefined) {
-		return undefined;
-	}
-
-	const result = absolutePathSchema(value);
-	if (result instanceof type.errors) {
-		throw new Error(`${PLUGINS_DIRECTORY_ENV} ${result.summary}`);
-	}
-
-	return result;
-}
-
 function defaultUserDirectories({
 	environment,
 	homeDirectory,
 	platform,
+	studioHome,
 }: {
 	environment: NodeJS.ProcessEnv;
 	homeDirectory: string;
 	platform: NodeJS.Platform;
+	studioHome: string | undefined;
 }): undefined | UserDirectories {
 	const localAppData = environment["LOCALAPPDATA"];
 	if (platform === "win32" && localAppData !== undefined && localAppData !== "") {
@@ -223,7 +242,7 @@ function defaultUserDirectories({
 
 	if (platform === "darwin") {
 		return {
-			plugins: path.posix.join(homeDirectory, "Documents", "Roblox", "Plugins"),
+			plugins: path.posix.join(studioHome ?? homeDirectory, "Documents", "Roblox", "Plugins"),
 			state: path.posix.join(homeDirectory, "Library", "Caches", "jest-roblox"),
 		};
 	}

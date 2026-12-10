@@ -38,6 +38,11 @@ Studio windows already open stay untouched.
 - `--headed` shows the Studio window to watch a hang. CLI-only.
 - When Studio loads local plugins from a folder other than the per-OS default,
   set `pluginsDirectory` or `JEST_ROBLOX_PLUGINS_DIR` to its absolute path.
+- On macOS, set `JEST_ROBLOX_STUDIO_HOME` to an absolute folder to give test
+  runs a Studio login, settings and plugins folder apart from your own Studio.
+  The plugins folder defaults to `Documents/Roblox/Plugins` in that home. Log in
+  once: start Studio with `CFFIXED_USER_HOME` set to the same folder. Other
+  platforms reject the variable.
 - A CI machine with Studio installed would pick this backend; pass
   `--backend open-cloud` to keep CI remote.
 

@@ -125,6 +125,7 @@ function spawnStudio(request: StudioCliLaunchRequest): StudioCliProcess {
 
 	const child = childProcess.spawn(studioPath, request.args, {
 		detached: platform !== "win32",
+		env: request.environment,
 		stdio: "ignore",
 		windowsHide: !request.headed,
 	});

@@ -122,6 +122,7 @@ describe(launchStudioProcess, () => {
 		const studio = launchStudioProcess({
 			args: [],
 			childProcess: fromAny<ChildProcessRunner, unknown>({ spawn: () => child }),
+			environment: {},
 			fileSystem,
 			headed: false,
 			hiddenDesktop: false,
@@ -151,6 +152,7 @@ describe(launchStudioProcess, () => {
 		const request = {
 			args: ["--task", "RunScript"],
 			childProcess: fromAny<ChildProcessRunner, unknown>({ execFileSync, spawn }),
+			environment: {},
 			fileSystem,
 			headed: true,
 			hiddenDesktop: false,
@@ -166,7 +168,7 @@ describe(launchStudioProcess, () => {
 		expect(spawn).toHaveBeenCalledExactlyOnceWith(
 			"C:/Studio/RobloxStudioBeta.exe",
 			["--task", "RunScript"],
-			{ detached: false, stdio: "ignore", windowsHide: false },
+			{ detached: false, env: {}, stdio: "ignore", windowsHide: false },
 		);
 		expect(execFileSync).toHaveBeenCalledExactlyOnceWith(
 			"taskkill",
@@ -194,6 +196,7 @@ describe(launchStudioProcess, () => {
 		const studio = launchStudioProcess({
 			args: [],
 			childProcess: fromAny<ChildProcessRunner, unknown>({ execFileSync, spawn }),
+			environment: {},
 			fileSystem,
 			headed: false,
 			hiddenDesktop: false,
@@ -205,6 +208,7 @@ describe(launchStudioProcess, () => {
 
 		expect(spawn).toHaveBeenCalledExactlyOnceWith("/opt/studio", [], {
 			detached: true,
+			env: {},
 			stdio: "ignore",
 			windowsHide: true,
 		});
@@ -233,6 +237,7 @@ describe(launchStudioProcess, () => {
 				execFileSync,
 				spawn: () => child,
 			}),
+			environment: {},
 			fileSystem,
 			headed: true,
 			hiddenDesktop: false,

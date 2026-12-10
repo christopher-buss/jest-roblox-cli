@@ -17,7 +17,7 @@ import type { ManagedPluginInstall, RunnerPluginInstallOptions } from "../../run
 import { installRunnerPluginAsync } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
-import { configuredStudioPath, discoverStudioPath } from "../discovery.ts";
+import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
 import { buildStudioArgs, type RunPlace, studioOutputFile } from "./bootstrap.ts";
 import type { StudioCliLauncher, StudioCliProcess } from "./cli-types.ts";
 import { BOOT_TIMEOUT_ENV, DEFAULT_BOOT_WATCH_MS, type ResultDeadline } from "./deadlines.ts";
@@ -36,6 +36,7 @@ export interface StudioCliOptions {
 	bootTimeout?: number | undefined;
 	childProcess: ChildProcessRunner;
 	discover?: ((override: string | undefined) => string) | undefined;
+	environment?: NodeJS.ProcessEnv | undefined;
 	fileSystem: FileSystem;
 	gracefulShutdownTimeout?: number | undefined;
 	headed?: boolean | undefined;
@@ -70,6 +71,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	private readonly bootTimeout: number;
 	private readonly childProcess: ChildProcessRunner;
 	private readonly discover: (override: string | undefined) => string;
+	private readonly environment: NodeJS.ProcessEnv;
 	private readonly fileSystem: FileSystem;
 	private readonly gracefulShutdownTimeout: number;
 	private readonly headed: boolean;
@@ -90,22 +92,22 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		this.discover =
 			options.discover ??
 			((override) => {
-				return discoverStudioPath({
-					fileSystem,
-					override: configuredStudioPath(override),
-				});
+				return discoverStudioPath({ fileSystem, override: configuredStudioPath(override) });
 			});
 		this.childProcess = options.childProcess;
 		this.fileSystem = fileSystem;
 		this.gracefulShutdownTimeout = options.gracefulShutdownTimeout ?? GRACEFUL_SHUTDOWN_CAP_MS;
 		this.headed = options.headed ?? false;
 		this.platform = options.platform ?? process.platform;
+		this.environment = launchEnvironment(options.environment ?? process.env, this.platform);
 		this.hiddenDesktop = resolveHiddenDesktop({ ...options, platform: this.platform });
 		this.installPluginAsync =
 			options.installPluginAsync ??
 			installPluginInto({
 				childProcess: this.childProcess,
+				environment: this.environment,
 				fileSystem,
+				platform: this.platform,
 				pluginsDirectory: options.pluginsDirectory,
 			});
 		this.launch = options.launch ?? launchStudioProcess;
@@ -205,6 +207,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		return this.launch({
 			args,
 			childProcess: this.childProcess,
+			environment: this.environment,
 			fileSystem: this.fileSystem,
 			headed: this.headed,
 			hiddenDesktop: this.hiddenDesktop,
@@ -235,6 +238,16 @@ function resolveBootTimeout(): number {
 	}
 
 	return parsed;
+}
+
+function launchEnvironment(
+	environment: NodeJS.ProcessEnv,
+	platform: NodeJS.Platform,
+): NodeJS.ProcessEnv {
+	const studioHome = configuredStudioHome({ environment, platform });
+	return studioHome === undefined
+		? environment
+		: { ...environment, CFFIXED_USER_HOME: studioHome };
 }
 
 function installPluginInto(

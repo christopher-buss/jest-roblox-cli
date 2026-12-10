@@ -41,6 +41,7 @@ function makeLaunch(
 	const studio = launchOnHiddenDesktop({
 		args: studioArgs,
 		childProcess,
+		environment: {},
 		fileSystem,
 		placeFile: PLACE_FILE,
 		studioPath: "C:/Program Files/Studio/RobloxStudioBeta.exe",

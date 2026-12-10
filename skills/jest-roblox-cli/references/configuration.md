@@ -8,38 +8,38 @@ per folder. A config can inherit a shared base with
 
 Root fields control the CLI and the runner. Jest fields go under `test:`.
 
-| Field                  | Purpose                                                                                                     | Default                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `backend`              | `"auto"`, `"studio-cli"`, `"open-cloud"`, or `"studio"`                                                     | `"auto"`                                 |
-| `bootProbeTimeout`     | How long the Open Cloud boot probe may take to prove a place version starts (ms). `0` skips the probe       | `90000`                                  |
-| `color`                | Force colored output                                                                                        | `true`                                   |
-| `coverageCache`        | Reuse the instrumented coverage files between runs                                                          | `true`                                   |
-| `extends`              | Config files to inherit from, relative to this file                                                         | -                                        |
-| `forceRerunTriggers`   | Globs, relative to the workspace root, that make `related` or `--changed` run every test                    | the lockfiles                            |
-| `formatters`           | Output formatters (`"default"`, `"agent"`, `"json"`, `"github-actions"`)                                    | `["default"]`                            |
-| `gameOutput`           | Write game print/warn/error to a file: a path, or `true` for `game-output.log`                              | -                                        |
-| `hiddenDesktop`        | Run the `studio-cli` Studio hidden                                                                          | `true` on Windows and macOS              |
-| `jestPath`             | DataModel path to the Jest module (e.g. `"ReplicatedStorage/Packages/Jest"`)                                | found in ReplicatedStorage               |
-| `luauRoots`            | Compiled Luau folders to instrument for coverage                                                            | from Rojo mounts, then tsconfig `outDir` |
-| `outputFile`           | Write the Jest result JSON: a path, or `true` for `jest-output.log`                                         | -                                        |
-| `parallel`             | Concurrent Open Cloud sessions, or `"auto"` (= `min(jobs, 3)`)                                              | one session                              |
-| `placeFile`            | Path to the `.rbxl` file                                                                                    | `"./game.rbxl"`                          |
-| `placeId`              | Open Cloud place to run tests in (also `ROBLOX_PLACE_ID`)                                                   | -                                        |
-| `pluginsDirectory`     | Absolute path of the Studio plugins folder that `studio-cli` installs into (also `JEST_ROBLOX_PLUGINS_DIR`) | the Studio plugins folder of your OS     |
-| `port`                 | WebSocket port for the `studio` backend                                                                     | `3001`                                   |
-| `rojoProject`          | Path to the Rojo project file                                                                               | found in the root folder                 |
-| `rootDir`              | Base folder for relative paths, relative to the config file                                                 | the current folder                       |
-| `showLuau`             | Show the Luau line in error output                                                                          | `true`                                   |
-| `sourceMap`            | Map Luau stack traces to your source                                                                        | `true`                                   |
-| `studioPath`           | Roblox Studio executable for `studio-cli` (also `JEST_ROBLOX_STUDIO_PATH`)                                  | found on your machine                    |
-| `timeout`              | Max run time in Roblox (ms)                                                                                 | `300000`                                 |
-| `universeId`           | Open Cloud universe that owns the place (also `ROBLOX_UNIVERSE_ID`)                                         | -                                        |
-| `uploadCache`          | Skip the place upload when the place file did not change                                                    | `true`                                   |
-| `workspace.exclude`    | Globs of package folders that a `--workspace` run skips                                                     | -                                        |
-| `workspace.gameOutput` | `true` to write game output for each package under `.jest-roblox/output/`                                   | -                                        |
-| `workspace.outputFile` | `true` to write a result file for each package under `.jest-roblox/output/`                                 | -                                        |
-| `workspace.packages`   | Globs of package folders. Needs `workspace.root`                                                            | -                                        |
-| `workspace.root`       | Workspace root, relative to this file. Needs `workspace.packages`                                           | -                                        |
+| Field                  | Purpose                                                                                                     | Default                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `backend`              | `"auto"`, `"studio-cli"`, `"open-cloud"`, or `"studio"`                                                     | `"auto"`                                                                        |
+| `bootProbeTimeout`     | How long the Open Cloud boot probe may take to prove a place version starts (ms). `0` skips the probe       | `90000`                                                                         |
+| `color`                | Force colored output                                                                                        | `true`                                                                          |
+| `coverageCache`        | Reuse the instrumented coverage files between runs                                                          | `true`                                                                          |
+| `extends`              | Config files to inherit from, relative to this file                                                         | -                                                                               |
+| `forceRerunTriggers`   | Globs, relative to the workspace root, that make `related` or `--changed` run every test                    | the lockfiles                                                                   |
+| `formatters`           | Output formatters (`"default"`, `"agent"`, `"json"`, `"github-actions"`)                                    | `["default"]`                                                                   |
+| `gameOutput`           | Write game print/warn/error to a file: a path, or `true` for `game-output.log`                              | -                                                                               |
+| `hiddenDesktop`        | Run the `studio-cli` Studio hidden                                                                          | `true` on Windows and macOS                                                     |
+| `jestPath`             | DataModel path to the Jest module (e.g. `"ReplicatedStorage/Packages/Jest"`)                                | found in ReplicatedStorage                                                      |
+| `luauRoots`            | Compiled Luau folders to instrument for coverage                                                            | from Rojo mounts, then tsconfig `outDir`                                        |
+| `outputFile`           | Write the Jest result JSON: a path, or `true` for `jest-output.log`                                         | -                                                                               |
+| `parallel`             | Concurrent Open Cloud sessions, or `"auto"` (= `min(jobs, 3)`)                                              | one session                                                                     |
+| `placeFile`            | Path to the `.rbxl` file                                                                                    | `"./game.rbxl"`                                                                 |
+| `placeId`              | Open Cloud place to run tests in (also `ROBLOX_PLACE_ID`)                                                   | -                                                                               |
+| `pluginsDirectory`     | Absolute path of the Studio plugins folder that `studio-cli` installs into (also `JEST_ROBLOX_PLUGINS_DIR`) | the Studio plugins folder of your OS, inside `JEST_ROBLOX_STUDIO_HOME` when set |
+| `port`                 | WebSocket port for the `studio` backend                                                                     | `3001`                                                                          |
+| `rojoProject`          | Path to the Rojo project file                                                                               | found in the root folder                                                        |
+| `rootDir`              | Base folder for relative paths, relative to the config file                                                 | the current folder                                                              |
+| `showLuau`             | Show the Luau line in error output                                                                          | `true`                                                                          |
+| `sourceMap`            | Map Luau stack traces to your source                                                                        | `true`                                                                          |
+| `studioPath`           | Roblox Studio executable for `studio-cli` (also `JEST_ROBLOX_STUDIO_PATH`)                                  | found on your machine                                                           |
+| `timeout`              | Max run time in Roblox (ms)                                                                                 | `300000`                                                                        |
+| `universeId`           | Open Cloud universe that owns the place (also `ROBLOX_UNIVERSE_ID`)                                         | -                                                                               |
+| `uploadCache`          | Skip the place upload when the place file did not change                                                    | `true`                                                                          |
+| `workspace.exclude`    | Globs of package folders that a `--workspace` run skips                                                     | -                                                                               |
+| `workspace.gameOutput` | `true` to write game output for each package under `.jest-roblox/output/`                                   | -                                                                               |
+| `workspace.outputFile` | `true` to write a result file for each package under `.jest-roblox/output/`                                 | -                                                                               |
+| `workspace.packages`   | Globs of package folders. Needs `workspace.root`                                                            | -                                                                               |
+| `workspace.root`       | Workspace root, relative to this file. Needs `workspace.packages`                                           | -                                                                               |
 
 ## Test Fields
 
