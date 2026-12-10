@@ -1,6 +1,7 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
-import { describe, it, type TestContext, vi } from "vitest";
+import nodeProcess from "node:process";
+import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import { clearStaleLock, watchLockRelease } from "./lock.ts";
 
@@ -64,5 +65,29 @@ describe(watchLockRelease, () => {
 		vi.advanceTimersByTime(5000);
 
 		expect(terminate).toHaveBeenCalledOnce();
+	});
+
+	it("should terminate once on interrupt while the lock is still held", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
+		const before = nodeProcess.listeners("SIGINT");
+		const { exitCode } = nodeProcess;
+		onTestFinished(() => {
+			nodeProcess.exitCode = exitCode;
+		});
+		const { fileSystem } = createMemoryFileSystem({ [LOCK_FILE]: "" });
+		const terminate = vi.fn<() => void>();
+		watchLockRelease({ fileSystem, graceCapMs: 1000, lockFile: LOCK_FILE, terminate });
+		const interrupt = nodeProcess.listeners("SIGINT").at(-1);
+		assert(interrupt !== undefined);
+		interrupt("SIGINT");
+		vi.advanceTimersByTime(1000);
+
+		expect(terminate).toHaveBeenCalledOnce();
+		expect(nodeProcess.listeners("SIGINT")).toStrictEqual(before);
 	});
 });

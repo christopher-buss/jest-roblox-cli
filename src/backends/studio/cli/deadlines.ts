@@ -74,10 +74,7 @@ export function startRunDeadlines({
 
 			isBooting = false;
 			clearTimeout(timer);
-			timer = arm(
-				timeout,
-				`studio-cli: Studio run timed out after ${timeout.toString()}ms and was terminated.`,
-			);
+			timer = arm(timeout, `studio-cli: Studio run timed out after ${timeout.toString()}ms.`);
 		},
 	};
 }
@@ -201,7 +198,7 @@ function unansweredError({
 
 function bootTimeoutHeadline(bootTimeout: number): string {
 	return [
-		`studio-cli: Studio did not start the run within ${bootTimeout.toString()}ms and was terminated.`,
+		`studio-cli: Studio did not start the run within ${bootTimeout.toString()}ms.`,
 		"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
 		`  On a slow machine, set ${BOOT_TIMEOUT_ENV} to allow a slower boot.`,
 	].join("\n");

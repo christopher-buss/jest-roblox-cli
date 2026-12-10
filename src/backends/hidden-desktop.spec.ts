@@ -2,7 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { Buffer } from "node:buffer";
-import { describe, it, vi } from "vitest";
+import { describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper, type FakeHelperSpawnCall } from "#test/helpers/unit/spec-fake-helper.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
@@ -10,28 +10,26 @@ import { launchOnHiddenDesktop } from "./hidden-desktop.ts";
 
 const PLACE_FILE = "C:/work/place.rbxl";
 
-function makeLaunch(studioArgs: Array<string> = ["--task", "RunScript", "C:/my place/place.rbxl"]) {
+function makeLaunch(
+	onTestFinished: TestContext["onTestFinished"],
+	studioArgs: Array<string> = ["--task", "RunScript", "C:/my place/place.rbxl"],
+) {
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
 	const { fileSystem } = createMemoryFileSystem();
 	const helper = new FakeHelper();
 	const calls: Array<FakeHelperSpawnCall> = [];
 	const killProcess = vi.fn<(pid: number) => void>();
 	const killCommands: Array<Array<string>> = [];
 	const childProcess: ChildProcessRunner = fromAny({
-		execFile: (
-			...[file, args, options, callback]: [
-				string,
-				Array<string>,
-				{ windowsHide: boolean },
-				(error: Error | null) => void,
-			]
+		execFileSync: (
+			...[file, args, options]: [string, Array<string>, { windowsHide: boolean }]
 		) => {
 			killCommands.push([file, ...args, `windowsHide=${String(options.windowsHide)}`]);
-			try {
-				killProcess(Number(args[1]));
-				callback(null);
-			} catch (err) {
-				callback(err instanceof Error ? err : new Error(String(err)));
-			}
+			killProcess(Number(args[1]));
+			return "";
 		},
 		spawn: (
 			...[file, args, options]: [string, Array<string>, FakeHelperSpawnCall["options"]]
@@ -63,20 +61,26 @@ describe(launchOnHiddenDesktop, () => {
 		[String.raw`C:\dir with space\\`, String.raw`"C:\dir with space\\\\"`],
 		[String.raw`a\"b c`, String.raw`"a\\\"b c"`],
 		[String.raw`C:\no\space`, String.raw`C:\no\space`],
-	] as const)("should quote the Studio argument %j as %s", ([input, expected], { expect }) => {
-		expect.assertions(1);
+	] as const)(
+		"should quote the Studio argument %j as %s",
+		([input, expected], { expect, onTestFinished }) => {
+			expect.assertions(1);
 
-		const { calls } = makeLaunch([input]);
+			const { calls } = makeLaunch(onTestFinished, [input]);
 
-		expect(calls[0]!.options.env["JEST_ROBLOX_HIDDEN_DESKTOP_COMMAND_LINE"]).toBe(
-			`"C:/Program Files/Studio/RobloxStudioBeta.exe" ${expected}`,
-		);
-	});
+			expect(calls[0]!.options.env["JEST_ROBLOX_HIDDEN_DESKTOP_COMMAND_LINE"]).toBe(
+				`"C:/Program Files/Studio/RobloxStudioBeta.exe" ${expected}`,
+			);
+		},
+	);
 
-	it("should pass Studio to a hidden PowerShell helper through the environment", ({ expect }) => {
+	it("should pass Studio to a hidden PowerShell helper through the environment", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(5);
 
-		const { calls } = makeLaunch();
+		const { calls } = makeLaunch(onTestFinished);
 		const call = calls[0]!;
 
 		expect(call.file).toBe("powershell.exe");
@@ -100,30 +104,36 @@ describe(launchOnHiddenDesktop, () => {
 		);
 	});
 
-	it("should hand Studio an environment without the helper variables", ({ expect }) => {
+	it("should hand Studio an environment without the helper variables", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
-		const { calls } = makeLaunch();
+		const { calls } = makeLaunch(onTestFinished);
 
 		expect(Buffer.from(calls[0]!.args[3]!, "base64").toString("utf16le")).toContain(
 			"Remove-Item Env:JEST_ROBLOX_HIDDEN_DESKTOP, Env:JEST_ROBLOX_HIDDEN_DESKTOP_APPLICATION, Env:JEST_ROBLOX_HIDDEN_DESKTOP_COMMAND_LINE",
 		);
 	});
 
-	it("should keep the helper alive until Studio exits", ({ expect }) => {
+	it("should keep the helper alive until Studio exits", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { calls } = makeLaunch();
+		const { calls } = makeLaunch(onTestFinished);
 
 		expect(Buffer.from(calls[0]!.args[3]!, "base64").toString("utf16le")).toContain(
 			"WaitForSingleObject(information.process, 0xFFFFFFFF);",
 		);
 	});
 
-	it("should hold Studio in a kill-on-close job before printing its PID", ({ expect }) => {
+	it("should hold Studio in a kill-on-close job before printing its PID", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(5);
 
-		const { calls } = makeLaunch();
+		const { calls } = makeLaunch(onTestFinished);
 		const script = Buffer.from(calls[0]!.args[3]!, "base64").toString("utf16le");
 
 		expect(script).toContain("false, CreateSuspended, IntPtr.Zero");
@@ -138,12 +148,12 @@ describe(launchOnHiddenDesktop, () => {
 		expect(print).toBeGreaterThan(resume);
 	});
 
-	it("should kill the printed PID", ({ expect }) => {
+	it("should kill the process tree of the printed PID", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { helper, killCommands, studio } = makeLaunch();
+		const { helper, killCommands, studio } = makeLaunch(onTestFinished);
 		helper.finish({ code: 0, stdout: "4321\r\n" });
-		studio.kill();
+		void studio.kill();
 
 		expect(killCommands).toStrictEqual([
 			[
@@ -152,28 +162,29 @@ describe(launchOnHiddenDesktop, () => {
 				"4321",
 				"/FI",
 				"IMAGENAME eq RobloxStudioBeta.exe",
+				"/T",
 				"/F",
 				"windowsHide=true",
 			],
 		]);
 	});
 
-	it("should swallow a kill of a process that already exited", ({ expect }) => {
+	it("should swallow a kill of a process that already exited", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { helper, killProcess, studio } = makeLaunch();
+		const { helper, killProcess, studio } = makeLaunch(onTestFinished);
 		killProcess.mockThrow(new Error("ESRCH"));
 		helper.finish({ code: 0, stdout: "9" });
 
 		expect(() => {
-			studio.kill();
+			void studio.kill();
 		}).not.toThrow();
 	});
 
-	it("should report a helper that exits non-zero", ({ expect }) => {
+	it("should report a helper that exits non-zero", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { errors, helper } = makeLaunch();
+		const { errors, helper } = makeLaunch(onTestFinished);
 		helper.finish({ code: 1, stderr: "CreateDesktopW failed\r\n" });
 
 		expect(errors.map((error) => error.message)).toStrictEqual([

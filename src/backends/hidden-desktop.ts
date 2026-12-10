@@ -2,10 +2,10 @@ import { Buffer } from "node:buffer";
 import type { ChildProcess } from "node:child_process";
 import process from "node:process";
 
-import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
 import { launchThroughHelper } from "./hidden-helper.ts";
 import type { StudioCliProcess } from "./studio/cli/cli-types.ts";
+import { killWindowsStudio } from "./studio/cli/process-tree.ts";
 
 const HIDDEN_DESKTOP_NAME = "jest-roblox-studio";
 
@@ -147,23 +147,12 @@ export function launchOnHiddenDesktop(request: HiddenLaunchRequest): StudioCliPr
 	return launchThroughHelper({
 		fileSystem: request.fileSystem,
 		killStudio: (pid) => {
-			killStudio(request.childProcess, pid);
+			killWindowsStudio(request.childProcess, { pid, studioPath: request.studioPath });
 		},
 		label: "hidden desktop",
 		placeFile: request.placeFile,
 		spawnHelper: () => spawnHelper(request),
 	});
-}
-
-function killStudio(childProcess: ChildProcessRunner, pid: number): void {
-	childProcess.execFile(
-		"taskkill",
-		["/PID", pid.toString(), "/FI", "IMAGENAME eq RobloxStudioBeta.exe", "/F"],
-		{ windowsHide: true },
-		() => {
-			// Fails when Studio already exited or the PID names another image.
-		},
-	);
 }
 
 function quoteWindowsArgument(argument: string): string {

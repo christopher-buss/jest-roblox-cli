@@ -57,7 +57,7 @@ describe(startRunDeadlines, () => {
 
 		expect(expiredMessage(onExpired)).toBe(
 			[
-				"studio-cli: Studio did not start the run within 40ms and was terminated.",
+				"studio-cli: Studio did not start the run within 40ms.",
 				"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
 				"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower boot.",
 				`  Studio log: ${OUTPUT_FILE}`,
@@ -81,7 +81,7 @@ describe(startRunDeadlines, () => {
 		vi.advanceTimersByTime(10);
 
 		expect(expiredMessage(onExpired)).toBe(
-			`studio-cli: Studio run timed out after 40ms and was terminated.\n  Studio log: ${OUTPUT_FILE}`,
+			`studio-cli: Studio run timed out after 40ms.\n  Studio log: ${OUTPUT_FILE}`,
 		);
 	});
 

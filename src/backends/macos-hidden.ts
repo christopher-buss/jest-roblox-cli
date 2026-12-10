@@ -4,11 +4,10 @@ import process from "node:process";
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
 import { launchThroughHelper } from "./hidden-helper.ts";
 import type { StudioCliProcess } from "./studio/cli/cli-types.ts";
+import { killPosixStudio } from "./studio/cli/process-tree.ts";
 
 const BUNDLE_ENV = "JEST_ROBLOX_MACOS_BUNDLE";
 const ARGS_ENV = "JEST_ROBLOX_MACOS_ARGS";
-
-const STUDIO_IMAGE = "RobloxStudioBeta";
 
 const APP_EXECUTABLE_PATTERN = /^(?<bundle>.+\.app)\/Contents\/MacOS\/[^/]+$/u;
 
@@ -56,8 +55,14 @@ export function launchHiddenOnMacos(
 ): StudioCliProcess {
 	return launchThroughHelper({
 		fileSystem: request.fileSystem,
-		killStudio: (pid, helper) => {
-			killStudio(request.childProcess, { helper, pid });
+		killStudio: (pid) => {
+			killPosixStudio({
+				childProcess: request.childProcess,
+				hasOwnGroup: false,
+				isDirectChildRunning: false,
+				pid,
+				studioPath: request.studioPath,
+			});
 		},
 		label: "macOS hidden",
 		placeFile: request.placeFile,
@@ -65,30 +70,9 @@ export function launchHiddenOnMacos(
 	});
 }
 
-function killStudio(
-	childProcess: HiddenLaunchRequest["childProcess"],
-	{ helper, pid }: { helper: ChildProcess; pid: number },
-): void {
-	const target = pid.toString();
-	childProcess.execFile(
-		"ps",
-		["-o", "comm=", "-p", target],
-		{ windowsHide: true },
-		(_error, stdout) => {
-			if (!stdout.trimEnd().endsWith(STUDIO_IMAGE)) {
-				helper.kill();
-				return;
-			}
-
-			childProcess.execFile("kill", ["-KILL", target], { windowsHide: true }, () => {
-				helper.kill();
-			});
-		},
-	);
-}
-
 function spawnHelper(request: HiddenLaunchRequest, bundle: string): ChildProcess {
 	return request.childProcess.spawn("osascript", ["-l", "JavaScript", "-e", HELPER_SCRIPT], {
+		detached: true,
 		env: {
 			...process.env,
 			[ARGS_ENV]: JSON.stringify(request.args),

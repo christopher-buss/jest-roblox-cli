@@ -167,6 +167,43 @@ describe(runAsync, () => {
 });
 
 describe(main, () => {
+	it("should exit after an interrupted run finishes cleanup", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const cli = setupDefaults();
+		setupOutputSpies();
+		const exited = new Error("Process exited");
+		const exit = vi.spyOn(process, "exit").mockThrow(exited);
+		const cleanup = Promise.withResolvers<void>();
+		const interrupted = Promise.withResolvers<void>();
+		const { argv, exitCode } = process;
+		process.argv = ["node", "jest-roblox"];
+		onTestFinished(() => {
+			process.argv = argv;
+			process.exitCode = exitCode;
+		});
+		cli.runJestRoblox.mockImplementation(async () => {
+			process.exitCode = 143;
+			interrupted.resolve();
+			await cleanup.promise;
+			throw new Error("Interrupted");
+		});
+
+		const run = main(cli.dependencies);
+		await interrupted.promise;
+
+		expect(exit).not.toHaveBeenCalled();
+
+		cleanup.resolve();
+
+		await expect(run).rejects.toBe(exited);
+
+		expect(exit).toHaveBeenCalledExactlyOnceWith(143);
+	});
+
 	it("should pass only user arguments and set process.exitCode from the run result", async ({
 		expect,
 		onTestFinished,

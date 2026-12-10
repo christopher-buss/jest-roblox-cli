@@ -94,11 +94,11 @@ interface SelectProjectsOptions {
 }
 
 export function createProjectLayout(input: ProjectLayoutInput): RunLayout<ProjectLayoutTypes> {
-	const { cli } = input;
+	const { cli, fileSystem, rootConfig: config, seams } = input;
 	const context = {
 		...input,
 		cliTypecheck: toTypecheckCliOptions(cli),
-		rootConfig: withRojoProject(input.rootConfig, input.fileSystem),
+		rootConfig: withRojoProject(config, fileSystem),
 	} satisfies ProjectLayoutContext;
 
 	return {
@@ -112,8 +112,8 @@ export function createProjectLayout(input: ProjectLayoutInput): RunLayout<Projec
 		},
 		noRuntime: () => noProjectRuntime(input.rootConfig),
 		openBackend: () => {
-			const { fileSystem, rootConfig, seams } = input;
-			return seams.openBackend({ cli, config: rootConfig, fileSystem, workspace: false });
+			const { childProcess, openBackend } = seams;
+			return openBackend({ childProcess, cli, config, fileSystem, workspace: false });
 		},
 		resolveUnitsAsync: async () => resolveProjectUnitsAsync(context),
 		selectTests: ({ allProjects }) => selectProjectTests(context, allProjects),

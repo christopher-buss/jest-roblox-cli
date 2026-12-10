@@ -27,7 +27,7 @@ export interface BackendCapabilities {
 
 /** Inputs of {@link openBackend}. */
 export interface OpenBackendRequest {
-	/** Launches the processes of the `studio-cli` backend. */
+	/** Runs subprocess commands for local backends. */
 	readonly childProcess?: ChildProcessRunner;
 	/** Parsed command-line options. */
 	readonly cli: CliOptions;

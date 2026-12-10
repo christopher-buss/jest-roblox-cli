@@ -20,7 +20,7 @@ export interface HiddenLaunchRequest {
 
 export interface HiddenHelperLaunch {
 	fileSystem: FileSystem;
-	killStudio: (pid: number, helper: ChildProcess) => void;
+	killStudio: (pid: number) => void;
 	label: string;
 	placeFile: string;
 	spawnHelper: () => ChildProcess;
@@ -43,20 +43,20 @@ export function launchThroughHelper(launch: HiddenHelperLaunch): StudioCliProces
 	const lockFile = clearStaleLock(fileSystem, launch.placeFile);
 	const events = new EventEmitter<HelperEvents>();
 	const helper = launch.spawnHelper();
-	const { onPid, terminate } = deferredKill({
-		killStudio: (pid) => {
-			launch.killStudio(pid, helper);
-		},
-		stopHelper: () => {
-			stopHelper(helper);
-		},
-	});
+	const { onPid, terminateAsync } = deferredKill(helper, launch.killStudio);
 	watchHelper(helper, { events, label, onPid });
 
 	return {
-		kill: terminate,
+		kill: terminateAsync,
 		killOnLockRelease: (graceCapMs) => {
-			watchLockRelease({ fileSystem, graceCapMs, lockFile, terminate });
+			watchLockRelease({
+				fileSystem,
+				graceCapMs,
+				lockFile,
+				terminate: () => {
+					void terminateAsync();
+				},
+			});
 		},
 		onError: (listener) => {
 			events.on("failure", listener);
@@ -77,38 +77,43 @@ function stopHelper(helper: ChildProcess): void {
 	}
 }
 
-function deferredKill({
-	killStudio,
-	stopHelper: stop,
-}: {
-	killStudio: (pid: number) => void;
-	stopHelper: () => void;
-}): {
+function deferredKill(
+	helper: ChildProcess,
+	killStudio: (pid: number) => void,
+): {
 	onPid: (pid: number) => void;
-	terminate: () => void;
+	terminateAsync: () => Promise<void>;
 } {
 	let studioPid: number | undefined;
 	let isKillRequested = false;
+	const stopped = Promise.withResolvers<void>();
+	helper.once("close", stopped.resolve);
 
-	function terminate(): void {
-		isKillRequested = true;
-		if (studioPid === undefined) {
-			stop();
-			return;
+	async function terminateAsync(): Promise<void> {
+		if (isKillRequested) {
+			return stopped.promise;
 		}
 
-		killStudio(studioPid);
-		setTimeout(stop, HELPER_EXIT_CAP_MS).unref();
+		isKillRequested = true;
+		setTimeout(() => {
+			stopHelper(helper);
+			stopped.resolve();
+		}, HELPER_EXIT_CAP_MS).unref();
+		if (studioPid !== undefined) {
+			killStudio(studioPid);
+		}
+
+		return stopped.promise;
 	}
 
 	return {
 		onPid: (pid) => {
 			studioPid = pid;
 			if (isKillRequested) {
-				terminate();
+				killStudio(pid);
 			}
 		},
-		terminate,
+		terminateAsync,
 	};
 }
 

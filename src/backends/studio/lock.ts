@@ -1,4 +1,5 @@
 import type { FileSystem } from "../../utils/file-system.ts";
+import { watchStudioInterrupt } from "./interrupt.ts";
 
 const LOCK_POLL_INTERVAL_MS = 50;
 
@@ -26,7 +27,13 @@ export function watchLockRelease({
 			return;
 		}
 
+		finish();
+	}, LOCK_POLL_INTERVAL_MS);
+	const stopWatchingInterrupt = watchStudioInterrupt(finish);
+
+	function finish(): void {
+		stopWatchingInterrupt();
 		clearInterval(timer);
 		terminate();
-	}, LOCK_POLL_INTERVAL_MS);
+	}
 }

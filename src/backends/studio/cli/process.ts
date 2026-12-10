@@ -8,8 +8,7 @@ import { findAppBundle, launchHiddenOnMacos } from "../../macos-hidden.ts";
 import { closePluginServer } from "../../plugin-connections.ts";
 import { clearStaleLock, watchLockRelease } from "../lock.ts";
 import type { StudioCliLaunchRequest, StudioCliProcess } from "./cli-types.ts";
-
-const SIGTERM_GRACE_MS = 5000;
+import { killPosixStudio, killWindowsStudio } from "./process-tree.ts";
 
 const UNBUNDLED_WARNING =
 	"Warning: Studio is not inside an .app bundle, so it cannot launch hidden.\n";
@@ -38,11 +37,15 @@ export function resolveHiddenDesktop({
 	return false;
 }
 
-export function hardTeardown(child: StudioCliProcess | undefined, server: WebSocketServer): void {
+export function hardTeardown(
+	child: StudioCliProcess | undefined,
+	server: WebSocketServer,
+): Promise<void> | void {
 	// Never call after `startGracefulTeardown`: the watch then owns the kill and
 	// the close.
-	child?.kill();
+	const cleanup = child?.kill();
 	closePluginServer(server);
+	return cleanup;
 }
 
 export function startGracefulTeardown({
@@ -76,18 +79,6 @@ export function launchStudioProcess(request: StudioCliLaunchRequest): StudioCliP
 	return launchHiddenOnMacos(request, bundle);
 }
 
-function terminateStudio(child: ChildProcess): void {
-	const escalation = setTimeout(() => {
-		child.kill("SIGKILL");
-		child.unref();
-	}, SIGTERM_GRACE_MS);
-	escalation.unref();
-	child.once("exit", () => {
-		clearTimeout(escalation);
-	});
-	child.kill("SIGTERM");
-}
-
 function childEvents(child: ChildProcess): Pick<StudioCliProcess, "onError" | "onExit"> {
 	return {
 		onError: (listener) => {
@@ -101,27 +92,61 @@ function childEvents(child: ChildProcess): Pick<StudioCliProcess, "onError" | "o
 	};
 }
 
+function terminateDirectStudio(
+	child: ChildProcess,
+	{ childProcess, platform, studioPath }: StudioCliLaunchRequest,
+): void {
+	const { pid } = child;
+	if (pid === undefined) {
+		return;
+	}
+
+	const isRunning = child.exitCode === null && child.signalCode === null;
+	if (platform === "win32") {
+		if (isRunning) {
+			killWindowsStudio(childProcess, { pid, studioPath });
+		}
+	} else {
+		killPosixStudio({
+			childProcess,
+			hasOwnGroup: true,
+			isDirectChildRunning: isRunning,
+			pid,
+			studioPath,
+		});
+	}
+
+	child.unref();
+}
+
 function spawnStudio(request: StudioCliLaunchRequest): StudioCliProcess {
-	const { childProcess, fileSystem } = request;
+	const { childProcess, fileSystem, platform, studioPath } = request;
 	const lockFile = clearStaleLock(fileSystem, request.placeFile);
 
-	const child = childProcess.spawn(request.studioPath, request.args, {
+	const child = childProcess.spawn(studioPath, request.args, {
+		detached: platform !== "win32",
 		stdio: "ignore",
 		windowsHide: !request.headed,
 	});
 
+	let isTerminationRequested = false;
+	function terminate(): void {
+		if (isTerminationRequested) {
+			return;
+		}
+
+		isTerminationRequested = true;
+		terminateDirectStudio(child, request);
+	}
+
 	return {
-		kill: () => {
-			terminateStudio(child);
-		},
+		kill: terminate,
 		killOnLockRelease: (graceCapMs) => {
 			watchLockRelease({
 				fileSystem,
 				graceCapMs,
 				lockFile,
-				terminate: () => {
-					terminateStudio(child);
-				},
+				terminate,
 			});
 		},
 		...childEvents(child),

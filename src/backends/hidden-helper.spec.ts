@@ -1,7 +1,6 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
-import type { ChildProcess } from "node:child_process";
 import { describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper } from "#test/helpers/unit/spec-fake-helper.ts";
@@ -12,7 +11,7 @@ const PLACE_FILE = "C:/work/place.rbxl";
 function makeLaunch() {
 	const { fileSystem, volume } = createMemoryFileSystem({ [`${PLACE_FILE}.lock`]: "" });
 	const helper = new FakeHelper();
-	const killProcess = vi.fn<(pid: number, helper: ChildProcess) => void>();
+	const killProcess = vi.fn<(pid: number) => void>();
 	const studio = launchThroughHelper({
 		fileSystem,
 		killStudio: killProcess,
@@ -46,9 +45,9 @@ describe(launchThroughHelper, () => {
 
 		const { helper, killProcess, studio } = makeLaunch();
 		helper.stdout.emit("data", stdout);
-		studio.kill();
+		void studio.kill();
 
-		expect(killProcess).toHaveBeenCalledExactlyOnceWith(expected, helper);
+		expect(killProcess).toHaveBeenCalledExactlyOnceWith(expected);
 	});
 
 	it.for(["0\n", "12 34\n", "-5\n", "Exception: boom\n"])(
@@ -58,7 +57,7 @@ describe(launchThroughHelper, () => {
 
 			const { helper, killProcess, studio } = makeLaunch();
 			helper.stdout.emit("data", stdout);
-			studio.kill();
+			void studio.kill();
 
 			expect(killProcess).not.toHaveBeenCalled();
 		},
@@ -70,20 +69,21 @@ describe(launchThroughHelper, () => {
 		const { helper, killProcess, studio } = makeLaunch();
 		helper.stdout.emit("data", "12");
 		helper.stdout.emit("data", "3\r\n");
-		studio.kill();
+		void studio.kill();
 
-		expect(killProcess).toHaveBeenCalledExactlyOnceWith(123, helper);
+		expect(killProcess).toHaveBeenCalledExactlyOnceWith(123);
 	});
 
 	it("should take the PID only once", ({ expect }) => {
 		expect.assertions(1);
 
 		const { helper, killProcess, studio } = makeLaunch();
-		studio.kill();
+		void studio.kill();
 		helper.stdout.emit("data", "5\n");
+		void studio.kill();
 		helper.finish({ code: 0, stdout: "6\n" });
 
-		expect(killProcess).toHaveBeenCalledExactlyOnceWith(5, helper);
+		expect(killProcess).toHaveBeenCalledExactlyOnceWith(5);
 	});
 
 	it("should read the helper output as UTF-8", ({ expect }) => {
@@ -136,24 +136,42 @@ describe(launchThroughHelper, () => {
 		expect(fileSystem.existsSync(`${PLACE_FILE}.lock`)).toBeFalse();
 	});
 
-	it("should defer a kill requested before the PID arrives", ({ expect }) => {
-		expect.assertions(2);
+	it("should finish cleanup after stopping Studio when the PID arrives late", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
 
 		const { helper, killProcess, studio } = makeLaunch();
-		studio.kill();
+		const complete = vi.fn<() => void>();
+		const cleanup = Promise.resolve(studio.kill()).then(complete);
+		await Promise.resolve();
 
 		expect(killProcess).not.toHaveBeenCalled();
+		expect(complete).not.toHaveBeenCalled();
 
 		helper.finish({ code: 0, stdout: "77" });
+		await cleanup;
 
-		expect(killProcess).toHaveBeenCalledExactlyOnceWith(77, helper);
+		expect(killProcess).toHaveBeenCalledExactlyOnceWith(77);
+		expect(complete).toHaveBeenCalledAfter(killProcess);
 	});
 
-	it("should stop the helper when a kill comes before the PID", ({ expect }) => {
-		expect.assertions(1);
+	it("should finish cleanup at the cap when the helper never reports a PID", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
 
 		const { helper, studio } = makeLaunch();
-		studio.kill();
+		const cleanup = studio.kill();
+		const repeated = studio.kill();
+
+		expect(helper.kill).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(5000);
+		await Promise.all([cleanup, repeated]);
 
 		expect(helper.kill).toHaveBeenCalledOnce();
 	});
@@ -167,7 +185,7 @@ describe(launchThroughHelper, () => {
 		useFakeTimers(onTestFinished);
 		const { helper, studio } = makeLaunch();
 		helper.stdout.emit("data", "5\r\n");
-		studio.kill();
+		void studio.kill();
 		vi.advanceTimersByTime(4999);
 
 		expect(helper.kill).not.toHaveBeenCalled();
@@ -183,7 +201,7 @@ describe(launchThroughHelper, () => {
 		useFakeTimers(onTestFinished);
 		const { helper, studio } = makeLaunch();
 		helper.stdout.emit("data", "5\r\n");
-		studio.kill();
+		void studio.kill();
 		helper.exitCode = 0;
 		vi.advanceTimersByTime(5000);
 
@@ -196,7 +214,7 @@ describe(launchThroughHelper, () => {
 		useFakeTimers(onTestFinished);
 		const { helper, studio } = makeLaunch();
 		helper.stdout.emit("data", "5\r\n");
-		studio.kill();
+		void studio.kill();
 		helper.signalCode = "SIGTERM";
 		vi.advanceTimersByTime(5000);
 
@@ -218,7 +236,7 @@ describe(launchThroughHelper, () => {
 		volume.rmSync(`${PLACE_FILE}.lock`);
 		vi.advanceTimersByTime(100);
 
-		expect(killProcess).toHaveBeenCalledExactlyOnceWith(5, helper);
+		expect(killProcess).toHaveBeenCalledExactlyOnceWith(5);
 	});
 
 	it("should report a helper that exits non-zero under its label", ({ expect }) => {

@@ -690,7 +690,7 @@ describe(StudioCliBackend, () => {
 
 		expect(caught.message).toBe(
 			[
-				"studio-cli: Studio run timed out after 40ms and was terminated.",
+				"studio-cli: Studio run timed out after 40ms.",
 				`  Studio log: ${path.normalize(studio.outputFile())}`,
 			].join("\n"),
 		);
@@ -741,7 +741,7 @@ describe(StudioCliBackend, () => {
 
 		expect(caught.message).toBe(
 			[
-				"studio-cli: Studio did not start the run within 100ms and was terminated.",
+				"studio-cli: Studio did not start the run within 100ms.",
 				"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
 				"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower boot.",
 				`  Studio log: ${path.normalize(studio.outputFile())}`,
@@ -1591,28 +1591,13 @@ describe(StudioCliBackend, () => {
 
 	describe("default launcher (spawnStudio)", () => {
 		class FakeChild extends EventEmitter {
-			private readonly ignoredSignals: ReadonlyArray<NodeJS.Signals>;
-
-			public readonly kill = vi.fn<ChildProcess["kill"]>((signal) => {
-				const isIgnored = this.ignoredSignals.some((ignored) => ignored === signal);
-				if (!isIgnored) {
-					this.emit("exit", null, signal);
-				}
-
-				return true;
-			});
+			public readonly pid = 4321;
 			public readonly unref = vi.fn<ChildProcess["unref"]>();
-
-			constructor(ignoredSignals: ReadonlyArray<NodeJS.Signals>) {
-				super();
-				this.ignoredSignals = ignoredSignals;
-			}
 		}
 
-		function stubSpawn({
-			ignoredSignals = [],
-		}: { ignoredSignals?: Array<NodeJS.Signals> } = {}) {
-			const child = new FakeChild(ignoredSignals);
+		function stubSpawn() {
+			const child = new FakeChild();
+			const killGroup = vi.fn<(target: string) => void>();
 			let capturedArgs: Array<string> = [];
 			let capturedFile = "";
 			let capturedOptions: {
@@ -1621,6 +1606,14 @@ describe(StudioCliBackend, () => {
 				windowsHide?: boolean;
 			} = {};
 			const childProcess: ChildProcessRunner = fromAny({
+				execFileSync: (...[file, args]: [string, Array<string>]) => {
+					if (file === "/bin/ps") {
+						return "4321 1 4321 S C:/Studio/RobloxStudioBeta.exe\n";
+					}
+
+					killGroup(args[2]!);
+					return "";
+				},
 				spawn: (
 					...[file, args, options]: [
 						string,
@@ -1642,6 +1635,7 @@ describe(StudioCliBackend, () => {
 				args: () => capturedArgs,
 				child,
 				childProcess,
+				killGroup,
 				request: () => ({ file: capturedFile, options: capturedOptions }),
 			};
 		}
@@ -1738,7 +1732,7 @@ describe(StudioCliBackend, () => {
 			expect(args()).toContain("RunScript");
 			expect(request()).toStrictEqual({
 				file: "C:/Studio/RobloxStudioBeta.exe",
-				options: { stdio: "ignore", windowsHide: true },
+				options: { detached: true, stdio: "ignore", windowsHide: true },
 			});
 		});
 
@@ -1939,7 +1933,7 @@ describe(StudioCliBackend, () => {
 
 			useResultDeadlineTimers(onTestFinished);
 
-			const { child, childProcess } = stubSpawn();
+			const { childProcess, killGroup } = stubSpawn();
 
 			const settled = backendWithDefaultLaunch({
 				childProcess,
@@ -1953,100 +1947,87 @@ describe(StudioCliBackend, () => {
 
 			assert(caught instanceof Error);
 
-			expect(caught.message).toMatch(/within 40ms and was terminated/);
-			expect(child.kill).toHaveBeenCalledExactlyOnceWith("SIGTERM");
+			expect(caught.message).toMatch(/within 40ms/);
+			expect(killGroup).toHaveBeenCalledExactlyOnceWith("-4321");
 		});
 
-		it("should SIGKILL a timed-out Studio that ignores SIGTERM once the grace period passes", async ({
+		it.for([
+			{ code: 129, signal: "SIGHUP" },
+			{ code: 130, signal: "SIGINT" },
+			{ code: 143, signal: "SIGTERM" },
+		] as const)(
+			"should kill Studio and reject the run on $signal",
+			async ({ code, signal }, { expect, onTestFinished }) => {
+				expect.assertions(5);
+
+				const { exitCode } = nodeProcess;
+				onTestFinished(() => {
+					nodeProcess.exitCode = exitCode;
+				});
+
+				const { fileSystem } = createMemoryFileSystem();
+				useResultDeadlineTimers(onTestFinished);
+				const log = vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
+				const { args, childProcess, killGroup } = stubSpawn();
+				const listenersBefore = nodeProcess.listeners(signal);
+				const settled = backendWithDefaultLaunch({ childProcess, fileSystem })
+					.runTestsAsync(singleJob)
+					.catch((err) => err);
+				await settledSpawnAsync(() => args().length > 0);
+				const listener = nodeProcess
+					.listeners(signal)
+					.find((entry) => !listenersBefore.includes(entry));
+				assert(listener !== undefined);
+				listener(signal);
+
+				expect(await settled).toHaveProperty(
+					"message",
+					`studio-cli: Studio run was interrupted (${signal}).`,
+				);
+				expect(killGroup).toHaveBeenCalledExactlyOnceWith("-4321");
+				expect(log).toHaveBeenCalledWith("studio-cli: Terminated PIDs 4321.\n");
+				expect(nodeProcess.listeners(signal)).toStrictEqual(listenersBefore);
+				expect(nodeProcess.exitCode).toBe(code);
+			},
+		);
+
+		it("should wait for a hidden launcher to stop after an interrupt", async ({
 			expect,
 			onTestFinished,
 		}) => {
 			expect.assertions(2);
 
-			const { fileSystem } = createMemoryFileSystem();
-
+			const { exitCode } = nodeProcess;
+			onTestFinished(() => {
+				nodeProcess.exitCode = exitCode;
+			});
 			useResultDeadlineTimers(onTestFinished);
-
-			const { args, child, childProcess } = stubSpawn({ ignoredSignals: ["SIGTERM"] });
-			const settled = backendWithDefaultLaunch({
-				childProcess,
-				extra: { bootTimeout: 40 },
-				fileSystem,
-			})
-				.runTestsAsync(singleJob)
-				.catch((err) => err);
-			await settledSpawnAsync(() => args().length > 0);
-			await vi.advanceTimersByTimeAsync(40);
-			await settled;
-			await vi.advanceTimersByTimeAsync(4999);
-
-			expect(child.kill.mock.calls).toStrictEqual([["SIGTERM"]]);
-
-			await vi.advanceTimersByTimeAsync(1);
-
-			expect(child.kill.mock.calls).toStrictEqual([["SIGTERM"], ["SIGKILL"]]);
-		});
-
-		it("should not hold the event loop open while the SIGKILL grace period runs", async ({
-			expect,
-			onTestFinished,
-		}) => {
-			expect.assertions(1);
-
 			const { fileSystem } = createMemoryFileSystem();
-
-			useResultDeadlineTimers(onTestFinished);
-			const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
-
-			const { childProcess } = stubSpawn({ ignoredSignals: ["SIGTERM"] });
-			const run = backendWithDefaultLaunch({
-				childProcess,
-				extra: { bootTimeout: 1 },
-				fileSystem,
-			})
+			const studio = earlyEndStudio(fileSystem);
+			const helperStopped = Promise.withResolvers<void>();
+			studio.process.kill.mockReturnValue(helperStopped.promise);
+			const rejected = vi.fn<(error: unknown) => void>();
+			const before = nodeProcess.listeners("SIGTERM");
+			const run = makeBackend({ fileSystem, launch: studio.launch })
 				.runTestsAsync(singleJob)
-				.catch((err) => err);
-			await vi.advanceTimersByTimeAsync(1);
+				.catch(rejected);
+			await vi.advanceTimersByTimeAsync(0);
+			const listener = nodeProcess
+				.listeners("SIGTERM")
+				.find((entry) => !before.includes(entry));
+			assert(listener !== undefined);
+
+			listener("SIGTERM");
+			await vi.advanceTimersByTimeAsync(0);
+
+			expect(rejected).not.toHaveBeenCalled();
+
+			helperStopped.resolve();
 			await run;
-			const graceIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 5000);
-			const graceTimer: NodeJS.Timeout = fromAny(
-				setTimeoutSpy.mock.results[graceIndex]!.value,
+
+			expect(rejected).toHaveBeenCalledExactlyOnceWith(
+				new Error("studio-cli: Studio run was interrupted (SIGTERM)."),
 			);
-
-			expect(graceTimer.hasRef()).toBeFalse();
-		});
-
-		it("should fail the run after a timeout when Studio survives SIGKILL too", async ({
-			expect,
-			onTestFinished,
-		}) => {
-			expect.assertions(4);
-
-			const { fileSystem } = createMemoryFileSystem();
-
-			useResultDeadlineTimers(onTestFinished);
-			vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
-
-			const { args, child, childProcess } = stubSpawn({
-				ignoredSignals: ["SIGTERM", "SIGKILL"],
-			});
-			const backend = backendWithDefaultLaunch({
-				childProcess,
-				extra: { bootTimeout: 40 },
-				fileSystem,
-			});
-			const outcome = backend.runTestsAsync(singleJob).catch((err) => err);
-			await settledSpawnAsync(() => args().length > 0);
-			await vi.advanceTimersByTimeAsync(5040);
-			const error = await outcome;
-
-			expect(error).toBeInstanceOf(Error);
-			expect(error).toHaveProperty(
-				"message",
-				expect.stringMatching(/within 40ms and was terminated/),
-			);
-			expect(child.kill.mock.calls).toStrictEqual([["SIGTERM"], ["SIGKILL"]]);
-			expect(child.unref).toHaveBeenCalledExactlyOnceWith();
 		});
 
 		describe("graceful kill on lock release", () => {
@@ -2060,7 +2041,7 @@ describe(StudioCliBackend, () => {
 
 				useLockPollTimers(onTestFinished);
 
-				const { args, child, childProcess } = stubSpawn();
+				const { args, childProcess, killGroup } = stubSpawn();
 				const previousServer = getLastCreatedServer();
 				const promise = backendWithDefaultLaunch({
 					childProcess,
@@ -2073,39 +2054,12 @@ describe(StudioCliBackend, () => {
 				fileSystem.writeFileSync(lockPath, "held by a closing Studio");
 				await vi.advanceTimersByTimeAsync(1000);
 
-				expect(child.kill).not.toHaveBeenCalled();
+				expect(killGroup).not.toHaveBeenCalled();
 
 				fileSystem.rmSync(lockPath);
 				await vi.advanceTimersByTimeAsync(1000);
 
-				expect(child.kill).toHaveBeenCalledExactlyOnceWith("SIGTERM");
-			});
-
-			it("should SIGKILL a Studio that ignores SIGTERM after the lock releases", async ({
-				expect,
-				onTestFinished,
-			}) => {
-				expect.assertions(2);
-
-				const { fileSystem } = createMemoryFileSystem();
-
-				useLockPollTimers(onTestFinished);
-
-				const { args, child, childProcess } = stubSpawn({ ignoredSignals: ["SIGTERM"] });
-				const previousServer = getLastCreatedServer();
-				const promise = backendWithDefaultLaunch({
-					childProcess,
-					fileSystem,
-				}).runTestsAsync(singleJob);
-				await replyOverServerAsync({ args, fileSystem, previous: previousServer });
-				await promise;
-				await vi.advanceTimersByTimeAsync(5000);
-
-				expect(child.kill.mock.calls).toStrictEqual([["SIGTERM"]]);
-
-				await vi.advanceTimersByTimeAsync(50);
-
-				expect(child.kill.mock.calls).toStrictEqual([["SIGTERM"], ["SIGKILL"]]);
+				expect(killGroup).toHaveBeenCalledExactlyOnceWith("-4321");
 			});
 
 			it("should hard-kill after the grace cap when the lock is never released", async ({
@@ -2118,7 +2072,7 @@ describe(StudioCliBackend, () => {
 
 				useLockPollTimers(onTestFinished);
 
-				const { args, child, childProcess } = stubSpawn();
+				const { args, childProcess, killGroup } = stubSpawn();
 				const previousServer = getLastCreatedServer();
 				const promise = backendWithDefaultLaunch({
 					childProcess,
@@ -2134,11 +2088,11 @@ describe(StudioCliBackend, () => {
 				fileSystem.writeFileSync(lockPath, "never released");
 				await vi.advanceTimersByTimeAsync(4000);
 
-				expect(child.kill).not.toHaveBeenCalled();
+				expect(killGroup).not.toHaveBeenCalled();
 
 				await vi.advanceTimersByTimeAsync(1000);
 
-				expect(child.kill).toHaveBeenCalledExactlyOnceWith("SIGTERM");
+				expect(killGroup).toHaveBeenCalledExactlyOnceWith("-4321");
 			});
 		});
 	});

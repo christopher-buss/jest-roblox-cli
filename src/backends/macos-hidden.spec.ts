@@ -1,8 +1,9 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import nodeProcess from "node:process";
 import { Script } from "node:vm";
-import { describe, it } from "vitest";
+import { describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper, type FakeHelperSpawnCall } from "#test/helpers/unit/spec-fake-helper.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
@@ -10,23 +11,34 @@ import { findAppBundle, launchHiddenOnMacos } from "./macos-hidden.ts";
 
 const PLACE_FILE = "/work/place.rbxl";
 const BUNDLE = "/Applications/RobloxStudio.app";
+const STUDIO = `${BUNDLE}/Contents/MacOS/RobloxStudio`;
+const CRASH_HANDLER = `${BUNDLE}/Contents/MacOS/RobloxCrashHandler`;
 
-function makeLaunch(psOutput = "/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudioBeta\n") {
+function makeLaunch(
+	onTestFinished: TestContext["onTestFinished"],
+	psOutput: Error | string = `4321 1 4321 S ${STUDIO}\n`,
+) {
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
 	const { fileSystem } = createMemoryFileSystem();
 	const helper = new FakeHelper();
 	const calls: Array<FakeHelperSpawnCall> = [];
 	const killCommands: Array<Array<string>> = [];
 	const childProcess: ChildProcessRunner = fromAny({
-		execFile: (
-			...[file, args, options, callback]: [
-				string,
-				Array<string>,
-				{ windowsHide: boolean },
-				(error: Error | null, stdout: string) => void,
-			]
-		) => {
-			killCommands.push([file, ...args, `windowsHide=${String(options.windowsHide)}`]);
-			callback(null, file === "ps" ? psOutput : "");
+		execFileSync: (...[file, args]: [string, Array<string>]) => {
+			killCommands.push([file, ...args]);
+
+			if (file !== "/bin/ps") {
+				return "";
+			}
+
+			if (psOutput instanceof Error) {
+				throw psOutput;
+			}
+
+			return psOutput;
 		},
 		spawn: (
 			...[file, args, options]: [string, Array<string>, FakeHelperSpawnCall["options"]]
@@ -41,7 +53,7 @@ function makeLaunch(psOutput = "/Applications/RobloxStudio.app/Contents/MacOS/Ro
 			childProcess,
 			fileSystem,
 			placeFile: PLACE_FILE,
-			studioPath: `${BUNDLE}/Contents/MacOS/RobloxStudioBeta`,
+			studioPath: STUDIO,
 		},
 		BUNDLE,
 	);
@@ -69,15 +81,19 @@ describe(findAppBundle, () => {
 });
 
 describe(launchHiddenOnMacos, () => {
-	it("should pass the bundle and argv to a JXA helper through the environment", ({ expect }) => {
+	it("should pass the bundle and argv to a JXA helper through the environment", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(4);
 
-		const { calls } = makeLaunch();
+		const { calls } = makeLaunch(onTestFinished);
 		const call = calls[0]!;
 
 		expect(call.file).toBe("osascript");
 		expect(call.args.slice(0, 3)).toStrictEqual(["-l", "JavaScript", "-e"]);
 		expect(call.options).toMatchObject({
+			detached: true,
 			env: {
 				JEST_ROBLOX_MACOS_ARGS: '["-task","RunScript","/my place/place.rbxl"]',
 				JEST_ROBLOX_MACOS_BUNDLE: BUNDLE,
@@ -90,10 +106,11 @@ describe(launchHiddenOnMacos, () => {
 
 	it("should launch without activation, as a new instance, off the recent list, and keep Studio hidden", ({
 		expect,
+		onTestFinished,
 	}) => {
 		expect.assertions(4);
 
-		const script = makeLaunch().calls[0]!.args[3]!;
+		const script = makeLaunch(onTestFinished).calls[0]!.args[3]!;
 
 		expect(script).toContain("0x200 | 0x80000 | 0x100,");
 		expect(script).not.toContain("$.NSWorkspaceLaunchWith");
@@ -101,10 +118,13 @@ describe(launchHiddenOnMacos, () => {
 		expect(script).toContain("while (!app.isTerminated)");
 	});
 
-	it("should hand Studio an environment without the helper variables", ({ expect }) => {
+	it("should hand Studio an environment without the helper variables", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
-		const script = makeLaunch().calls[0]!.args[3]!;
+		const script = makeLaunch(onTestFinished).calls[0]!.args[3]!;
 
 		expect(script).toContain('studioEnvironment.removeObjectForKey("JEST_ROBLOX_MACOS_ARGS");');
 		expect(script).toContain(
@@ -115,79 +135,130 @@ describe(launchHiddenOnMacos, () => {
 		);
 	});
 
-	it("should hand osascript a script that parses as JavaScript", ({ expect }) => {
+	it("should hand osascript a script that parses as JavaScript", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const script = makeLaunch().calls[0]!.args[3]!;
+		const script = makeLaunch(onTestFinished).calls[0]!.args[3]!;
 
 		expect(() => new Script(script)).not.toThrow();
 	});
 
-	it("should SIGKILL the printed PID once ps names Studio, then stop the helper", ({
+	it("should kill Studio and its detached crash handler and log their PIDs", ({
 		expect,
+		onTestFinished,
 	}) => {
 		expect.assertions(2);
 
-		const { helper, killCommands, studio } = makeLaunch();
+		const log = vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
+		const { helper, killCommands, studio } = makeLaunch(
+			onTestFinished,
+			[
+				`4321 1 4321 S ${STUDIO}`,
+				`4322 1 4320 S ${CRASH_HANDLER} --annotation=PID=4321 --handshake-fd=4`,
+				`5000 1 5000 S ${STUDIO}`,
+				`5001 1 4999 S ${CRASH_HANDLER} --annotation=PID=5000 --handshake-fd=4`,
+			].join("\n"),
+		);
 		helper.stdout.emit("data", "4321\n");
-		studio.kill();
+		void studio.kill();
 
-		expect(killCommands).toStrictEqual([
-			["ps", "-o", "comm=", "-p", "4321", "windowsHide=true"],
-			["kill", "-KILL", "4321", "windowsHide=true"],
+		expect(killCommands.filter(([file]) => file === "/bin/kill")).toStrictEqual([
+			["/bin/kill", "-KILL", "--", "-4321"],
+			["/bin/kill", "-KILL", "--", "4322"],
 		]);
-		expect(helper.kill).toHaveBeenCalledOnce();
+		expect(log).toHaveBeenCalledWith("studio-cli: Terminated PIDs 4321, 4322.\n");
 	});
 
-	it("should SIGKILL a Studio PID after the helper died", ({ expect }) => {
+	it("should SIGKILL a Studio PID after the helper died", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { helper, killCommands, studio } = makeLaunch();
+		const { helper, killCommands, studio } = makeLaunch(onTestFinished);
 		helper.stdout.emit("data", "4321\n");
 		helper.signalCode = "SIGINT";
-		studio.kill();
+		void studio.kill();
 
-		expect(killCommands.map(([file]) => file)).toStrictEqual(["ps", "kill"]);
+		expect(killCommands.map(([file]) => file)).toStrictEqual([
+			"/bin/ps",
+			"/bin/kill",
+			"/bin/ps",
+		]);
 	});
 
-	it("should not kill a PID that ps names as another program", ({ expect }) => {
+	it("should report the PID and command when ps names another program", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
-		const { helper, killCommands, studio } = makeLaunch("/usr/bin/vim\n");
+		const log = vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
+		const { helper, killCommands, studio } = makeLaunch(
+			onTestFinished,
+			`4321 1 4321 S ${STUDIO}Other\n`,
+		);
 		helper.stdout.emit("data", "4321\n");
-		studio.kill();
+		void studio.kill();
 
-		expect(killCommands.map(([file]) => file)).toStrictEqual(["ps"]);
-		expect(helper.kill).toHaveBeenCalledOnce();
+		expect(killCommands.map(([file]) => file)).toStrictEqual(["/bin/ps"]);
+		expect(log).toHaveBeenCalledWith(
+			`studio-cli: Studio PID 4321 was not stopped. Unexpected command: ${STUDIO}Other\n`,
+		);
 	});
 
-	it("should not kill a PID that no longer exists", ({ expect }) => {
+	it("should not kill a PID that no longer exists", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { helper, killCommands, studio } = makeLaunch("");
+		const { helper, killCommands, studio } = makeLaunch(
+			onTestFinished,
+			"4322 1 4321 S /usr/bin/unrelated\n",
+		);
 		helper.stdout.emit("data", "4321\n");
-		studio.kill();
+		void studio.kill();
 
-		expect(killCommands.map(([file]) => file)).toStrictEqual(["ps"]);
+		expect(killCommands.map(([file]) => file)).toStrictEqual(["/bin/ps", "/bin/ps"]);
 	});
 
-	it("should kill Studio when its PID arrives after a kill stopped the helper", ({ expect }) => {
+	it("should report the Studio PID when both process listings fail", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
-		const { helper, killCommands, studio } = makeLaunch();
-		studio.kill();
+		const log = vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
+		const { helper, killCommands, studio } = makeLaunch(
+			onTestFinished,
+			new Error("ps unavailable"),
+		);
+		helper.stdout.emit("data", "4321\n");
+		void studio.kill();
 
-		expect(helper.kill).toHaveBeenCalledOnce();
+		expect(killCommands.map(([file]) => file)).toStrictEqual(["/bin/ps", "/bin/ps"]);
+		expect(log).toHaveBeenLastCalledWith("studio-cli: Studio PID 4321 was not stopped.\n");
+	});
+
+	it("should wait for the Studio PID if cleanup starts during launch", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { helper, killCommands, studio } = makeLaunch(onTestFinished);
+		void studio.kill();
+
+		expect(killCommands).toStrictEqual([]);
 
 		helper.stdout.emit("data", "4321\n");
 
-		expect(killCommands.map(([file]) => file)).toStrictEqual(["ps", "kill"]);
+		expect(killCommands.map(([file]) => file)).toStrictEqual([
+			"/bin/ps",
+			"/bin/kill",
+			"/bin/ps",
+		]);
 	});
 
-	it("should report a launch the helper could not make", ({ expect }) => {
+	it("should report a launch the helper could not make", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		const { errors, helper } = makeLaunch();
+		const { errors, helper } = makeLaunch(onTestFinished);
 		helper.exitCode = 1;
 		helper.finish({
 			code: 1,

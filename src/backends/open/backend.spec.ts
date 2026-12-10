@@ -18,8 +18,7 @@ import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
-import type { OpenBackendRequest } from "./backend.ts";
-import { openBackend } from "./backend.ts";
+import { openBackend, type OpenBackendRequest } from "./backend.ts";
 
 type SingleRequest = Except<OpenBackendRequest, "fileSystem" | "workspace"> &
 	Partial<Pick<OpenBackendRequest, "fileSystem">>;

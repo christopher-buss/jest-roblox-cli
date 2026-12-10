@@ -70,12 +70,17 @@ export async function runAsync(
 }
 
 /**
- * Run the CLI on `process.argv` and set `process.exitCode`.
+ * Run the CLI on `process.argv` and exit after cleanup if Studio was interrupted.
  * @param dependencies - Overrides for the Node dependencies.
  */
 export async function main(dependencies?: CliDependencies): Promise<void> {
+	const previousExitCode = process.exitCode;
 	const exitCode = await runAsync(process.argv.slice(2), dependencies);
-	process.exitCode = exitCode;
+	if (process.exitCode === previousExitCode) {
+		process.exitCode = exitCode;
+	} else {
+		process.exit(process.exitCode);
+	}
 }
 
 function runSetupCommand({ fileSystem, homeDirectory }: ResolvedCliDependencies): number {

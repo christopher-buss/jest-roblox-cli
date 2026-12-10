@@ -2,7 +2,7 @@ import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 
 export interface StudioCliProcess {
-	kill: () => void;
+	kill: () => Promise<void> | void;
 	killOnLockRelease: (graceCapMs: number) => void;
 	onError: (listener: (error: Error) => void) => void;
 	onExit: (listener: () => void) => void;

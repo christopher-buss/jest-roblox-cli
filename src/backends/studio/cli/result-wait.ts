@@ -16,6 +16,7 @@ import type { FileSystem } from "../../../utils/file-system.ts";
 import { decodeEnvelope } from "../../envelope.ts";
 import type { BackendResult, ProjectJob } from "../../interface.ts";
 import { readPluginEntries } from "../../plugin-payload.ts";
+import { watchStudioInterrupt } from "../interrupt.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
 import {
 	type NilReturnRelay,
@@ -194,26 +195,28 @@ function awaitStudioCliResult({
 
 	const processWatch = startProcessWatch({ ...deadlineOptions, child, onExpired: bail });
 
-	function settle(action: () => void): void {
+	const stopWatchingInterrupt = watchStudioInterrupt((signal) => {
+		bail(new Error(`studio-cli: Studio run was interrupted (${signal}).`));
+	});
+
+	function settle(): void {
+		stopWatchingInterrupt();
 		processWatch.clear();
 		deadlines.clear();
 		nilRelay.clear();
-		action();
 	}
 
 	function bail(error: Error): void {
-		settle(() => {
-			reject(error);
-		});
+		settle();
+		reject(error);
 	}
 
 	listenForRunFrames({
 		deadlines,
 		nilRelay,
 		onResult: (result) => {
-			settle(() => {
-				resolve(result);
-			});
+			settle();
+			resolve(result);
 		},
 		pluginKey: deadlineOptions.pluginKey,
 		requestId,

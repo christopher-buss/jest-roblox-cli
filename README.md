@@ -177,6 +177,9 @@ of the output, read that file instead of running the tests again.
 | `2`  | The run stopped on an error: the configuration, the place, or a backend failed |
 | `3`  | Roblox failed to run the task; the report shows what to send Roblox            |
 
+When a signal interrupts `studio-cli`, the exit code is `129` for `SIGHUP`,
+`130` for `SIGINT`, or `143` for `SIGTERM`.
+
 ## Configuration
 
 The CLI finds `jest.config.*` or `.config/jest.*` in the working folder, in any

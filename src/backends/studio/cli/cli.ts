@@ -139,7 +139,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 			});
 		} finally {
 			if (!session.wasGracefulTeardownStarted) {
-				hardTeardown(session.child, server);
+				await hardTeardown(session.child, server);
 			}
 		}
 	}

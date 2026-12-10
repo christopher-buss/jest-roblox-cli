@@ -80,7 +80,7 @@ describe(hardTeardown, () => {
 
 		const child = fakeProcess();
 		const { client, server } = serverWithClient();
-		hardTeardown(child, fromAny(server));
+		void hardTeardown(child, fromAny(server));
 
 		expect(child.kill).toHaveBeenCalledOnce();
 		expect(client.terminate).toHaveBeenCalledOnce();
@@ -91,7 +91,7 @@ describe(hardTeardown, () => {
 		expect.assertions(1);
 
 		const { server } = serverWithClient();
-		hardTeardown(undefined, fromAny(server));
+		void hardTeardown(undefined, fromAny(server));
 
 		expect(server.close).toHaveBeenCalledOnce();
 	});
@@ -137,17 +137,20 @@ describe(launchStudioProcess, () => {
 	});
 
 	it("should spawn Studio directly when it is not hidden", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const { fileSystem } = createMemoryFileSystem();
 		const child = Object.assign(new EventEmitter(), {
-			kill: vi.fn<ChildProcess["kill"]>(),
+			exitCode: null,
+			pid: 7531,
+			signalCode: null,
 			unref: vi.fn<ChildProcess["unref"]>(),
 		});
 		const spawn = vi.fn<(...args: Array<unknown>) => typeof child>(() => child);
+		const execFileSync = vi.fn<() => string>(() => "SUCCESS: PID 7532 terminated.\n");
 		const request = {
 			args: ["--task", "RunScript"],
-			childProcess: fromAny<ChildProcessRunner, unknown>({ spawn }),
+			childProcess: fromAny<ChildProcessRunner, unknown>({ execFileSync, spawn }),
 			fileSystem,
 			headed: true,
 			hiddenDesktop: false,
@@ -156,13 +159,89 @@ describe(launchStudioProcess, () => {
 			studioPath: "C:/Studio/RobloxStudioBeta.exe",
 		} satisfies StudioCliLaunchRequest;
 
-		launchStudioProcess(request).kill();
+		const studio = launchStudioProcess(request);
+		void studio.kill();
+		void studio.kill();
 
 		expect(spawn).toHaveBeenCalledExactlyOnceWith(
 			"C:/Studio/RobloxStudioBeta.exe",
 			["--task", "RunScript"],
-			{ stdio: "ignore", windowsHide: false },
+			{ detached: false, stdio: "ignore", windowsHide: false },
 		);
-		expect(child.kill).toHaveBeenCalledExactlyOnceWith("SIGTERM");
+		expect(execFileSync).toHaveBeenCalledExactlyOnceWith(
+			"taskkill",
+			["/PID", "7531", "/FI", "IMAGENAME eq RobloxStudioBeta.exe", "/T", "/F"],
+			expect.objectContaining({ windowsHide: true }),
+		);
+		expect(child.unref).toHaveBeenCalledOnce();
+	});
+
+	it("should stop the detached group after its Studio leader exits", ({ expect }) => {
+		expect.assertions(3);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const child = {
+			exitCode: 0,
+			pid: 7531,
+			signalCode: null,
+			unref: vi.fn<ChildProcess["unref"]>(),
+		};
+		const spawn = vi.fn<() => typeof child>(() => child);
+		const execFileSync = vi.fn<(file: string, args: Array<string>, options: unknown) => string>(
+			() => "",
+		);
+		execFileSync.mockReturnValueOnce("7540 1 7531 S /opt/worker\n8000 1 8000 S /opt/unrelated");
+		const studio = launchStudioProcess({
+			args: [],
+			childProcess: fromAny<ChildProcessRunner, unknown>({ execFileSync, spawn }),
+			fileSystem,
+			headed: false,
+			hiddenDesktop: false,
+			placeFile: "/repo/place.rbxl",
+			platform: "linux",
+			studioPath: "/opt/studio",
+		});
+		void studio.kill();
+
+		expect(spawn).toHaveBeenCalledExactlyOnceWith("/opt/studio", [], {
+			detached: true,
+			stdio: "ignore",
+			windowsHide: true,
+		});
+		expect(execFileSync).toHaveBeenNthCalledWith(2, "/bin/kill", ["-KILL", "--", "-7531"], {
+			encoding: "utf8",
+			stdio: "pipe",
+			timeout: 3000,
+			windowsHide: true,
+		});
+		expect(child.unref).toHaveBeenCalledOnce();
+	});
+
+	it.for([
+		{ exitCode: 0, pid: 7531, signalCode: null },
+		{ exitCode: null, pid: 7531, signalCode: "SIGINT" },
+		{ exitCode: null, pid: undefined, signalCode: null },
+	])("should leave an exited or unstarted Windows child alone", (state, { expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const child = { ...state, unref: vi.fn<ChildProcess["unref"]>() };
+		const execFileSync = vi.fn<() => string>();
+		const studio = launchStudioProcess({
+			args: [],
+			childProcess: fromAny<ChildProcessRunner, unknown>({
+				execFileSync,
+				spawn: () => child,
+			}),
+			fileSystem,
+			headed: true,
+			hiddenDesktop: false,
+			placeFile: "/repo/place.rbxl",
+			platform: "win32",
+			studioPath: "C:/Studio/RobloxStudioBeta.exe",
+		});
+		void studio.kill();
+
+		expect(execFileSync).not.toHaveBeenCalled();
 	});
 });
