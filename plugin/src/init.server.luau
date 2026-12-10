@@ -85,14 +85,14 @@ local function connect(attempt: any): ()
 	local url = socketUrl(Protocol.studio, function(name: string): any
 		return ReplicatedStorage:GetAttribute(name)
 	end)
-	print("[jest-roblox] Connecting to " .. url .. "...")
+	print(`[jest-roblox] Connecting to {url}...`)
 
 	local success, socket = pcall(function(): WebStreamClient
 		return HttpService:CreateWebStreamClient(Enum.WebStreamClientType.WebSocket, { Url = url })
 	end)
 
 	if not success then
-		warn("[jest-roblox] Failed to connect: " .. tostring(socket))
+		warn(`[jest-roblox] Failed to connect: {tostring(socket)}`)
 		attempt.failed()
 		return
 	end
@@ -119,10 +119,7 @@ local function connect(attempt: any): ()
 					else nil
 				if clientVersion ~= PROTOCOL_VERSION then
 					warn(
-						"[jest-roblox] Protocol version mismatch: CLI v"
-							.. tostring(clientVersion)
-							.. ", plugin v"
-							.. tostring(PROTOCOL_VERSION)
+						`[jest-roblox] Protocol version mismatch: CLI v{clientVersion}, plugin v{PROTOCOL_VERSION}`
 					)
 					ws:Send(HttpService:JSONEncode({
 						type = FRAME.versionMismatch,
@@ -146,7 +143,7 @@ local function connect(attempt: any): ()
 				end)
 
 				if not runOk then
-					warn("[jest-roblox] ExecuteRunModeAsync failed: " .. tostring(result))
+					warn(`[jest-roblox] ExecuteRunModeAsync failed: {tostring(result)}`)
 					ws:Send(HttpService:JSONEncode({
 						type = FRAME.results,
 						protocolVersion = PROTOCOL_VERSION,
@@ -188,7 +185,7 @@ local function connect(attempt: any): ()
 	table.insert(connections, opened)
 
 	local err = ws.Error:Once(function(_statusCode: number, errorMessage: string): ()
-		warn("[jest-roblox] Connection error: " .. errorMessage)
+		warn(`[jest-roblox] Connection error: {errorMessage}`)
 		disconnect()
 		attempt.failed()
 	end)

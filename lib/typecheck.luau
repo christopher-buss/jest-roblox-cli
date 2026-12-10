@@ -8,6 +8,7 @@ type function Same(actual, expected)
 				return true
 			end
 		end
+
 		return false
 	end
 
@@ -22,6 +23,7 @@ type function Same(actual, expected)
 		else
 			table.insert(out, x)
 		end
+
 		return out
 	end
 
@@ -36,10 +38,12 @@ type function Same(actual, expected)
 					break
 				end
 			end
+
 			if not found then
 				return false
 			end
 		end
+
 		for _, b in bs do
 			local found = false
 			for _, a in as do
@@ -48,10 +52,12 @@ type function Same(actual, expected)
 					break
 				end
 			end
+
 			if not found then
 				return false
 			end
 		end
+
 		return true
 	end
 
@@ -59,6 +65,7 @@ type function Same(actual, expected)
 		if a == nil or b == nil then
 			return a == nil and b == nil
 		end
+
 		return eq(a, b)
 	end
 
@@ -67,11 +74,13 @@ type function Same(actual, expected)
 		if #la ~= #lb then
 			return false
 		end
+
 		for i = 1, #la do
 			if not eq(la[i], lb[i]) then
 				return false
 			end
 		end
+
 		return true
 	end
 
@@ -83,6 +92,7 @@ type function Same(actual, expected)
 		if pack.tail ~= nil and pack.tail.tag == "any" then
 			return { head = pack.head }
 		end
+
 		return pack
 	end
 
@@ -94,18 +104,22 @@ type function Same(actual, expected)
 			if not pb then
 				return false
 			end
+
 			if
 				not optEq(pa.read, b:readproperty(key)) or not optEq(pa.write, b:writeproperty(key))
 			then
 				return false
 			end
 		end
+
 		for _ in b:properties() do
 			count -= 1
 		end
+
 		if count ~= 0 then
 			return false
 		end
+
 		local ia, ib = a:indexer(), b:indexer()
 		if ia == nil or ib == nil then
 			if ia ~= nil or ib ~= nil then
@@ -120,6 +134,7 @@ type function Same(actual, expected)
 		then
 			return false
 		end
+
 		return optEq(a:metatable(), b:metatable())
 	end
 
@@ -128,9 +143,11 @@ type function Same(actual, expected)
 		if #ga ~= #gb then
 			return false
 		end
+
 		for i = 1, #ga do
 			table.insert(assumed, { ga[i], gb[i] })
 		end
+
 		return packEq(withoutAnyTail(a:parameters()), withoutAnyTail(b:parameters()))
 			and packEq(a:returns(), b:returns())
 	end
@@ -139,21 +156,27 @@ type function Same(actual, expected)
 		if isAssumed(a, b) then
 			return true
 		end
+
 		if a.tag == "union" or b.tag == "union" then
 			return sameSet(members(a, {}), members(b, {}))
 		end
+
 		if a.tag ~= b.tag then
 			return false
 		end
+
 		if a.tag == "singleton" then
 			return a:value() == b:value()
 		end
+
 		if a.tag == "intersection" then
 			return sameSet(a:components(), b:components())
 		end
+
 		if a.tag == "negation" then
 			return eq(a:inner(), b:inner())
 		end
+
 		if a.tag == "table" or a.tag == "function" then
 			local depth = #assumed
 			table.insert(assumed, { a, b })
@@ -161,11 +184,14 @@ type function Same(actual, expected)
 			for i = #assumed, depth + 1, -1 do
 				assumed[i] = nil
 			end
+
 			return same
 		end
+
 		if a.tag == "generic" or a.tag == "class" or a.tag == "extern" then
 			return a == b
 		end
+
 		return true
 	end
 
@@ -176,6 +202,7 @@ export type function Eq(actual, expected)
 	if Same(actual, expected):value() then
 		return types.singleton(nil)
 	end
+
 	error(`Expected: {tostring(expected)}\nReceived: {tostring(actual)}`)
 end
 
@@ -183,6 +210,7 @@ export type function NotEq(actual, expected)
 	if not Same(actual, expected):value() then
 		return types.singleton(nil)
 	end
+
 	error(`Expected a type other than: {tostring(expected)}`)
 end
 

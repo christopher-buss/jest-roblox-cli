@@ -3,7 +3,7 @@ local Envelope = __MODULE__
 
 local function checkEqual(actual: any, expected: any, message: string)
 	if actual ~= expected then
-		error(message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 0)
+		error(`{message}: expected {tostring(expected)}, got {tostring(actual)}`, 0)
 	end
 end
 

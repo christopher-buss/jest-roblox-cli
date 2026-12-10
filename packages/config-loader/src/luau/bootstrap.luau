@@ -7,7 +7,7 @@ local VALUE_SENTINEL = "__VALUE_SENTINEL__"
 local FUNCTIONS_SENTINEL = "__FUNCTIONS_SENTINEL__"
 local ERROR_SENTINEL = "__ERROR_SENTINEL__"
 
-type KeyPath = { string | number }
+type KeyPath = { number | string }
 type Unserializable = { functionInList: boolean?, path: KeyPath, type: string }
 type Place = {
 	belowList: boolean,
@@ -70,7 +70,9 @@ local function toJson(
 	local result: { [any]: any }
 	if stringKeys > 0 and numberKeys > 0 then
 		return nil, { path = place.keys, type = "a table that mixes list and record entries" }
-	elseif numberKeys == 0 then
+	end
+
+	if numberKeys == 0 then
 		result = json.object({})
 	elseif #tableValue == numberKeys then
 		result = {}
@@ -81,7 +83,7 @@ local function toJson(
 	local isList = numberKeys > 0
 	for key, entry in tableValue do
 		local keys = table.clone(place.keys)
-		table.insert(keys, key :: string | number)
+		table.insert(keys, key :: number | string)
 		local converted, problem = toJson(entry, {
 			belowList = place.belowList or (isList and #place.keys > 0),
 			functions = place.functions,
@@ -119,7 +121,7 @@ local function fromJson(value: any): any
 end
 
 local function report(payload: string)
-	print("\n" .. payload)
+	print(`\n{payload}`)
 end
 
 local function reportError(failure: { [string]: any })
@@ -184,7 +186,7 @@ local function callFunctions(config: any, callsFile: string)
 end
 
 local ok, config = pcall(function()
-	return require("@__CONFIG_DIRECTORY_ALIAS__/" .. process.args[2])
+	return require(`@__CONFIG_DIRECTORY_ALIAS__/{process.args[2]}`)
 end)
 
 if not ok then

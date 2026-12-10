@@ -265,7 +265,7 @@ local function testInstallsInEveryTestFile()
 
 	local records = installation.records
 	check(installation.failure == nil, "T5: the install took")
-	check(#records == 4, "T5: a record per case across both files, got " .. #records)
+	check(#records == 4, `T5: a record per case across both files, got {#records}`)
 	check(records[1].testCaseId == "a adds", "T5: the first file's first case")
 	check(records[4].testCaseId == "b subtracts", "T5: the second file's last case")
 	check(records[1].testFilePath == "ReplicatedStorage/a.spec", "T5: records carry their own file")
@@ -321,7 +321,7 @@ local function testProjectsOfOnePackageKeepSeparateAccumulators()
 
 	check(
 		#firstInstallation.records == 1,
-		"T8: the finished project's records survive the next, got " .. #firstInstallation.records
+		`T8: the finished project's records survive the next, got {#firstInstallation.records}`
 	)
 	check(firstInstallation.records[1].testCaseId == "e adds", "T8: and stay the ones it returned")
 	check(#secondInstallation.records == 1, "T8: the second project records its own case")

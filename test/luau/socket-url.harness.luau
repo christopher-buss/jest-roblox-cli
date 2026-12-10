@@ -4,7 +4,7 @@ local Protocol = __PROTOCOL_MODULE__
 
 local function checkEqual(actual: any, expected: any, message: string)
 	if actual ~= expected then
-		error(message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 0)
+		error(`{message}: expected {tostring(expected)}, got {tostring(actual)}`, 0)
 	end
 end
 
@@ -16,7 +16,7 @@ end
 
 checkEqual(
 	socketUrl(Protocol.studio, attributes({})),
-	"ws://localhost:" .. tostring(Protocol.studio.defaultPort),
+	`ws://localhost:{tostring(Protocol.studio.defaultPort)}`,
 	"an unset attribute dials the default port"
 )
 checkEqual(
@@ -26,7 +26,7 @@ checkEqual(
 )
 checkEqual(
 	socketUrl(Protocol.studio, attributes({ [Protocol.studio.portAttribute] = "4123" })),
-	"ws://localhost:" .. tostring(Protocol.studio.defaultPort),
+	`ws://localhost:{tostring(Protocol.studio.defaultPort)}`,
 	"a non-number attribute falls back to the default"
 )
 

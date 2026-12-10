@@ -154,7 +154,7 @@ describe(evaluateWithLuteAsync, () => {
 			"widget.config",
 		]);
 		expect(run.cwd).toBe(path.dirname(CONFIG_FILE));
-		expect(run.files[0]).toContain('require("@luau-config-directory/"');
+		expect(run.files[0]).toContain("require(`@luau-config-directory/{");
 		expect(JSON.parse(run.files[1]!)).toStrictEqual({
 			aliases: { "luau-config-directory": path.dirname(CONFIG_FILE).replaceAll("\\", "/") },
 		});

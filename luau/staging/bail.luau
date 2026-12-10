@@ -21,8 +21,8 @@ export type Options = {
 export type State = {
 	enabled: boolean,
 	map: SignalMap?,
-	ttlSeconds: number,
 	tripped: boolean,
+	ttlSeconds: number,
 }
 
 function module.new(options: Options): State

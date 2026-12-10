@@ -64,7 +64,7 @@ local function require(target)
 		return current.runtimeClass
 	end
 
-	error("unstubbed require: " .. tostring(target), 0)
+	error(`unstubbed require: {tostring(target)}`, 0)
 end
 
 local fakeGlobals = {}

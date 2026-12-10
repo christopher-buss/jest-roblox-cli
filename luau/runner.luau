@@ -6,16 +6,16 @@ type Config = RunOnce.Config
 local module = {}
 
 type ProjectEntry = {
-	jestOutput: string,
-	gameOutput: string,
 	bannerOutput: string,
 	elapsedMs: number,
+	gameOutput: string,
+	jestOutput: string,
 	jobIndex: number?,
 }
 
 type RunHooks = {
-	beforeConfig: ((cfg: Config, index: number) -> ())?,
 	afterConfig: ((cfg: Config, index: number) -> ())?,
+	beforeConfig: ((cfg: Config, index: number) -> ())?,
 }
 
 function module.runProjects(

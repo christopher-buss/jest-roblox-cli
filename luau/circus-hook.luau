@@ -52,6 +52,7 @@ local function installInto(runtime: any)
 			serve(report, entry, runtime)
 		end
 	end
+
 	for report, entry in armedEntries do
 		if entry.options.installLast then
 			serve(report, entry, runtime)

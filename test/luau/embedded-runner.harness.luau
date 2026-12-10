@@ -42,7 +42,7 @@ local task = {
 		local thread = if type(target) == "thread" then target else coroutine.create(target)
 		local ok, err = coroutine.resume(thread, ...)
 		if not ok then
-			fail("task.spawn thread errored: " .. tostring(err))
+			fail(`task.spawn thread errored: {tostring(err)}`)
 		end
 
 		return thread
@@ -71,7 +71,7 @@ local function elapse()
 	for _, entry in due do
 		local ok, err = coroutine.resume(entry.thread)
 		if not ok then
-			fail("deadline thread errored: " .. tostring(err))
+			fail(`deadline thread errored: {tostring(err)}`)
 		end
 	end
 end
@@ -88,7 +88,7 @@ local HttpService = {}
 
 function HttpService:JSONEncode(value)
 	encodeCount += 1
-	local token = "json#" .. encodeCount
+	local token = `json#{encodeCount}`
 	encoded[token] = value
 	return token
 end
@@ -114,6 +114,7 @@ local function sortedMapFor(id: string)
 	function map:GetAsync(key: string)
 		return self.items[key]
 	end
+
 	function map:SetAsync(key: string, value, _ttl: number)
 		self.items[key] = value
 		return true
@@ -172,7 +173,7 @@ local game = {}
 
 function game:GetService(name: string)
 	local service = services[name]
-	check(service ~= nil, "GetService: no such service " .. name)
+	check(service ~= nil, `GetService: no such service {name}`)
 	return service
 end
 
@@ -304,16 +305,16 @@ local Jest = {
 				flushPrints()
 				local pkg = config.pkg
 				jestSawConfig = config
-				say(pkg, "jest:" .. pkg, OUTPUT)
-				say(pkg, "warn:" .. pkg, WARNING)
-				reachTest(pkg .. ".spec", pkg .. " wedges")
+				say(pkg, `jest:{pkg}`, OUTPUT)
+				say(pkg, `warn:{pkg}`, WARNING)
+				reachTest(`{pkg}.spec`, `{pkg} wedges`)
 				local banner = jestBanners[pkg]
 				if banner then
 					RobloxSharedExports.nodeUtils.process.stdout:write(banner)
 				end
 
 				if jestFails[pkg] then
-					error("jest exploded in " .. pkg, 0)
+					error(`jest exploded in {pkg}`, 0)
 				end
 
 				if jestHangs[pkg] then
@@ -327,12 +328,12 @@ local Jest = {
 					fail("the abandoned package was resumed")
 				end
 
-				_G.__jest_roblox_cov["Packages/" .. pkg] = { 1 }
+				_G.__jest_roblox_cov[`Packages/{pkg}`] = { 1 }
 				if liveRecords ~= nil then
 					table.insert(liveRecords, {
-						delta = { ["Packages/" .. pkg] = { 1 } },
-						testCaseId = "covers " .. pkg,
-						testFilePath = "Packages/" .. pkg .. "/init.spec",
+						delta = { [`Packages/{pkg}`] = { 1 } },
+						testCaseId = `covers {pkg}`,
+						testFilePath = `Packages/{pkg}/init.spec`,
 					})
 				end
 
@@ -357,8 +358,8 @@ local stubs = {
 	["../instance-resolver"] = {
 		getJest = function(config)
 			if jestMissing[config.pkg] then
-				emit("missing:" .. config.pkg, WARNING)
-				error("Failed to find Jest instance for " .. config.pkg, 0)
+				emit(`missing:{config.pkg}`, WARNING)
+				error(`Failed to find Jest instance for {config.pkg}`, 0)
 			end
 
 			return JestModule
@@ -383,10 +384,10 @@ local stubs = {
 	},
 	["./materializer"] = {
 		materialize = function(pkg)
-			table.insert(stagingCalls, "materialize:" .. pkg)
-			say(pkg, "materialize:" .. pkg, OUTPUT)
+			table.insert(stagingCalls, `materialize:{pkg}`)
+			say(pkg, `materialize:{pkg}`, OUTPUT)
 			if materializeFails[pkg] then
-				error("no stage for " .. pkg, 0)
+				error(`no stage for {pkg}`, 0)
 			end
 		end,
 		reset = function()
@@ -461,7 +462,7 @@ local function require(target)
 	end
 
 	local stub = stubs[target]
-	check(stub ~= nil, "unstubbed require: " .. tostring(target))
+	check(stub ~= nil, `unstubbed require: {tostring(target)}`)
 	return stub
 end
 
@@ -480,10 +481,11 @@ stubs["./result-budget"] = __RESULT_BUDGET_MODULE__
 
 for key, stub in table.clone(stubs) do
 	local name = string.match(key, "^%.%./(.+)$")
-	if name ~= nil and stubs["./" .. name] == nil then
-		stubs["./" .. name] = stub
+	if name ~= nil and stubs[`./{name}`] == nil then
+		stubs[`./{name}`] = stub
 	end
 end
+
 stubs["../run-once"] = __RUN_ONCE_MODULE__
 
 local EmbeddedRunner = __MODULE__
@@ -536,7 +538,7 @@ local function runInThread(fn)
 	end)
 
 	local ok, err = coroutine.resume(thread)
-	check(ok, "batch thread errored: " .. tostring(err))
+	check(ok, `batch thread errored: {tostring(err)}`)
 	return outcome
 end
 
@@ -635,8 +637,8 @@ local function testFailuresKeepOutput()
 		case.flags[case.pkg] = nil
 
 		local decoded = HttpService:JSONDecode(results[1].jestOutput)
-		check(decoded.success == false, "T3: " .. case.label .. " is a per-package failure")
-		check(has(messagesOf(results[1]), case.wanted), "T3: " .. case.label .. " keeps its output")
+		check(decoded.success == false, `T3: {case.label} is a per-package failure`)
+		check(has(messagesOf(results[1]), case.wanted), `T3: {case.label} keeps its output`)
 	end
 end
 
@@ -792,7 +794,7 @@ local function testInfiniteYieldFailsOnlyItsPackage()
 			1,
 			true
 		) ~= nil,
-		"T14: and the test the package was in, got " .. parked.err
+		`T14: and the test the package was in, got {parked.err}`
 	)
 	check(has(messagesOf(results[1]), YIELD_WARNING), "T14: the warning is kept as its output")
 
@@ -835,7 +837,7 @@ local function testElapsedBudgetAbandonsOnlyItsPackage()
 			1,
 			true
 		) ~= nil,
-		"T15: and the test the package was in, got " .. abandoned.err
+		`T15: and the test the package was in, got {abandoned.err}`
 	)
 
 	check(has(messagesOf(results[1]), "reset"), "T15: the abandoned package tears its stage down")
@@ -936,7 +938,7 @@ local function testDroppedEntryIsNotStreamed()
 	check(#results == 1, "T20: only the entry that fits is kept")
 	local streamed = sortedMaps["stream-map"].items
 	check(streamed["a::unit"] ~= nil, "T20: the entry that fits is streamed")
-	check(streamed[HUGE_PKG .. "::unit"] == nil, "T20: the dropped entry is not streamed")
+	check(streamed[`{HUGE_PKG}::unit`] == nil, "T20: the dropped entry is not streamed")
 end
 
 local function testOversizedEntryGoesBackOnTheQueue()
@@ -1018,11 +1020,8 @@ local function testFailuresNameTheirPhase()
 		case.flags[case.pkg] = nil
 
 		local decoded = HttpService:JSONDecode(results[1].jestOutput)
-		check(decoded.runner ~= nil, "T26: " .. case.label .. " carries runner fields")
-		check(
-			decoded.runner.phase == case.phase,
-			"T26: " .. case.label .. " reports phase " .. case.phase
-		)
+		check(decoded.runner ~= nil, `T26: {case.label} carries runner fields`)
+		check(decoded.runner.phase == case.phase, `T26: {case.label} reports phase {case.phase}`)
 	end
 end
 
@@ -1086,7 +1085,7 @@ local function fanOut(entries)
 	local keys = {}
 	local results = {}
 	for _, entry in entries do
-		table.insert(keys, entry.pkg .. "/" .. entry.project)
+		table.insert(keys, `{entry.pkg}/{entry.project}`)
 		table.insert(results, EmbeddedRunner.runStagedEntry({}, entry))
 	end
 
@@ -1144,7 +1143,7 @@ local function testFanOutStageFailureFailsThePackage()
 	check(#fanOutBatches == 1 and fanOutBatches[1] == "b/unit", "T33: only b fans out")
 	for index = 1, 2 do
 		local decoded = HttpService:JSONDecode(results[index].jestOutput)
-		check(decoded.success == false, "T33: a's entry " .. index .. " failed")
+		check(decoded.success == false, `T33: a's entry {index} failed`)
 	end
 
 	check(results[3].pkg == "b", "T33: b still runs")

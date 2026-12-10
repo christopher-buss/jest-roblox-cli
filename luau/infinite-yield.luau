@@ -17,7 +17,7 @@ local function withNote(message: string, note: (() -> string)?): string
 		return message
 	end
 
-	return message .. ". " .. text
+	return `{message}. {text}`
 end
 
 local module = {}

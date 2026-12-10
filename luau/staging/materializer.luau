@@ -55,7 +55,7 @@ local function pooledEntry(pool: Instance?, source: Instance): Instance?
 	end
 
 	local entry = pool:FindFirstChild(key)
-	assert(entry, "no pooled entry for " .. key)
+	assert(entry, `no pooled entry for {key}`)
 	return entry
 end
 
@@ -154,15 +154,16 @@ function module.reset()
 			instance:Destroy()
 		end
 	end
+
 	table.clear(materialized)
 end
 
 function module.materialize(pkgName: string)
 	local stage = ServerStorage:FindFirstChild(StagedPlace.stageKey)
-	assert(stage, "ServerStorage." .. StagedPlace.stageKey .. " missing")
+	assert(stage, `ServerStorage.{StagedPlace.stageKey} missing`)
 
 	local staged = stage:FindFirstChild(pkgName)
-	assert(staged, "no stage for " .. pkgName)
+	assert(staged, `no stage for {pkgName}`)
 
 	clearUndeclaredLighting()
 
@@ -188,6 +189,7 @@ function module.materialize(pkgName: string)
 						table.insert(children, stagedChild)
 					end
 				end
+
 				plan.add(children, liveSvc)
 			end
 		end

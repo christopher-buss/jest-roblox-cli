@@ -13,14 +13,14 @@ local function check(condition: boolean, message: string)
 end
 
 local function checkList(actual: { number }, expected: { number }, message: string)
-	check(#actual == #expected, message .. " (length " .. #actual .. ")")
+	check(#actual == #expected, `{message} (length {#actual})`)
 	for index, value in expected do
-		check(actual[index] == value, message .. " (index " .. index .. ")")
+		check(actual[index] == value, `{message} (index {index})`)
 	end
 end
 
 local function encode(value: any): string
-	return "err=" .. tostring(value.err) .. ";success=" .. tostring(value.success)
+	return `err={tostring(value.err)};success={tostring(value.success)}`
 end
 
 local function entry(jestOutput: string): any

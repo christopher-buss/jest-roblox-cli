@@ -162,7 +162,7 @@ local function record(watch: Watch): Record?
 end
 
 local function quoted(testName: string): string
-	return if testName == "" then "an unnamed test" else '"' .. testName .. '"'
+	return if testName == "" then "an unnamed test" else `"{testName}"`
 end
 
 function module.describe(watch: Watch?): string
@@ -174,7 +174,7 @@ function module.describe(watch: Watch?): string
 	if seen == nil then
 		local failure = watch.failure
 		if failure ~= nil then
-			return "No test was seen: the last-seen hook failed to install (" .. failure .. ")"
+			return `No test was seen: the last-seen hook failed to install ({failure})`
 		end
 
 		return "No test was seen: no test file reached the last-seen hook"

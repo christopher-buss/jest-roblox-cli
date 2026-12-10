@@ -7,12 +7,12 @@ end
 
 local function checkEqual(actual: any, expected: any, message: string)
 	if actual ~= expected then
-		fail(message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
+		fail(`{message}: expected {tostring(expected)}, got {tostring(actual)}`)
 	end
 end
 
 local function makeScheduler()
-	local pending: { { delay: number, callback: () -> (), cancelled: boolean } } = {}
+	local pending: { { callback: () -> (), cancelled: boolean, delay: number } } = {}
 
 	local scheduler = {}
 
@@ -33,6 +33,7 @@ local function makeScheduler()
 				table.insert(live, entry)
 			end
 		end
+
 		return live
 	end
 
@@ -72,10 +73,10 @@ local function testBackoffGrowsToCap()
 	for index, delay in expected do
 		attempts[#attempts].failed()
 		local live = scheduler.live()
-		checkEqual(#live, 1, "pending attempts after failure " .. index)
-		checkEqual(live[1].delay, delay, "delay after failure " .. index)
+		checkEqual(#live, 1, `pending attempts after failure {index}`)
+		checkEqual(live[1].delay, delay, `delay after failure {index}`)
 		scheduler.fire()
-		checkEqual(#attempts, index + 1, "attempts after fire " .. index)
+		checkEqual(#attempts, index + 1, `attempts after fire {index}`)
 	end
 end
 

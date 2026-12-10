@@ -60,6 +60,7 @@ local stubs = {
 				if not active then
 					return nil
 				end
+
 				active = false
 				schedulingStops += 1
 				return schedulingFailure
@@ -103,7 +104,7 @@ local stubs = {
 			return { failure = nil, now = options.now, sighting = nil }
 		end,
 		describe = function(watch: any)
-			return "described:" .. tostring(if watch then watch.failure else "no watch")
+			return `described:{tostring(if watch then watch.failure else "no watch")}`
 		end,
 		unarmed = function(failure: string)
 			return { failure = failure, now = os.clock, sighting = nil }
@@ -138,7 +139,7 @@ local function require(target: any)
 	end
 
 	local stub = stubs[target]
-	check(stub ~= nil, "unstubbed require: " .. tostring(target))
+	check(stub ~= nil, `unstubbed require: {tostring(target)}`)
 	return stub
 end
 
@@ -214,7 +215,7 @@ local function testAbandonNoteIsFiledAndReturned()
 	reset()
 	local note = RunnerResult.noteAbandon({ failure = "nothing armed" })
 
-	check(note == "described:nothing armed", "T1e: the record describes the run, got " .. note)
+	check(note == "described:nothing armed", `T1e: the record describes the run, got {note}`)
 	check(#notedMessages == 1, "T1e: filed once")
 	check(notedMessages[1] == note, "T1e: under the capture the run still owns")
 	check(

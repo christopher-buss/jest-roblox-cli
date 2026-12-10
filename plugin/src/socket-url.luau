@@ -7,5 +7,5 @@ return function(studio: Studio, getAttribute: (name: string) -> any): string
 		port = studio.defaultPort
 	end
 
-	return "ws://localhost:" .. tostring(port)
+	return `ws://localhost:{tostring(port)}`
 end

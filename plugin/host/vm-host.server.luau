@@ -39,7 +39,7 @@ local function runSlice(payload: any): ()
 		}
 	end)
 	if not requireOk then
-		reportSliceFailure(indices, "VM host failed to require the runner: " .. tostring(modules))
+		reportSliceFailure(indices, `VM host failed to require the runner: {tostring(modules)}`)
 		return
 	end
 
@@ -56,7 +56,7 @@ local function runSlice(payload: any): ()
 	cleanupAll()
 
 	if not runOk then
-		reportSliceFailure(indices, "VM host slice threw: " .. tostring(entriesOrError))
+		reportSliceFailure(indices, `VM host slice threw: {tostring(entriesOrError)}`)
 		return
 	end
 
@@ -82,8 +82,7 @@ local function runStagedSlice(payload: any): ()
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
 	for position, configIndex in payload.indices do
 		local entry = payload.entries[position]
-		local message = "VM host failed to require the embedded runner: "
-			.. tostring(EmbeddedRunner)
+		local message = `VM host failed to require the embedded runner: {EmbeddedRunner}`
 		if requireOk then
 			local runOk, result = pcall(EmbeddedRunner.runStagedEntry, script, entry)
 			if runOk then
@@ -91,7 +90,7 @@ local function runStagedSlice(payload: any): ()
 				continue
 			end
 
-			message = "VM host entry threw: " .. tostring(result)
+			message = `VM host entry threw: {tostring(result)}`
 		end
 
 		results:Fire(
@@ -114,13 +113,13 @@ actor:BindToMessage("run", function(rawPayload: string): ()
 			return HttpService:JSONDecode(rawPayload)
 		end)
 		if not decodeOk then
-			warn("[jest-roblox] VM host could not decode its slice: " .. tostring(payload))
+			warn(`[jest-roblox] VM host could not decode its slice: {tostring(payload)}`)
 			return
 		end
 
 		local sliceOk, err = pcall(runSlice, payload)
 		if not sliceOk then
-			reportSliceFailure(payload.indices, "VM host errored: " .. tostring(err))
+			reportSliceFailure(payload.indices, `VM host errored: {tostring(err)}`)
 		end
 	end)
 end)

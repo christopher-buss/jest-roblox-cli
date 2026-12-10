@@ -11,10 +11,10 @@ export type Hooks = {
 local function findInstance(path: string): Instance
 	local parts = string.split(path, "/")
 	local current: any = game:FindService(parts[1])
-	assert(current, "service not found: " .. parts[1])
+	assert(current, `service not found: {parts[1]}`)
 	for index = 2, #parts do
 		current = current:FindFirstChild(parts[index])
-		assert(current, "missing segment '" .. parts[index] .. "' in " .. path)
+		assert(current, `missing segment '{parts[index]}' in {path}`)
 	end
 
 	return current
@@ -23,7 +23,7 @@ end
 -- `runtimeStubMounts` is parallel to the configs; iterate it, not
 -- `cfg.projects`, or stubs land over user-authored configs.
 function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
-	local sessionKey = "__JEST_ROBLOX_RT_" .. HttpService:GenerateGUID(false):gsub("-", "")
+	local sessionKey = `__JEST_ROBLOX_RT_{HttpService:GenerateGUID(false):gsub("-", "")}`
 	assert(_G[sessionKey] == nil, "Session key collision: re-entrant run detected")
 	_G[sessionKey] = { configs = {} }
 
@@ -41,10 +41,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 			local leaf = findInstance(projectPath)
 			assert(
 				leaf:FindFirstChild("jest.config") == nil,
-				"Structural collision: jest.config already exists under "
-					.. projectPath
-					.. ". This may be a user-authored config not declared as a string entry, "
-					.. "a rojo tree mapping, or a model-file mount."
+				`Structural collision: jest.config already exists under {projectPath}. This may be a user-authored config not declared as a string entry, a rojo tree mapping, or a model-file mount.`
 			)
 			local stub = Instance.new("ModuleScript")
 			stub.Name = "jest.config"

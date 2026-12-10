@@ -36,18 +36,21 @@ function module.getJest(config: { jestPath: string? }): ModuleScript
 		if not found and RunnerError.codeOf(instance) ~= nil then
 			error(instance, 0)
 		end
+
 		if not found then
 			RunnerError.raise(
 				Protocol.errorCodes.JestPathUnresolved,
 				`Failed to find Jest instance at path {jestPath}: {instance}`
 			)
 		end
+
 		if not instance:IsA("ModuleScript") then
 			RunnerError.raise(
 				Protocol.errorCodes.JestPathUnresolved,
 				`Instance at path {jestPath} is not a ModuleScript`
 			)
 		end
+
 		return instance :: ModuleScript
 	end
 
@@ -58,12 +61,14 @@ function module.getJest(config: { jestPath: string? }): ModuleScript
 			"Failed to find Jest instance in ReplicatedStorage"
 		)
 	end
+
 	if not (jestInstance :: Instance):IsA("ModuleScript") then
 		RunnerError.raise(
 			Protocol.errorCodes.JestNotFound,
 			"Jest instance in ReplicatedStorage is not a ModuleScript"
 		)
 	end
+
 	return jestInstance :: ModuleScript
 end
 

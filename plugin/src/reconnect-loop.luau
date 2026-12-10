@@ -36,6 +36,7 @@ function ReconnectLoop.new(options: Options): ReconnectLoop
 				if current ~= token or token.settled then
 					return
 				end
+
 				token.settled = true
 				local delay = nextDelay
 				nextDelay = math.min(nextDelay * 2, options.maxDelay)

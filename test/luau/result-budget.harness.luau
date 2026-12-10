@@ -54,7 +54,7 @@ local function testMeasureCountsPayloadFields()
 		project = "y",
 	})
 
-	check(measured >= 105, "T5: measure counts every payload field, got " .. tostring(measured))
+	check(measured >= 105, `T5: measure counts every payload field, got {tostring(measured)}`)
 end
 
 local function testMeasureToleratesMissingFields()

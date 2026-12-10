@@ -20,17 +20,17 @@ local REQUEUE_ATTEMPTS = 3
 local REQUEUE_BACKOFF_SECONDS = 0.5
 
 export type EntryPayload = {
+	config: RunOnce.Config,
 	pkg: string,
 	project: string,
-	config: RunOnce.Config,
 }
 
 export type Payload = {
-	entries: { EntryPayload },
 	bail: boolean?,
 	bailMapId: string?,
-	queueId: string?,
+	entries: { EntryPayload },
 	invisibilityWindowSeconds: number?,
+	queueId: string?,
 	queueTtlSeconds: number?,
 	resultBudgetBytes: number?,
 	sortedMapId: string?,
@@ -57,22 +57,22 @@ type QueueItem = {
 }
 
 export type ResultEntry = {
+	bannerOutput: string?,
+	elapsedMs: number,
+	gameOutput: string?,
+	jestOutput: string,
+	jobIndex: number?,
 	pkg: string,
 	project: string,
-	jobIndex: number?,
-	elapsedMs: number,
-	jestOutput: string,
-	gameOutput: string?,
-	bannerOutput: string?,
 }
 
 type StreamingSummary = {
-	pkg: string,
-	project: string,
 	elapsedMs: number,
 	numFailedTests: number,
 	numPassedTests: number,
 	numPendingTests: number,
+	pkg: string,
+	project: string,
 	success: boolean,
 }
 
@@ -427,7 +427,7 @@ function module.runWorkStealing(
 		end)
 
 		if not readOk then
-			warn("[work-stealing] ReadAsync failed: " .. tostring(items))
+			warn(`[work-stealing] ReadAsync failed: {tostring(items)}`)
 			break
 		end
 

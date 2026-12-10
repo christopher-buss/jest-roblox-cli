@@ -41,7 +41,7 @@ end
 local LogService = { MessageOut = MessageOut }
 local game = {
 	GetService = function(_, name: string)
-		check(name == "LogService", "unstubbed service: " .. name)
+		check(name == "LogService", `unstubbed service: {name}`)
 		return LogService
 	end,
 }
@@ -53,7 +53,7 @@ local task = {
 		local thread = if type(target) == "thread" then target else coroutine.create(target)
 		local ok, err = coroutine.resume(thread, ...)
 		if not ok then
-			fail("task.spawn thread errored: " .. tostring(err))
+			fail(`task.spawn thread errored: {tostring(err)}`)
 		end
 
 		return thread
@@ -82,7 +82,7 @@ local function elapse()
 	for _, entry in due do
 		local ok, err = coroutine.resume(entry.thread)
 		if not ok then
-			fail("deadline thread errored: " .. tostring(err))
+			fail(`deadline thread errored: {tostring(err)}`)
 		end
 	end
 end
@@ -101,7 +101,7 @@ local function guardInThread(fn, options)
 	end)
 
 	local ok, err = coroutine.resume(thread)
-	check(ok, "guard thread errored: " .. tostring(err))
+	check(ok, `guard thread errored: {tostring(err)}`)
 	return outcome
 end
 
@@ -354,15 +354,15 @@ local function testAbandonNoteIsAppended()
 	local warned = guardInThread(parkForever, { abandonNote = note })
 	emit(YIELD_WARNING, WARNING)
 	check(
-		warned.value == ABORT_PREFIX .. YIELD_WARNING .. ". " .. note(),
-		"T18: a warned run appends the note, got " .. tostring(warned.value)
+		warned.value == `{ABORT_PREFIX}{YIELD_WARNING}. {note()}`,
+		`T18: a warned run appends the note, got {tostring(warned.value)}`
 	)
 
 	local expired = guardInThread(parkForever, { abandonNote = note, timeoutMs = 60_000 })
 	elapse()
 	check(
-		expired.value == TIMED_OUT_60S .. ". " .. note(),
-		"T18: an elapsed budget appends it too, got " .. tostring(expired.value)
+		expired.value == `{TIMED_OUT_60S}. {note()}`,
+		`T18: an elapsed budget appends it too, got {tostring(expired.value)}`
 	)
 
 	asked = 0
@@ -411,7 +411,7 @@ local function testLateSecondWakeResumesNothing()
 
 	local ok, err = coroutine.resume(worker :: any)
 
-	check(ok, "T20: the late worker finishes cleanly, got " .. tostring(err))
+	check(ok, `T20: the late worker finishes cleanly, got {tostring(err)}`)
 	check(not cleanupResumed, "T20: a late second wake resumes nothing")
 end
 

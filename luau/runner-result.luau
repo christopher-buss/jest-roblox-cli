@@ -139,6 +139,7 @@ function module.beginScheduling(jestModule: ModuleScript): () -> string?
 	if ok then
 		return result
 	end
+
 	local failure: string? = tostring(result)
 	return function()
 		local message = failure
@@ -151,9 +152,10 @@ function module.finishScheduling(stop: (() -> string?)?)
 	if stop == nil then
 		return
 	end
+
 	local failure = stop()
 	if failure ~= nil then
-		GameOutputCapture.note("Warning: cooperative test scheduling unavailable: " .. failure)
+		GameOutputCapture.note(`Warning: cooperative test scheduling unavailable: {failure}`)
 	end
 end
 
@@ -194,7 +196,7 @@ function module.build(value: any, dimensions: Dimensions): Payload
 		if perTest then
 			local failure = perTest.failure
 			if failure ~= nil then
-				error("Per-test coverage attribution failed: " .. failure, 0)
+				error(`Per-test coverage attribution failed: {failure}`, 0)
 			end
 
 			if #perTest.records > 0 then

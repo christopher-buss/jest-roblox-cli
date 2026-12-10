@@ -10,11 +10,11 @@ local COMPLETION_EVENTS: { [string]: boolean } = {
 }
 
 export type Options = {
-	circusState: ModuleScript,
-	runtimeClass: any,
-	now: () -> number,
-	yield: () -> (),
 	cancel: (thread) -> (),
+	circusState: ModuleScript,
+	now: () -> number,
+	runtimeClass: any,
+	yield: () -> (),
 }
 
 local module = {}
@@ -34,6 +34,7 @@ function module.arm(options: Options): () -> string?
 				if not active or not COMPLETION_EVENTS[event.name] then
 					return
 				end
+
 				if options.now() - lastYield >= SLICE_SECONDS then
 					local thread = coroutine.running()
 					parked[thread] = true
@@ -51,6 +52,7 @@ function module.arm(options: Options): () -> string?
 		if not active then
 			return nil
 		end
+
 		active = false
 		CircusHook.disarm(report)
 		for thread in parked do
@@ -59,6 +61,7 @@ function module.arm(options: Options): () -> string?
 				options.cancel(thread)
 			end
 		end
+
 		return report.failure
 	end
 end

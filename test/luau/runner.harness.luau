@@ -36,7 +36,7 @@ local task = {
 		local thread = if type(target) == "thread" then target else coroutine.create(target)
 		local ok, err = coroutine.resume(thread, ...)
 		if not ok then
-			fail("task.spawn thread errored: " .. tostring(err))
+			fail(`task.spawn thread errored: {tostring(err)}`)
 		end
 
 		return thread
@@ -65,7 +65,7 @@ local function elapse()
 	for _, entry in due do
 		local ok, err = coroutine.resume(entry.thread)
 		if not ok then
-			fail("deadline thread errored: " .. tostring(err))
+			fail(`deadline thread errored: {tostring(err)}`)
 		end
 	end
 end
@@ -82,7 +82,7 @@ local HttpService = {}
 
 function HttpService:JSONEncode(value)
 	encodeCount += 1
-	local token = "json#" .. encodeCount
+	local token = `json#{encodeCount}`
 	encoded[token] = value
 	return token
 end
@@ -100,7 +100,7 @@ local game = {}
 
 function game:GetService(name: string)
 	local service = services[name]
-	check(service ~= nil, "GetService: no such service " .. name)
+	check(service ~= nil, `GetService: no such service {name}`)
 	return service
 end
 
@@ -221,15 +221,15 @@ local Jest = {
 			expect = function()
 				flushPrints()
 				jestSawConfig = config
-				emit("jest:" .. project, OUTPUT)
-				reachTest(project .. ".spec", project .. " wedges")
+				emit(`jest:{project}`, OUTPUT)
+				reachTest(`{project}.spec`, `{project} wedges`)
 				local banner = jestBanners[project]
 				if banner then
 					RobloxSharedExports.nodeUtils.process.stdout:write(banner)
 				end
 
 				if jestFails[project] then
-					error("jest exploded in " .. project, 0)
+					error(`jest exploded in {project}`, 0)
 				end
 
 				if jestHangs[project] then
@@ -269,8 +269,8 @@ local stubs = {
 		getJest = function(config)
 			local project = config.projects[1]
 			if jestMissing[project] then
-				emit("missing:" .. project, WARNING)
-				error("Failed to find Jest instance for " .. project, 0)
+				emit(`missing:{project}`, WARNING)
+				error(`Failed to find Jest instance for {project}`, 0)
 			end
 
 			return JestModule
@@ -373,7 +373,7 @@ local function require(target)
 	end
 
 	local stub = stubs[target]
-	check(stub ~= nil, "unstubbed require: " .. tostring(target))
+	check(stub ~= nil, `unstubbed require: {tostring(target)}`)
 	return stub
 end
 
@@ -455,7 +455,7 @@ local function runInThread(fn)
 	end)
 
 	local ok, err = coroutine.resume(thread)
-	check(ok, "batch thread errored: " .. tostring(err))
+	check(ok, `batch thread errored: {tostring(err)}`)
 	return outcome
 end
 
@@ -550,7 +550,7 @@ local function testElapsedBudgetAbandonsOnlyItsConfig()
 			1,
 			true
 		) ~= nil,
-		"T4: and the test it was in, got " .. tostring(abandoned.err)
+		`T4: and the test it was in, got {tostring(abandoned.err)}`
 	)
 	check(outputOf(entries[2]).success == true, "T4: the next config still runs")
 end
@@ -575,7 +575,7 @@ local function testInfiniteYieldNamesTheTest()
 			1,
 			true
 		) ~= nil,
-		"T4b: and the test it was in, got " .. tostring(abandoned.err)
+		`T4b: and the test it was in, got {tostring(abandoned.err)}`
 	)
 end
 
@@ -647,10 +647,10 @@ local function testHooksFireAroundEveryConfig()
 
 	Runner.runProjects({}, { configFor("alpha"), configFor("beta") }, {
 		beforeConfig = function(_cfg, index)
-			table.insert(calls, "before:" .. index)
+			table.insert(calls, `before:{index}`)
 		end,
 		afterConfig = function(_cfg, index)
-			table.insert(calls, "after:" .. index)
+			table.insert(calls, `after:{index}`)
 		end,
 	})
 
@@ -722,7 +722,7 @@ local function testNoProjectsIsRefused()
 	check(failed.success == false, "T11: an empty project list fails")
 	check(
 		string.find(tostring(failed.err), "No projects configured", 1, true) ~= nil,
-		"T11: and says why, got " .. tostring(failed.err)
+		`T11: and says why, got {tostring(failed.err)}`
 	)
 end
 

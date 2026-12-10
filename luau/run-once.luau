@@ -112,6 +112,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		config[key] = nil
 	end
 
+
 	-- Before `require(Jest)`, so Jest captures the mock; all later steps sit in
 	-- the guard so the unpatches run, or the next run saves this mock as original.
 	local snapshotWrites: { [string]: string } = {}
@@ -143,6 +144,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 				"No projects configured. Set 'projects' in jest.config.ts."
 			)
 		end
+
 		local projectInstances = resolvePaths(projects)
 		config.projects = {}
 		local t_resolveProjects = os.clock()
@@ -178,6 +180,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		if not runOk then
 			error(result, 0)
 		end
+
 
 		return HttpService:JSONEncode(RunnerResult.build(result.results, {
 			coverage = coverage,
@@ -260,7 +263,7 @@ function module.runEntry(
 
 	local gameOutput = if stopCapture then stopCapture() else nil
 	if not cleanUpOk then
-		warn("Runner clean-up hook threw: " .. tostring(cleanUpErr))
+		warn(`Runner clean-up hook threw: {tostring(cleanUpErr)}`)
 	end
 
 	if ok then

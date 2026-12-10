@@ -4,10 +4,12 @@ local function require(name)
 	assert(name == "./circus-hook", "unexpected dependency")
 	return CircusHook
 end
+
 local Scheduler = __MODULE__
 local STATE = {}
 local Runtime = {}
 function Runtime.setGlobalsForRuntime() end
+
 local function openFile()
 	local handlers = {}
 	local state = {
@@ -43,6 +45,7 @@ local function waitForHeartbeat()
 	now += 5
 	resumedAt = now
 end
+
 local function arm()
 	return Scheduler.arm({
 		circusState = STATE,
@@ -54,6 +57,7 @@ local function arm()
 		cancel = coroutine.close,
 	})
 end
+
 local stop = arm()
 local observer = {}
 CircusHook.arm({
@@ -78,6 +82,7 @@ phase = "running"
 for _, name in { "test_start", "test_fn_success", "hook_success", "run_describe_finish", "setup" } do
 	dispatch(name)
 end
+
 assert(yields == 0, "yielded at an unsafe boundary")
 phase = "finished"
 observed = false
@@ -90,7 +95,7 @@ for _, boundary in { "run_finish", "test_skip", "test_todo" } do
 	now = resumedAt + 0.2
 	local before = yields
 	dispatch(boundary)
-	assert(yields == before + 1, "async completion boundary did not yield: " .. boundary)
+	assert(yields == before + 1, `async completion boundary did not yield: {boundary}`)
 end
 
 for file = 1, 3 do
@@ -104,6 +109,7 @@ for file = 1, 3 do
 		emit("test_done")
 	end
 end
+
 assert(yields > 100, "long synchronous suite never released the scheduler")
 assert(stop() == nil)
 assert(stop() == nil, "stopping a completed run is not idempotent")
@@ -171,6 +177,7 @@ local function park()
 	assert(coroutine.status(thread) == "suspended")
 	return thread
 end
+
 local firstParked = park()
 local secondParked = park()
 local alreadyClosed = park()
@@ -206,6 +213,7 @@ assert(coroutine.resume(resumedThread))
 
 local brokenRuntime = {}
 function brokenRuntime.setGlobalsForRuntime() end
+
 local stopBroken = Scheduler.arm({
 	circusState = STATE,
 	runtimeClass = brokenRuntime,

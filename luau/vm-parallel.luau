@@ -50,7 +50,7 @@ local function isAtOrUnder(path: string, candidate: string): boolean
 		return true
 	end
 
-	return #candidate > #path and string.sub(candidate, 1, #path + 1) == path .. "/"
+	return #candidate > #path and string.sub(candidate, 1, #path + 1) == `{path}/`
 end
 
 local function mountsCollide(left: { string }, right: { string }): boolean
@@ -131,9 +131,9 @@ end
 
 function module.workspaceErrorEntry(
 	entry: {
+		config: { runnerJobIndex: number? },
 		pkg: string,
 		project: string,
-		config: { runnerJobIndex: number? },
 	},
 	request: FailureRequest
 ): any

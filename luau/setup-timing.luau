@@ -4,9 +4,9 @@ local InstanceResolver = require("./instance-resolver")
 local module = {}
 
 export type PatchState = {
-	Runtime: any,
-	originalRequireModule: any,
 	accumulatedSeconds: { value: number },
+	originalRequireModule: any,
+	Runtime: any,
 }
 
 function module.patch(

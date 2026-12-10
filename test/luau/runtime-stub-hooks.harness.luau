@@ -31,14 +31,17 @@ local function makeInstance(name: string, parent: any): any
 				if value ~= nil then
 					value.children[self.Name] = self
 				end
+
 				return
 			end
+
 			rawset(self, key, value)
 		end,
 		__index = function(self, key)
 			if key == "Parent" then
 				return rawget(self, "parentRef")
 			end
+
 			return nil
 		end,
 	})
@@ -59,11 +62,11 @@ end
 local guidCounter = 0
 game = {
 	GetService = function(_self, name)
-		check(name == "HttpService", "unexpected service " .. name)
+		check(name == "HttpService", `unexpected service {name}`)
 		return {
 			GenerateGUID = function()
 				guidCounter += 1
-				return "guid-" .. guidCounter
+				return `guid-{guidCounter}`
 			end,
 		}
 	end,
@@ -71,13 +74,14 @@ game = {
 		if name == "ReplicatedStorage" then
 			return replicatedStorage
 		end
+
 		return nil
 	end,
 }
 
 Instance = {
 	new = function(className)
-		check(className == "ModuleScript", "unexpected class " .. className)
+		check(className == "ModuleScript", `unexpected class {className}`)
 		return makeInstance("", nil)
 	end,
 }
@@ -88,7 +92,7 @@ local RuntimeStubHooks = __MODULE__
 
 local function requireStub(stub: any): any
 	local key, rest = string.match(stub.Source, '^return _G%["([^"]+)"%](.*)$')
-	check(key ~= nil, "unrecognised stub source: " .. stub.Source)
+	check(key ~= nil, `unrecognised stub source: {stub.Source}`)
 	local value = _G[key]
 	for kind, token in string.gmatch(rest, "([%.%[])([%w_]+)") do
 		value = value[if kind == "[" then tonumber(token) else token]

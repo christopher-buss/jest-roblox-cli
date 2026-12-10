@@ -14,7 +14,7 @@ end
 
 local function checkContains(haystack: string, needle: string, message: string)
 	if string.find(haystack, needle, 1, true) == nil then
-		fail(message .. ", got: " .. haystack)
+		fail(`{message}, got: {haystack}`)
 	end
 end
 

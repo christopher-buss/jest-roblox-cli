@@ -55,7 +55,7 @@ end
 
 local function setParent(instance, parent)
 	local entry = state[instance]
-	check(entry.destroyed ~= true, "Parent is locked: " .. entry.fields.Name .. " was destroyed")
+	check(entry.destroyed ~= true, `Parent is locked: {entry.fields.Name} was destroyed`)
 
 	local previous = entry.fields.Parent
 	if previous ~= nil then
@@ -186,7 +186,7 @@ end
 
 function methods.GetService(instance, name: string)
 	local existing = methods.FindFirstChild(instance, name)
-	check(existing ~= nil, "GetService: no such service " .. name)
+	check(existing ~= nil, `GetService: no such service {name}`)
 	return existing
 end
 
@@ -269,7 +269,7 @@ local function stageDeepPackage(pkgName: string, runContextScripts: boolean)
 	setParent(cursor, stagedService)
 
 	for level = 2, DEPTH do
-		local child = newInstance("Folder", "level" .. level)
+		local child = newInstance("Folder", `level{level}`)
 		nodeCount += 1
 		setParent(child, cursor)
 		cursor = child
@@ -311,8 +311,8 @@ local function testRestoreRunContextReachesEveryDepth()
 	check(cursor ~= nil, "T2: chain materialized into ReplicatedStorage")
 
 	for level = 2, DEPTH do
-		cursor = methods.FindFirstChild(cursor, "level" .. level)
-		check(cursor ~= nil, "T2: chain reaches level" .. level)
+		cursor = methods.FindFirstChild(cursor, `level{level}`)
+		check(cursor ~= nil, `T2: chain reaches level{level}`)
 	end
 
 	local serverScript = methods.FindFirstChild(cursor, "deepServer")
@@ -358,7 +358,7 @@ local function testWithoutRunContextAttribute()
 
 	local cursor = methods.FindFirstChild(ReplicatedStorage, "chain")
 	for level = 2, DEPTH do
-		cursor = methods.FindFirstChild(cursor, "level" .. level)
+		cursor = methods.FindFirstChild(cursor, `level{level}`)
 	end
 
 	local serverScript = methods.FindFirstChild(cursor, "deepServer")
@@ -385,7 +385,7 @@ local function testCollisionMaterializesNothing()
 	check(not ok, "T5: a collision with no merge rule must error")
 	check(
 		string.find(tostring(message), "ReplicatedStorage.Shared", 1, true) ~= nil,
-		"T5: the message names the colliding instance, got: " .. tostring(message)
+		`T5: the message names the colliding instance, got: {tostring(message)}`
 	)
 	check(
 		methods.FindFirstChild(ReplicatedStorage, "Before") == nil,
@@ -404,7 +404,7 @@ local function testMixedContainerCollisionErrors(liveClass: string, stagedClass:
 	local live = newInstance(liveClass, "Mixed")
 	setParent(live, ReplicatedStorage)
 
-	local pkgName = "mixed-" .. liveClass .. "-" .. stagedClass
+	local pkgName = `mixed-{liveClass}-{stagedClass}`
 	local stagedService = stagePackage(pkgName)
 	setParent(newInstance(stagedClass, "Mixed"), stagedService)
 
@@ -443,7 +443,7 @@ local function testAllCollisionsReportedTogether()
 			1,
 			true
 		) ~= nil,
-		"T7: the message names the first collision, got: " .. tostring(message)
+		`T7: the message names the first collision, got: {tostring(message)}`
 	)
 	check(
 		string.find(
@@ -452,7 +452,7 @@ local function testAllCollisionsReportedTogether()
 			1,
 			true
 		) ~= nil,
-		"T7: the message names the second collision, got: " .. tostring(message)
+		`T7: the message names the second collision, got: {tostring(message)}`
 	)
 
 	setParent(first, nil)
@@ -465,7 +465,7 @@ local function testContainersMerge(containerClass: string, childClass: string)
 	local liveChild = newInstance(childClass, "Existing")
 	setParent(liveChild, liveShared)
 
-	local pkgName = "merge-" .. containerClass
+	local pkgName = `merge-{containerClass}`
 	local stagedService = stagePackage(pkgName)
 	local stagedShared = newInstance(containerClass, "Shared")
 	setParent(stagedShared, stagedService)
@@ -473,32 +473,32 @@ local function testContainersMerge(containerClass: string, childClass: string)
 
 	Materializer.materialize(pkgName)
 
-	local label = "T10 (" .. containerClass .. "): "
+	local label = `T10 ({containerClass}): `
 	check(
 		methods.FindFirstChild(ReplicatedStorage, "Shared") == liveShared,
-		label .. "the live container is merged into, not replaced"
+		`{label}the live container is merged into, not replaced`
 	)
 	check(
 		methods.FindFirstChild(liveShared, "Existing") == liveChild,
-		label .. "what the live container held is untouched"
+		`{label}what the live container held is untouched`
 	)
 
 	local added = methods.FindFirstChild(liveShared, "Added")
-	check(added ~= nil, label .. "the staged child landed inside")
+	check(added ~= nil, `{label}the staged child landed inside`)
 	check(
 		added.ClassName == childClass,
-		label .. "the staged child kept its class, got " .. tostring(added.ClassName)
+		`{label}the staged child kept its class, got {tostring(added.ClassName)}`
 	)
 
 	Materializer.reset()
 
 	check(
 		methods.FindFirstChild(liveShared, "Added") == nil,
-		label .. "reset takes back only what the package added"
+		`{label}reset takes back only what the package added`
 	)
 	check(
 		methods.FindFirstChild(liveShared, "Existing") == liveChild,
-		label .. "reset leaves the live container and its own children in place"
+		`{label}reset leaves the live container and its own children in place`
 	)
 
 	setParent(liveShared, nil)
@@ -543,7 +543,7 @@ local function testStagedSiblingsCollide()
 			1,
 			true
 		) ~= nil,
-		"T9: the message names the contested name and both stagings, got: " .. tostring(message)
+		`T9: the message names the contested name and both stagings, got: {tostring(message)}`
 	)
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T9: neither staged child lands")
 end
@@ -591,14 +591,14 @@ local function testPlainModelClonesWithItsClass()
 	check(live ~= model, "T16: the staged copy stays on the stage")
 	check(
 		live.ClassName == "Model",
-		"T16: the clone kept the model's own class, got " .. tostring(live.ClassName)
+		`T16: the clone kept the model's own class, got {tostring(live.ClassName)}`
 	)
 
 	local part = methods.FindFirstChild(live, "Base")
 	check(part ~= nil, "T16: the model's child came with it")
 	check(
 		part.ClassName == "Part",
-		"T16: the child kept its own class, got " .. tostring(part.ClassName)
+		`T16: the child kept its own class, got {tostring(part.ClassName)}`
 	)
 
 	Materializer.reset()
@@ -946,7 +946,7 @@ local function testPooledCloneGoesLiveWhole()
 	table.clear(liveArrivals)
 	Materializer.materialize("wholeOnArrival")
 
-	check(#liveArrivals == 1, "T19: one clone entered a live service, got " .. #liveArrivals)
+	check(#liveArrivals == 1, `T19: one clone entered a live service, got {#liveArrivals}`)
 
 	local arrival = liveArrivals[1]
 	check(arrival.name == "rbxts_include", "T19: the clone that arrived is the resolution")
@@ -978,7 +978,7 @@ local function testNestedMarkerChildCollides()
 			1,
 			true
 		) ~= nil,
-		"T21: the message names both instances, got: " .. tostring(message)
+		`T21: the message names both instances, got: {tostring(message)}`
 	)
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T21: nothing materialized")
 end
@@ -1027,7 +1027,7 @@ local function testMarkerInsideNestedMarkerChildren()
 	)
 	check(
 		cloneCounts[pooledModuleEntry] == 1,
-		"T23: the pooled entry was cloned once, got " .. cloneCounts[pooledModuleEntry]
+		`T23: the pooled entry was cloned once, got {cloneCounts[pooledModuleEntry]}`
 	)
 
 	Materializer.reset()

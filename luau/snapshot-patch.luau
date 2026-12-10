@@ -10,7 +10,9 @@ function module.createMockGetDataModelService(snapshotWrites: { [string]: string
 	return function(service: string): any
 		if service == "FileSystemService" then
 			return FileSystemService
-		elseif service == "CoreScriptSyncService" then
+		end
+
+		if service == "CoreScriptSyncService" then
 			return CoreScriptSyncService
 		end
 
@@ -25,10 +27,10 @@ function module.createMockGetDataModelService(snapshotWrites: { [string]: string
 end
 
 export type PatchState = {
-	robloxSharedExports: any,
 	originalGetDataModelService: any,
-	Runtime: any,
 	originalRequireInternalModule: any,
+	robloxSharedExports: any,
+	Runtime: any,
 }
 
 function module.patch(jestModule: ModuleScript, snapshotWrites: { [string]: string }): PatchState?

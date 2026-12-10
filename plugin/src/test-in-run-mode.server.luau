@@ -10,6 +10,7 @@ local FRAME = Protocol.studio.frame
 local PROTOCOL_VERSION = Protocol.studio.protocolVersion
 local RUNNING_WAIT_SECONDS = Protocol.studio.runningWaitSeconds
 local SIDE_CHANNEL_ATTRIBUTE = Protocol.studio.sideChannelAttribute
+
 local RUNNING_POLL_SECONDS = 0.05
 
 local function waitUntilRunning(): boolean
@@ -33,11 +34,10 @@ if not RunService:IsRunning() then
 	if not waitUntilRunning() then
 		if typeof(ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)) == "string" then
 			warn(
-				"[jest-roblox] the play server did not start running within "
-					.. tostring(RUNNING_WAIT_SECONDS)
-					.. "s; this copy of the run-mode plugin stands down"
+				`[jest-roblox] the play server did not start running within {RUNNING_WAIT_SECONDS}s; this copy of the run-mode plugin stands down`
 			)
 		end
+
 		return
 	end
 end
@@ -114,7 +114,7 @@ if sideChannel ~= nil then
 			end
 		end)
 	else
-		warn("[jest-roblox] failed to open the studio-cli socket: " .. tostring(socket))
+		warn(`[jest-roblox] failed to open the studio-cli socket: {tostring(socket)}`)
 	end
 end
 
@@ -139,7 +139,7 @@ local function endTest(jestOutput: string, gameOutput: string?): ()
 		end
 	end)
 	if not ok then
-		warn("[jest-roblox] EndTest failed: " .. tostring(endErr))
+		warn(`[jest-roblox] EndTest failed: {tostring(endErr)}`)
 	end
 end
 
@@ -172,19 +172,12 @@ local clientVersion = if typeof(testArgs.protocolVersion) == "number"
 local requestedKey = if typeof(testArgs.pluginKey) == "string" then testArgs.pluginKey else nil
 local mismatchMessage: string? = nil
 if clientVersion ~= PROTOCOL_VERSION then
-	mismatchMessage = "Studio plugin protocol version mismatch: plugin v"
-		.. tostring(PROTOCOL_VERSION)
-		.. " ("
-		.. PluginVersion
-		.. "), CLI v"
-		.. tostring(clientVersion)
-		.. ". Update the jest-roblox Studio plugin to match the CLI."
+	mismatchMessage =
+		`Studio plugin protocol version mismatch: plugin v{PROTOCOL_VERSION} ({PluginVersion}), CLI v{clientVersion}. Update the jest-roblox Studio plugin to match the CLI.`
 elseif requestedKey ~= nil and requestedKey ~= PluginKey then
-	mismatchMessage = "Studio plugin key mismatch: the CLI asked for plugin "
-		.. requestedKey
-		.. ", but no copy with that key answered (this copy: "
-		.. (PluginKey or ("manually installed " .. PluginVersion))
-		.. "). The CLI's managed plugin did not load."
+	local thisCopy = PluginKey or `manually installed {PluginVersion}`
+	mismatchMessage =
+		`Studio plugin key mismatch: the CLI asked for plugin {requestedKey}, but no copy with that key answered (this copy: {thisCopy}). The CLI's managed plugin did not load.`
 end
 
 if mismatchMessage ~= nil then
@@ -299,9 +292,8 @@ local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
 end
 
 local function missingError(waitSeconds: number): string
-	return "The VM host running this project stopped answering (timed out after "
-		.. string.format("%.0f", waitSeconds)
-		.. "s)"
+	local seconds = string.format("%.0f", waitSeconds)
+	return `The VM host running this project stopped answering (timed out after {seconds}s)`
 end
 
 -- A host past the deadline is still running, so it takes no further package,
@@ -377,9 +369,7 @@ if testArgs.workspace ~= nil then
 	local embeddedOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
 	if not embeddedOk then
-		endWithError(
-			"Failed to require shared.staging.embedded-runner: " .. tostring(EmbeddedRunner)
-		)
+		endWithError(`Failed to require shared.staging.embedded-runner: {tostring(EmbeddedRunner)}`)
 		return
 	end
 
@@ -400,7 +390,7 @@ if testArgs.workspace ~= nil then
 	local runOk, entriesOrErr, outcome =
 		pcall(EmbeddedRunner.runEmbedded, script, testArgs.workspace, fanOut)
 	if not runOk then
-		endWithError("EmbeddedRunner.runEmbedded threw: " .. tostring(entriesOrErr))
+		endWithError(`EmbeddedRunner.runEmbedded threw: {tostring(entriesOrErr)}`)
 		return
 	end
 
@@ -410,7 +400,7 @@ end
 
 if testArgs.configs == nil then
 	local keysOk, keys = pcall(HttpService.JSONEncode, HttpService, testArgs)
-	endWithError("testArgs.configs is nil. Keys: " .. (if keysOk then keys else "<unencodable>"))
+	endWithError(`testArgs.configs is nil. Keys: {(if keysOk then keys else "<unencodable>")}`)
 	return
 end
 
@@ -423,13 +413,13 @@ end
 
 local requireOk, Runner = pcall(require, script.Parent.shared.runner)
 if not requireOk then
-	endWithError("Failed to require shared.runner: " .. tostring(Runner))
+	endWithError(`Failed to require shared.runner: {tostring(Runner)}`)
 	return
 end
 
 local stubHooksOk, StubHooks = pcall(require, script.Parent.shared["runtime-stub-hooks"])
 if not stubHooksOk then
-	endWithError("Failed to require shared.runtime-stub-hooks: " .. tostring(StubHooks))
+	endWithError(`Failed to require shared.runtime-stub-hooks: {tostring(StubHooks)}`)
 	return
 end
 
@@ -508,7 +498,7 @@ local runOk, entriesOrErr = pcall(Runner.runProjects, script, configs, hooks)
 -- Also clears `_G` when every afterConfig hook already ran, in case one yielded early.
 cleanupAllStubs()
 if not runOk then
-	endWithError("Runner.runProjects threw: " .. tostring(entriesOrErr))
+	endWithError(`Runner.runProjects threw: {tostring(entriesOrErr)}`)
 	return
 end
 
