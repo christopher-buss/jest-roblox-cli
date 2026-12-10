@@ -15,13 +15,6 @@ export const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-proc
  */
 export const STRYKER_SANDBOXES = ".stryker-tmp/**";
 
-/**
- * The Vitest pool of a project whose tests load the Nx native module. Worker
- * threads crash the process when they exit:
- * https://github.com/nrwl/nx/issues/38202.
- */
-export const NX_NATIVE_POOL = "forks";
-
 const MACHINE_BUDGET_SOURCE = resolve(
 	import.meta.dirname,
 	"libs/vitest-utils/src/machine-budget.ts",
