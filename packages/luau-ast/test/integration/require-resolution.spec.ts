@@ -1,3 +1,4 @@
+import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
 import {
 	createStringRequireResolver,
 	forEachCstNode,
@@ -6,11 +7,11 @@ import {
 } from "@isentinel/luau-ast";
 import type { RequireCall } from "@isentinel/luau-ast";
 
-import fs from "node:fs";
 import path from "node:path";
 import { assert, describe, it } from "vitest";
 
 const ROOT = path.join(import.meta.dirname, "../fixtures/require");
+const { fileSystem } = loadFixtures(ROOT);
 
 interface ReadRequire {
 	read: RequireCall;
@@ -19,11 +20,11 @@ interface ReadRequire {
 
 function readFixture(relativePath: string): Array<ReadRequire> {
 	const parser = loadLuauParser();
-	const resolve = createStringRequireResolver({ fileSystem: fs, parser });
+	const resolve = createStringRequireResolver({ fileSystem, parser });
 	const filePath = path.join(ROOT, relativePath);
 	const parsed = parser.parseCst({
 		fileName: filePath,
-		source: fs.readFileSync(filePath, "utf-8"),
+		source: fileSystem.readFileSync(filePath, "utf-8"),
 	});
 	assert(parsed.ok, relativePath);
 

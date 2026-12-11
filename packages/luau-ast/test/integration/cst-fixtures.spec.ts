@@ -1,3 +1,4 @@
+import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
 import {
 	createCstEdits,
 	indexCst,
@@ -15,20 +16,20 @@ import {
 } from "@isentinel/luau-ast/cst";
 import type { CstNode, CstRoot, CstWalker, Token, TokenBounds } from "@isentinel/luau-ast/cst";
 
-import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "vitest";
 
 const FIXTURE_DIRECTORY = path.join(import.meta.dirname, "..", "fixtures", "cst");
 
-const fixtures = fs
+const { fileSystem } = loadFixtures(FIXTURE_DIRECTORY);
+const fixtures = fileSystem
 	.readdirSync(FIXTURE_DIRECTORY)
 	.filter((entry) => entry.endsWith(".luau"))
 	.sort()
 	.map((fileName) => {
 		return {
 			fileName,
-			source: fs.readFileSync(path.join(FIXTURE_DIRECTORY, fileName), "utf8"),
+			source: fileSystem.readFileSync(path.join(FIXTURE_DIRECTORY, fileName), "utf8"),
 		};
 	});
 

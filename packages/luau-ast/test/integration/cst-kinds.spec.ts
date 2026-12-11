@@ -1,11 +1,10 @@
 import { CST_NODE_KINDS } from "@isentinel/luau-ast/cst";
 import type { CstNode, CstNodeKind } from "@isentinel/luau-ast/cst";
 
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expectTypeOf, it } from "vitest";
 
-const WRAPPER_SOURCE = path.join(import.meta.dirname, "..", "..", "wasm", "wrapper.cpp");
+import wrapperSource from "../../wasm/wrapper.cpp?raw";
+
 const BEGIN_CALL = /begin\(\s*"([A-Za-z]+)"/g;
 
 describe("node kinds", () => {
@@ -13,9 +12,7 @@ describe("node kinds", () => {
 		expect.assertions(1);
 
 		const emitted = new Set(
-			Array.from(fs.readFileSync(WRAPPER_SOURCE, "utf8").matchAll(BEGIN_CALL), (match) => {
-				return match[1]!;
-			}),
+			Array.from(wrapperSource.matchAll(BEGIN_CALL), (match) => match[1]!),
 		);
 
 		expect(emitted).toStrictEqual(new Set(CST_NODE_KINDS));

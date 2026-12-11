@@ -1,14 +1,21 @@
+import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
 import { loadLuauParser } from "@isentinel/luau-ast";
 import type { LuauParser } from "@isentinel/luau-ast";
 
+import { type } from "arktype";
+import path from "node:path";
 import { assert, describe, it } from "vitest";
 
-import ast from "../fixtures/trees/ast.json" with { type: "json" };
-import cst from "../fixtures/trees/cst.json" with { type: "json" };
-import rawAst from "../fixtures/trees/raw-ast.json" with { type: "json" };
-import rawCst from "../fixtures/trees/raw-cst.json" with { type: "json" };
+const FIXTURE_DIRECTORY = path.join(import.meta.dirname, "../fixtures/trees");
+const { fileSystem } = loadFixtures(FIXTURE_DIRECTORY);
+const rawPayloads = type("Record<string, string>");
+const treeRoots = type("Record<string, unknown>");
 
 type Parse = (parser: LuauParser, source: string) => unknown;
+
+function readFixture(fileName: string) {
+	return JSON.parse(fileSystem.readFileSync(path.join(FIXTURE_DIRECTORY, fileName), "utf8"));
+}
 
 function parseAst(parser: LuauParser, source: string) {
 	return parser.parse(source);
@@ -41,13 +48,14 @@ function replayPayloads(payloads: Readonly<Record<string, string>>, parse: Parse
 
 describe("unit tree fixtures", () => {
 	it.for([
-		{ kind: "AST", parse: parseAst, payloads: rawAst },
-		{ kind: "CST", parse: parseCst, payloads: rawCst },
+		{ fileName: "raw-ast.json", kind: "AST", parse: parseAst },
+		{ fileName: "raw-cst.json", kind: "CST", parse: parseCst },
 	])(
 		"should hold the raw $kind payloads the backend emits",
-		({ parse, payloads }, { expect }) => {
+		({ fileName, parse }, { expect }) => {
 			expect.assertions(1);
 
+			const payloads = rawPayloads.assert(readFixture(fileName));
 			const { frozen, live } = replayPayloads(payloads, parse);
 
 			expect(frozen).toStrictEqual(live);
@@ -59,6 +67,7 @@ describe("unit tree fixtures", () => {
 
 		const parser = loadLuauParser();
 
+		const ast = treeRoots.assert(readFixture("ast.json"));
 		const roots = bySource(Object.keys(ast), (source) => {
 			const result = parser.parse(source);
 			assert(result.ok, source);
@@ -73,6 +82,7 @@ describe("unit tree fixtures", () => {
 
 		const parser = loadLuauParser();
 
+		const cst = treeRoots.assert(readFixture("cst.json"));
 		const roots = bySource(Object.keys(cst), (source) => {
 			const result = parseCst(parser, source);
 			assert(result.ok, source);
