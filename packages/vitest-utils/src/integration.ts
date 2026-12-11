@@ -21,7 +21,7 @@ export const loadFixtures: LoadFixtures = bindFixtureLoader(fs);
 
 /**
  * Creates a real directory under the OS temporary directory, writes `files`
- * into it, and removes it when the current test finishes. For integration and
+ * into it, and removes it when the current test finishes. For contract and
  * end-to-end tests only.
  */
 export const createTemporaryDirectory: CreateTemporaryDirectory = bindTemporaryDirectory({

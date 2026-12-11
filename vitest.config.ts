@@ -10,11 +10,7 @@ import { QuotaSkipReporter } from "#test/setup/quota-skip-reporter.ts";
 import { virtualModulesPlugin } from "./loaders/virtual-modules.mjs";
 import { nodeFileSystem } from "./src/utils/file-system.ts";
 import { normalizeWindowsPath } from "./src/utils/normalize-windows-path.ts";
-import {
-	NO_PROCESS_START_SETUP,
-	sharedConfig,
-	unitProject as sharedUnitProject,
-} from "./vitest.shared.ts";
+import { sharedConfig, unitProject as sharedUnitProject } from "./vitest.shared.ts";
 
 const luauPlugin = {
 	name: "luau-raw",
@@ -212,7 +208,7 @@ const unitProject = {
 		provide: {
 			installedFixtureRoot: resolve(import.meta.dirname, "test/e2e/fixtures/live-place"),
 		},
-		setupFiles: [...setupFiles, NO_PROCESS_START_SETUP],
+		setupFiles: [...setupFiles, ...sharedUnitProject.test.setupFiles],
 	},
 } satisfies TestProjectInlineConfiguration;
 

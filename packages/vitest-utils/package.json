@@ -35,9 +35,17 @@
 			"source": "./src/setup/jest-extended.ts",
 			"default": "./src/setup/jest-extended.ts"
 		},
+		"./setup/no-disk-write": {
+			"source": "./src/setup/no-disk-write.ts",
+			"default": "./src/setup/no-disk-write.ts"
+		},
 		"./setup/no-process-start": {
 			"source": "./src/setup/no-process-start.ts",
 			"default": "./src/setup/no-process-start.ts"
+		},
+		"./setup/no-socket-connect": {
+			"source": "./src/setup/no-socket-connect.ts",
+			"default": "./src/setup/no-socket-connect.ts"
 		}
 	},
 	"types": "./src/index.ts",

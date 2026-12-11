@@ -6,14 +6,18 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
 
-/** Setup file that fails a unit test which starts a child process. */
-export const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-process-start";
+const NO_PROCESS_START_SETUP = "@isentinel/dev-vitest-utils/setup/no-process-start";
 
 /**
  * The Stryker sandboxes a mutation run makes in its project folder. A test
  * project that includes `**\/*.spec.ts` must exclude them.
  */
 export const STRYKER_SANDBOXES = ".stryker-tmp/**";
+
+const NO_DISK_WRITE_SETUP = "@isentinel/dev-vitest-utils/setup/no-disk-write";
+
+/** Setup file that fails a test which opens a socket. */
+export const NO_SOCKET_CONNECT_SETUP = "@isentinel/dev-vitest-utils/setup/no-socket-connect";
 
 const MACHINE_BUDGET_SOURCE = resolve(
 	import.meta.dirname,
@@ -89,7 +93,18 @@ export const unitProject = {
 		sequence: {
 			groupOrder: 1,
 		},
-		setupFiles: [NO_PROCESS_START_SETUP],
+		setupFiles: [NO_PROCESS_START_SETUP, NO_DISK_WRITE_SETUP, NO_SOCKET_CONNECT_SETUP],
+	},
+} satisfies TestProjectInlineConfiguration;
+
+/** Vitest project settings for the integration tier. */
+export const integrationProject = {
+	extends: true,
+	test: {
+		name: "integration",
+		include: ["test/integration/**/*.spec.ts"],
+		setupFiles: [NO_PROCESS_START_SETUP, NO_DISK_WRITE_SETUP, NO_SOCKET_CONNECT_SETUP],
+		testTimeout: 5000,
 	},
 } satisfies TestProjectInlineConfiguration;
 

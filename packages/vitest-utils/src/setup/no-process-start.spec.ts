@@ -20,7 +20,7 @@ describe(blockProcessStarts, () => {
 		blockProcessStarts();
 
 		expect(process.getBuiltinModule("node:child_process")[name]).toThrow(
-			`Unit tests may not start a process (${name}). Pass a fake adapter`,
+			`Tests in this project may not start a process (${name}). Pass a fake adapter or move the test to test/e2e/.`,
 		);
 	});
 });

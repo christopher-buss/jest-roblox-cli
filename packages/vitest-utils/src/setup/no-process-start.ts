@@ -18,7 +18,7 @@ export function blockProcessStarts(): void {
 			configurable: true,
 			value: () => {
 				throw new Error(
-					`Unit tests may not start a process (${name}). Pass a fake adapter (docs/CODING_STANDARDS.md, "Tests") or move the test to test/integration/ or test/e2e/.`,
+					`Tests in this project may not start a process (${name}). Pass a fake adapter or move the test to test/e2e/.`,
 				);
 			},
 			writable: true,
