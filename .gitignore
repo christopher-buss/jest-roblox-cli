@@ -26,3 +26,5 @@ plugin/out/
 .standalone/.preview
 dist/
 plugin/JestRobloxRunner.rbxm
+
+!/packages/vitest-utils/test/fixtures/@vitest/coverage-*/dist/

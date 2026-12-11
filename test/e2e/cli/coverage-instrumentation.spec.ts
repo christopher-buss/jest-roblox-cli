@@ -42,12 +42,15 @@ print(${expression})
 `;
 }
 
-function runLute(source: string, directory: string): Array<string> {
+function runLute(
+	source: string,
+	{ directory, timeout }: { directory: string; timeout: number },
+): Array<string> {
 	const scriptPath = path.join(directory, "lute-run.luau");
 	fs.writeFileSync(scriptPath, `local _G = {}\n${source}`);
 	return execFileSync("lute", ["run", scriptPath], {
 		encoding: "utf-8",
-		timeout: 10_000,
+		timeout,
 		windowsHide: true,
 	})
 		.trim()
@@ -72,31 +75,32 @@ async function instrumentThroughCliAsync(): Promise<string> {
 describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () => {
 	it(
 		"should write instrumented twins that lute runs with branch counts intact",
-		async ({ expect }) => {
+		async ({ expect, task }) => {
 			expect.assertions(4);
 
 			const sandbox = await instrumentThroughCliAsync();
+			const lute = { directory: sandbox, timeout: task.timeout };
 			const runs = fs.readdirSync(COVERAGE_FIXTURES_PATH).map((name) => {
-				return runLute(readTwin(sandbox, name), sandbox);
+				return runLute(readTwin(sandbox, name), lute);
 			});
 
 			expect(runs).toHaveLength(fs.readdirSync(COVERAGE_FIXTURES_PATH).length);
 			expect(
 				runLute(
 					withBranchPrint(readTwin(sandbox, "and-or-short-circuit.luau"), BRANCH_COUNTS),
-					sandbox,
+					lute,
 				),
 			).toStrictEqual(["L1,L2", "false", "true", "1,0,1,0"]);
 			expect(
 				runLute(
 					withBranchPrint(readTwin(sandbox, "and-or-rhs-eval.luau"), BRANCH_COUNTS),
-					sandbox,
+					lute,
 				),
 			).toStrictEqual(["L1,R1,L2,R2", "42", "99", "1,1,1,1"]);
 			expect(
 				runLute(
 					withBranchPrint(readTwin(sandbox, "ignore-directives.luau"), KEPT_ARMS),
-					sandbox,
+					lute,
 				),
 			).toStrictEqual(["big", "2", "1:1,2:1,0"]);
 		},
