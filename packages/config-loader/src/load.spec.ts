@@ -1,39 +1,18 @@
-import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
+import { memoryConfigRequest } from "#test/helpers/config-request.ts";
+import { describeConfigImportContract } from "#test/helpers/contract/config-import.ts";
+import { luteBootstrapCases } from "#test/helpers/contract/lute-bootstrap.ts";
+import { source } from "#test/helpers/widget.ts";
 import type { ConfigValue } from "./config-value.ts";
-import {
-	type ConfigSource,
-	loadConfigAsync,
-	loadConfigListAsync,
-	type LoadRequest,
-} from "./load.ts";
+import { loadConfigAsync, loadConfigListAsync, type LoadRequest } from "./load.ts";
 import type { ChildProcessRunner } from "./ports.ts";
 
 const ROOT = path.resolve("/project");
-
-const schema = type({
-	"label?": "string",
-	"name?": "string",
-	"roots?": "string[]",
-	"threshold?": "number",
-}).onUndeclaredKey("reject");
-
-const source = {
-	name: "widget",
-	luteVariable: "WIDGET_LUTE_PATH",
-	schema,
-} satisfies ConfigSource<typeof schema.infer>;
-
-interface Fixture {
-	readonly files?: Record<string, string>;
-	readonly packages?: Record<string, string>;
-	readonly scripts?: Record<string, ConfigValue>;
-}
 
 type Callback = (error: Error | null, stdout: string, stderr: string) => void;
 
@@ -43,34 +22,10 @@ interface LuteReplies {
 }
 
 function requestFor(
-	{ files = {}, packages = {}, scripts = {} }: Fixture,
+	fixture: Parameters<typeof memoryConfigRequest<ConfigValue>>[0],
 	extra: Partial<LoadRequest> = {},
 ): LoadRequest {
-	const seeded: Record<string, string> = {};
-	for (const [file, contents] of Object.entries(files)) {
-		seeded[path.join(ROOT, file)] = contents;
-	}
-
-	for (const file of Object.keys(scripts)) {
-		seeded[path.join(ROOT, file)] = "";
-	}
-
-	const { fileSystem } = createMemoryFileSystem({ ...seeded, [path.join(ROOT, ".keep")]: "" });
-	return {
-		cwd: ROOT,
-		environment: {},
-		ports: {
-			childProcess: fromAny({
-				execFile: () => {
-					throw new Error("lute should not run");
-				},
-			}),
-			fileSystem,
-			importScript: async (file) => scripts[path.relative(ROOT, file).replaceAll("\\", "/")],
-			resolvePackage: (entry) => packages[entry],
-		},
-		...extra,
-	};
+	return { ...memoryConfigRequest(fixture), ...extra };
 }
 
 function replyFor(args: Array<string>, replies: LuteReplies): string {
@@ -82,12 +37,14 @@ function replyFor(args: Array<string>, replies: LuteReplies): string {
 }
 
 function luteReplying(request: LoadRequest, replies: LuteReplies) {
+	const binaries: Array<string> = [];
 	const runs: Array<Array<string>> = [];
 	const calls: Array<string> = [];
 	const fileSystem = request.ports!.fileSystem!;
 	const childProcess: ChildProcessRunner = fromAny({
 		// eslint-disable-next-line better-max-params/better-max-params -- fakes the Node execFile signature.
-		execFile: (_binary: string, args: Array<string>, _options: unknown, callback: Callback) => {
+		execFile: (binary: string, args: Array<string>, _options: unknown, callback: Callback) => {
+			binaries.push(binary);
 			runs.push(args);
 			if (args[3] !== undefined) {
 				calls.push(fileSystem.readFileSync(args[3], "utf-8"));
@@ -99,6 +56,7 @@ function luteReplying(request: LoadRequest, replies: LuteReplies) {
 	});
 
 	return {
+		binaries,
 		calls,
 		request: {
 			...request,
@@ -108,28 +66,25 @@ function luteReplying(request: LoadRequest, replies: LuteReplies) {
 	};
 }
 
+describeConfigImportContract("in-memory config ports", (fixture, options) => {
+	const request = requestFor(fixture, options);
+	return {
+		cwd: request.cwd,
+		loadAsync: async () => loadConfigAsync(source, request),
+		loadListAsync: async () => loadConfigListAsync(source, request),
+	};
+});
+
 describe(loadConfigAsync, () => {
 	it("should call a Luau function value with the value below it in one more lute run", async ({
 		expect,
 	}) => {
 		expect.assertions(3);
 
+		const fixture = luteBootstrapCases.extended;
 		const { calls, request, runs } = luteReplying(
-			requestFor(
-				{
-					files: {
-						"base.luau": 'return { roots = { "base", "drop" } }',
-						"widget.config.luau":
-							'return { extends = "./base.luau", roots = function(below) return below end }',
-					},
-				},
-				{ base: { roots: ["default"] } },
-			),
-			{
-				call: '<<config-loader:luau-config-value>>[{"value":["base"]}]\n',
-				evaluate:
-					'<<config-loader:luau-config-functions>>[["roots"]]\n<<config-loader:luau-config-value>>{"extends":"./base.luau"}\n',
-			},
+			requestFor({ files: fixture.files }, { base: fixture.base }),
+			fixture,
 		);
 
 		await expect(loadConfigAsync(source, request)).resolves.toMatchObject({
@@ -142,10 +97,8 @@ describe(loadConfigAsync, () => {
 	it("should run a Luau config without function values in lute once", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { request, runs } = luteReplying(
-			requestFor({ files: { "widget.config.luau": "return { threshold = 1 + 1 }" } }),
-			{ evaluate: '<<config-loader:luau-config-value>>{"threshold":2}\n' },
-		);
+		const fixture = luteBootstrapCases.computed;
+		const { request, runs } = luteReplying(requestFor({ files: fixture.files }), fixture);
 
 		await expect(loadConfigAsync(source, request)).resolves.toMatchObject({
 			config: { threshold: 2 },
@@ -153,22 +106,29 @@ describe(loadConfigAsync, () => {
 		expect(runs.map(([first]) => first)).toStrictEqual(["--version", "run"]);
 	});
 
+	it("should prefer the tool's Lute variable over LUTE_PATH", async ({ expect }) => {
+		expect.assertions(2);
+
+		const fixture = luteBootstrapCases.computed;
+		const { binaries, request } = luteReplying(
+			requestFor(
+				{ files: fixture.files },
+				{ environment: { LUTE_PATH: "shared-lute", WIDGET_LUTE_PATH: "widget-lute" } },
+			),
+			fixture,
+		);
+
+		await expect(loadConfigAsync(source, request)).resolves.toMatchObject({
+			config: { threshold: 2 },
+		});
+		expect(binaries).toStrictEqual(["widget-lute", "widget-lute"]);
+	});
+
 	it("should call the Luau function values of each array element apart", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { calls, request } = luteReplying(
-			requestFor({
-				files: {
-					"widget.config.luau":
-						'return { { name = "a" }, { name = "b", roots = function(below) return below end } }',
-				},
-			}),
-			{
-				call: '<<config-loader:luau-config-value>>[{"value":["b"]}]\n',
-				evaluate:
-					'<<config-loader:luau-config-functions>>[[2,"roots"]]\n<<config-loader:luau-config-value>>[{"name":"a"},{"name":"b"}]\n',
-			},
-		);
+		const fixture = luteBootstrapCases.array;
+		const { calls, request } = luteReplying(requestFor({ files: fixture.files }), fixture);
 
 		await expect(loadConfigListAsync(source, request)).resolves.toMatchObject([
 			{ config: { name: "a" } },
@@ -182,18 +142,8 @@ describe(loadConfigAsync, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { request } = luteReplying(
-			requestFor({
-				files: {
-					"widget.config.luau": 'return { roots = function(below) return { "own" } end }',
-				},
-			}),
-			{
-				call: '<<config-loader:luau-config-value>>[{"value":["own"]}]\n',
-				evaluate:
-					'<<config-loader:luau-config-functions>>[["roots"]]\n<<config-loader:luau-config-value>>{}\n',
-			},
-		);
+		const fixture = luteBootstrapCases.single;
+		const { request } = luteReplying(requestFor({ files: fixture.files }), fixture);
 
 		await expect(loadConfigListAsync(source, request)).resolves.toMatchObject([
 			{ config: { roots: ["own"] } },

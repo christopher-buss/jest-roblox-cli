@@ -1,9 +1,9 @@
 import { readTypeDocumentation } from "@isentinel/config-loader/scripts/read-type-documentation";
+import { createMemoryFileSystem, type MemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import path from "node:path";
+import ts from "typescript";
 import { describe, it } from "vitest";
-
-import { fixture } from "#test/helpers/integration/fixture.ts";
 
 const BASE = [
 	"/** Settings both shapes share. */",
@@ -38,9 +38,98 @@ const CONFIG = [
 	"",
 ].join("\n");
 
+function isInside(root: string, file: string): boolean {
+	const relative = path.relative(root, file);
+	return (
+		relative !== "" &&
+		relative !== ".." &&
+		!relative.startsWith(`..${path.sep}`) &&
+		!path.isAbsolute(relative)
+	);
+}
+
+function readMemoryDirectory(
+	fileSystem: MemoryFileSystem["fileSystem"],
+): ts.System["readDirectory"] {
+	return (
+		...[root, extensions, excludes, includes, depth]: Parameters<ts.System["readDirectory"]>
+	) => {
+		return fileSystem
+			.globSync(includes === undefined ? "**/*" : [...includes], {
+				cwd: root,
+				exclude: excludes === undefined ? [] : [...excludes],
+				withFileTypes: true,
+			})
+			.filter((entry) => entry.isFile())
+			.map((entry) => path.resolve(root, entry.parentPath, entry.name))
+			.filter((file) => {
+				const relative = path.relative(root, file);
+				return (
+					(depth === undefined || relative.split(path.sep).length <= depth) &&
+					(extensions === undefined ||
+						extensions.some((extension) => file.endsWith(extension)))
+				);
+			});
+	};
+}
+
+function compilerSystem({
+	directory,
+	fileSystem,
+	options,
+}: {
+	directory: string;
+	fileSystem: MemoryFileSystem["fileSystem"];
+	options: ts.CompilerOptions;
+}): ts.System {
+	const libraryRoot = path.dirname(ts.getDefaultLibFilePath(options));
+	return {
+		...ts.sys,
+		directoryExists: (name) => {
+			return fileSystem.statSync(name, { throwIfNoEntry: false })?.isDirectory() === true;
+		},
+		fileExists: (name) => {
+			return (
+				fileSystem.statSync(name, { throwIfNoEntry: false })?.isFile() === true ||
+				(isInside(libraryRoot, name) && ts.sys.fileExists(name))
+			);
+		},
+		getCurrentDirectory: () => directory,
+		getDirectories: (name) => {
+			return fileSystem
+				.readdirSync(name, { withFileTypes: true })
+				.filter((entry) => entry.isDirectory())
+				.map((entry) => entry.name);
+		},
+		readDirectory: readMemoryDirectory(fileSystem),
+		readFile: (name) => {
+			if (fileSystem.existsSync(name)) {
+				return fileSystem.readFileSync(name, "utf8");
+			}
+
+			return isInside(libraryRoot, name) ? ts.sys.readFile(name) : undefined;
+		},
+		realpath: (name) => {
+			return isInside(libraryRoot, name)
+				? (ts.sys.realpath?.(name) ?? name)
+				: fileSystem.realpathSync(name);
+		},
+	};
+}
+
 function readFixture(types: ReadonlyMap<string, string>): Map<string, string> {
-	const directory = fixture({ "base.ts": BASE, "config.ts": CONFIG });
-	return readTypeDocumentation({ file: path.join(directory, "config.ts"), types });
+	const directory = path.resolve("/project");
+	const file = path.join(directory, "config.ts");
+	const { fileSystem } = createMemoryFileSystem({
+		[file]: CONFIG,
+		[path.join(directory, "base.ts")]: BASE,
+	});
+	return readTypeDocumentation({ file, types }, (options) => {
+		return ts.createIncrementalCompilerHost(
+			options,
+			compilerSystem({ directory, fileSystem, options }),
+		);
+	});
 }
 
 describe(readTypeDocumentation, () => {

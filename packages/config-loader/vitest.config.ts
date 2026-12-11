@@ -1,6 +1,6 @@
 import { defineConfig, mergeConfig } from "vitest/config";
 
-import { sharedConfig, unitProject } from "../../vitest.shared.ts";
+import { integrationProject, sharedConfig, unitProject } from "../../vitest.shared.ts";
 import { luauRawPlugin } from "./luau-raw-plugin.ts";
 
 export default mergeConfig(
@@ -14,11 +14,20 @@ export default mergeConfig(
 			},
 			projects: [
 				unitProject,
+				integrationProject,
 				{
 					extends: true,
 					test: {
-						name: "integration",
-						include: ["test/integration/**/*.spec.ts"],
+						name: "contract",
+						env: { JITI_FS_CACHE: "0" },
+						include: ["test/contract/**/*.spec.ts"],
+					},
+				},
+				{
+					extends: true,
+					test: {
+						name: "e2e",
+						include: ["test/e2e/**/*.spec.ts"],
 						testTimeout: 60_000,
 					},
 				},

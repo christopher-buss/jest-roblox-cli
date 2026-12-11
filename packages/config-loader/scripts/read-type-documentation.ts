@@ -11,6 +11,9 @@ export interface TypeDocumentationSource {
 	readonly types: ReadonlyMap<string, string>;
 }
 
+/** Supplies the TypeScript compiler host used to read the documented source. */
+export type CreateCompilerHost = (options: ts.CompilerOptions) => ts.CompilerHost;
+
 interface Compiled {
 	readonly checker: ts.TypeChecker;
 	readonly sourceFile: ts.SourceFile;
@@ -28,13 +31,14 @@ interface Documented {
  * `{@link}` becomes its text in code format.
  *
  * @param source - The TypeScript file and the type each Luau type mirrors.
+ * @param createHost - The compiler host factory. Defaults to the TypeScript disk host.
  * @returns The doc text of each documented member.
  */
-export function readTypeDocumentation({
-	file,
-	types,
-}: TypeDocumentationSource): Map<string, string> {
-	const { checker, sourceFile } = compile(file);
+export function readTypeDocumentation(
+	{ file, types }: TypeDocumentationSource,
+	createHost: CreateCompilerHost = ts.createCompilerHost,
+): Map<string, string> {
+	const { checker, sourceFile } = compile(file, createHost);
 	const documentation = new Map<string, string>();
 	for (const [luauName, reference] of types) {
 		const { symbol, type } = resolve(checker, sourceFile, reference);
@@ -53,8 +57,8 @@ export function readTypeDocumentation({
 	return documentation;
 }
 
-function compile(file: string): Compiled {
-	const program = ts.createProgram([file], {
+function compile(file: string, createHost: CreateCompilerHost): Compiled {
+	const options: ts.CompilerOptions = {
 		allowImportingTsExtensions: true,
 		module: ts.ModuleKind.NodeNext,
 		moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -62,7 +66,8 @@ function compile(file: string): Compiled {
 		skipLibCheck: true,
 		target: ts.ScriptTarget.ESNext,
 		types: [],
-	});
+	};
+	const program = ts.createProgram([file], options, createHost(options));
 	const sourceFile = program.getSourceFile(file);
 	if (sourceFile === undefined) {
 		throw new Error(`Cannot read ${file}`);
