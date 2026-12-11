@@ -2,7 +2,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { describe, it } from "vitest";
 
-import { type CoverageNode, ignoreEntryPoint } from "./coverage.ts";
+import { type CoverageNode, ignoreEntryPoint, parseHelperFolders } from "./coverage.ts";
 
 const IGNORED = "ignore-this-and-nested-nodes" as const;
 const IMPORT_META = { meta: { name: "import", type: "Identifier" }, type: "MetaProperty" };
@@ -90,5 +90,44 @@ describe(ignoreEntryPoint, () => {
 		const node = fromAny<CoverageNode, unknown>({ type: "ExpressionStatement" });
 
 		expect(ignoreEntryPoint(node)).toBeFalse();
+	});
+});
+
+describe(parseHelperFolders, () => {
+	it.for([
+		{ name: "no exports", expected: [], manifest: {} },
+		{
+			name: "string and conditional exports",
+			expected: ["test/helpers/integration", "test/helpers/unit"],
+			manifest: {
+				exports: {
+					".": "./src/index.ts",
+					"./direct": "./test/helpers/setup.ts",
+					"./testing/integration": {
+						default: "./test/helpers/integration/index.ts",
+						source: "./test/helpers/integration/index.ts",
+					},
+					"./testing/integration-types": {
+						types: "./test/helpers/integration/index.d.ts",
+					},
+					"./testing/unit": "./test/helpers/unit/index.ts",
+					"./testing/unit-fake": "./test/helpers/unit/fake.ts",
+				},
+			},
+		},
+	])("should list the helper folders of $name", ({ expected, manifest }, { expect }) => {
+		expect.assertions(1);
+
+		expect(parseHelperFolders(JSON.stringify(manifest), "package.json")).toStrictEqual(
+			expected,
+		);
+	});
+
+	it("should name the source of a manifest whose exports it cannot read", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => parseHelperFolders('{ "exports": [1] }', "pkg/package.json")).toThrow(
+			/^Invalid manifest pkg\/package\.json: /,
+		);
 	});
 });

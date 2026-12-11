@@ -1,6 +1,5 @@
-import { ignoreEntryPoint } from "@isentinel/dev-vitest-utils/coverage";
+import { ignoreEntryPoint, parseHelperFolders } from "@isentinel/dev-vitest-utils/coverage";
 
-import { type } from "arktype";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
@@ -37,34 +36,10 @@ function globAnchor(directory: string): string {
 const PROJECT_GLOB = globAnchor(process.cwd());
 const WORKSPACE_GLOB = globAnchor(import.meta.dirname);
 
-const HELPER_FOLDER = /^\.\/(test\/helpers\/[^/]+)\//;
-
-const manifestSchema = type({
-	"+": "ignore",
-	"exports?": {
-		"[string]": type("string").or({ "+": "ignore", "source?": "string" }),
-	},
-});
-
-function readHelperFolders(manifestPath: string): Array<string> {
-	if (!existsSync(manifestPath)) {
-		return [];
-	}
-
-	const manifest = manifestSchema(JSON.parse(readFileSync(manifestPath, "utf8")));
-	if (manifest instanceof type.errors) {
-		throw new Error(`Invalid manifest ${manifestPath}: ${manifest.summary}`);
-	}
-
-	const folders = Object.values(manifest.exports ?? {}).flatMap((target) => {
-		const source = typeof target === "string" ? target : target.source;
-		const folder = source === undefined ? undefined : HELPER_FOLDER.exec(source)?.[1];
-		return folder === undefined ? [] : [folder];
-	});
-	return [...new Set(folders)];
-}
-
-const HELPER_FOLDERS = readHelperFolders(resolve(process.cwd(), "package.json"));
+const MANIFEST = resolve(process.cwd(), "package.json");
+const HELPER_FOLDERS = existsSync(MANIFEST)
+	? parseHelperFolders(readFileSync(MANIFEST, "utf8"), MANIFEST)
+	: [];
 
 const helperCoverage =
 	HELPER_FOLDERS.length === 0

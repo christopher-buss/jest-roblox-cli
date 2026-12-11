@@ -69,6 +69,7 @@
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
+		"arktype": "3.0.2",
 		"jest-extended": "7.0.0",
 		"memfs": "4.80.1"
 	},
