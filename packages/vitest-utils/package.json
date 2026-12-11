@@ -10,7 +10,8 @@
 	],
 	"type": "module",
 	"imports": {
-		"#src/*": "./src/*"
+		"#src/*": "./src/*",
+		"#test/*": "./test/*"
 	},
 	"exports": {
 		".": {
@@ -44,11 +45,12 @@
 		"src"
 	],
 	"scripts": {
-		"boundaries": "cd ../.. && dependency-cruiser --config packages/vitest-utils/dependency-cruiser.config.ts --output-type err -- packages/vitest-utils/src",
+		"boundaries": "cd ../.. && dependency-cruiser --config packages/vitest-utils/dependency-cruiser.config.ts --output-type err -- packages/vitest-utils/src packages/vitest-utils/test",
 		"cpd": "pnpm cpd-production && pnpm cpd-spec",
 		"cpd-production": "jscpd --config .jscpd.json --no-tips",
 		"cpd-spec": "jscpd --config .jscpd.spec.json --no-tips",
 		"e2e": "vitest run --project e2e --coverage.enabled=false",
+		"integration": "vitest run --project integration --coverage.enabled=false",
 		"knip": "pnpm knip-production && cd ../.. && knip --config packages/vitest-utils/knip.json --workspace packages/vitest-utils",
 		"knip-production": "cd ../.. && knip --production --config packages/vitest-utils/knip.json --workspace packages/vitest-utils",
 		"lint": "oxlint && eslint --cache",

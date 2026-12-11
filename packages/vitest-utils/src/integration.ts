@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { onTestFinished } from "vitest";
 
+import { bindFixtureLoader, type LoadFixtures } from "./fixtures.ts";
 import {
 	bindContextTemporaryDirectory,
 	bindTemporaryDirectory,
@@ -9,7 +10,14 @@ import {
 	type CreateTemporaryDirectory,
 } from "./temporary-directory.ts";
 
+export type { LoadFixtures } from "./fixtures.ts";
 export type { ContextTemporaryDirectory, CreateTemporaryDirectory } from "./temporary-directory.ts";
+
+/**
+ * Loads a checked-in fixture folder into a fresh memory volume, so an
+ * integration test reads its fixtures without touching the real disk.
+ */
+export const loadFixtures: LoadFixtures = bindFixtureLoader(fs);
 
 /**
  * Creates a real directory under the OS temporary directory, writes `files`

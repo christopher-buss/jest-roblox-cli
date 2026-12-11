@@ -3,6 +3,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { describe, it } from "vitest";
 
+import { describeFileSystemContract } from "#test/helpers/contract/file-system.ts";
 import { createMemoryFileSystem } from "./memory-file-system.ts";
 
 describe(createMemoryFileSystem, () => {
@@ -163,4 +164,20 @@ describe(createMemoryFileSystem, () => {
 
 		expect(fileSystem.existsSync(path.resolve("d.txt"))).toBeTrue();
 	});
+});
+
+describeFileSystemContract("memfs", {
+	create: () => {
+		const { fileSystem } = createMemoryFileSystem({ "/contract/.keep": "" });
+		fileSystem.unlinkSync("/contract/.keep");
+		return { caseSensitive: true, fileSystem, paths: path.posix, root: "/contract" };
+	},
+	knownGaps: [
+		"should name the full path when mkdir misses a parent",
+		"should not find a file through a trailing slash",
+		"should refuse to move a directory into itself",
+		"should refuse to rename a directory over a file",
+		"should refuse to rename a directory over a non-empty directory",
+		"should refuse to rename a file over a directory",
+	],
 });
