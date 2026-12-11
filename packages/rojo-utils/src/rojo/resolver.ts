@@ -374,13 +374,19 @@ export class RojoResolver {
 	}
 
 	/**
-	 * Create a synthetic RojoResolver for ProjectType.Package. Forces all imports
+	 * Creates a synthetic RojoResolver for ProjectType.Package. Forces all imports
 	 * to be relative.
 	 * @param basePath - The base filesystem path the package resolves against.
 	 * @returns A resolver that maps every file in the package relatively.
 	 */
-	public static synthetic(basePath: string): RojoResolver {
-		return RojoResolver.fromTree({ basePath, tree: { $path: basePath } });
+	public static synthetic(basePath: string): RojoResolver;
+	/** @param fileSystem - Host for all reads and directory discovery. */
+	public static synthetic(basePath: string, fileSystem: FileSystem): RojoResolver;
+	public static synthetic(basePath: string, fileSystem?: FileSystem | number): RojoResolver {
+		return RojoResolver.fromTree(
+			{ basePath, tree: { $path: basePath } },
+			typeof fileSystem === "number" ? undefined : fileSystem,
+		);
 	}
 
 	/**

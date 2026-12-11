@@ -39,9 +39,11 @@ function makeSyntheticFileSystem(
 ): ReturnType<typeof makeFileSystem> {
 	const fixture = makeFileSystem();
 	const { fromTree } = RojoResolver;
-	const spy = vi.spyOn(RojoResolver, "fromTree").mockImplementation((options) => {
-		return fromTree(options, fixture.fileSystem);
-	});
+	const spy = vi
+		.spyOn(RojoResolver, "fromTree")
+		.mockImplementation((options, fileSystem = fixture.fileSystem) => {
+			return fromTree(options, fileSystem);
+		});
 	onTestFinished(() => {
 		spy.mockRestore();
 	});
@@ -541,11 +543,12 @@ describe("container queries", () => {
 	});
 
 	it("should treat a synthetic non-game resolver as all-out", ({ expect, onTestFinished }) => {
-		expect.assertions(3);
+		expect.assertions(4);
 
 		const { directory } = makeSyntheticFileSystem(onTestFinished);
-		const resolver = RojoResolver.synthetic(directory);
+		const resolver = [directory].map(RojoResolver.synthetic)[0]!;
 
+		expect(resolver.walkedDirectories).toContain(directory);
 		expect(resolver.getNetworkType(["StarterGui"])).toBe(NetworkType.Unknown);
 		expect(resolver.isIsolated(["StarterGui"])).toBeFalse();
 		expect(resolver.getFileRelation(["StarterGui"], ["StarterGui"])).toBe(
@@ -680,11 +683,11 @@ describe("state serialization", () => {
 });
 
 describe("non-module file partitions", () => {
-	it("should mount synthetic source roots", ({ expect, onTestFinished }) => {
+	it("should mount synthetic source roots", ({ expect }) => {
 		expect.assertions(1);
 
-		const { directory } = makeSyntheticFileSystem(onTestFinished);
-		const resolver = RojoResolver.synthetic(directory);
+		const { directory, fileSystem } = makeFileSystem({ "leaf.luau": "return {}" });
+		const resolver = RojoResolver.synthetic(directory, fileSystem);
 
 		expect(resolver.getRbxPathFromFilePath(path.join(directory, "leaf.luau"))).toStrictEqual([
 			"leaf",

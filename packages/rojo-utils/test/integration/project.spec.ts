@@ -1,7 +1,7 @@
-import fs from "node:fs";
-import os from "node:os";
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
+
 import path from "node:path";
-import { describe, it, type TestContext } from "vitest";
+import { describe, it } from "vitest";
 
 import {
 	collectPaths,
@@ -11,40 +11,46 @@ import {
 	RojoResolver,
 } from "#src/index.ts";
 
-function makeProject(onTestFinished: TestContext["onTestFinished"]): string {
-	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "rojo-integration-")));
-	onTestFinished(() => {
-		fs.rmSync(root, { force: true, recursive: true });
-	});
-	fs.mkdirSync(path.join(root, "nested/source"), { recursive: true });
-	fs.writeFileSync(path.join(root, "nested/source/module.luau"), "return {}\n");
-	fs.writeFileSync(
-		path.join(root, "nested/default.project.json"),
-		JSON.stringify({ name: "Nested", tree: { $path: "source" } }),
+function makeProject() {
+	const root = path.resolve("virtual-rojo-project");
+	const { fileSystem } = createMemoryFileSystem(
+		{
+			"default.project.json": JSON.stringify({
+				name: "Game",
+				tree: {
+					$className: "DataModel",
+					ReplicatedStorage: { Nested: { $path: "nested" } },
+				},
+			}),
+			"nested/default.project.json": JSON.stringify({
+				name: "Nested",
+				tree: { $path: "source" },
+			}),
+			"nested/source/module.luau": "return {}\n",
+		},
+		root,
 	);
-	fs.writeFileSync(
-		path.join(root, "default.project.json"),
-		JSON.stringify({
-			name: "Game",
-			tree: { $className: "DataModel", ReplicatedStorage: { Nested: { $path: "nested" } } },
-		}),
-	);
-	return root;
+	return { fileSystem, root };
 }
 
-describe("disk-backed project API", () => {
-	it("should preserve synthetic resolvers as array callbacks", ({ expect, onTestFinished }) => {
-		expect.assertions(2);
+describe("rojo project API", () => {
+	it("should map modules in synthetic source roots", ({ expect }) => {
+		expect.assertions(4);
 
-		const root = makeProject(onTestFinished);
-		const roots = [path.join(root, "first"), path.join(root, "second")];
-		for (const directory of roots) {
-			fs.mkdirSync(directory);
-			fs.writeFileSync(path.join(directory, "module.luau"), "return {}\n");
-		}
+		const root = path.resolve("virtual-rojo-synthetic");
+		const { fileSystem } = createMemoryFileSystem(
+			{
+				"first/module.luau": "return {}\n",
+				"second/module.luau": "return {}\n",
+			},
+			root,
+		);
+		const resolvers = ["first", "second"].map((directory) => {
+			return RojoResolver.synthetic(path.join(root, directory), fileSystem);
+		});
 
-		const resolvers = roots.map(RojoResolver.synthetic);
-
+		expect(resolvers[0]!.walkedDirectories).toContain(path.join(root, "first"));
+		expect(resolvers[1]!.walkedDirectories).toContain(path.join(root, "second"));
 		expect(
 			resolvers[0]!.getRbxPathFromFilePath(path.join(root, "first/module.luau")),
 		).toStrictEqual(["module"]);
@@ -61,18 +67,15 @@ describe("disk-backed project API", () => {
 		expect(RojoResolver.relative([], ["A"])).toStrictEqual(["A"]);
 	});
 
-	it("should agree on loaded mounts, path mapping and resolver snapshots", ({
-		expect,
-		onTestFinished,
-	}) => {
+	it("should agree on loaded mounts, path mapping and resolver snapshots", ({ expect }) => {
 		expect.assertions(4);
 
-		const root = makeProject(onTestFinished);
+		const { fileSystem, root } = makeProject();
 		const projectPath = path.join(root, "default.project.json");
-		const loaded = loadRojoProject(projectPath);
+		const loaded = loadRojoProject(projectPath, fileSystem);
 		const mounts: Array<string> = [];
 		collectPaths(loaded.tree, mounts);
-		const resolver = RojoResolver.fromPath(projectPath);
+		const resolver = RojoResolver.fromPath(projectPath, fileSystem);
 
 		expect(mounts).toStrictEqual(["nested/source"]);
 		expect(mapFsPathToDataModel("nested/source/module.luau", loaded.tree)).toBe(
@@ -86,15 +89,15 @@ describe("disk-backed project API", () => {
 		);
 	});
 
-	it("should follow a directory link through the native filesystem seam", ({
-		expect,
-		onTestFinished,
-	}) => {
+	it("should follow a directory link", ({ expect }) => {
 		expect.assertions(2);
 
-		const root = makeProject(onTestFinished);
-		fs.symlinkSync(path.join(root, "nested/source"), path.join(root, "linked"), "junction");
-		const resolver = RojoResolver.fromTree({ basePath: root, tree: { $path: "linked" } });
+		const { fileSystem, root } = makeProject();
+		fileSystem.symlinkSync(path.join(root, "nested/source"), path.join(root, "linked"));
+		const resolver = RojoResolver.fromTree(
+			{ basePath: root, tree: { $path: "linked" } },
+			fileSystem,
+		);
 
 		expect(resolver.walkedDirectories).toContain(path.join(root, "nested/source"));
 		expect(
