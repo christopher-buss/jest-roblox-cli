@@ -4,6 +4,7 @@ import { memfs } from "memfs";
 import path from "node:path";
 import { describe, it, vi } from "vitest";
 
+import { describeTemporaryDirectoryContract } from "#test/helpers/contract/file-system.ts";
 import {
 	bindContextTemporaryDirectory,
 	bindTemporaryDirectory,
@@ -46,6 +47,21 @@ function createHost(): HostFixture {
 		removals,
 	};
 }
+
+describeTemporaryDirectoryContract("memfs", {
+	create: ({ onTestFinished }) => {
+		const { fs, host } = createHost();
+		return {
+			createTemporaryDirectory: bindTemporaryDirectory({ ...host, onTestFinished }),
+			createTestTemporaryDirectory: bindContextTemporaryDirectory({
+				...host,
+				removeAsync: fs.promises.rm,
+			}),
+			fileSystem: fs,
+			root: fs.realpathSync(ROOT),
+		};
+	},
+});
 
 describe(bindTemporaryDirectory, () => {
 	it("should create a directory named by the prefix under the root", ({ expect }) => {
