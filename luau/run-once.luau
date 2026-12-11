@@ -1,20 +1,20 @@
 --!strict
-local HttpService = game:GetService("HttpService")
+const HttpService = game:GetService("HttpService")
 
-local CircusStateRelease = require("./circus-state-release")
-local GameOutputCapture = require("./game-output-capture")
-local InfiniteYield = require("./infinite-yield")
-local InstanceResolver = require("./instance-resolver")
-local InterceptWriteable = require("./intercept-writeable")
-local LastSeen = require("./last-seen")
-local PhaseTiming = require("./phase-timing")
-local ProcessCapture = require("./process-capture")
-local PromiseError = require("./promise-error")
-local Protocol = require("./protocol")
-local RunnerError = require("./runner-error")
-local RunnerResult = require("./runner-result")
-local SetupTiming = require("./setup-timing")
-local SnapshotPatch = require("./snapshot-patch")
+const CircusStateRelease = require("./circus-state-release")
+const GameOutputCapture = require("./game-output-capture")
+const InfiniteYield = require("./infinite-yield")
+const InstanceResolver = require("./instance-resolver")
+const InterceptWriteable = require("./intercept-writeable")
+const LastSeen = require("./last-seen")
+const PhaseTiming = require("./phase-timing")
+const ProcessCapture = require("./process-capture")
+const PromiseError = require("./promise-error")
+const Protocol = require("./protocol")
+const RunnerError = require("./runner-error")
+const RunnerResult = require("./runner-result")
+const SetupTiming = require("./setup-timing")
+const SnapshotPatch = require("./snapshot-patch")
 
 type CapturedMessage = InterceptWriteable.CapturedMessage
 
@@ -57,14 +57,14 @@ export type EntryOutcome = {
 	timedOut: boolean,
 }
 
-local module = {}
+const module = {}
 
 local function resolvePaths(paths: { string }?): { Instance }?
 	if paths == nil or #paths == 0 then
 		return paths :: any
 	end
 
-	local resolved = {}
+	const resolved = {}
 	for _, path in paths do
 		table.insert(resolved, InstanceResolver.findInstance(path))
 	end
@@ -77,7 +77,7 @@ local function encodeBanner(capturedMessages: { CapturedMessage }): string?
 		return nil
 	end
 
-	local ok, encoded = pcall(function()
+	const ok, encoded = pcall(function()
 		return HttpService:JSONEncode(capturedMessages)
 	end)
 
@@ -86,16 +86,16 @@ end
 
 function module.run(callingScript: LuaSourceContainer, config: Config, progress: Progress): Outcome
 	config = table.clone(config)
-	local t0 = os.clock()
-	local timingEnabled = config.runnerTiming == true
-	local budgetMs = config.runnerTimeoutMs
-	local runnerCoverage = config.runnerCoverage
-	local runnerPerTestCoverage = config.runnerPerTestCoverage
+	const t0 = os.clock()
+	const timingEnabled = config.runnerTiming == true
+	const budgetMs = config.runnerTimeoutMs
+	const runnerCoverage = config.runnerCoverage
+	const runnerPerTestCoverage = config.runnerPerTestCoverage
 
 	progress.phase = Protocol.phases.ResolveJest
-	local t_findJest0 = os.clock()
-	local findOk, jestModule = pcall(InstanceResolver.getJest, config)
-	local t_findJest = os.clock()
+	const t_findJest0 = os.clock()
+	const findOk, jestModule = pcall(InstanceResolver.getJest, config)
+	const t_findJest = os.clock()
 	if not findOk then
 		return {
 			jestOutput = HttpService:JSONEncode(
@@ -115,14 +115,14 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 
 	-- Before `require(Jest)`, so Jest captures the mock; all later steps sit in
 	-- the guard so the unpatches run, or the next run saves this mock as original.
-	local snapshotWrites: { [string]: string } = {}
-	local t_patchSnapshot0 = os.clock()
-	local patchState = SnapshotPatch.patch(jestModule, snapshotWrites)
+	const snapshotWrites: { [string]: string } = {}
+	const t_patchSnapshot0 = os.clock()
+	const patchState = SnapshotPatch.patch(jestModule, snapshotWrites)
 	CircusStateRelease.patch(jestModule)
-	local t_patchSnapshot = os.clock()
+	const t_patchSnapshot = os.clock()
 
-	local capturedMessages: { CapturedMessage } = {}
-	local restoreCapture = ProcessCapture.install(jestModule, capturedMessages)
+	const capturedMessages: { CapturedMessage } = {}
+	const restoreCapture = ProcessCapture.install(jestModule, capturedMessages)
 	progress.captureInstalled = restoreCapture ~= nil
 
 	local pending: any = nil
@@ -130,14 +130,14 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	local stopScheduling: (() -> string?)? = nil
 	local setupTimingState: SetupTiming.PatchState? = nil
 
-	local ok, value, abandonCode = InfiniteYield.guard(function()
-		local t_requireJest0 = os.clock()
-		local Jest = (require :: any)(jestModule)
-		local t_requireJest = os.clock()
+	const ok, value, abandonCode = InfiniteYield.guard(function()
+		const t_requireJest0 = os.clock()
+		const Jest = (require :: any)(jestModule)
+		const t_requireJest = os.clock()
 
 		progress.phase = Protocol.phases.ResolveProjects
-		local t_resolveProjects0 = os.clock()
-		local projects = config.projects
+		const t_resolveProjects0 = os.clock()
+		const projects = config.projects
 		if projects == nil or #projects == 0 then
 			RunnerError.raise(
 				Protocol.errorCodes.NoProjects,
@@ -145,14 +145,14 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 			)
 		end
 
-		local projectInstances = resolvePaths(projects)
+		const projectInstances = resolvePaths(projects)
 		config.projects = {}
-		local t_resolveProjects = os.clock()
+		const t_resolveProjects = os.clock()
 
-		local t_resolveSetupFiles0 = os.clock()
+		const t_resolveSetupFiles0 = os.clock()
 		config.setupFiles = resolvePaths(config.setupFiles) :: any
 		config.setupFilesAfterEnv = resolvePaths(config.setupFilesAfterEnv) :: any
-		local t_resolveSetupFiles = os.clock()
+		const t_resolveSetupFiles = os.clock()
 
 		setupTimingState = SetupTiming.patch(
 			jestModule,
@@ -163,18 +163,18 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		progress.phase = Protocol.phases.Run
 		stopScheduling = RunnerResult.beginScheduling(jestModule)
 		lastSeen = RunnerResult.beginLastSeen(jestModule)
-		local coverage = RunnerResult.beginCoverage(jestModule, {
+		const coverage = RunnerResult.beginCoverage(jestModule, {
 			coverage = runnerCoverage,
 			perTest = runnerPerTestCoverage,
 		})
 
 
-		local t_jestRunCLI0 = os.clock()
-		local runOk, result = pcall(function()
+		const t_jestRunCLI0 = os.clock()
+		const runOk, result = pcall(function()
 			pending = Jest.runCLI(callingScript, config, projectInstances)
 			return pending:expect()
 		end)
-		local t_jestRunCLI = os.clock()
+		const t_jestRunCLI = os.clock()
 
 
 		if not runOk then
@@ -210,7 +210,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		end,
 		timeoutMs = budgetMs,
 	})
-	local timedOut = abandonCode == Protocol.errorCodes.Timeout
+	const timedOut = abandonCode == Protocol.errorCodes.Timeout
 	RunnerResult.finishScheduling(stopScheduling)
 
 	if restoreCapture then
@@ -220,7 +220,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	SetupTiming.unpatch(setupTimingState)
 	SnapshotPatch.unpatch(patchState)
 
-	local jestOutput = if ok
+	const jestOutput = if ok
 		then value
 		else HttpService:JSONEncode(RunnerResult.fail(PromiseError.normalize(value), {
 			abandon = if timedOut then Protocol.abandons.Timeout else nil,
@@ -241,9 +241,9 @@ function module.runEntry(
 	config: Config,
 	hooks: EntryHooks
 ): EntryOutcome
-	local t0 = os.clock()
-	local progress: Progress = { phase = Protocol.phases.Staging }
-	local stopCapture = if hooks.capture then GameOutputCapture.start() else nil
+	const t0 = os.clock()
+	const progress: Progress = { phase = Protocol.phases.Staging }
+	const stopCapture = if hooks.capture then GameOutputCapture.start() else nil
 
 	local ok: boolean, value: any = true, nil
 	if hooks.stage then
@@ -254,20 +254,20 @@ function module.runEntry(
 		ok, value = pcall(module.run, callingScript, config, progress)
 	end
 
-	local elapsedMs = math.floor((os.clock() - t0) * 1000)
+	const elapsedMs = math.floor((os.clock() - t0) * 1000)
 
 	local cleanUpOk: boolean, cleanUpErr: any = true, nil
 	if hooks.cleanUp then
 		cleanUpOk, cleanUpErr = pcall(hooks.cleanUp, if ok then value else nil)
 	end
 
-	local gameOutput = if stopCapture then stopCapture() else nil
+	const gameOutput = if stopCapture then stopCapture() else nil
 	if not cleanUpOk then
 		warn(`Runner clean-up hook threw: {tostring(cleanUpErr)}`)
 	end
 
 	if ok then
-		local outcome = value :: Outcome
+		const outcome = value :: Outcome
 		return {
 			bannerOutput = outcome.bannerOutput,
 			elapsedMs = elapsedMs,

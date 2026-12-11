@@ -1,6 +1,6 @@
 --!nocheck
 
-local attribution = __MODULE__
+const attribution = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -32,20 +32,20 @@ local function count(list: { number }): number
 end
 
 local function testSingleStatement()
-	local before = attribution.snapshot({})
-	local after = { ["out/a.luau"] = { s = { 1 } } }
+	const before = attribution.snapshot({})
+	const after = { ["out/a.luau"] = { s = { 1 } } }
 
-	local delta = attribution.diff(before, after)
+	const delta = attribution.diff(before, after)
 
 	check(delta["out/a.luau"] ~= nil, "S1: covering file present in delta")
 	check(contains(delta["out/a.luau"].s, 1), "S1: statement 1 attributed")
 end
 
 local function testExcludesUnhitStatements()
-	local before = attribution.snapshot({})
-	local after = { ["out/a.luau"] = { s = { 1, 0, 2 } } }
+	const before = attribution.snapshot({})
+	const after = { ["out/a.luau"] = { s = { 1, 0, 2 } } }
 
-	local delta = attribution.diff(before, after)
+	const delta = attribution.diff(before, after)
 
 	check(count(delta["out/a.luau"].s) == 2, "S2: two statements attributed")
 	check(contains(delta["out/a.luau"].s, 1), "S2: statement 1 attributed")
@@ -54,10 +54,10 @@ local function testExcludesUnhitStatements()
 end
 
 local function testCumulativeBaseline()
-	local before = attribution.snapshot({ ["out/a.luau"] = { s = { 1, 5 } } })
-	local after = { ["out/a.luau"] = { s = { 2, 5 } } }
+	const before = attribution.snapshot({ ["out/a.luau"] = { s = { 1, 5 } } })
+	const after = { ["out/a.luau"] = { s = { 2, 5 } } }
 
-	local delta = attribution.diff(before, after)
+	const delta = attribution.diff(before, after)
 
 	check(count(delta["out/a.luau"].s) == 1, "S3: one statement attributed")
 	check(contains(delta["out/a.luau"].s, 1), "S3: re-hit statement 1 attributed")
@@ -65,21 +65,21 @@ local function testCumulativeBaseline()
 end
 
 local function testEmptyDelta()
-	local before = attribution.snapshot({ ["out/a.luau"] = { s = { 1 } } })
-	local after = { ["out/a.luau"] = { s = { 1 } } }
+	const before = attribution.snapshot({ ["out/a.luau"] = { s = { 1 } } })
+	const after = { ["out/a.luau"] = { s = { 1 } } }
 
-	local delta = attribution.diff(before, after)
+	const delta = attribution.diff(before, after)
 
 	check(next(delta) == nil, "S4: no file recorded when nothing new is covered")
 end
 
 local function testSnapshotIsolation()
-	local live = { ["out/a.luau"] = { s = { 1 } } }
-	local before = attribution.snapshot(live)
+	const live = { ["out/a.luau"] = { s = { 1 } } }
+	const before = attribution.snapshot(live)
 
 	live["out/a.luau"].s[1] = 9
 
-	local delta = attribution.diff(before, live)
+	const delta = attribution.diff(before, live)
 
 	check(contains(delta["out/a.luau"].s, 1), "S5: snapshot captured the pre-mutation count")
 end

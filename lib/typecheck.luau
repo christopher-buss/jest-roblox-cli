@@ -1,6 +1,6 @@
 --!strict
 type function Same(actual, expected)
-	local assumed: { { any } } = {}
+	const assumed: { { any } } = {}
 
 	local function isAssumed(a: any, b: any): boolean
 		for _, pair in assumed do
@@ -70,7 +70,7 @@ type function Same(actual, expected)
 	end
 
 	local function listEq(as: { any }?, bs: { any }?): boolean
-		local la, lb = as or {}, bs or {}
+		const la, lb = as or {}, bs or {}
 		if #la ~= #lb then
 			return false
 		end
@@ -100,7 +100,7 @@ type function Same(actual, expected)
 		local count = 0
 		for key, pa in a:properties() do
 			count += 1
-			local pb = b:readproperty(key) ~= nil or b:writeproperty(key) ~= nil
+			const pb = b:readproperty(key) ~= nil or b:writeproperty(key) ~= nil
 			if not pb then
 				return false
 			end
@@ -120,7 +120,7 @@ type function Same(actual, expected)
 			return false
 		end
 
-		local ia, ib = a:indexer(), b:indexer()
+		const ia, ib = a:indexer(), b:indexer()
 		if ia == nil or ib == nil then
 			if ia ~= nil or ib ~= nil then
 				return false
@@ -139,7 +139,7 @@ type function Same(actual, expected)
 	end
 
 	local function functionEq(a: any, b: any): boolean
-		local ga, gb = a:generics(), b:generics()
+		const ga, gb = a:generics(), b:generics()
 		if #ga ~= #gb then
 			return false
 		end
@@ -178,9 +178,9 @@ type function Same(actual, expected)
 		end
 
 		if a.tag == "table" or a.tag == "function" then
-			local depth = #assumed
+			const depth = #assumed
 			table.insert(assumed, { a, b })
-			local same = if a.tag == "table" then tableEq(a, b) else functionEq(a, b)
+			const same = if a.tag == "table" then tableEq(a, b) else functionEq(a, b)
 			for i = #assumed, depth + 1, -1 do
 				assumed[i] = nil
 			end

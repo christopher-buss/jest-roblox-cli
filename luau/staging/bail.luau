@@ -1,9 +1,9 @@
 --!strict
-local QUEUE_TTL_SECONDS = require("../protocol").limits.queueTtlSeconds
+const QUEUE_TTL_SECONDS = require("../protocol").limits.queueTtlSeconds
 
-local module = {}
+const module = {}
 
-local SIGNAL_KEY = "signal"
+const SIGNAL_KEY = "signal"
 
 module.SIGNAL_KEY = SIGNAL_KEY
 
@@ -45,7 +45,7 @@ function module.observe(state: State, success: boolean)
 
 	state.tripped = true
 
-	local map = state.map
+	const map = state.map
 	if map == nil then
 		return
 	end
@@ -64,12 +64,12 @@ function module.shouldStop(state: State): boolean
 		return true
 	end
 
-	local map = state.map
+	const map = state.map
 	if map == nil then
 		return false
 	end
 
-	local ok, signal = pcall(function()
+	const ok, signal = pcall(function()
 		return map:GetAsync(SIGNAL_KEY)
 	end)
 

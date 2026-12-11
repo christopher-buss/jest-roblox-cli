@@ -1,6 +1,6 @@
 --!nocheck
 
-local LastSeen = __MODULE__
+const LastSeen = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -23,8 +23,8 @@ local function makeInstance(name: string, parent: any): any
 end
 
 local function makeSpecFile(name: string): any
-	local root = makeInstance("game", nil)
-	local replicatedStorage = makeInstance("ReplicatedStorage", root)
+	const root = makeInstance("game", nil)
+	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 
 	return makeInstance(name, replicatedStorage)
 end
@@ -40,7 +40,7 @@ local function makeClock()
 end
 
 local function makeCircusState()
-	local eventHandlers: { any } = {}
+	const eventHandlers: { any } = {}
 
 	return {
 		addEventHandler = function(handler: any)
@@ -57,11 +57,11 @@ local function makeCircusState()
 	}
 end
 
-local CIRCUS_STATE_MODULE = { Name = "state" }
+const CIRCUS_STATE_MODULE = { Name = "state" }
 
-local CIRCUS_ROOT_MODULE = { Name = "JestCircus" }
+const CIRCUS_ROOT_MODULE = { Name = "JestCircus" }
 
-local RuntimeClass = {}
+const RuntimeClass = {}
 RuntimeClass.__index = RuntimeClass
 
 function RuntimeClass.new()
@@ -96,8 +96,8 @@ local function armAgainst(matcherState: any, stateModule: any, now: () -> number
 end
 
 local function openTestFile(matcherState: any, filePath: any)
-	local runtime = RuntimeClass.new()
-	local circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
+	const runtime = RuntimeClass.new()
+	const circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
 	matcherState.testPath = filePath
 
 	runtime:setGlobalsForRuntime({})
@@ -105,7 +105,7 @@ local function openTestFile(matcherState: any, filePath: any)
 end
 
 local function runTestFile(matcherState: any, filePath: any, caseNames: { string })
-	local circus = openTestFile(matcherState, filePath)
+	const circus = openTestFile(matcherState, filePath)
 	for _, caseName in caseNames do
 		matcherState.currentTestName = caseName
 		circus.dispatch("test_start")
@@ -116,11 +116,11 @@ local function runTestFile(matcherState: any, filePath: any, caseNames: { string
 end
 
 local function testRecordsTheRunningTest()
-	local now, advance = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now, advance = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
+	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
 	matcherState.currentTestName = "wedge never yields"
 	circus.dispatch("test_start")
 	advance(52.34)
@@ -133,11 +133,11 @@ local function testRecordsTheRunningTest()
 end
 
 local function testRecordsTheFinishedTest()
-	local now, advance = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now, advance = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
+	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
 	matcherState.currentTestName = "wedge adds"
 	circus.dispatch("test_start")
 	advance(4)
@@ -152,11 +152,11 @@ local function testRecordsTheFinishedTest()
 end
 
 local function testTestFunctionEndFinishesTheTest()
-	local now, advance = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now, advance = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
+	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
 	matcherState.currentTestName = "wedge adds"
 	circus.dispatch("test_start")
 	circus.dispatch("test_fn_start")
@@ -179,11 +179,11 @@ local function testTestFunctionEndFinishesTheTest()
 end
 
 local function testRepeatedBoundaryKeepsTheClock()
-	local now, advance = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now, advance = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
+	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
 	matcherState.currentTestName = "wedge adds"
 	circus.dispatch("test_fn_success")
 	advance(6)
@@ -197,9 +197,9 @@ local function testRepeatedBoundaryKeepsTheClock()
 end
 
 local function testWedgeBetweenFilesNamesTheLastTest()
-	local now, advance = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now, advance = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	runTestFile(matcherState, makeSpecFile("old.spec"), { "old adds" })
 	advance(9)
@@ -212,12 +212,12 @@ local function testWedgeBetweenFilesNamesTheLastTest()
 end
 
 local function testFileBoundaryIsIgnored()
-	local now = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	runTestFile(matcherState, makeSpecFile("old.spec"), { "old adds" })
-	local next = openTestFile(matcherState, makeSpecFile("new.spec"))
+	const next = openTestFile(matcherState, makeSpecFile("new.spec"))
 	next.dispatch("setup")
 
 	checkContains(
@@ -228,8 +228,8 @@ local function testFileBoundaryIsIgnored()
 end
 
 local function testHandlerSwallowsErrors()
-	local now = makeClock()
-	local watch = LastSeen.arm({
+	const now = makeClock()
+	const watch = LastSeen.arm({
 		circusState = CIRCUS_STATE_MODULE,
 		getMatcherState = function()
 			error("matcher state unavailable")
@@ -238,8 +238,8 @@ local function testHandlerSwallowsErrors()
 		runtimeClass = RuntimeClass,
 	})
 
-	local circus = openTestFile({}, makeSpecFile("wedge.spec"))
-	local ok = pcall(circus.dispatch, "test_start")
+	const circus = openTestFile({}, makeSpecFile("wedge.spec"))
+	const ok = pcall(circus.dispatch, "test_start")
 
 	check(ok, "T7: a throwing identity lookup does not propagate out of the handler")
 	checkContains(
@@ -250,8 +250,8 @@ local function testHandlerSwallowsErrors()
 end
 
 local function testEmptyWatchSaysSo()
-	local now = makeClock()
-	local watch = armAgainst({}, CIRCUS_STATE_MODULE, now)
+	const now = makeClock()
+	const watch = armAgainst({}, CIRCUS_STATE_MODULE, now)
 
 	checkContains(
 		LastSeen.describe(watch),
@@ -266,12 +266,12 @@ local function testEmptyWatchSaysSo()
 end
 
 local function testInstallsInEveryTestFile()
-	local now = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local first = runTestFile(matcherState, makeSpecFile("a.spec"), { "a adds" })
-	local second = runTestFile(matcherState, makeSpecFile("b.spec"), { "b adds", "b subtracts" })
+	const first = runTestFile(matcherState, makeSpecFile("a.spec"), { "a adds" })
+	const second = runTestFile(matcherState, makeSpecFile("b.spec"), { "b adds", "b subtracts" })
 
 	check(watch.failure == nil, "T9: the install took")
 	check(first.handlerCount() == 1, "T9: one handler on the first file's list")
@@ -284,12 +284,12 @@ local function testInstallsInEveryTestFile()
 end
 
 local function testArmingAgainStandsThePreviousRunDown()
-	local now = makeClock()
-	local matcherState: any = {}
-	local first = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
-	local second = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now = makeClock()
+	const matcherState: any = {}
+	const first = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const second = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local circus = runTestFile(matcherState, makeSpecFile("c.spec"), { "c adds" })
+	const circus = runTestFile(matcherState, makeSpecFile("c.spec"), { "c adds" })
 
 	check(circus.handlerCount() == 1, "T10: only the run still armed installs a handler")
 	checkContains(
@@ -305,11 +305,11 @@ local function testArmingAgainStandsThePreviousRunDown()
 end
 
 local function testMissingAddEventHandlerIsReported()
-	local now = makeClock()
-	local matcherState: any = {}
-	local watch = armAgainst(matcherState, CIRCUS_ROOT_MODULE, now)
+	const now = makeClock()
+	const matcherState: any = {}
+	const watch = armAgainst(matcherState, CIRCUS_ROOT_MODULE, now)
 
-	local ok = pcall(runTestFile, matcherState, makeSpecFile("d.spec"), { "d adds" })
+	const ok = pcall(runTestFile, matcherState, makeSpecFile("d.spec"), { "d adds" })
 
 	check(ok, "T11: the failed install does not break the test file")
 	check(watch.failure ~= nil, "T11: the failure is reported on the watch")
@@ -321,12 +321,12 @@ local function testMissingAddEventHandlerIsReported()
 end
 
 local function testUnarmedWatchCarriesItsReason()
-	local now = makeClock()
-	local matcherState: any = {}
-	local armed = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
+	const now = makeClock()
+	const matcherState: any = {}
+	const armed = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
-	local watch = LastSeen.unarmed("could not resolve the jest-circus package")
-	local circus = runTestFile(matcherState, makeSpecFile("e.spec"), { "e adds" })
+	const watch = LastSeen.unarmed("could not resolve the jest-circus package")
+	const circus = runTestFile(matcherState, makeSpecFile("e.spec"), { "e adds" })
 
 	check(circus.handlerCount() == 0, "T12: an unarmed run installs no handler")
 	checkContains(

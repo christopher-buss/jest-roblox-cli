@@ -11,11 +11,11 @@ local function check(condition: boolean, message: string)
 	end
 end
 
-local listeners = {}
-local MessageOut = {}
+const listeners = {}
+const MessageOut = {}
 
 function MessageOut:Connect(handler)
-	local id = {}
+	const id = {}
 	listeners[id] = handler
 	return {
 		Disconnect = function()
@@ -24,17 +24,17 @@ function MessageOut:Connect(handler)
 	}
 end
 
-local OUTPUT = { Value = 0 }
-local WARNING = { Value = 2 }
+const OUTPUT = { Value = 0 }
+const WARNING = { Value = 2 }
 
-local Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
+const Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
 
 local armed = {}
 
-local task = {
+const task = {
 	spawn = function(target, ...)
-		local thread = if type(target) == "thread" then target else coroutine.create(target)
-		local ok, err = coroutine.resume(thread, ...)
+		const thread = if type(target) == "thread" then target else coroutine.create(target)
+		const ok, err = coroutine.resume(thread, ...)
 		if not ok then
 			fail(`task.spawn thread errored: {tostring(err)}`)
 		end
@@ -42,7 +42,7 @@ local task = {
 		return thread
 	end,
 	delay = function(seconds: number, callback)
-		local thread = coroutine.create(callback)
+		const thread = coroutine.create(callback)
 		table.insert(armed, { seconds = seconds, thread = thread })
 		return thread
 	end,
@@ -60,10 +60,10 @@ local task = {
 }
 
 local function elapse()
-	local due = armed
+	const due = armed
 	armed = {}
 	for _, entry in due do
-		local ok, err = coroutine.resume(entry.thread)
+		const ok, err = coroutine.resume(entry.thread)
 		if not ok then
 			fail(`deadline thread errored: {tostring(err)}`)
 		end
@@ -76,13 +76,13 @@ local function emit(message: string, messageType)
 	end
 end
 
-local encoded = {}
+const encoded = {}
 local encodeCount = 0
-local HttpService = {}
+const HttpService = {}
 
 function HttpService:JSONEncode(value)
 	encodeCount += 1
-	local token = `json#{encodeCount}`
+	const token = `json#{encodeCount}`
 	encoded[token] = value
 	return token
 end
@@ -91,34 +91,34 @@ function HttpService:JSONDecode(token)
 	return encoded[token]
 end
 
-local services = {
+const services = {
 	HttpService = HttpService,
 	LogService = { MessageOut = MessageOut },
 }
 
-local game = {}
+const game = {}
 
 function game:GetService(name: string)
-	local service = services[name]
+	const service = services[name]
 	check(service ~= nil, `GetService: no such service {name}`)
 	return service
 end
 
 local function warn() end
 
-local _G = {}
+const _G = {}
 
 local jestFails = {}
 local jestParks = {}
 local jestHangs = {}
 local jestMissing = {}
-local YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
+const YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
 local jestBanners = {}
 
 local jestSawConfig: any = nil
 
 local function makeInstance(name: string, children: any?): any
-	local instance = { Name = name, children = children or {} }
+	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
 		return self.children[childName]
@@ -132,20 +132,20 @@ local function makeInstance(name: string, children: any?): any
 end
 
 local function makeSpecFile(name: string): any
-	local root = { Name = "game", Parent = nil }
-	local replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
+	const root = { Name = "game", Parent = nil }
+	const replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
 
 	return { Name = name, Parent = replicatedStorage }
 end
 
-local matcherState: any = { currentTestName = nil, testPath = nil }
+const matcherState: any = { currentTestName = nil, testPath = nil }
 
-local RuntimeClass: any = {}
+const RuntimeClass: any = {}
 
 function RuntimeClass.setGlobalsForRuntime() end
 
 local function makeCircusState()
-	local handlers: { any } = {}
+	const handlers: { any } = {}
 
 	return {
 		addEventHandler = function(handler: any)
@@ -160,8 +160,8 @@ local function makeCircusState()
 end
 
 local function reachTest(fileName: string, caseName: string)
-	local circusState = makeCircusState()
-	local runtime = {
+	const circusState = makeCircusState()
+	const runtime = {
 		requireInternalModule = function()
 			return circusState
 		end,
@@ -173,16 +173,16 @@ local function reachTest(fileName: string, caseName: string)
 	circusState.dispatch("test_start")
 end
 
-local JestModule = makeInstance("Jest")
-local CircusStateModule = makeInstance("state")
-local CircusModule =
+const JestModule = makeInstance("Jest")
+const CircusStateModule = makeInstance("state")
+const CircusModule =
 	makeInstance("JestCircus", { circus = makeInstance("circus", { state = CircusStateModule }) })
-local ExpectModule = makeInstance("Expect")
-local RuntimeModule = makeInstance("JestRuntime")
-local RobloxSharedModule = makeInstance("RobloxShared")
+const ExpectModule = makeInstance("Expect")
+const RuntimeModule = makeInstance("JestRuntime")
+const RobloxSharedModule = makeInstance("RobloxShared")
 
 local function makeWriteable(): any
-	local writeable = { _writeFn = print }
+	const writeable = { _writeFn = print }
 	function writeable:write(data: string)
 		self._writeFn(data)
 	end
@@ -190,13 +190,13 @@ local function makeWriteable(): any
 	return writeable
 end
 
-local RobloxSharedExports = {
+const RobloxSharedExports = {
 	nodeUtils = { process = { stderr = makeWriteable(), stdout = makeWriteable() } },
 }
 
 local sharedIsMissing = false
 
-local writeStdout = print
+const writeStdout = print
 local deferredPrints = {}
 local flushedPrints = {}
 
@@ -205,7 +205,7 @@ local function print(message: string)
 end
 
 local function flushPrints()
-	local queued = deferredPrints
+	const queued = deferredPrints
 	deferredPrints = {}
 	for _, message in queued do
 		table.insert(flushedPrints, message)
@@ -213,17 +213,17 @@ local function flushPrints()
 	end
 end
 
-local Jest = {
+const Jest = {
 	runCLI = function(_, config, projects)
 		check(activeScheduling == 1, "Jest starts with one scheduling owner")
-		local project = projects[1]
+		const project = projects[1]
 		return {
 			expect = function()
 				flushPrints()
 				jestSawConfig = config
 				emit(`jest:{project}`, OUTPUT)
 				reachTest(`{project}.spec`, `{project} wedges`)
-				local banner = jestBanners[project]
+				const banner = jestBanners[project]
 				if banner then
 					RobloxSharedExports.nodeUtils.process.stdout:write(banner)
 				end
@@ -250,10 +250,10 @@ local Jest = {
 	end,
 }
 
-local livePatches = { setupTiming = 0, snapshot = 0 }
+const livePatches = { setupTiming = 0, snapshot = 0 }
 local requireFails = false
 
-local stubs = {
+const stubs = {
 	["./cooperative-scheduler"] = {
 		arm = function()
 			check(activeScheduling == 0, "previous run did not disarm scheduling")
@@ -267,7 +267,7 @@ local stubs = {
 	},
 	["./instance-resolver"] = {
 		getJest = function(config)
-			local project = config.projects[1]
+			const project = config.projects[1]
 			if jestMissing[project] then
 				emit(`missing:{project}`, WARNING)
 				error(`Failed to find Jest instance for {project}`, 0)
@@ -289,7 +289,7 @@ local stubs = {
 			return if name == "JestRuntime" then RuntimeModule else ExpectModule
 		end,
 		findCircusModule = function(circusPackage, name: string)
-			local circus = circusPackage:FindFirstChild("circus")
+			const circus = circusPackage:FindFirstChild("circus")
 			return if circus then circus:FindFirstChild(name) else nil
 		end,
 	},
@@ -372,7 +372,7 @@ local function require(target)
 		return RuntimeClass
 	end
 
-	local stub = stubs[target]
+	const stub = stubs[target]
 	check(stub ~= nil, `unstubbed require: {tostring(target)}`)
 	return stub
 end
@@ -385,7 +385,7 @@ stubs["./last-seen"] = __LAST_SEEN_MODULE__
 stubs["./runner-result"] = __RUNNER_RESULT_MODULE__
 stubs["./run-once"] = __RUN_ONCE_MODULE__
 
-local Runner = __MODULE__
+const Runner = __MODULE__
 
 local function reset()
 	check(activeScheduling == 0, "finished, failed, or abandoned run retained scheduling")
@@ -418,8 +418,8 @@ local function outputOf(entry)
 end
 
 local function messagesOf(entry)
-	local decoded = if entry.gameOutput then HttpService:JSONDecode(entry.gameOutput) else {}
-	local messages = {}
+	const decoded = if entry.gameOutput then HttpService:JSONDecode(entry.gameOutput) else {}
+	const messages = {}
 	for _, record in decoded do
 		table.insert(messages, record.message)
 	end
@@ -448,20 +448,20 @@ local function hasPart(messages, wanted: string): boolean
 end
 
 local function runInThread(fn)
-	local outcome = { done = false }
-	local thread = coroutine.create(function()
+	const outcome = { done = false }
+	const thread = coroutine.create(function()
 		outcome.entries = fn()
 		outcome.done = true
 	end)
 
-	local ok, err = coroutine.resume(thread)
+	const ok, err = coroutine.resume(thread)
 	check(ok, `batch thread errored: {tostring(err)}`)
 	return outcome
 end
 
 local function testEveryConfigGetsItsOwnEntry()
 	reset()
-	local entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
+	const entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
 
 	check(#entries == 2, "T1: one entry per config")
 	check(outputOf(entries[1]).value.project == "alpha", "T1: the first entry is the first config")
@@ -473,9 +473,9 @@ end
 local function testJestRejectionIsAFailureEnvelope()
 	reset()
 	jestFails.alpha = true
-	local entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
+	const entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
 
-	local failed = outputOf(entries[1])
+	const failed = outputOf(entries[1])
 	check(failed.success == false, "T2: the failing config reports a failure")
 	check(
 		string.find(tostring(failed.err), "jest exploded in alpha", 1, true) ~= nil,
@@ -490,9 +490,9 @@ end
 local function testMissingJestFailsBeforeTheRun()
 	reset()
 	jestMissing.alpha = true
-	local entries = Runner.runProjects({}, { configFor("alpha") })
+	const entries = Runner.runProjects({}, { configFor("alpha") })
 
-	local failed = outputOf(entries[1])
+	const failed = outputOf(entries[1])
 	check(failed.success == false, "T3: a config with no Jest is a failure")
 	check(has(messagesOf(entries[1]), "missing:alpha"), "T3: the lookup's warning is captured")
 	check(failed.runner.phase == "resolveJest", "T3: it names the phase it never got past")
@@ -503,14 +503,14 @@ local function testJestStdoutReachesBannerOutput()
 	reset()
 	jestBanners.alpha = "No tests found in alpha"
 	jestFails.alpha = true
-	local entries = Runner.runProjects({}, { configFor("alpha") })
+	const entries = Runner.runProjects({}, { configFor("alpha") })
 
-	local records = HttpService:JSONDecode(entries[1].bannerOutput)
+	const records = HttpService:JSONDecode(entries[1].bannerOutput)
 	check(#records == 1, "T3b: one record per write")
 	check(records[1].message == "No tests found in alpha", "T3b: carrying what Jest wrote")
 
 	sharedIsMissing = true
-	local unwatched = Runner.runProjects({}, { configFor("alpha") })
+	const unwatched = Runner.runProjects({}, { configFor("alpha") })
 	sharedIsMissing = false
 
 	check(
@@ -523,7 +523,7 @@ local function testElapsedBudgetAbandonsOnlyItsConfig()
 	reset()
 	jestParks.alpha = true
 
-	local outcome = runInThread(function()
+	const outcome = runInThread(function()
 		return Runner.runProjects({}, { configFor("alpha", 5000), configFor("beta", 5000) })
 	end)
 
@@ -532,11 +532,11 @@ local function testElapsedBudgetAbandonsOnlyItsConfig()
 	elapse()
 	jestParks.alpha = nil
 
-	local entries = outcome.entries
+	const entries = outcome.entries
 	check(outcome.done, "T4: the elapsed budget resumes the batch")
 	check(#entries == 2, "T4: the batch runs on past the abandoned config")
 
-	local abandoned = outputOf(entries[1])
+	const abandoned = outputOf(entries[1])
 	check(abandoned.success == false, "T4: an abandoned config is a failure")
 	check(abandoned.runner.abandon == "timeout", "T4: and the budget is what ended it")
 	check(
@@ -559,9 +559,9 @@ local function testInfiniteYieldNamesTheTest()
 	reset()
 	jestHangs.alpha = true
 
-	local entries = Runner.runProjects({}, { configFor("alpha") })
+	const entries = Runner.runProjects({}, { configFor("alpha") })
 
-	local abandoned = outputOf(entries[1])
+	const abandoned = outputOf(entries[1])
 	check(abandoned.success == false, "T4b: a parked config is a failure")
 	check(abandoned.runner.abandon == nil, "T4b: a yield is not the budget running out")
 	check(
@@ -583,15 +583,15 @@ local function testTheRecordLandsInTheAbandonedConfigsOutput()
 	reset()
 	jestParks.alpha = true
 
-	local outcome = runInThread(function()
+	const outcome = runInThread(function()
 		return Runner.runProjects({}, { configFor("alpha", 5000), configFor("beta", 5000) })
 	end)
 
 	elapse()
 	jestParks.alpha = nil
 
-	local entries = outcome.entries
-	local note = 'Last test seen: "alpha wedges" in ReplicatedStorage/alpha.spec'
+	const entries = outcome.entries
+	const note = 'Last test seen: "alpha wedges" in ReplicatedStorage/alpha.spec'
 	check(hasPart(flushedPrints, note), "T4c: the run still prints the record")
 	check(
 		hasPart(messagesOf(entries[1]), note),
@@ -605,15 +605,15 @@ end
 
 local function testNoteWithNoCaptureOpenDropsNothingLater()
 	reset()
-	local Capture = stubs["./game-output-capture"]
-	local line = 'Last test seen: "gamma wedges" in ReplicatedStorage/gamma.spec'
+	const Capture = stubs["./game-output-capture"]
+	const line = 'Last test seen: "gamma wedges" in ReplicatedStorage/gamma.spec'
 
 	Capture.note(line)
 	flushPrints()
 
-	local stopCapture = Capture.start()
+	const stopCapture = Capture.start()
 	emit(line, OUTPUT)
-	local captured = stopCapture()
+	const captured = stopCapture()
 
 	check(captured ~= nil, "T4d: the later capture reported something")
 	check(has(messagesOf({ gameOutput = captured }), line), "T4d: and kept its byte-identical line")
@@ -621,9 +621,9 @@ end
 
 local function testWithinBudgetNamesNoReason()
 	reset()
-	local entries = Runner.runProjects({}, { configFor("alpha", 5000) })
+	const entries = Runner.runProjects({}, { configFor("alpha", 5000) })
 
-	local decoded = outputOf(entries[1])
+	const decoded = outputOf(entries[1])
 	check(decoded.success == true, "T5: the config passed")
 	check(decoded.runner == nil, "T5: a config within budget names no abandon reason")
 end
@@ -643,7 +643,7 @@ end
 local function testHooksFireAroundEveryConfig()
 	reset()
 	jestFails.beta = true
-	local calls = {}
+	const calls = {}
 
 	Runner.runProjects({}, { configFor("alpha"), configFor("beta") }, {
 		beforeConfig = function(_cfg, index)
@@ -662,9 +662,9 @@ end
 
 local function testFailedInjectionStillCleansUp()
 	reset()
-	local cleaned = {}
+	const cleaned = {}
 
-	local entries = Runner.runProjects({}, { configFor("alpha") }, {
+	const entries = Runner.runProjects({}, { configFor("alpha") }, {
 		beforeConfig = function()
 			error("could not parent the stub", 0)
 		end,
@@ -674,7 +674,7 @@ local function testFailedInjectionStillCleansUp()
 	})
 
 	check(#cleaned == 1, "T8: cleanup runs for a config whose injection failed")
-	local reported = outputOf(entries[1])
+	const reported = outputOf(entries[1])
 	check(reported.success == false, "T8: the injection error is a failure")
 	check(reported.runner.phase == "staging", "T8: and it failed while staging")
 	check(
@@ -685,7 +685,7 @@ end
 
 local function testFailedCleanupDoesNotEndTheBatch()
 	reset()
-	local entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") }, {
+	const entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") }, {
 		afterConfig = function()
 			error("teardown exploded", 0)
 		end,
@@ -704,8 +704,8 @@ local function testFailedRunsUnpatch()
 
 	reset()
 	requireFails = true
-	local entries = Runner.runProjects({}, { configFor("alpha") })
-	local failed = outputOf(entries[1])
+	const entries = Runner.runProjects({}, { configFor("alpha") })
+	const failed = outputOf(entries[1])
 	check(livePatches.snapshot == 0, "T10: a failed require(Jest) unpatches the snapshot mock")
 	check(failed.success == false, "T10: and reports a failure envelope")
 	check(failed.runner.phase == "resolveJest", "T10: in the phase it died in")
@@ -713,12 +713,12 @@ end
 
 local function testNoProjectsIsRefused()
 	reset()
-	local config = configFor("alpha")
+	const config = configFor("alpha")
 	config.projects = {}
 	jestMissing.alpha = nil
-	local entries = Runner.runProjects({}, { config })
+	const entries = Runner.runProjects({}, { config })
 
-	local failed = outputOf(entries[1])
+	const failed = outputOf(entries[1])
 	check(failed.success == false, "T11: an empty project list fails")
 	check(
 		string.find(tostring(failed.err), "No projects configured", 1, true) ~= nil,

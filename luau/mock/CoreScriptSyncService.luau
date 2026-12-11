@@ -1,7 +1,7 @@
 --!strict
-local dataModelPath = require("../data-model-path")
+const dataModelPath = require("../data-model-path")
 
-local CoreScriptSyncService = {}
+const CoreScriptSyncService = {}
 
 function CoreScriptSyncService:GetScriptFilePath(instance: Instance): string
 	return dataModelPath(instance)

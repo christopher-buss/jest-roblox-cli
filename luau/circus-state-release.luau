@@ -1,36 +1,36 @@
 --!strict
-local InstanceResolver = require("./instance-resolver")
+const InstanceResolver = require("./instance-resolver")
 
-local module = {}
+const module = {}
 
-local patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+const patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function findCircusTypes(jestModule: ModuleScript): Instance?
-	local circusModule =
+	const circusModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestCircus", "jest-circus")
 	return if circusModule then InstanceResolver.findCircusModule(circusModule, "types") else nil
 end
 
 function module.patch(jestModule: ModuleScript)
-	local circusTypes = findCircusTypes(jestModule)
-	local runtimeModule =
+	const circusTypes = findCircusTypes(jestModule)
+	const runtimeModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
 	if not circusTypes or not runtimeModule then
 		return
 	end
 
-	local Runtime = (require :: any)(runtimeModule)
+	const Runtime = (require :: any)(runtimeModule)
 	if patchedRuntimeClasses[Runtime] then
 		return
 	end
 
 	patchedRuntimeClasses[Runtime] = true
-	local originalTeardown = Runtime.teardown
+	const originalTeardown = Runtime.teardown
 	Runtime.teardown = function(self: any, ...: any): ...any
-		local registry = self._internalModuleRegistry
-		local entry = if registry then registry:get(circusTypes) else nil
+		const registry = self._internalModuleRegistry
+		const entry = if registry then registry:get(circusTypes) else nil
 		if entry then
-			local stateSymbol = entry.exports.STATE_SYM
+			const stateSymbol = entry.exports.STATE_SYM
 			assert(
 				stateSymbol ~= nil,
 				"jest-circus circus/types exports no STATE_SYM; Jest internals changed"

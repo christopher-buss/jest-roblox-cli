@@ -1,18 +1,18 @@
 --!strict
-local Lighting = game:GetService("Lighting")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
+const Lighting = game:GetService("Lighting")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const ServerStorage = game:GetService("ServerStorage")
 
-local StagedPlace = require("../protocol").stagedPlace
+const StagedPlace = require("../protocol").stagedPlace
 
-local module = {}
+const module = {}
 
-local materialized: { Instance } = {}
+const materialized: { Instance } = {}
 
-local RUN_CONTEXT_ATTRIBUTE = StagedPlace.runContextAttribute
-local SHARED_POOL_ATTRIBUTE = StagedPlace.sharedPoolAttribute
-local SHARED_POOL_NAME = StagedPlace.sharedPoolName
-local NESTED_PINNED_CLASSES: { [string]: { string } } = StagedPlace.nestedPinnedClasses
+const RUN_CONTEXT_ATTRIBUTE = StagedPlace.runContextAttribute
+const SHARED_POOL_ATTRIBUTE = StagedPlace.sharedPoolAttribute
+const SHARED_POOL_NAME = StagedPlace.sharedPoolName
+const NESTED_PINNED_CLASSES: { [string]: { string } } = StagedPlace.nestedPinnedClasses
 
 local function restoreOne(instance: Instance)
 	if instance:IsA("Script") and instance.RunContext == Enum.RunContext.Legacy then
@@ -49,12 +49,12 @@ local function pooledEntry(pool: Instance?, source: Instance): Instance?
 		return nil
 	end
 
-	local key = source:GetAttribute(SHARED_POOL_ATTRIBUTE)
+	const key = source:GetAttribute(SHARED_POOL_ATTRIBUTE)
 	if typeof(key) ~= "string" then
 		return nil
 	end
 
-	local entry = pool:FindFirstChild(key)
+	const entry = pool:FindFirstChild(key)
 	assert(entry, `no pooled entry for {key}`)
 	return entry
 end
@@ -67,9 +67,9 @@ type Plan = {
 }
 
 local function newPlan(pool: Instance?): Plan
-	local claimed: { [Instance]: { [string]: Instance } } = {}
-	local collisions: { string } = {}
-	local steps: { Step } = {}
+	const claimed: { [Instance]: { [string]: Instance } } = {}
+	const collisions: { string } = {}
+	const steps: { Step } = {}
 
 	local resolveNestedMarkers: (root: Instance) -> ()
 
@@ -80,12 +80,12 @@ local function newPlan(pool: Instance?): Plan
 			claimed[dest] = held
 		end
 
-		local destIsLive = isLive(dest)
+		const destIsLive = isLive(dest)
 
 		for _, child in children do
-			local entry = pooledEntry(pool, child)
-			local source = entry or child
-			local occupied = held[child.Name] or dest:FindFirstChild(child.Name)
+			const entry = pooledEntry(pool, child)
+			const source = entry or child
+			const occupied = held[child.Name] or dest:FindFirstChild(child.Name)
 
 			if occupied ~= nil and not (isContainer(occupied) and isContainer(source)) then
 				table.insert(
@@ -105,7 +105,7 @@ local function newPlan(pool: Instance?): Plan
 					add(child:GetChildren(), occupied)
 				end
 			else
-				local moved = entry == nil and not isLive(child)
+				const moved = entry == nil and not isLive(child)
 				local resolved
 				if moved then
 					resolved = child
@@ -135,7 +135,7 @@ local function newPlan(pool: Instance?): Plan
 		for _, descendant in root:GetDescendants() do
 			-- `Destroy` clears Parent on a removed subtree; skip those.
 			if descendant.Parent ~= nil and pooledEntry(pool, descendant) ~= nil then
-				local host = descendant.Parent
+				const host = descendant.Parent
 				-- Unparent first: the resolution lands where the marker stands.
 				descendant.Parent = nil
 				add({ descendant }, host)
@@ -149,7 +149,7 @@ end
 
 function module.reset()
 	for index = #materialized, 1, -1 do
-		local instance = materialized[index]
+		const instance = materialized[index]
 		if instance and instance.Parent then
 			instance:Destroy()
 		end
@@ -159,28 +159,28 @@ function module.reset()
 end
 
 function module.materialize(pkgName: string)
-	local stage = ServerStorage:FindFirstChild(StagedPlace.stageKey)
+	const stage = ServerStorage:FindFirstChild(StagedPlace.stageKey)
 	assert(stage, `ServerStorage.{StagedPlace.stageKey} missing`)
 
-	local staged = stage:FindFirstChild(pkgName)
+	const staged = stage:FindFirstChild(pkgName)
 	assert(staged, `no stage for {pkgName}`)
 
 	clearUndeclaredLighting()
 
-	local runContextScripts = staged:GetAttribute(RUN_CONTEXT_ATTRIBUTE) == true
-	local pool = stage:FindFirstChild(SHARED_POOL_NAME)
-	local plan = newPlan(pool)
+	const runContextScripts = staged:GetAttribute(RUN_CONTEXT_ATTRIBUTE) == true
+	const pool = stage:FindFirstChild(SHARED_POOL_NAME)
+	const plan = newPlan(pool)
 
 	if staged:IsA("ModuleScript") then
 		plan.add({ staged }, ReplicatedStorage)
 	else
 		for _, stagedSvc in staged:GetChildren() do
-			local liveSvc = game:FindFirstChild(stagedSvc.Name)
+			const liveSvc = game:FindFirstChild(stagedSvc.Name)
 			if liveSvc then
-				local pinned = NESTED_PINNED_CLASSES[stagedSvc.Name] or {}
-				local children = {}
+				const pinned = NESTED_PINNED_CLASSES[stagedSvc.Name] or {}
+				const children = {}
 				for _, stagedChild in stagedSvc:GetChildren() do
-					local liveChild = if table.find(pinned, stagedChild.Name)
+					const liveChild = if table.find(pinned, stagedChild.Name)
 						then liveSvc:FindFirstChild(stagedChild.Name)
 						else nil
 					if liveChild then

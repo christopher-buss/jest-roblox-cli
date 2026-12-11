@@ -2,7 +2,7 @@
 -- Wire contract: the host's source mapper resolves exactly this path form.
 
 return function(instance: Instance): string
-	local parts: { string } = {}
+	const parts: { string } = {}
 	local current: Instance? = instance
 	while current and current.Parent ~= nil do
 		table.insert(parts, current.Name)

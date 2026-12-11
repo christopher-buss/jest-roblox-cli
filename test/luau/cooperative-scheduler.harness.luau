@@ -1,23 +1,23 @@
 --!nocheck
-local CircusHook = __HOOK__
+const CircusHook = __HOOK__
 local function require(name)
 	assert(name == "./circus-hook", "unexpected dependency")
 	return CircusHook
 end
 
-local Scheduler = __MODULE__
-local STATE = {}
-local Runtime = {}
+const Scheduler = __MODULE__
+const STATE = {}
+const Runtime = {}
 function Runtime.setGlobalsForRuntime() end
 
 local function openFile()
-	local handlers = {}
-	local state = {
+	const handlers = {}
+	const state = {
 		addEventHandler = function(handler)
 			table.insert(handlers, handler)
 		end,
 	}
-	local runtime = {
+	const runtime = {
 		requireInternalModule = function(_, target)
 			assert(target == STATE)
 			return state
@@ -58,8 +58,8 @@ local function arm()
 	})
 end
 
-local stop = arm()
-local observer = {}
+const stop = arm()
+const observer = {}
 CircusHook.arm({
 	circusState = STATE,
 	runtimeClass = Runtime,
@@ -72,7 +72,7 @@ CircusHook.arm({
 		end)
 	end,
 })
-local dispatch, handlers = openFile()
+const dispatch, handlers = openFile()
 assert(#handlers == 2, "one handler per consumer per file")
 now = 0.099
 dispatch("test_done")
@@ -93,13 +93,13 @@ assert(yields == 1, "resumption time consumed the next slice")
 
 for _, boundary in { "run_finish", "test_skip", "test_todo" } do
 	now = resumedAt + 0.2
-	local before = yields
+	const before = yields
 	dispatch(boundary)
 	assert(yields == before + 1, `async completion boundary did not yield: {boundary}`)
 end
 
 for file = 1, 3 do
-	local emit = openFile()
+	const emit = openFile()
 	for _ = 1, 1000 do
 		phase = "running"
 		now += 0.025
@@ -113,17 +113,17 @@ end
 assert(yields > 100, "long synchronous suite never released the scheduler")
 assert(stop() == nil)
 assert(stop() == nil, "stopping a completed run is not idempotent")
-local beforeStop = yields
+const beforeStop = yields
 now += 1
 dispatch("test_done")
-local newDispatch, newHandlers = openFile()
+const newDispatch, newHandlers = openFile()
 newDispatch("test_done")
 assert(yields == beforeStop, "stopped run yielded from an old or new file")
 assert(#newHandlers == 1, "stopped consumer remained installed")
 CircusHook.disarm(observer)
 
-local stopNext = arm()
-local nextDispatch = openFile()
+const stopNext = arm()
+const nextDispatch = openFile()
 nextDispatch("test_done")
 assert(yields == beforeStop, "new run inherited the old scheduling budget")
 stopNext()
@@ -144,7 +144,7 @@ stopDuringYield = Scheduler.arm({
 		error("stop must not cancel its own coroutine")
 	end,
 })
-local canceledDispatch = openFile()
+const canceledDispatch = openFile()
 now += 1
 canceledDispatch("test_done")
 assert(clockReads == 2, "canceled yield resumption continued reading or writing run state")
@@ -152,7 +152,7 @@ canceledDispatch("test_done")
 assert(clockReads == 2, "stopped handler read the clock again")
 
 local cancellations = 0
-local stopParked = Scheduler.arm({
+const stopParked = Scheduler.arm({
 	circusState = STATE,
 	runtimeClass = Runtime,
 	now = function()
@@ -165,11 +165,11 @@ local stopParked = Scheduler.arm({
 		coroutine.close(thread)
 	end,
 })
-local parkedDispatch = openFile()
+const parkedDispatch = openFile()
 now += 1
 local continued = 0
 local function park()
-	local thread = coroutine.create(function()
+	const thread = coroutine.create(function()
 		parkedDispatch("test_done")
 		continued += 1
 	end)
@@ -178,9 +178,9 @@ local function park()
 	return thread
 end
 
-local firstParked = park()
-local secondParked = park()
-local alreadyClosed = park()
+const firstParked = park()
+const secondParked = park()
+const alreadyClosed = park()
 coroutine.close(alreadyClosed)
 assert(stopParked() == nil)
 assert(stopParked() == nil)
@@ -189,7 +189,7 @@ assert(not coroutine.resume(firstParked), "first dispatch continued after stop")
 assert(not coroutine.resume(secondParked), "second dispatch continued after stop")
 assert(continued == 0, "a stopped dispatch could launch the next test")
 
-local stopResumed = Scheduler.arm({
+const stopResumed = Scheduler.arm({
 	circusState = STATE,
 	runtimeClass = Runtime,
 	now = function()
@@ -200,9 +200,9 @@ local stopResumed = Scheduler.arm({
 		error("stop retained a dispatch that already resumed")
 	end,
 })
-local resumedDispatch = openFile()
+const resumedDispatch = openFile()
 now += 1
-local resumedThread = coroutine.create(function()
+const resumedThread = coroutine.create(function()
 	resumedDispatch("test_done")
 	coroutine.yield()
 end)
@@ -211,10 +211,10 @@ assert(coroutine.resume(resumedThread))
 stopResumed()
 assert(coroutine.resume(resumedThread))
 
-local brokenRuntime = {}
+const brokenRuntime = {}
 function brokenRuntime.setGlobalsForRuntime() end
 
-local stopBroken = Scheduler.arm({
+const stopBroken = Scheduler.arm({
 	circusState = STATE,
 	runtimeClass = brokenRuntime,
 	now = function()

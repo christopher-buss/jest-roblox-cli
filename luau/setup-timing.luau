@@ -1,7 +1,7 @@
 --!strict
-local InstanceResolver = require("./instance-resolver")
+const InstanceResolver = require("./instance-resolver")
 
-local module = {}
+const module = {}
 
 export type PatchState = {
 	accumulatedSeconds: { value: number },
@@ -14,7 +14,7 @@ function module.patch(
 	setupFiles: { Instance }?,
 	setupFilesAfterEnv: { Instance }?
 ): PatchState?
-	local setupSet: { [Instance]: boolean } = {}
+	const setupSet: { [Instance]: boolean } = {}
 
 	if setupFiles then
 		for _, inst in setupFiles do
@@ -32,23 +32,23 @@ function module.patch(
 		return nil
 	end
 
-	local jestRuntimeModule =
+	const jestRuntimeModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
 	if not jestRuntimeModule then
 		warn("Could not find JestRuntime; setup timing unavailable")
 		return nil
 	end
 
-	local Runtime = (require :: any)(jestRuntimeModule)
-	local originalRequireModule = Runtime.requireModule
-	local accumulated = { value = 0 }
+	const Runtime = (require :: any)(jestRuntimeModule)
+	const originalRequireModule = Runtime.requireModule
+	const accumulated = { value = 0 }
 	local insideSetupRequire = false
 
 	Runtime.requireModule = function(self: any, moduleName: any, ...): any
 		if not insideSetupRequire and typeof(moduleName) == "Instance" and setupSet[moduleName] then
 			insideSetupRequire = true
-			local t0 = os.clock()
-			local results = table.pack(pcall(originalRequireModule, self, moduleName, ...))
+			const t0 = os.clock()
+			const results = table.pack(pcall(originalRequireModule, self, moduleName, ...))
 			accumulated.value += os.clock() - t0
 			insideSetupRequire = false
 

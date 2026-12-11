@@ -1,5 +1,5 @@
 --!strict
-local module = {}
+const module = {}
 
 export type Phase = {
 	name: string,
@@ -11,7 +11,7 @@ function module.build(enabled: boolean?, phases: { Phase }): { [string]: number 
 		return nil
 	end
 
-	local result: { [string]: number } = {}
+	const result: { [string]: number } = {}
 	for _, phase in phases do
 		result[phase.name] = phase.seconds
 	end

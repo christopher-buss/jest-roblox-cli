@@ -1,6 +1,6 @@
 --!nocheck
 
-local Budget = __MODULE__
+const Budget = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -13,20 +13,20 @@ local function check(condition: boolean, message: string)
 end
 
 local function testFirstItemAlwaysTaken()
-	local tracker = Budget.new(1)
+	const tracker = Budget.new(1)
 
 	check(not Budget.shouldStop(tracker), "T1: an empty worker never stops")
 end
 
 local function testKeepsTakingWhileItFits()
-	local tracker = Budget.new(1000)
+	const tracker = Budget.new(1000)
 	Budget.add(tracker, 100)
 
 	check(not Budget.shouldStop(tracker), "T2: 100 used, 100 projected, 1000 cap, keep going")
 end
 
 local function testProjectsFromLargestSeen()
-	local tracker = Budget.new(1000)
+	const tracker = Budget.new(1000)
 	Budget.add(tracker, 600)
 	Budget.add(tracker, 10)
 
@@ -37,7 +37,7 @@ local function testProjectsFromLargestSeen()
 end
 
 local function testStopsBeforeOverflow()
-	local tracker = Budget.new(1000)
+	const tracker = Budget.new(1000)
 	Budget.add(tracker, 400)
 	check(not Budget.shouldStop(tracker), "T4: 400 + 400 fits under 1000")
 
@@ -46,7 +46,7 @@ local function testStopsBeforeOverflow()
 end
 
 local function testMeasureCountsPayloadFields()
-	local measured = Budget.measure({
+	const measured = Budget.measure({
 		bannerOutput = "cd",
 		gameOutput = "bcd",
 		jestOutput = string.rep("a", 100),
@@ -58,19 +58,19 @@ local function testMeasureCountsPayloadFields()
 end
 
 local function testMeasureToleratesMissingFields()
-	local measured = Budget.measure({ jestOutput = string.rep("a", 50), pkg = "x", project = "y" })
+	const measured = Budget.measure({ jestOutput = string.rep("a", 50), pkg = "x", project = "y" })
 
 	check(measured >= 50, "T6: measure handles absent optional fields")
 end
 
 local function testEmptyWorkerAcceptsAnyEntry()
-	local tracker = Budget.new(100)
+	const tracker = Budget.new(100)
 
 	check(Budget.fits(tracker, 5000), "T7: an empty worker fits an entry larger than its budget")
 end
 
 local function testMeasuredEntryOverBudgetDoesNotFit()
-	local tracker = Budget.new(1000)
+	const tracker = Budget.new(1000)
 	Budget.add(tracker, 100)
 	Budget.add(tracker, 100)
 
@@ -79,7 +79,7 @@ local function testMeasuredEntryOverBudgetDoesNotFit()
 end
 
 local function testEntryFillingTheBudgetFits()
-	local tracker = Budget.new(1000)
+	const tracker = Budget.new(1000)
 	Budget.add(tracker, 600)
 
 	check(Budget.fits(tracker, 400), "T9: 600 used plus a 400-byte entry fits a 1000 cap")

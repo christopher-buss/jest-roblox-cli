@@ -1,6 +1,6 @@
 --!nocheck
 
-local Bail = __MODULE__
+const Bail = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -13,8 +13,8 @@ local function check(condition: boolean, message: string)
 end
 
 local function newMap(options: { stored: any?, throwOnGet: boolean?, throwOnSet: boolean? }?)
-	local settings = options or {}
-	local map = {
+	const settings = options or {}
+	const map = {
 		getCalls = 0,
 		setCalls = {},
 		stored = settings.stored,
@@ -42,70 +42,70 @@ local function newMap(options: { stored: any?, throwOnGet: boolean?, throwOnSet:
 end
 
 local function testDisabledNeverStops()
-	local state = Bail.new({ enabled = false, ttlSeconds = 600 })
+	const state = Bail.new({ enabled = false, ttlSeconds = 600 })
 	Bail.observe(state, false)
 
 	check(not Bail.shouldStop(state), "B1: bail disabled must not stop on a failure")
 end
 
 local function testPassingPackageDoesNotTrip()
-	local state = Bail.new({ enabled = true, ttlSeconds = 600 })
+	const state = Bail.new({ enabled = true, ttlSeconds = 600 })
 	Bail.observe(state, true)
 
 	check(not Bail.shouldStop(state), "B2: a passing package must not trip bail")
 end
 
 local function testFailingPackageTrips()
-	local state = Bail.new({ enabled = true, ttlSeconds = 600 })
+	const state = Bail.new({ enabled = true, ttlSeconds = 600 })
 	Bail.observe(state, false)
 
 	check(Bail.shouldStop(state), "B3: a failing package must trip bail")
 end
 
 local function testTripBroadcastsSignal()
-	local map = newMap()
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 300 })
+	const map = newMap()
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 300 })
 	Bail.observe(state, false)
 
 	check(#map.setCalls == 1, "B4: a trip writes exactly one signal")
-	local write = map.setCalls[1]
+	const write = map.setCalls[1]
 	check(write.key == Bail.SIGNAL_KEY, "B4: the signal uses the reserved key")
 	check(write.ttl == 300, "B4: the signal carries the run TTL")
 end
 
 local function testPassDoesNotBroadcast()
-	local map = newMap()
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
+	const map = newMap()
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
 	Bail.observe(state, true)
 
 	check(#map.setCalls == 0, "B5: a passing package broadcasts nothing")
 end
 
 local function testSiblingSignalStops()
-	local map = newMap({ stored = { bailed = true } })
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
+	const map = newMap({ stored = { bailed = true } })
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
 
 	check(Bail.shouldStop(state), "B6: a sibling's signal must stop this task")
 end
 
 local function testEmptyMapKeepsGoing()
-	local map = newMap()
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
+	const map = newMap()
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
 
 	check(not Bail.shouldStop(state), "B7: an unsignalled map must not stop the task")
 end
 
 local function testDisabledNeverReadsMap()
-	local map = newMap({ stored = { bailed = true } })
-	local state = Bail.new({ enabled = false, map = map, ttlSeconds = 600 })
+	const map = newMap({ stored = { bailed = true } })
+	const state = Bail.new({ enabled = false, map = map, ttlSeconds = 600 })
 
 	check(not Bail.shouldStop(state), "B8: bail disabled ignores a stale signal")
 	check(map.getCalls == 0, "B8: bail disabled spends no read")
 end
 
 local function testTrippedStopsReading()
-	local map = newMap()
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
+	const map = newMap()
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
 	Bail.observe(state, false)
 
 	check(Bail.shouldStop(state), "B9: a tripped state stops")
@@ -113,8 +113,8 @@ local function testTrippedStopsReading()
 end
 
 local function testReadFailureIsNotFatal()
-	local map = newMap({ throwOnGet = true })
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
+	const map = newMap({ throwOnGet = true })
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
 
 	check(not Bail.shouldStop(state), "B10: a failed read must not stop the task")
 end
@@ -135,8 +135,8 @@ local function testIsEnabledReportsTheFlag()
 end
 
 local function testWriteFailureStillTripsLocally()
-	local map = newMap({ throwOnSet = true })
-	local state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
+	const map = newMap({ throwOnSet = true })
+	const state = Bail.new({ enabled = true, map = map, ttlSeconds = 600 })
 	Bail.observe(state, false)
 
 	check(Bail.shouldStop(state), "B11: a failed broadcast still trips locally")

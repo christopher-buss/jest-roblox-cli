@@ -1,11 +1,11 @@
 --!strict
-local CooperativeScheduler = require("./cooperative-scheduler")
-local Envelope = require("./envelope")
-local GameOutputCapture = require("./game-output-capture")
-local InstanceResolver = require("./instance-resolver")
-local LastSeen = require("./last-seen")
-local PerTestCoverage = require("./per-test-coverage")
-local Protocol = require("./protocol")
+const CooperativeScheduler = require("./cooperative-scheduler")
+const Envelope = require("./envelope")
+const GameOutputCapture = require("./game-output-capture")
+const InstanceResolver = require("./instance-resolver")
+const LastSeen = require("./last-seen")
+const PerTestCoverage = require("./per-test-coverage")
+const Protocol = require("./protocol")
 
 export type CoverageState = {
 	hits: { [string]: any }?,
@@ -54,10 +54,10 @@ export type Payload = {
 	value: any?,
 }
 
-local module = {}
+const module = {}
 
 local function findCircusState(circusModule: Instance): ModuleScript
-	local state = InstanceResolver.findCircusModule(circusModule, "state")
+	const state = InstanceResolver.findCircusModule(circusModule, "state")
 	assert(
 		state and state:IsA("ModuleScript"),
 		"jest-circus exposes no circus/state module to register the coverage hook on"
@@ -74,10 +74,10 @@ type HookModules = {
 
 -- Never memoized: a cache would answer for a torn-down jest clone.
 local function resolveHookModules(jestModule: ModuleScript): HookModules
-	local circusModule =
+	const circusModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestCircus", "jest-circus")
-	local expectModule = InstanceResolver.findSiblingPackage(jestModule, "Expect", "expect")
-	local runtimeModule =
+	const expectModule = InstanceResolver.findSiblingPackage(jestModule, "Expect", "expect")
+	const runtimeModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
 	assert(
 		circusModule and expectModule and runtimeModule,
@@ -96,7 +96,7 @@ local function armPerTestCoverage(
 	jestModule: ModuleScript,
 	hits: { [string]: any }
 ): PerTestCoverage.Installation
-	local hooks = resolveHookModules(jestModule)
+	const hooks = resolveHookModules(jestModule)
 
 	return PerTestCoverage.arm({
 		circusState = hooks.circusState,
@@ -109,8 +109,8 @@ local function armPerTestCoverage(
 end
 
 function module.beginLastSeen(jestModule: ModuleScript): LastSeen.Watch
-	local armed, watch = pcall(function()
-		local hooks = resolveHookModules(jestModule)
+	const armed, watch = pcall(function()
+		const hooks = resolveHookModules(jestModule)
 
 		return LastSeen.arm({
 			circusState = hooks.circusState,
@@ -124,8 +124,8 @@ function module.beginLastSeen(jestModule: ModuleScript): LastSeen.Watch
 end
 
 function module.beginScheduling(jestModule: ModuleScript): () -> string?
-	local ok, result = pcall(function()
-		local hooks = resolveHookModules(jestModule)
+	const ok, result = pcall(function()
+		const hooks = resolveHookModules(jestModule)
 		return CooperativeScheduler.arm({
 			circusState = hooks.circusState,
 			runtimeClass = hooks.runtimeClass,
@@ -142,7 +142,7 @@ function module.beginScheduling(jestModule: ModuleScript): () -> string?
 
 	local failure: string? = tostring(result)
 	return function()
-		local message = failure
+		const message = failure
 		failure = nil
 		return message
 	end
@@ -153,14 +153,14 @@ function module.finishScheduling(stop: (() -> string?)?)
 		return
 	end
 
-	local failure = stop()
+	const failure = stop()
 	if failure ~= nil then
 		GameOutputCapture.note(`Warning: cooperative test scheduling unavailable: {failure}`)
 	end
 end
 
 function module.noteAbandon(watch: LastSeen.Watch?): string
-	local note = LastSeen.describe(watch)
+	const note = LastSeen.describe(watch)
 	GameOutputCapture.note(note)
 	return note
 end
@@ -174,7 +174,7 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 		return {}
 	end
 
-	local hits = {}
+	const hits = {}
 	_G[Protocol.coverage.global] = hits
 
 	return {
@@ -184,17 +184,17 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 end
 
 function module.build(value: any, dimensions: Dimensions): Payload
-	local runner: RunnerFields = {}
+	const runner: RunnerFields = {}
 
-	local coverage = dimensions.coverage
-	local hits = if coverage then coverage.hits else nil
+	const coverage = dimensions.coverage
+	const hits = if coverage then coverage.hits else nil
 	if hits ~= nil then
 		runner.coverage = hits
 
 		-- Raised here: a throw inside jest's per-file setup fails one file only.
-		local perTest = (coverage :: CoverageState).perTest
+		const perTest = (coverage :: CoverageState).perTest
 		if perTest then
-			local failure = perTest.failure
+			const failure = perTest.failure
 			if failure ~= nil then
 				error(`Per-test coverage attribution failed: {failure}`, 0)
 			end
@@ -205,19 +205,19 @@ function module.build(value: any, dimensions: Dimensions): Payload
 		end
 	end
 
-	local setupSeconds = dimensions.setupSeconds
+	const setupSeconds = dimensions.setupSeconds
 	if setupSeconds ~= nil and setupSeconds > 0 then
 		runner.setup = setupSeconds
 	end
 
-	local snapshotWrites = dimensions.snapshotWrites
+	const snapshotWrites = dimensions.snapshotWrites
 	if snapshotWrites ~= nil and next(snapshotWrites) then
 		runner.snapshotWrites = snapshotWrites
 	end
 
 	runner.timing = dimensions.timing
 
-	local payload: Payload = {
+	const payload: Payload = {
 		success = true,
 		value = value,
 	}
@@ -230,13 +230,13 @@ function module.build(value: any, dimensions: Dimensions): Payload
 end
 
 function module.fail(err: any, dimensions: FailureDimensions?): Payload
-	local payload: Payload = Envelope.failure(err) :: any
+	const payload: Payload = Envelope.failure(err) :: any
 
 	if dimensions == nil then
 		return payload
 	end
 
-	local fields: RunnerFields = {
+	const fields: RunnerFields = {
 		abandon = dimensions.abandon,
 		captureInstalled = dimensions.captureInstalled,
 		code = dimensions.code,

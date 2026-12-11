@@ -1,7 +1,7 @@
 --!strict
-local Attribution = require("./coverage-attribution")
-local CircusHook = require("./circus-hook")
-local dataModelPath = require("./data-model-path")
+const Attribution = require("./coverage-attribution")
+const CircusHook = require("./circus-hook")
+const dataModelPath = require("./data-model-path")
 
 type MatcherState = { currentTestName: string?, testPath: Instance? }
 export type Record = { delta: any, testCaseId: string, testFilePath: string }
@@ -18,7 +18,7 @@ export type ArmOptions = {
 	runtimeClass: any,
 }
 
-local module = {}
+const module = {}
 
 local armedInstallation: Installation? = nil
 
@@ -32,7 +32,7 @@ function module.install(
 
 	-- pcall: circus does not guard handlers; a throw rejects the run.
 	addEventHandler(function(_self: any, event: { name: string })
-		local ok, err = pcall(function()
+		const ok, err = pcall(function()
 			if event.name == "test_start" then
 				before = Attribution.snapshot(getCoverage())
 			elseif event.name == "test_done" then
@@ -40,10 +40,10 @@ function module.install(
 					return
 				end
 
-				local delta = Attribution.diff(before, getCoverage())
+				const delta = Attribution.diff(before, getCoverage())
 				before = nil
 
-				local state = getMatcherState()
+				const state = getMatcherState()
 				table.insert(installation.records, {
 					delta = delta,
 					testCaseId = state.currentTestName or "",
@@ -61,7 +61,7 @@ function module.arm(options: ArmOptions): Installation
 	-- Disarm first: the standing per-file hook serves every armed consumer.
 	module.disarm()
 
-	local installation: Installation = { failure = nil, records = {} }
+	const installation: Installation = { failure = nil, records = {} }
 
 	CircusHook.arm({
 		circusState = options.circusState,

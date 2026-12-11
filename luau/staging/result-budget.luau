@@ -1,5 +1,5 @@
 --!strict
-local module = {}
+const module = {}
 
 export type Tracker = {
 	budgetBytes: number,
@@ -15,9 +15,9 @@ export type Measurable = {
 	project: string,
 }
 
-local DEFAULT_BUDGET_BYTES = require("../protocol").limits.resultBudgetBytes
+const DEFAULT_BUDGET_BYTES = require("../protocol").limits.resultBudgetBytes
 
-local ENTRY_OVERHEAD_BYTES = 128
+const ENTRY_OVERHEAD_BYTES = 128
 
 function module.new(budgetBytes: number?): Tracker
 	return {
@@ -31,7 +31,7 @@ function module.measure(entry: Measurable): number
 	-- Nested, and seeded at zero: works around `weld` bugs in `rename-locals`
 	-- and `inline-trivial-aliases` that emit a nil call. Undo once fixed.
 	local function encodedLength(text: string): number
-		local _, specials = string.gsub(text, '[%c"\\]', "")
+		const _, specials = string.gsub(text, '[%c"\\]', "")
 		return #text + specials + 2
 	end
 
@@ -40,12 +40,12 @@ function module.measure(entry: Measurable): number
 	total += encodedLength(entry.pkg)
 	total += encodedLength(entry.project)
 
-	local gameOutput = entry.gameOutput
+	const gameOutput = entry.gameOutput
 	if gameOutput ~= nil then
 		total += encodedLength(gameOutput)
 	end
 
-	local bannerOutput = entry.bannerOutput
+	const bannerOutput = entry.bannerOutput
 	if bannerOutput ~= nil then
 		total += encodedLength(bannerOutput)
 	end

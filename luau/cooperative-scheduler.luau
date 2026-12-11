@@ -1,8 +1,8 @@
 --!strict
-local CircusHook = require("./circus-hook")
+const CircusHook = require("./circus-hook")
 
-local SLICE_SECONDS = 0.1
-local COMPLETION_EVENTS: { [string]: boolean } = {
+const SLICE_SECONDS = 0.1
+const COMPLETION_EVENTS: { [string]: boolean } = {
 	test_done = true,
 	test_skip = true,
 	test_todo = true,
@@ -17,13 +17,13 @@ export type Options = {
 	yield: () -> (),
 }
 
-local module = {}
+const module = {}
 
 function module.arm(options: Options): () -> string?
 	local active = true
-	local parked: { [thread]: boolean } = {}
+	const parked: { [thread]: boolean } = {}
 	local lastYield = options.now()
-	local report: CircusHook.Report = {}
+	const report: CircusHook.Report = {}
 	CircusHook.arm({
 		circusState = options.circusState,
 		runtimeClass = options.runtimeClass,
@@ -36,7 +36,7 @@ function module.arm(options: Options): () -> string?
 				end
 
 				if options.now() - lastYield >= SLICE_SECONDS then
-					local thread = coroutine.running()
+					const thread = coroutine.running()
 					parked[thread] = true
 					options.yield()
 					if active then

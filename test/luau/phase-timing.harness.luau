@@ -1,6 +1,6 @@
 --!nocheck
 
-local PhaseTiming = __MODULE__
+const PhaseTiming = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -22,19 +22,19 @@ local function count(t: { [string]: number }): number
 end
 
 local function testDisabledReturnsNil()
-	local result = PhaseTiming.build(false, { { name = "findJest", seconds = 0.1 } })
+	const result = PhaseTiming.build(false, { { name = "findJest", seconds = 0.1 } })
 
 	check(result == nil, "T1: disabled build returns nil")
 end
 
 local function testNilEnabledReturnsNil()
-	local result = PhaseTiming.build(nil, { { name = "findJest", seconds = 0.1 } })
+	const result = PhaseTiming.build(nil, { { name = "findJest", seconds = 0.1 } })
 
 	check(result == nil, "T2: nil-enabled build returns nil")
 end
 
 local function testEnabledMapsPhases()
-	local result = PhaseTiming.build(true, {
+	const result = PhaseTiming.build(true, {
 		{ name = "findJest", seconds = 0.1 },
 		{ name = "jestRunCLI", seconds = 2.5 },
 	})
@@ -46,7 +46,7 @@ local function testEnabledMapsPhases()
 end
 
 local function testEnabledEmptyPhases()
-	local result = PhaseTiming.build(true, {})
+	const result = PhaseTiming.build(true, {})
 
 	check(result ~= nil, "T4: enabled build with no phases is still a table")
 	check(count(result) == 0, "T4: empty phases produce an empty table")

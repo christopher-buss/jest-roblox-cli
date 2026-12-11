@@ -1,23 +1,23 @@
 --!strict
-local HttpService = game:GetService("HttpService")
-local MemoryStoreService = game:GetService("MemoryStoreService")
+const HttpService = game:GetService("HttpService")
+const MemoryStoreService = game:GetService("MemoryStoreService")
 
-local Bail = require("./bail")
-local GameOutputCapture = require("../game-output-capture")
-local Materializer = require("./materializer")
-local PromiseError = require("../promise-error")
-local ResultBudget = require("./result-budget")
-local RunOnce = require("../run-once")
-local RunnerResult = require("../runner-result")
+const Bail = require("./bail")
+const GameOutputCapture = require("../game-output-capture")
+const Materializer = require("./materializer")
+const PromiseError = require("../promise-error")
+const ResultBudget = require("./result-budget")
+const RunOnce = require("../run-once")
+const RunnerResult = require("../runner-result")
 
-local Protocol = require("../protocol")
-local DEFAULT_QUEUE_TTL_SECONDS = Protocol.limits.queueTtlSeconds
-local ENTRY_KEY_SEPARATOR = Protocol.envelope.entryKeySeparator
+const Protocol = require("../protocol")
+const DEFAULT_QUEUE_TTL_SECONDS = Protocol.limits.queueTtlSeconds
+const ENTRY_KEY_SEPARATOR = Protocol.envelope.entryKeySeparator
 
-local REQUEUE_PRIORITY = 1
+const REQUEUE_PRIORITY = 1
 
-local REQUEUE_ATTEMPTS = 3
-local REQUEUE_BACKOFF_SECONDS = 0.5
+const REQUEUE_ATTEMPTS = 3
+const REQUEUE_BACKOFF_SECONDS = 0.5
 
 export type EntryPayload = {
 	config: RunOnce.Config,
@@ -77,7 +77,7 @@ type StreamingSummary = {
 }
 
 local function buildSummary(result: ResultEntry): StreamingSummary
-	local summary: StreamingSummary = {
+	const summary: StreamingSummary = {
 		pkg = result.pkg,
 		project = result.project,
 		elapsedMs = result.elapsedMs,
@@ -87,14 +87,14 @@ local function buildSummary(result: ResultEntry): StreamingSummary
 		success = false,
 	}
 
-	local parseOk, parsed = pcall(function()
+	const parseOk, parsed = pcall(function()
 		return HttpService:JSONDecode(result.jestOutput)
 	end)
 	if not parseOk or type(parsed) ~= "table" or parsed.success ~= true then
 		return summary
 	end
 
-	local inner = parsed.value
+	const inner = parsed.value
 	if type(inner) ~= "table" then
 		return summary
 	end
@@ -113,15 +113,15 @@ local function streamResult(summary: StreamingSummary, sortedMapId: string?, ttl
 	end
 
 	pcall(function()
-		local map = MemoryStoreService:GetSortedMap(sortedMapId)
-		local ttl = ttlSeconds or DEFAULT_QUEUE_TTL_SECONDS
+		const map = MemoryStoreService:GetSortedMap(sortedMapId)
+		const ttl = ttlSeconds or DEFAULT_QUEUE_TTL_SECONDS
 		map:SetAsync(summary.pkg .. ENTRY_KEY_SEPARATOR .. summary.project, summary, ttl)
 	end)
 end
 
 local function summarize(run: Run, result: ResultEntry): StreamingSummary?
-	local sortedMapId = run.payload.sortedMapId
-	local isStreaming = sortedMapId ~= nil and sortedMapId ~= ""
+	const sortedMapId = run.payload.sortedMapId
+	const isStreaming = sortedMapId ~= nil and sortedMapId ~= ""
 	if not isStreaming and not Bail.isEnabled(run.bail) then
 		return nil
 	end
@@ -130,9 +130,9 @@ local function summarize(run: Run, result: ResultEntry): StreamingSummary?
 end
 
 local function publishEntry(run: Run, result: ResultEntry)
-	local summary = summarize(run, result)
+	const summary = summarize(run, result)
 	if summary ~= nil then
-		local payload = run.payload
+		const payload = run.payload
 		streamResult(summary, payload.sortedMapId, payload.streamingTtlSeconds)
 		Bail.observe(run.bail, summary.success)
 	end
@@ -160,8 +160,8 @@ local function executeEntry(
 	entry: EntryPayload,
 	placement: EntryPlacement
 ): (ResultEntry, string?)
-	local hosted, prevPkg = placement.hosted, placement.prevPkg
-	local changingPackage = entry.pkg ~= prevPkg
+	const hosted, prevPkg = placement.hosted, placement.prevPkg
+	const changingPackage = entry.pkg ~= prevPkg
 
 	-- Tear down the previous package before this entry's capture opens.
 	local resetOk: boolean, resetErr: any = true, nil
@@ -169,7 +169,7 @@ local function executeEntry(
 		resetOk, resetErr = pcall(Materializer.reset)
 	end
 
-	local outcome = RunOnce.runEntry(callingScript, entry.config, {
+	const outcome = RunOnce.runEntry(callingScript, entry.config, {
 		capture = not hosted,
 		-- Reset inside this package's capture window, before it closes.
 		cleanUp = function(run: RunOnce.Outcome?)
@@ -188,7 +188,7 @@ local function executeEntry(
 		end,
 	})
 
-	local result: ResultEntry = {
+	const result: ResultEntry = {
 		pkg = entry.pkg,
 		project = entry.project,
 		jobIndex = entry.config.runnerJobIndex,
@@ -209,7 +209,7 @@ end
 
 local function requeueRead(queue: any, item: QueueItem, ttlSeconds: number): boolean
 	for attempt = 1, REQUEUE_ATTEMPTS do
-		local added = pcall(function()
+		const added = pcall(function()
 			queue:AddAsync(item, ttlSeconds, REQUEUE_PRIORITY)
 		end)
 		if added then
@@ -225,12 +225,12 @@ local function requeueRead(queue: any, item: QueueItem, ttlSeconds: number): boo
 end
 
 local function resolveSignalMap(payload: Payload): Bail.SignalMap?
-	local bailMapId = payload.bailMapId
+	const bailMapId = payload.bailMapId
 	if bailMapId == nil or bailMapId == "" then
 		return nil
 	end
 
-	local ok, map = pcall(function()
+	const ok, map = pcall(function()
 		return MemoryStoreService:GetSortedMap(bailMapId)
 	end)
 
@@ -265,7 +265,7 @@ end
 
 -- Measure before commit: past Open Cloud's 4 MiB cap the whole task is lost.
 local function commitEntry(run: Run, result: ResultEntry): boolean
-	local measured = ResultBudget.measure(result)
+	const measured = ResultBudget.measure(result)
 	if not ResultBudget.fits(run.budget, measured) then
 		return false
 	end
@@ -279,7 +279,7 @@ end
 export type FanOut = (entries: { EntryPayload }) -> { ResultEntry }
 
 local function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
-	local batches: { { EntryPayload } } = {}
+	const batches: { { EntryPayload } } = {}
 	local current: { EntryPayload }? = nil
 	for _, entry in entries do
 		if current == nil or current[1].pkg ~= entry.pkg then
@@ -294,15 +294,15 @@ local function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
 end
 
 local function runPackage(entries: { EntryPayload }, fanOut: FanOut): { ResultEntry }
-	local t0 = os.clock()
-	local stopCapture = GameOutputCapture.start()
-	local stageOk, stageErr = pcall(Materializer.materialize, entries[1].pkg)
+	const t0 = os.clock()
+	const stopCapture = GameOutputCapture.start()
+	const stageOk, stageErr = pcall(Materializer.materialize, entries[1].pkg)
 
 	local results: { ResultEntry } = {}
 	if stageOk then
 		results = fanOut(entries)
 	else
-		local elapsedMs = math.floor((os.clock() - t0) * 1000)
+		const elapsedMs = math.floor((os.clock() - t0) * 1000)
 		for _, entry in entries do
 			table.insert(results, stageFailure(entry, stageErr, elapsedMs))
 		end
@@ -313,7 +313,7 @@ local function runPackage(entries: { EntryPayload }, fanOut: FanOut): { ResultEn
 end
 
 local function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry }, RunOutcome)
-	local run = newRun(payload, Bail.new({ enabled = payload.bail }))
+	const run = newRun(payload, Bail.new({ enabled = payload.bail }))
 	local stop: StopReason? = nil
 
 	for _, entries in packageBatches(payload.entries) do
@@ -322,7 +322,7 @@ local function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry },
 			break
 		end
 
-		local results = runPackage(entries, fanOut)
+		const results = runPackage(entries, fanOut)
 		pcall(Materializer.reset)
 
 		for _, result in results do
@@ -340,7 +340,7 @@ local function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry },
 	return run.results, toOutcome(stop)
 end
 
-local module = {}
+const module = {}
 
 function module.largestPackageSize(entries: { EntryPayload }): number
 	local largest = 0
@@ -364,7 +364,7 @@ function module.runEmbedded(
 		return runFannedOut(payload, fanOut)
 	end
 
-	local run = newRun(payload, Bail.new({ enabled = payload.bail }))
+	const run = newRun(payload, Bail.new({ enabled = payload.bail }))
 	local prevPkg: string? = nil
 	local stop: StopReason? = nil
 
@@ -374,7 +374,7 @@ function module.runEmbedded(
 			break
 		end
 
-		local result, stagedPkg =
+		const result, stagedPkg =
 			executeEntry(callingScript, entry, { hosted = false, prevPkg = prevPkg })
 		prevPkg = stagedPkg
 
@@ -395,16 +395,16 @@ function module.runWorkStealing(
 	callingScript: LuaSourceContainer,
 	payload: Payload
 ): ({ ResultEntry }, RunOutcome)
-	local queueId = payload.queueId :: string
-	local invisibility = payload.invisibilityWindowSeconds or 90
+	const queueId = payload.queueId :: string
+	const invisibility = payload.invisibilityWindowSeconds or 90
 
-	local entryByKey: { [string]: EntryPayload } = {}
+	const entryByKey: { [string]: EntryPayload } = {}
 	for _, entry in payload.entries do
 		entryByKey[entry.pkg .. ENTRY_KEY_SEPARATOR .. entry.project] = entry
 	end
 
-	local queue = MemoryStoreService:GetQueue(queueId, invisibility)
-	local run = newRun(
+	const queue = MemoryStoreService:GetQueue(queueId, invisibility)
+	const run = newRun(
 		payload,
 		Bail.new({
 			enabled = payload.bail,
@@ -422,7 +422,7 @@ function module.runWorkStealing(
 			break
 		end
 
-		local readOk, items, removeId = pcall(function()
+		const readOk, items, removeId = pcall(function()
 			return queue:ReadAsync(1, false, 0)
 		end)
 
@@ -435,15 +435,15 @@ function module.runWorkStealing(
 			break
 		end
 
-		local item = items[1] :: QueueItem
-		local key = item.pkg .. ENTRY_KEY_SEPARATOR .. item.project
-		local entry = entryByKey[key]
+		const item = items[1] :: QueueItem
+		const key = item.pkg .. ENTRY_KEY_SEPARATOR .. item.project
+		const entry = entryByKey[key]
 		if entry == nil then
 			retireRead(queue, removeId)
 			continue
 		end
 
-		local result, stagedPkg =
+		const result, stagedPkg =
 			executeEntry(callingScript, entry, { hosted = false, prevPkg = prevPkg })
 		prevPkg = stagedPkg
 
@@ -451,7 +451,7 @@ function module.runWorkStealing(
 			stop = "deferred"
 			-- Put back before the read is retired, so a task that dies between
 			-- the two leaves a duplicate, not a lost package.
-			local ttl = payload.queueTtlSeconds or DEFAULT_QUEUE_TTL_SECONDS
+			const ttl = payload.queueTtlSeconds or DEFAULT_QUEUE_TTL_SECONDS
 			if requeueRead(queue, item, ttl) then
 				retireRead(queue, removeId)
 			end

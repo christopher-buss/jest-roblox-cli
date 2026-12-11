@@ -1,9 +1,9 @@
 --!strict
-local module = {}
+const module = {}
 
 type Coded = { code: string, message: string }
 
-local CODED = {
+const CODED = {
 	__tostring = function(self: Coded): string
 		return self.message
 	end,

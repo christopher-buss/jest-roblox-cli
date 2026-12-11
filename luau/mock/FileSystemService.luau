@@ -4,7 +4,7 @@ local function normalizeSnapPath(path: string): string
 end
 
 local function create(snapshotWrites: { [string]: string })
-	local FileSystemService = {}
+	const FileSystemService = {}
 
 	function FileSystemService:WriteFile(path: string, contents: string)
 		snapshotWrites[normalizeSnapPath(path)] = contents

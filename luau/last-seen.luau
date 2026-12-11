@@ -1,6 +1,6 @@
 --!strict
-local CircusHook = require("./circus-hook")
-local dataModelPath = require("./data-model-path")
+const CircusHook = require("./circus-hook")
+const dataModelPath = require("./data-model-path")
 
 type MatcherState = { currentTestName: string?, testPath: Instance? }
 
@@ -46,7 +46,7 @@ type Handler = {
 }
 
 -- No `setup`: circus dispatches it before jest sets that file's `testPath`.
-local STATE_BY_EVENT: { [string]: State } = {
+const STATE_BY_EVENT: { [string]: State } = {
 	test_done = "finished",
 	test_fn_failure = "finished",
 	test_fn_start = "running",
@@ -54,22 +54,22 @@ local STATE_BY_EVENT: { [string]: State } = {
 	test_start = "running",
 }
 
-local module = {}
+const module = {}
 
 local armedWatch: Watch? = nil
 
 local function onBoundary(handler: Handler, state: State)
-	local matcher = handler.getMatcherState()
-	local testPath = matcher.testPath
+	const matcher = handler.getMatcherState()
+	const testPath = matcher.testPath
 	if testPath ~= handler.cachedPath then
 		handler.cachedPath = testPath
 		handler.cachedFilePath = if testPath then dataModelPath(testPath) else ""
 	end
 
-	local testFilePath = handler.cachedFilePath
-	local testName = matcher.currentTestName or ""
-	local watch = handler.watch
-	local sighting = watch.sighting
+	const testFilePath = handler.cachedFilePath
+	const testName = matcher.currentTestName or ""
+	const watch = handler.watch
+	const sighting = watch.sighting
 	if
 		sighting ~= nil
 		and sighting.state == state
@@ -92,7 +92,7 @@ local function newWatch(now: () -> number): Watch
 end
 
 local function install(addEventHandler: (handler: any) -> (), options: InstallOptions)
-	local handler: Handler = {
+	const handler: Handler = {
 		cachedFilePath = "",
 		cachedPath = nil,
 		getMatcherState = options.getMatcherState,
@@ -100,7 +100,7 @@ local function install(addEventHandler: (handler: any) -> (), options: InstallOp
 	}
 
 	addEventHandler(function(_self: any, event: { name: string })
-		local state = STATE_BY_EVENT[event.name]
+		const state = STATE_BY_EVENT[event.name]
 		if state == nil then
 			return
 		end
@@ -120,7 +120,7 @@ end
 function module.unarmed(failure: string): Watch
 	disarm()
 
-	local watch = newWatch(os.clock)
+	const watch = newWatch(os.clock)
 	watch.failure = failure
 	return watch
 end
@@ -129,7 +129,7 @@ function module.arm(options: ArmOptions): Watch
 	-- Disarm first: the standing per-file hook serves every armed consumer.
 	disarm()
 
-	local watch = newWatch(options.now)
+	const watch = newWatch(options.now)
 
 	CircusHook.arm({
 		circusState = options.circusState,
@@ -148,7 +148,7 @@ function module.arm(options: ArmOptions): Watch
 end
 
 local function record(watch: Watch): Record?
-	local sighting = watch.sighting
+	const sighting = watch.sighting
 	if sighting == nil then
 		return nil
 	end
@@ -170,9 +170,9 @@ function module.describe(watch: Watch?): string
 		return "No test was seen: the run was abandoned before Jest started"
 	end
 
-	local seen = record(watch)
+	const seen = record(watch)
 	if seen == nil then
-		local failure = watch.failure
+		const failure = watch.failure
 		if failure ~= nil then
 			return `No test was seen: the last-seen hook failed to install ({failure})`
 		end
@@ -180,7 +180,7 @@ function module.describe(watch: Watch?): string
 		return "No test was seen: no test file reached the last-seen hook"
 	end
 
-	local elapsed = string.format("%.1fs", seen.elapsedMs / 1000)
+	const elapsed = string.format("%.1fs", seen.elapsedMs / 1000)
 	if seen.state == "running" then
 		return string.format(
 			"Last test seen: %s in %s (running for %s)",

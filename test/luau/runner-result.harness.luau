@@ -1,6 +1,6 @@
 --!nocheck
 
-local _G = {}
+const _G = {}
 
 local function fail(message: string)
 	error(message, 0)
@@ -13,7 +13,7 @@ local function check(condition: boolean, message: string)
 end
 
 local function makeInstance(name: string, children: any?): any
-	local instance = { Name = name, children = children or {} }
+	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
 		return self.children[childName]
@@ -26,19 +26,19 @@ local function makeInstance(name: string, children: any?): any
 	return instance
 end
 
-local JestModule = makeInstance("Jest")
-local CircusStateModule = makeInstance("state")
-local CircusModule =
+const JestModule = makeInstance("Jest")
+const CircusStateModule = makeInstance("state")
+const CircusModule =
 	makeInstance("JestCircus", { circus = makeInstance("circus", { state = CircusStateModule }) })
-local ExpectModule = makeInstance("Expect")
-local RuntimeModule = makeInstance("JestRuntime")
+const ExpectModule = makeInstance("Expect")
+const RuntimeModule = makeInstance("JestRuntime")
 
 local notedMessages: { string } = {}
 local schedulingArmedWith = nil
 local schedulingFailure = nil
 local schedulingStops = 0
 local waited = 0
-local task = {
+const task = {
 	cancel = coroutine.close,
 	wait = function()
 		waited += 1
@@ -51,7 +51,7 @@ local lastSeenArmThrows = false
 local disarms = 0
 local nextInstallation: any = nil
 
-local stubs = {
+const stubs = {
 	["./cooperative-scheduler"] = {
 		arm = function(options)
 			schedulingArmedWith = options
@@ -80,7 +80,7 @@ local stubs = {
 			return if name == "JestRuntime" then RuntimeModule else ExpectModule
 		end,
 		findCircusModule = function(circusPackage, name: string)
-			local circus = circusPackage:FindFirstChild("circus")
+			const circus = circusPackage:FindFirstChild("circus")
 			return if circus then circus:FindFirstChild(name) else nil
 		end,
 	},
@@ -138,7 +138,7 @@ local function require(target: any)
 		return { setGlobalsForRuntime = function() end }
 	end
 
-	local stub = stubs[target]
+	const stub = stubs[target]
 	check(stub ~= nil, `unstubbed require: {tostring(target)}`)
 	return stub
 end
@@ -147,9 +147,9 @@ local function warn()
 	fail("the result builder must not degrade attribution to a warning")
 end
 
-local RunnerResult = __MODULE__
+const RunnerResult = __MODULE__
 
-local JEST_RESULT = { numPassedTests = 3, success = true }
+const JEST_RESULT = { numPassedTests = 3, success = true }
 
 local function reset()
 	schedulingArmedWith = nil
@@ -168,7 +168,7 @@ end
 
 local function testBareRunHasNoRunnerKey()
 	reset()
-	local payload = RunnerResult.build(JEST_RESULT, {})
+	const payload = RunnerResult.build(JEST_RESULT, {})
 
 	check(payload.success == true, "T1: the payload reports success")
 	check(payload.value == JEST_RESULT, "T1: Jest's own result travels untouched")
@@ -177,7 +177,7 @@ end
 
 local function testLastSeenArmsAgainstThisRunsJest()
 	reset()
-	local watch = RunnerResult.beginLastSeen(JestModule)
+	const watch = RunnerResult.beginLastSeen(JestModule)
 
 	check(watch.failure == nil, "T1b: a resolvable jest arms the record")
 	check(lastSeenArmedWith ~= nil, "T1b: the hook is armed")
@@ -189,7 +189,7 @@ end
 local function testUnresolvableJestStillWatches()
 	reset()
 	siblingsResolve = false
-	local watch = RunnerResult.beginLastSeen(JestModule)
+	const watch = RunnerResult.beginLastSeen(JestModule)
 
 	check(lastSeenArmedWith == nil, "T1c: nothing is armed")
 	check(watch ~= nil, "T1c: the run still gets a record to read")
@@ -202,7 +202,7 @@ end
 local function testAThrowingArmStillWatches()
 	reset()
 	lastSeenArmThrows = true
-	local ok, watch = pcall(RunnerResult.beginLastSeen, JestModule)
+	const ok, watch = pcall(RunnerResult.beginLastSeen, JestModule)
 
 	check(ok, "T1d: a throwing arm does not fail the run")
 	check(
@@ -213,7 +213,7 @@ end
 
 local function testAbandonNoteIsFiledAndReturned()
 	reset()
-	local note = RunnerResult.noteAbandon({ failure = "nothing armed" })
+	const note = RunnerResult.noteAbandon({ failure = "nothing armed" })
 
 	check(note == "described:nothing armed", `T1e: the record describes the run, got {note}`)
 	check(#notedMessages == 1, "T1e: filed once")
@@ -226,10 +226,10 @@ end
 
 local function testCoverageAttachesTheSink()
 	reset()
-	local state = RunnerResult.beginCoverage(JestModule, { coverage = true })
-	local armed = state.hits
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
+	const armed = state.hits
 	_G.__jest_roblox_cov = { ["Foo/later"] = { 1 } }
-	local payload = RunnerResult.build(JEST_RESULT, { coverage = state })
+	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(payload.runner ~= nil, "T2: coverage populates the runner key")
 	check(payload.runner.coverage == armed, "T2: the sink this run armed is attached")
@@ -239,8 +239,8 @@ end
 local function testCoverageOffAttachesNothing()
 	reset()
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
-	local state = RunnerResult.beginCoverage(JestModule, { coverage = false })
-	local payload = RunnerResult.build(JEST_RESULT, { coverage = state })
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = false })
+	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(state.hits == nil, "T3: the state holds no sink")
 	check(payload.runner == nil, "T3: coverage off attaches nothing")
@@ -261,8 +261,8 @@ local function testPerTestCoverageAttaches()
 		failure = nil,
 		records = { { delta = {}, testCaseId = "adds", testFilePath = "Foo/bar.spec" } },
 	}
-	local state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
-	local payload = RunnerResult.build(JEST_RESULT, { coverage = state })
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(armedWith ~= nil, "T5: the hook is armed")
 	check(armedWith.getCoverage() == _G.__jest_roblox_cov, "T5: the hook reads the sink")
@@ -296,8 +296,8 @@ local function testPerTestCoverageAbsentCases()
 	check(disarms == 1, "T6: a run without attribution disarms the standing patch")
 
 	reset()
-	local state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
-	local payload = RunnerResult.build(JEST_RESULT, { coverage = state })
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(armedWith ~= nil, "T6: the hook is armed")
 	check(payload.runner.perTestCoverage == nil, "T6: no records means no field")
@@ -306,7 +306,7 @@ end
 local function testUnresolvableJestFailsTheRun()
 	reset()
 	siblingsResolve = false
-	local ok = pcall(RunnerResult.beginCoverage, JestModule, { coverage = true, perTest = true })
+	const ok = pcall(RunnerResult.beginCoverage, JestModule, { coverage = true, perTest = true })
 
 	check(not ok, "T7: unresolvable attribution fails the run")
 end
@@ -314,8 +314,8 @@ end
 local function testFailedInstallFailsTheRun()
 	reset()
 	nextInstallation = { failure = "attempt to call a nil value", records = {} }
-	local state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
-	local ok, err = pcall(RunnerResult.build, JEST_RESULT, { coverage = state })
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	const ok, err = pcall(RunnerResult.build, JEST_RESULT, { coverage = state })
 
 	check(not ok, "T7b: a failed install fails the run")
 	check(
@@ -326,8 +326,8 @@ end
 
 local function testSetupSeconds()
 	reset()
-	local timed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0.25 })
-	local untimed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0 })
+	const timed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0.25 })
+	const untimed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0 })
 
 	check(timed.runner.setup == 0.25, "T8: measured setup time is reported")
 	check(untimed.runner == nil, "T8: zero setup time is not reported")
@@ -335,9 +335,9 @@ end
 
 local function testSnapshotWrites()
 	reset()
-	local writes = { ["Foo/__snapshots__/bar.snap"] = "exports[[a]] = [[b]]" }
-	local wrote = RunnerResult.build(JEST_RESULT, { snapshotWrites = writes })
-	local wroteNothing = RunnerResult.build(JEST_RESULT, { snapshotWrites = {} })
+	const writes = { ["Foo/__snapshots__/bar.snap"] = "exports[[a]] = [[b]]" }
+	const wrote = RunnerResult.build(JEST_RESULT, { snapshotWrites = writes })
+	const wroteNothing = RunnerResult.build(JEST_RESULT, { snapshotWrites = {} })
 
 	check(wrote.runner.snapshotWrites == writes, "T9: the writes are attached")
 	check(wroteNothing.runner == nil, "T9: an empty write set is not attached")
@@ -345,9 +345,9 @@ end
 
 local function testTiming()
 	reset()
-	local phases = { jestRunCLI = 1.5, total = 2 }
-	local timed = RunnerResult.build(JEST_RESULT, { timing = phases })
-	local untimed = RunnerResult.build(JEST_RESULT, { timing = nil })
+	const phases = { jestRunCLI = 1.5, total = 2 }
+	const timed = RunnerResult.build(JEST_RESULT, { timing = phases })
+	const untimed = RunnerResult.build(JEST_RESULT, { timing = nil })
 
 	check(timed.runner.timing == phases, "T10: the phase table is attached as given")
 	check(untimed.runner == nil, "T10: no timing means no runner key")
@@ -355,7 +355,7 @@ end
 
 local function testFailureEnvelope()
 	reset()
-	local payload = RunnerResult.fail("boom")
+	const payload = RunnerResult.fail("boom")
 
 	check(payload.success == false, "T11: the payload reports failure")
 	check(payload.err == "boom", "T11: the cause travels as given")
@@ -365,7 +365,7 @@ end
 
 local function testAbandonReason()
 	reset()
-	local payload = RunnerResult.fail("Timed out after 5s, aborting tests", {
+	const payload = RunnerResult.fail("Timed out after 5s, aborting tests", {
 		abandon = "timeout",
 	})
 
@@ -377,14 +377,14 @@ end
 
 local function testFailureWithoutAbandon()
 	reset()
-	local payload = RunnerResult.fail("boom", {})
+	const payload = RunnerResult.fail("boom", {})
 
 	check(payload.runner == nil, "T13: an empty dimension set attaches nothing")
 end
 
 local function testPhaseAndCaptureState()
 	reset()
-	local payload = RunnerResult.fail("Exited with code: 1", {
+	const payload = RunnerResult.fail("Exited with code: 1", {
 		captureInstalled = false,
 		phase = "run",
 	})
@@ -396,8 +396,8 @@ end
 
 local function testEachDimensionRidesAlone()
 	reset()
-	local phaseOnly = RunnerResult.fail("boom", { phase = "staging" })
-	local captureOnly = RunnerResult.fail("boom", { captureInstalled = true })
+	const phaseOnly = RunnerResult.fail("boom", { phase = "staging" })
+	const captureOnly = RunnerResult.fail("boom", { captureInstalled = true })
 
 	check(phaseOnly.runner.captureInstalled == nil, "T15: a phase alone answers nothing else")
 	check(captureOnly.runner.phase == nil, "T15: a capture state alone names no phase")
@@ -405,7 +405,7 @@ end
 
 local function testSchedulingLifecycleAndFailures()
 	reset()
-	local stop = RunnerResult.beginScheduling(JestModule)
+	const stop = RunnerResult.beginScheduling(JestModule)
 	check(schedulingArmedWith.circusState == CircusStateModule, "scheduler uses this run's circus")
 	check(
 		typeof(schedulingArmedWith.runtimeClass.setGlobalsForRuntime) == "function",
@@ -422,7 +422,7 @@ local function testSchedulingLifecycleAndFailures()
 
 	reset()
 	siblingsResolve = false
-	local unavailable = RunnerResult.beginScheduling(JestModule)
+	const unavailable = RunnerResult.beginScheduling(JestModule)
 	RunnerResult.finishScheduling(unavailable)
 	RunnerResult.finishScheduling(unavailable)
 	check(#notedMessages == 1, "unavailable scheduling is reported once")

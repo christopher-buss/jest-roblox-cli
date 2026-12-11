@@ -1,13 +1,13 @@
 --!strict
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Protocol = require("./protocol")
-local RunnerError = require("./runner-error")
+const Protocol = require("./protocol")
+const RunnerError = require("./runner-error")
 
-local module = {}
+const module = {}
 
 function module.findInstance(path: string): Instance
-	local parts = string.split(path, "/")
+	const parts = string.split(path, "/")
 
 	local success, current = pcall(function()
 		return game:FindService(parts[1])
@@ -30,9 +30,9 @@ function module.findInstance(path: string): Instance
 end
 
 function module.getJest(config: { jestPath: string? }): ModuleScript
-	local jestPath = config.jestPath
+	const jestPath = config.jestPath
 	if jestPath then
-		local found, instance = pcall(module.findInstance, jestPath)
+		const found, instance = pcall(module.findInstance, jestPath)
 		if not found and RunnerError.codeOf(instance) ~= nil then
 			error(instance, 0)
 		end
@@ -54,7 +54,7 @@ function module.getJest(config: { jestPath: string? }): ModuleScript
 		return instance :: ModuleScript
 	end
 
-	local jestInstance = ReplicatedStorage:FindFirstChild("Jest", true)
+	const jestInstance = ReplicatedStorage:FindFirstChild("Jest", true)
 	if jestInstance == nil then
 		RunnerError.raise(
 			Protocol.errorCodes.JestNotFound,
@@ -73,7 +73,7 @@ function module.getJest(config: { jestPath: string? }): ModuleScript
 end
 
 function module.findRobloxShared(jestModule: ModuleScript): Instance?
-	local parent = jestModule.Parent
+	const parent = jestModule.Parent
 	if parent then
 		local found = parent:FindFirstChild("RobloxShared")
 			or parent:FindFirstChild("jest-roblox-shared")
@@ -94,10 +94,10 @@ function module.findRobloxShared(jestModule: ModuleScript): Instance?
 end
 
 function module.findSiblingPackage(jestModule: ModuleScript, ...: string): Instance?
-	local parent = jestModule.Parent
+	const parent = jestModule.Parent
 	if parent then
 		for _, name in { ... } do
-			local found = parent:FindFirstChild(name)
+			const found = parent:FindFirstChild(name)
 			if found then
 				return found
 			end
@@ -105,7 +105,7 @@ function module.findSiblingPackage(jestModule: ModuleScript, ...: string): Insta
 
 		if parent.Parent then
 			for _, name in { ... } do
-				local found = parent.Parent:FindFirstChild(name)
+				const found = parent.Parent:FindFirstChild(name)
 				if found then
 					return found
 				end
@@ -114,7 +114,7 @@ function module.findSiblingPackage(jestModule: ModuleScript, ...: string): Insta
 	end
 
 	for _, name in { ... } do
-		local found = game:FindFirstChild(name, true)
+		const found = game:FindFirstChild(name, true)
 		if found then
 			return found
 		end
@@ -124,7 +124,7 @@ function module.findSiblingPackage(jestModule: ModuleScript, ...: string): Insta
 end
 
 function module.findCircusModule(circusPackage: Instance, name: string): Instance?
-	local circus = circusPackage:FindFirstChild("circus")
+	const circus = circusPackage:FindFirstChild("circus")
 	return if circus then circus:FindFirstChild(name) else nil
 end
 

@@ -1,19 +1,19 @@
 --!strict
 -- Lives in the plugin tree: jest-runtime reads `ModuleScript.Source`, which needs
 -- plugin identity ("lacking capability PluginOrOpenCloud").
-local HttpService = game:GetService("HttpService")
-local RunService = game:GetService("RunService")
+const HttpService = game:GetService("HttpService")
+const RunService = game:GetService("RunService")
 
 -- Set once `BindToMessage` is live: a message sent before the bind is dropped.
-local READY_ATTRIBUTE = require(script.Parent.shared.protocol).studio.vmHostReadyAttribute
+const READY_ATTRIBUTE = require(script.Parent.shared.protocol).studio.vmHostReadyAttribute
 
-local actor = script:GetActor()
+const actor = script:GetActor()
 if actor == nil or not RunService:IsRunning() then
 	return
 end
 
-local results = script.Parent.Parent.results :: BindableEvent
-local VmParallel = require(script.Parent.shared["vm-parallel"])
+const results = script.Parent.Parent.results :: BindableEvent
+const VmParallel = require(script.Parent.shared["vm-parallel"])
 
 local function encode(value: any): string
 	return HttpService:JSONEncode(value)
@@ -30,9 +30,9 @@ local function reportSliceFailure(indices: { number }, message: string): ()
 end
 
 local function runSlice(payload: any): ()
-	local indices: { number } = payload.indices
+	const indices: { number } = payload.indices
 
-	local requireOk, modules = pcall(function(): any
+	const requireOk, modules = pcall(function(): any
 		return {
 			Runner = require(script.Parent.shared.runner),
 			StubHooks = require(script.Parent.shared["runtime-stub-hooks"]),
@@ -50,9 +50,9 @@ local function runSlice(payload: any): ()
 	end
 
 	-- Injected in this VM: the stub reads its config from `_G`, which is per VM.
-	local hooks, cleanupAll =
+	const hooks, cleanupAll =
 		modules.StubHooks.create(payload.runtimeStubMounts or table.create(#indices, {}))
-	local runOk, entriesOrError = pcall(modules.Runner.runProjects, script, payload.configs, hooks)
+	const runOk, entriesOrError = pcall(modules.Runner.runProjects, script, payload.configs, hooks)
 	cleanupAll()
 
 	if not runOk then
@@ -61,7 +61,7 @@ local function runSlice(payload: any): ()
 	end
 
 	for sliceIndex, configIndex in indices do
-		local entry = entriesOrError[sliceIndex]
+		const entry = entriesOrError[sliceIndex]
 		if entry == nil then
 			report(
 				configIndex,
@@ -78,13 +78,13 @@ local function runSlice(payload: any): ()
 end
 
 local function runStagedSlice(payload: any): ()
-	local requireOk, EmbeddedRunner =
+	const requireOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
 	for position, configIndex in payload.indices do
-		local entry = payload.entries[position]
+		const entry = payload.entries[position]
 		local message = `VM host failed to require the embedded runner: {EmbeddedRunner}`
 		if requireOk then
-			local runOk, result = pcall(EmbeddedRunner.runStagedEntry, script, entry)
+			const runOk, result = pcall(EmbeddedRunner.runStagedEntry, script, entry)
 			if runOk then
 				results:Fire(configIndex, result, payload.batch)
 				continue
@@ -109,7 +109,7 @@ end)
 actor:BindToMessage("run", function(rawPayload: string): ()
 	-- A BindToMessage callback may not yield, and the run does.
 	task.spawn(function(): ()
-		local decodeOk, payload = pcall(function(): any
+		const decodeOk, payload = pcall(function(): any
 			return HttpService:JSONDecode(rawPayload)
 		end)
 		if not decodeOk then
@@ -117,7 +117,7 @@ actor:BindToMessage("run", function(rawPayload: string): ()
 			return
 		end
 
-		local sliceOk, err = pcall(runSlice, payload)
+		const sliceOk, err = pcall(runSlice, payload)
 		if not sliceOk then
 			reportSliceFailure(payload.indices, `VM host errored: {tostring(err)}`)
 		end

@@ -1,18 +1,18 @@
 --!strict
-local LogService = game:GetService("LogService")
+const LogService = game:GetService("LogService")
 
-local Protocol = require("./protocol")
+const Protocol = require("./protocol")
 
-local WARNING_NEEDLE = "Infinite yield possible"
-local ABORT_PREFIX = "Infinite yield detected, aborting tests: "
-local MESSAGE_WARNING = Enum.MessageType.MessageWarning
+const WARNING_NEEDLE = "Infinite yield possible"
+const ABORT_PREFIX = "Infinite yield detected, aborting tests: "
+const MESSAGE_WARNING = Enum.MessageType.MessageWarning
 
 local function withNote(message: string, note: (() -> string)?): string
 	if note == nil then
 		return message
 	end
 
-	local ok, text = pcall(note)
+	const ok, text = pcall(note)
 	if not ok or type(text) ~= "string" or text == "" then
 		return message
 	end
@@ -20,7 +20,7 @@ local function withNote(message: string, note: (() -> string)?): string
 	return `{message}. {text}`
 end
 
-local module = {}
+const module = {}
 
 export type Options = {
 	abandonNote: (() -> string)?,
@@ -29,7 +29,7 @@ export type Options = {
 }
 
 function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
-	local settings: Options = options or {}
+	const settings: Options = options or {}
 	local finished = false
 	local ok = false
 	local value: any = nil
@@ -38,7 +38,7 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	local expiredSeconds: number? = nil
 
 	local function wake()
-		local parked = waiting
+		const parked = waiting
 		waiting = nil
 		if parked ~= nil then
 			task.spawn(parked)
@@ -46,7 +46,7 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	end
 
 	-- Connect before `fn` starts; disconnect before returning.
-	local connection = LogService.MessageOut:Connect(
+	const connection = LogService.MessageOut:Connect(
 		function(message: string, messageType: Enum.MessageType)
 			if
 				messageType == MESSAGE_WARNING
@@ -60,8 +60,8 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	)
 
 	-- Arm before the worker: `task.spawn` runs `fn` to its first yield.
-	local budgetMs = settings.timeoutMs
-	local budgetSeconds = if budgetMs ~= nil then budgetMs / 1000 else nil
+	const budgetMs = settings.timeoutMs
+	const budgetSeconds = if budgetMs ~= nil then budgetMs / 1000 else nil
 	local deadline: thread? = nil
 	if budgetSeconds ~= nil and budgetSeconds > 0 then
 		deadline = task.delay(budgetSeconds, function()
@@ -70,7 +70,7 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 		end)
 	end
 
-	local worker = task.spawn(function()
+	const worker = task.spawn(function()
 		ok, value = pcall(fn)
 		finished = true
 		wake()
@@ -91,14 +91,14 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	if not finished then
 		-- `onAbandon` must run: closing `worker` alone leaves the executor
 		-- parked in `WaitForChild`, where it can finish over the next package.
-		local onAbandon = settings.onAbandon
+		const onAbandon = settings.onAbandon
 		if onAbandon ~= nil then
 			pcall(onAbandon)
 		end
 
 		coroutine.close(worker)
 
-		local note = settings.abandonNote
+		const note = settings.abandonNote
 		if expiredSeconds ~= nil then
 			return false,
 				withNote(string.format(Protocol.timeoutFormat, expiredSeconds), note),

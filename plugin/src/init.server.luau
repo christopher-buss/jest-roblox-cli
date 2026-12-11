@@ -1,23 +1,23 @@
 --!strict
-local HttpService = game:GetService("HttpService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local StudioTestService = game:GetService("StudioTestService")
+const HttpService = game:GetService("HttpService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const RunService = game:GetService("RunService")
+const StudioTestService = game:GetService("StudioTestService")
 
 if not RunService:IsEdit() then
 	return
 end
 
-local Shared = script:WaitForChild("shared")
-local Envelope = require(Shared:WaitForChild("envelope") :: any)
-local Protocol = require(Shared:WaitForChild("protocol") :: any)
-local PROTOCOL_VERSION = Protocol.studio.protocolVersion
-local FRAME = Protocol.studio.frame
+const Shared = script:WaitForChild("shared")
+const Envelope = require(Shared:WaitForChild("envelope") :: any)
+const Protocol = require(Shared:WaitForChild("protocol") :: any)
+const PROTOCOL_VERSION = Protocol.studio.protocolVersion
+const FRAME = Protocol.studio.frame
 
-local RECONNECT_DELAY = 0.1
-local MAX_RECONNECT_DELAY = 5
+const RECONNECT_DELAY = 0.1
+const MAX_RECONNECT_DELAY = 5
 
-local socketUrl = require(script:WaitForChild("socket-url") :: any)
+const socketUrl = require(script:WaitForChild("socket-url") :: any)
 
 -- `script` is the plugin root here, so `version` is a child of it, not a
 -- sibling as in the run-mode runner.
@@ -27,25 +27,25 @@ if not versionOk or typeof(PluginVersion) ~= "string" then
 	PluginVersion = "unknown"
 end
 
-local ReconnectLoop = require(script:WaitForChild("reconnect-loop") :: any)
+const ReconnectLoop = require(script:WaitForChild("reconnect-loop") :: any)
 
 local IsDebug = ReplicatedStorage:GetAttribute("JEST_ROBLOX_DEBUG") == true
 ReplicatedStorage:GetAttributeChangedSignal("JEST_ROBLOX_DEBUG"):Connect(function(): ()
 	IsDebug = ReplicatedStorage:GetAttribute("JEST_ROBLOX_DEBUG") == true
 end)
 
-local toolbar = plugin:CreateToolbar("Jest-Roblox")
-local startButton =
+const toolbar = plugin:CreateToolbar("Jest-Roblox")
+const startButton =
 	toolbar:CreateButton("Jest Roblox", "Connect to jest-roblox CLI", "rbxassetid://4458901886")
-local stopButton =
+const stopButton =
 	toolbar:CreateButton("Stop", "Disconnect from jest-roblox CLI", "rbxassetid://4458901886")
 startButton.Enabled = false
 
 local ws: WebStreamClient? = nil
-local connections: { RBXScriptConnection } = {}
+const connections: { RBXScriptConnection } = {}
 
-local _print = print
-local _warn = warn
+const _print = print
+const _warn = warn
 
 local function print(...: any): ()
 	if IsDebug then
@@ -82,12 +82,12 @@ end
 local function connect(attempt: any): ()
 	disconnect()
 
-	local url = socketUrl(Protocol.studio, function(name: string): any
+	const url = socketUrl(Protocol.studio, function(name: string): any
 		return ReplicatedStorage:GetAttribute(name)
 	end)
 	print(`[jest-roblox] Connecting to {url}...`)
 
-	local success, socket = pcall(function(): WebStreamClient
+	const success, socket = pcall(function(): WebStreamClient
 		return HttpService:CreateWebStreamClient(Enum.WebStreamClientType.WebSocket, { Url = url })
 	end)
 
@@ -105,7 +105,7 @@ local function connect(attempt: any): ()
 		ws.MessageReceived:Connect(function(rawMessage: string): ()
 			assert(ws, "Luau")
 
-			local ok, message = pcall(function(): any
+			const ok, message = pcall(function(): any
 				return HttpService:JSONDecode(rawMessage)
 			end)
 			if not ok then
@@ -114,7 +114,7 @@ local function connect(attempt: any): ()
 			end
 
 			if message.action == Protocol.studio.runTestsAction then
-				local clientVersion = if typeof(message.protocolVersion) == "number"
+				const clientVersion = if typeof(message.protocolVersion) == "number"
 					then message.protocolVersion
 					else nil
 				if clientVersion ~= PROTOCOL_VERSION then
@@ -132,13 +132,13 @@ local function connect(attempt: any): ()
 
 				print("[jest-roblox] Running tests via StudioTestService...")
 
-				local payload = table.clone(message)
+				const payload = table.clone(message)
 				payload.action = nil
 				payload.requestId = nil
 				payload.test = true
 				payload.protocolVersion = PROTOCOL_VERSION
 
-				local runOk, result = pcall(function(): any
+				const runOk, result = pcall(function(): any
 					return StudioTestService:ExecuteRunModeAsync(payload)
 				end)
 
@@ -170,7 +170,7 @@ local function connect(attempt: any): ()
 		end)
 	)
 
-	local opened = ws.Opened:Once(function(): ()
+	const opened = ws.Opened:Once(function(): ()
 		print("[jest-roblox] Connected to CLI")
 		attempt.opened()
 
@@ -184,14 +184,14 @@ local function connect(attempt: any): ()
 	end)
 	table.insert(connections, opened)
 
-	local err = ws.Error:Once(function(_statusCode: number, errorMessage: string): ()
+	const err = ws.Error:Once(function(_statusCode: number, errorMessage: string): ()
 		warn(`[jest-roblox] Connection error: {errorMessage}`)
 		disconnect()
 		attempt.failed()
 	end)
 	table.insert(connections, err)
 
-	local closed = ws.Closed:Once(function(): ()
+	const closed = ws.Closed:Once(function(): ()
 		print("[jest-roblox] Disconnected")
 		disconnect()
 		attempt.failed()
@@ -199,7 +199,7 @@ local function connect(attempt: any): ()
 	table.insert(connections, closed)
 end
 
-local reconnectLoop = ReconnectLoop.new({
+const reconnectLoop = ReconnectLoop.new({
 	cancel = task.cancel,
 	connect = connect,
 	delay = task.delay,

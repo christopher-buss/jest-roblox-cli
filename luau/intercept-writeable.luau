@@ -1,5 +1,5 @@
 --!strict
-local module = {}
+const module = {}
 
 export type CapturedMessage = { message: string, messageType: number, timestamp: number }
 
@@ -8,7 +8,7 @@ function module.intercept(
 	buffer: { CapturedMessage },
 	messageType: number
 ): () -> ()
-	local original = writeable._writeFn
+	const original = writeable._writeFn
 	if typeof(original) ~= "function" then
 		return function() end
 	end

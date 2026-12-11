@@ -1,11 +1,11 @@
 --!strict
-local fs = require("@std/fs")
-local json = require("@std/json")
-local process = require("@std/process")
+const fs = require("@std/fs")
+const json = require("@std/json")
+const process = require("@std/process")
 
-local VALUE_SENTINEL = "__VALUE_SENTINEL__"
-local FUNCTIONS_SENTINEL = "__FUNCTIONS_SENTINEL__"
-local ERROR_SENTINEL = "__ERROR_SENTINEL__"
+const VALUE_SENTINEL = "__VALUE_SENTINEL__"
+const FUNCTIONS_SENTINEL = "__FUNCTIONS_SENTINEL__"
+const ERROR_SENTINEL = "__ERROR_SENTINEL__"
 
 type KeyPath = { number | string }
 type Unserializable = { functionInList: boolean?, path: KeyPath, type: string }
@@ -21,13 +21,13 @@ local function toJson(
 	place: Place,
 	seen: { [any]: boolean }
 ): (any, Unserializable?)
-	local valueType = type(value)
+	const valueType = type(value)
 	if valueType == "string" or valueType == "boolean" then
 		return value, nil
 	end
 
 	if valueType == "number" then
-		local number = value :: number
+		const number = value :: number
 		if number ~= number or number == math.huge or number == -math.huge then
 			return nil, { path = place.keys, type = "a number that is not finite" }
 		end
@@ -48,7 +48,7 @@ local function toJson(
 		return nil, { path = place.keys, type = `a {typeof(value)}` }
 	end
 
-	local tableValue = value :: { [any]: unknown }
+	const tableValue = value :: { [any]: unknown }
 	if seen[tableValue] then
 		return nil, { path = place.keys, type = "a table that holds itself" }
 	end
@@ -57,7 +57,7 @@ local function toJson(
 	local stringKeys = 0
 	local numberKeys = 0
 	for key in tableValue do
-		local keyType = type(key)
+		const keyType = type(key)
 		if keyType == "string" then
 			stringKeys += 1
 		elseif keyType == "number" then
@@ -80,11 +80,11 @@ local function toJson(
 		return nil, { path = place.keys, type = "a list with gaps" }
 	end
 
-	local isList = numberKeys > 0
+	const isList = numberKeys > 0
 	for key, entry in tableValue do
-		local keys = table.clone(place.keys)
+		const keys = table.clone(place.keys)
 		table.insert(keys, key :: number | string)
-		local converted, problem = toJson(entry, {
+		const converted, problem = toJson(entry, {
 			belowList = place.belowList or (isList and #place.keys > 0),
 			functions = place.functions,
 			keys = keys,
@@ -110,7 +110,7 @@ local function fromJson(value: any): any
 		return value
 	end
 
-	local result = {}
+	const result = {}
 	for key, entry in value do
 		if type(key) == "string" or type(key) == "number" then
 			result[key] = fromJson(entry)
@@ -129,13 +129,13 @@ local function reportError(failure: { [string]: any })
 end
 
 local function serializeFailure(problem: Unserializable): { [string]: any }
-	local kind = if problem.functionInList then "list-function" else "serialize"
+	const kind = if problem.functionInList then "list-function" else "serialize"
 	return { kind = kind, path = problem.path, type = problem.type }
 end
 
 local function evaluate(config: any)
-	local functions: { KeyPath } = {}
-	local value, problem = toJson(config, {
+	const functions: { KeyPath } = {}
+	const value, problem = toJson(config, {
 		belowList = false,
 		functions = functions,
 		keys = {},
@@ -154,22 +154,22 @@ local function evaluate(config: any)
 end
 
 local function callFunctions(config: any, callsFile: string)
-	local calls = json.deserialize(fs.readFileToString(callsFile)) :: { any }
-	local results = {}
+	const calls = json.deserialize(fs.readFileToString(callsFile)) :: { any }
+	const results = {}
 	for _, call in calls do
-		local keys = call.path :: KeyPath
+		const keys = call.path :: KeyPath
 		local holder = config
 		for index = 1, #keys - 1 do
 			holder = holder[keys[index]]
 		end
 
-		local ok, returned = pcall(holder[keys[#keys]], fromJson(call.below))
+		const ok, returned = pcall(holder[keys[#keys]], fromJson(call.below))
 		if not ok then
 			reportError({ kind = "call", path = keys, message = tostring(returned) })
 			return
 		end
 
-		local value, problem = toJson(returned, {
+		const value, problem = toJson(returned, {
 			belowList = false,
 			keys = keys,
 			parentIsList = false,
@@ -185,7 +185,7 @@ local function callFunctions(config: any, callsFile: string)
 	report(VALUE_SENTINEL .. json.serialize(results))
 end
 
-local ok, config = pcall(function()
+const ok, config = pcall(function()
 	return require(`@__CONFIG_DIRECTORY_ALIAS__/{process.args[2]}`)
 end)
 

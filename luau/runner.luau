@@ -1,9 +1,9 @@
 --!strict
-local RunOnce = require("./run-once")
+const RunOnce = require("./run-once")
 
 type Config = RunOnce.Config
 
-local module = {}
+const module = {}
 
 type ProjectEntry = {
 	bannerOutput: string,
@@ -23,12 +23,12 @@ function module.runProjects(
 	configs: { Config },
 	hooks: RunHooks?
 ): { ProjectEntry }
-	local entries: { ProjectEntry } = {}
-	local beforeConfig = if hooks then hooks.beforeConfig else nil
-	local afterConfig = if hooks then hooks.afterConfig else nil
+	const entries: { ProjectEntry } = {}
+	const beforeConfig = if hooks then hooks.beforeConfig else nil
+	const afterConfig = if hooks then hooks.afterConfig else nil
 
 	for index, cfg in configs do
-		local outcome = RunOnce.runEntry(callingScript, cfg, {
+		const outcome = RunOnce.runEntry(callingScript, cfg, {
 			capture = cfg.runnerCaptureGameOutput ~= false,
 			cleanUp = if afterConfig
 				then function()

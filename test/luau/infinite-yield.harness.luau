@@ -10,11 +10,11 @@ local function check(condition: boolean, message: string)
 	end
 end
 
-local listeners = {}
-local MessageOut = {}
+const listeners = {}
+const MessageOut = {}
 
 function MessageOut:Connect(handler)
-	local id = {}
+	const id = {}
 	listeners[id] = handler
 	return {
 		Disconnect = function()
@@ -27,10 +27,10 @@ local function isWatching(): boolean
 	return next(listeners) ~= nil
 end
 
-local OUTPUT = { Value = 0 }
-local WARNING = { Value = 2 }
+const OUTPUT = { Value = 0 }
+const WARNING = { Value = 2 }
 
-local Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
+const Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
 
 local function emit(message: string, messageType)
 	for _, handler in listeners do
@@ -38,8 +38,8 @@ local function emit(message: string, messageType)
 	end
 end
 
-local LogService = { MessageOut = MessageOut }
-local game = {
+const LogService = { MessageOut = MessageOut }
+const game = {
 	GetService = function(_, name: string)
 		check(name == "LogService", `unstubbed service: {name}`)
 		return LogService
@@ -48,10 +48,10 @@ local game = {
 
 local armed = {}
 
-local task = {
+const task = {
 	spawn = function(target, ...)
-		local thread = if type(target) == "thread" then target else coroutine.create(target)
-		local ok, err = coroutine.resume(thread, ...)
+		const thread = if type(target) == "thread" then target else coroutine.create(target)
+		const ok, err = coroutine.resume(thread, ...)
 		if not ok then
 			fail(`task.spawn thread errored: {tostring(err)}`)
 		end
@@ -59,7 +59,7 @@ local task = {
 		return thread
 	end,
 	delay = function(seconds: number, callback)
-		local thread = coroutine.create(callback)
+		const thread = coroutine.create(callback)
 		table.insert(armed, { seconds = seconds, thread = thread })
 		return thread
 	end,
@@ -77,30 +77,30 @@ local task = {
 }
 
 local function elapse()
-	local due = armed
+	const due = armed
 	armed = {}
 	for _, entry in due do
-		local ok, err = coroutine.resume(entry.thread)
+		const ok, err = coroutine.resume(entry.thread)
 		if not ok then
 			fail(`deadline thread errored: {tostring(err)}`)
 		end
 	end
 end
 
-local InfiniteYield = __MODULE__
+const InfiniteYield = __MODULE__
 
-local YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
-local ABORT_PREFIX = "Infinite yield detected, aborting tests: "
-local TIMED_OUT_60S = "Timed out after 60s, aborting tests. Raise test.projectTimeout"
+const YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
+const ABORT_PREFIX = "Infinite yield detected, aborting tests: "
+const TIMED_OUT_60S = "Timed out after 60s, aborting tests. Raise test.projectTimeout"
 
 local function guardInThread(fn, options)
-	local outcome = { done = false }
-	local thread = coroutine.create(function()
+	const outcome = { done = false }
+	const thread = coroutine.create(function()
 		outcome.ok, outcome.value, outcome.abandon = InfiniteYield.guard(fn, options)
 		outcome.done = true
 	end)
 
-	local ok, err = coroutine.resume(thread)
+	const ok, err = coroutine.resume(thread)
 	check(ok, `guard thread errored: {tostring(err)}`)
 	return outcome
 end
@@ -113,7 +113,7 @@ local function parkForever()
 end
 
 local function testReturnedValueIsPassedThrough()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		return "value"
 	end)
 
@@ -124,7 +124,7 @@ local function testReturnedValueIsPassedThrough()
 end
 
 local function testThrownErrorIsPassedThrough()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		error("jest exploded", 0)
 	end)
 
@@ -134,7 +134,7 @@ local function testThrownErrorIsPassedThrough()
 end
 
 local function testWarningWhileParkedAbortsTheRun()
-	local outcome = guardInThread(parkForever)
+	const outcome = guardInThread(parkForever)
 
 	check(not outcome.done, "T3: a parked thunk parks its caller")
 	check(isWatching(), "T3: the watch is still connected while parked")
@@ -149,7 +149,7 @@ local function testWarningWhileParkedAbortsTheRun()
 end
 
 local function testWarningBeforeParkAbortsTheRun()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		emit(YIELD_WARNING, WARNING)
 		parkForever()
 	end)
@@ -160,7 +160,7 @@ local function testWarningBeforeParkAbortsTheRun()
 end
 
 local function testFirstWarningWins()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		emit(YIELD_WARNING, WARNING)
 		emit("Infinite yield possible on 'Other'", WARNING)
 		parkForever()
@@ -170,7 +170,7 @@ local function testFirstWarningWins()
 end
 
 local function testUnrelatedMessagesAreIgnored()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		emit("Something else entirely", WARNING)
 		emit(YIELD_WARNING, OUTPUT)
 		return "value"
@@ -181,7 +181,7 @@ local function testUnrelatedMessagesAreIgnored()
 end
 
 local function testFinishedRunKeepsItsResult()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		emit(YIELD_WARNING, WARNING)
 		return "value"
 	end)
@@ -193,7 +193,7 @@ end
 local function testWarningBetweenRunsAbortsNothing()
 	emit(YIELD_WARNING, WARNING)
 
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		return "second"
 	end)
 
@@ -202,19 +202,19 @@ local function testWarningBetweenRunsAbortsNothing()
 end
 
 local function testAbandonedThunkCannotWakeLater()
-	local outcome = guardInThread(parkForever)
+	const outcome = guardInThread(parkForever)
 	check(not outcome.done, "T9: the thunk parks its caller")
 
 	emit(YIELD_WARNING, WARNING)
 
-	local resumeOk = coroutine.resume(parkedThread :: any)
+	const resumeOk = coroutine.resume(parkedThread :: any)
 
 	check(not resumeOk, "T9: the closed thunk refuses to resume")
 end
 
 local function testAbandonRunsTheCallersCleanup()
 	local cancelled = false
-	local outcome = guardInThread(parkForever, {
+	const outcome = guardInThread(parkForever, {
 		onAbandon = function()
 			cancelled = true
 		end,
@@ -230,14 +230,14 @@ end
 
 local function testFinishedRunSkipsTheCleanup()
 	local cancelled = false
-	local returned = guardInThread(function()
+	const returned = guardInThread(function()
 		return "value"
 	end, {
 		onAbandon = function()
 			cancelled = true
 		end,
 	})
-	local threw = guardInThread(function()
+	const threw = guardInThread(function()
 		error("jest exploded", 0)
 	end, {
 		onAbandon = function()
@@ -250,7 +250,7 @@ local function testFinishedRunSkipsTheCleanup()
 end
 
 local function testThrowingCleanupKeepsTheVerdict()
-	local outcome = guardInThread(parkForever, {
+	const outcome = guardInThread(parkForever, {
 		onAbandon = function()
 			error("cancel exploded", 0)
 		end,
@@ -264,7 +264,7 @@ end
 
 local function testElapsedBudgetAbortsTheRun()
 	local cancelled = false
-	local outcome = guardInThread(parkForever, {
+	const outcome = guardInThread(parkForever, {
 		onAbandon = function()
 			cancelled = true
 		end,
@@ -286,7 +286,7 @@ local function testElapsedBudgetAbortsTheRun()
 end
 
 local function testWarningDisarmsTheBudget()
-	local outcome = guardInThread(parkForever, { timeoutMs = 60_000 })
+	const outcome = guardInThread(parkForever, { timeoutMs = 60_000 })
 
 	check(#armed == 1, "T14: the budget is armed while the run is only slow")
 
@@ -297,7 +297,7 @@ local function testWarningDisarmsTheBudget()
 end
 
 local function testNoBudgetArmsNoDeadline()
-	local zero = guardInThread(parkForever, { timeoutMs = 0 })
+	const zero = guardInThread(parkForever, { timeoutMs = 0 })
 	check(#armed == 0, "T15: a zero budget arms no deadline")
 	emit(YIELD_WARNING, WARNING)
 	check(
@@ -305,7 +305,7 @@ local function testNoBudgetArmsNoDeadline()
 		"T15: the run still ends on the warning"
 	)
 
-	local absent = guardInThread(parkForever, {})
+	const absent = guardInThread(parkForever, {})
 	check(#armed == 0, "T15: an absent budget arms no deadline")
 	emit(YIELD_WARNING, WARNING)
 	check(
@@ -315,7 +315,7 @@ local function testNoBudgetArmsNoDeadline()
 end
 
 local function testRunWithinBudgetKeepsItsResult()
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		return "value"
 	end, { timeoutMs = 60_000 })
 
@@ -326,7 +326,7 @@ end
 
 local function testBudgetCoversWorkBeforeTheFirstYield()
 	local cancelled = false
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		elapse()
 		parkForever()
 	end, {
@@ -351,14 +351,14 @@ local function testAbandonNoteIsAppended()
 		return 'Last test seen: "spins" in ReplicatedStorage/wedge.spec (running for 52.3s)'
 	end
 
-	local warned = guardInThread(parkForever, { abandonNote = note })
+	const warned = guardInThread(parkForever, { abandonNote = note })
 	emit(YIELD_WARNING, WARNING)
 	check(
 		warned.value == `{ABORT_PREFIX}{YIELD_WARNING}. {note()}`,
 		`T18: a warned run appends the note, got {tostring(warned.value)}`
 	)
 
-	local expired = guardInThread(parkForever, { abandonNote = note, timeoutMs = 60_000 })
+	const expired = guardInThread(parkForever, { abandonNote = note, timeoutMs = 60_000 })
 	elapse()
 	check(
 		expired.value == `{TIMED_OUT_60S}. {note()}`,
@@ -366,7 +366,7 @@ local function testAbandonNoteIsAppended()
 	)
 
 	asked = 0
-	local finished = guardInThread(function()
+	const finished = guardInThread(function()
 		return "value"
 	end, { abandonNote = note })
 	check(finished.value == "value", "T18: a run that ended keeps its own value")
@@ -374,7 +374,7 @@ local function testAbandonNoteIsAppended()
 end
 
 local function testUselessNoteLeavesTheAbortAlone()
-	local threw = guardInThread(parkForever, {
+	const threw = guardInThread(parkForever, {
 		abandonNote = function()
 			error("the record exploded", 0)
 		end,
@@ -382,7 +382,7 @@ local function testUselessNoteLeavesTheAbortAlone()
 	emit(YIELD_WARNING, WARNING)
 	check(threw.value == ABORT_PREFIX .. YIELD_WARNING, "T19: a throwing note is dropped")
 
-	local empty = guardInThread(parkForever, {
+	const empty = guardInThread(parkForever, {
 		abandonNote = function()
 			return ""
 		end,
@@ -395,7 +395,7 @@ end
 local function testLateSecondWakeResumesNothing()
 	local worker: thread? = nil
 	local cleanupResumed = false
-	local outcome = guardInThread(function()
+	const outcome = guardInThread(function()
 		worker = coroutine.running()
 		coroutine.yield()
 		return "late"
@@ -409,7 +409,7 @@ local function testLateSecondWakeResumesNothing()
 	emit(YIELD_WARNING, WARNING)
 	check(not outcome.done, "T20: the yielding cleanup holds the caller")
 
-	local ok, err = coroutine.resume(worker :: any)
+	const ok, err = coroutine.resume(worker :: any)
 
 	check(ok, `T20: the late worker finishes cleanly, got {tostring(err)}`)
 	check(not cleanupResumed, "T20: a late second wake resumes nothing")

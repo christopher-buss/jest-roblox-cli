@@ -1,5 +1,5 @@
 --!strict
-local Protocol = require("./protocol")
+const Protocol = require("./protocol")
 
 export type Entry = {
 	bannerOutput: string?,
@@ -29,14 +29,14 @@ export type Failure = {
 	success: boolean,
 }
 
-local module = {}
+const module = {}
 
 function module.failure(err: any): Failure
 	return { err = err, success = false }
 end
 
 function module.task(entries: { Entry }, outcome: Outcome?): Task
-	local task: Task = { entries = entries }
+	const task: Task = { entries = entries }
 	if outcome ~= nil then
 		task.bailed = outcome.bailed or nil
 		task.deferred = outcome.deferred or nil

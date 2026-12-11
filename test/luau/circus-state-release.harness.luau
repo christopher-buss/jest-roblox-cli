@@ -25,15 +25,15 @@ local function makeRegistry(entries: { [any]: any })
 	}
 end
 
-local CircusTypes = makeInstance("types")
-local CircusModule =
+const CircusTypes = makeInstance("types")
+const CircusModule =
 	makeInstance("JestCircus", { circus = makeInstance("circus", { types = CircusTypes }) })
-local JestModule = makeInstance("Jest")
+const JestModule = makeInstance("Jest")
 
 local current
 
 local function makeJest()
-	local jest = { teardowns = {} }
+	const jest = { teardowns = {} }
 	jest.runtimeModule = makeInstance("JestRuntime")
 	jest.packages = { JestCircus = CircusModule, JestRuntime = jest.runtimeModule }
 	jest.runtimeClass = {
@@ -54,7 +54,7 @@ local function require(target)
 				return current.packages[name]
 			end,
 			findCircusModule = function(circusPackage, name: string)
-				local circus = circusPackage:FindFirstChild("circus")
+				const circus = circusPackage:FindFirstChild("circus")
 				return if circus then circus:FindFirstChild(name) else nil
 			end,
 		}
@@ -67,25 +67,25 @@ local function require(target)
 	error(`unstubbed require: {tostring(target)}`, 0)
 end
 
-local fakeGlobals = {}
+const fakeGlobals = {}
 
-local CircusStateRelease = __MODULE__
+const CircusStateRelease = __MODULE__
 
 local function makeRuntime(entries)
 	return { _internalModuleRegistry = makeRegistry(entries) }
 end
 
 do
-	local jest = makeJest()
+	const jest = makeJest()
 	CircusStateRelease.patch(JestModule)
 
-	local stateSymbol = newproxy()
-	local otherSymbol = newproxy()
+	const stateSymbol = newproxy()
+	const otherSymbol = newproxy()
 	fakeGlobals[stateSymbol] = { rootDescribeBlock = {} }
 	fakeGlobals[otherSymbol] = true
-	local runtime = makeRuntime({ [CircusTypes] = { exports = { STATE_SYM = stateSymbol } } })
+	const runtime = makeRuntime({ [CircusTypes] = { exports = { STATE_SYM = stateSymbol } } })
 
-	local result = jest.runtimeClass.teardown(runtime, 1, 2)
+	const result = jest.runtimeClass.teardown(runtime, 1, 2)
 
 	check(fakeGlobals[stateSymbol] == nil, "T1: the file's circus state is released")
 	check(fakeGlobals[otherSymbol] == true, "T1: other globals stay")
@@ -99,9 +99,9 @@ do
 end
 
 do
-	local jest = makeJest()
+	const jest = makeJest()
 	CircusStateRelease.patch(JestModule)
-	local symbol = newproxy()
+	const symbol = newproxy()
 	fakeGlobals[symbol] = true
 
 	jest.runtimeClass.teardown(makeRuntime({}))
@@ -112,9 +112,9 @@ do
 end
 
 do
-	local jest = makeJest()
+	const jest = makeJest()
 	CircusStateRelease.patch(JestModule)
-	local wrapped = jest.runtimeClass.teardown
+	const wrapped = jest.runtimeClass.teardown
 
 	CircusStateRelease.patch(JestModule)
 
@@ -122,9 +122,9 @@ do
 end
 
 do
-	local jest = makeJest()
+	const jest = makeJest()
 	jest.packages.JestCircus = nil
-	local original = jest.runtimeClass.teardown
+	const original = jest.runtimeClass.teardown
 
 	CircusStateRelease.patch(JestModule)
 
@@ -132,11 +132,11 @@ do
 end
 
 do
-	local jest = makeJest()
+	const jest = makeJest()
 	CircusStateRelease.patch(JestModule)
-	local runtime = makeRuntime({ [CircusTypes] = { exports = {} } })
+	const runtime = makeRuntime({ [CircusTypes] = { exports = {} } })
 
-	local success, failure = pcall(jest.runtimeClass.teardown, runtime)
+	const success, failure = pcall(jest.runtimeClass.teardown, runtime)
 
 	check(not success, "T5: a circus/types without STATE_SYM fails the teardown")
 	check(

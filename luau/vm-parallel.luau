@@ -1,7 +1,7 @@
 --!strict
-local Envelope = require("./envelope")
+const Envelope = require("./envelope")
 
-local module = {}
+const module = {}
 
 export type ProjectEntry = {
 	bannerOutput: string,
@@ -32,16 +32,16 @@ export type FinalizeRequest = {
 	received: { [number]: ProjectEntry },
 }
 
-local DEFAULT_MISSING_ERROR = "The VM host running this project returned no result"
+const DEFAULT_MISSING_ERROR = "The VM host running this project returned no result"
 
-local DEFAULT_RUN_BUDGET_MS = require("./protocol").limits.runTimeoutMs
+const DEFAULT_RUN_BUDGET_MS = require("./protocol").limits.runTimeoutMs
 
-local HOST_BUDGET_RATIO = 0.8
+const HOST_BUDGET_RATIO = 0.8
 
-local MIN_HOST_DEADLINE_SECONDS = 30
+const MIN_HOST_DEADLINE_SECONDS = 30
 
 function module.resolveHostDeadlineSeconds(runBudgetMs: number?): number
-	local budgetSeconds = (runBudgetMs or DEFAULT_RUN_BUDGET_MS) / 1000
+	const budgetSeconds = (runBudgetMs or DEFAULT_RUN_BUDGET_MS) / 1000
 	return math.max(MIN_HOST_DEADLINE_SECONDS, budgetSeconds * HOST_BUDGET_RATIO)
 end
 
@@ -66,7 +66,7 @@ local function mountsCollide(left: { string }, right: { string }): boolean
 end
 
 local function groupColludingConfigs(configCount: number, mounts: { { string } }): { number }
-	local groupOf: { number } = {}
+	const groupOf: { number } = {}
 	for index = 1, configCount do
 		groupOf[index] = index
 	end
@@ -74,8 +74,8 @@ local function groupColludingConfigs(configCount: number, mounts: { { string } }
 	for index = 2, configCount do
 		for earlier = 1, index - 1 do
 			if mountsCollide(mounts[index] or {}, mounts[earlier] or {}) then
-				local absorbed = groupOf[index]
-				local survivor = groupOf[earlier]
+				const absorbed = groupOf[index]
+				const survivor = groupOf[earlier]
 				if absorbed ~= survivor then
 					for other = 1, configCount do
 						if groupOf[other] == absorbed then
@@ -91,10 +91,10 @@ local function groupColludingConfigs(configCount: number, mounts: { { string } }
 end
 
 function module.planSlices(request: SliceRequest): { { number } }
-	local configCount = request.configCount
-	local groupOf = groupColludingConfigs(configCount, request.mounts or {})
+	const configCount = request.configCount
+	const groupOf = groupColludingConfigs(configCount, request.mounts or {})
 
-	local hostOfGroup: { [number]: number } = {}
+	const hostOfGroup: { [number]: number } = {}
 	local groupCount = 0
 	for index = 1, configCount do
 		if hostOfGroup[groupOf[index]] == nil then
@@ -103,8 +103,8 @@ function module.planSlices(request: SliceRequest): { { number } }
 		end
 	end
 
-	local usable = math.min(request.hostCount, groupCount)
-	local slices: { { number } } = {}
+	const usable = math.min(request.hostCount, groupCount)
+	const slices: { { number } } = {}
 	if usable < 1 then
 		return slices
 	end
@@ -114,7 +114,7 @@ function module.planSlices(request: SliceRequest): { { number } }
 	end
 
 	for index = 1, configCount do
-		local host = (hostOfGroup[groupOf[index]] - 1) % usable + 1
+		const host = (hostOfGroup[groupOf[index]] - 1) % usable + 1
 		table.insert(slices[host], index)
 	end
 
@@ -137,7 +137,7 @@ function module.workspaceErrorEntry(
 	},
 	request: FailureRequest
 ): any
-	local result: any = module.failureEntry(request)
+	const result: any = module.failureEntry(request)
 	result.jobIndex = entry.config.runnerJobIndex
 	result.pkg = entry.pkg
 	result.project = entry.project
@@ -145,7 +145,7 @@ function module.workspaceErrorEntry(
 end
 
 function module.finalizeEntries(request: FinalizeRequest): { ProjectEntry }
-	local entries: { ProjectEntry } = {}
+	const entries: { ProjectEntry } = {}
 	for index = 1, request.configCount do
 		local entry = request.received[index]
 		if entry == nil then

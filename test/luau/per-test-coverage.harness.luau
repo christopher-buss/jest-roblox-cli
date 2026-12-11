@@ -1,6 +1,6 @@
 --!nocheck
 
-local PerTestCoverage = __MODULE__
+const PerTestCoverage = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -27,9 +27,9 @@ local function makeInstance(name: string, parent: any): any
 end
 
 local function makeFakeFile(): any
-	local root = makeInstance("game", nil)
-	local replicatedStorage = makeInstance("ReplicatedStorage", root)
-	local folder = makeInstance("Foo", replicatedStorage)
+	const root = makeInstance("game", nil)
+	const replicatedStorage = makeInstance("ReplicatedStorage", root)
+	const folder = makeInstance("Foo", replicatedStorage)
 
 	return makeInstance("bar.spec", folder)
 end
@@ -48,16 +48,16 @@ local function makeDispatcher()
 end
 
 local function testRecordsCoverage()
-	local addEventHandler, dispatch = makeDispatcher()
-	local state = { currentTestName = "Foo > adds", testPath = makeFakeFile() }
-	local cov = {}
-	local installation = { failure = nil, records = {} }
+	const addEventHandler, dispatch = makeDispatcher()
+	const state = { currentTestName = "Foo > adds", testPath = makeFakeFile() }
+	const cov = {}
+	const installation = { failure = nil, records = {} }
 	PerTestCoverage.install(addEventHandler, function()
 		return state
 	end, function()
 		return cov
 	end, installation)
-	local records = installation.records
+	const records = installation.records
 
 	dispatch({ name = "test_start" })
 	cov["out/m.luau"] = { s = { 1 } }
@@ -73,16 +73,16 @@ local function testRecordsCoverage()
 end
 
 local function testRecordsEmptyTest()
-	local addEventHandler, dispatch = makeDispatcher()
-	local state = { currentTestName = "Foo > noop", testPath = makeFakeFile() }
-	local cov = { ["out/m.luau"] = { s = { 1 } } }
-	local installation = { failure = nil, records = {} }
+	const addEventHandler, dispatch = makeDispatcher()
+	const state = { currentTestName = "Foo > noop", testPath = makeFakeFile() }
+	const cov = { ["out/m.luau"] = { s = { 1 } } }
+	const installation = { failure = nil, records = {} }
 	PerTestCoverage.install(addEventHandler, function()
 		return state
 	end, function()
 		return cov
 	end, installation)
-	local records = installation.records
+	const records = installation.records
 
 	dispatch({ name = "test_start" })
 	dispatch({ name = "test_done" })
@@ -93,16 +93,16 @@ local function testRecordsEmptyTest()
 end
 
 local function testSequentialTests()
-	local addEventHandler, dispatch = makeDispatcher()
-	local state = { currentTestName = "first", testPath = makeFakeFile() }
-	local cov = { ["out/m.luau"] = { s = { 0 } } }
-	local installation = { failure = nil, records = {} }
+	const addEventHandler, dispatch = makeDispatcher()
+	const state = { currentTestName = "first", testPath = makeFakeFile() }
+	const cov = { ["out/m.luau"] = { s = { 0 } } }
+	const installation = { failure = nil, records = {} }
 	PerTestCoverage.install(addEventHandler, function()
 		return state
 	end, function()
 		return cov
 	end, installation)
-	local records = installation.records
+	const records = installation.records
 
 	dispatch({ name = "test_start" })
 	cov["out/m.luau"].s[1] = 1
@@ -119,19 +119,19 @@ local function testSequentialTests()
 end
 
 local function testHandlerRecordsErrors()
-	local addEventHandler, dispatch = makeDispatcher()
-	local cov = {}
-	local installation = { failure = nil, records = {} }
+	const addEventHandler, dispatch = makeDispatcher()
+	const cov = {}
+	const installation = { failure = nil, records = {} }
 	PerTestCoverage.install(addEventHandler, function()
 		error("matcher state unavailable")
 	end, function()
 		return cov
 	end, installation)
-	local records = installation.records
+	const records = installation.records
 
 	dispatch({ name = "test_start" })
 	cov["out/m.luau"] = { s = { 1 } }
-	local ok = pcall(dispatch, { name = "test_done" })
+	const ok = pcall(dispatch, { name = "test_done" })
 
 	check(ok, "T4: a throwing identity lookup must not propagate out of the handler")
 	check(#records == 0, "T4: nothing recorded when the identity is unavailable")
@@ -148,16 +148,16 @@ local function testHandlerRecordsErrors()
 end
 
 local function testFailingTestStillRecordsItsDelta()
-	local addEventHandler, dispatch = makeDispatcher()
-	local state = { currentTestName = "Foo > fails", testPath = makeFakeFile() }
-	local cov = {}
-	local installation = { failure = nil, records = {} }
+	const addEventHandler, dispatch = makeDispatcher()
+	const state = { currentTestName = "Foo > fails", testPath = makeFakeFile() }
+	const cov = {}
+	const installation = { failure = nil, records = {} }
 	PerTestCoverage.install(addEventHandler, function()
 		return state
 	end, function()
 		return cov
 	end, installation)
-	local records = installation.records
+	const records = installation.records
 
 	dispatch({ name = "test_start", test = { errors = {} } })
 	cov["out/m.luau"] = { s = { 1 } }
@@ -168,7 +168,7 @@ local function testFailingTestStillRecordsItsDelta()
 end
 
 local function makeCircusState()
-	local eventHandlers: { any } = {}
+	const eventHandlers: { any } = {}
 
 	return {
 		addEventHandler = function(handler: any)
@@ -185,11 +185,11 @@ local function makeCircusState()
 	}
 end
 
-local CIRCUS_STATE_MODULE = { Name = "state" }
+const CIRCUS_STATE_MODULE = { Name = "state" }
 
-local CIRCUS_ROOT_MODULE = { Name = "JestCircus" }
+const CIRCUS_ROOT_MODULE = { Name = "JestCircus" }
 
-local RuntimeClass = {}
+const RuntimeClass = {}
 RuntimeClass.__index = RuntimeClass
 
 function RuntimeClass.new()
@@ -213,8 +213,8 @@ function RuntimeClass:setGlobalsForRuntime(globals: any)
 end
 
 local function runTestFile(matcherState: any, coverage: any, filePath: any, cases: { any })
-	local runtime = RuntimeClass.new()
-	local circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
+	const runtime = RuntimeClass.new()
+	const circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
 	matcherState.testPath = filePath
 
 	runtime:setGlobalsForRuntime({})
@@ -230,8 +230,8 @@ local function runTestFile(matcherState: any, coverage: any, filePath: any, case
 end
 
 local function makeSpecFile(name: string): any
-	local root = makeInstance("game", nil)
-	local replicatedStorage = makeInstance("ReplicatedStorage", root)
+	const root = makeInstance("game", nil)
+	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 
 	return makeInstance(name, replicatedStorage)
 end
@@ -250,20 +250,20 @@ local function armAgainst(coverage: any, matcherState: any, stateModule: any)
 end
 
 local function testInstallsInEveryTestFile()
-	local coverage = {}
-	local matcherState = {}
-	local installation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
+	const coverage = {}
+	const matcherState = {}
+	const installation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
 
-	local first = runTestFile(matcherState, coverage, makeSpecFile("a.spec"), {
+	const first = runTestFile(matcherState, coverage, makeSpecFile("a.spec"), {
 		{ file = "out/a1.luau", name = "a adds" },
 		{ file = "out/a2.luau", name = "a subtracts" },
 	})
-	local second = runTestFile(matcherState, coverage, makeSpecFile("b.spec"), {
+	const second = runTestFile(matcherState, coverage, makeSpecFile("b.spec"), {
 		{ file = "out/b1.luau", name = "b adds" },
 		{ file = "out/b2.luau", name = "b subtracts" },
 	})
 
-	local records = installation.records
+	const records = installation.records
 	check(installation.failure == nil, "T5: the install took")
 	check(#records == 4, `T5: a record per case across both files, got {#records}`)
 	check(records[1].testCaseId == "a adds", "T5: the first file's first case")
@@ -276,13 +276,13 @@ local function testInstallsInEveryTestFile()
 end
 
 local function testDisarmStopsAttributing()
-	local coverage = {}
-	local matcherState = {}
-	local installation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
+	const coverage = {}
+	const matcherState = {}
+	const installation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
 
 	PerTestCoverage.disarm()
 
-	local circus = runTestFile(matcherState, coverage, makeSpecFile("c.spec"), {
+	const circus = runTestFile(matcherState, coverage, makeSpecFile("c.spec"), {
 		{ file = "out/c1.luau", name = "c adds" },
 	})
 
@@ -291,11 +291,11 @@ local function testDisarmStopsAttributing()
 end
 
 local function testMissingAddEventHandlerIsReported()
-	local coverage = {}
-	local matcherState = {}
-	local installation = armAgainst(coverage, matcherState, CIRCUS_ROOT_MODULE)
+	const coverage = {}
+	const matcherState = {}
+	const installation = armAgainst(coverage, matcherState, CIRCUS_ROOT_MODULE)
 
-	local ok = pcall(runTestFile, matcherState, coverage, makeSpecFile("d.spec"), {
+	const ok = pcall(runTestFile, matcherState, coverage, makeSpecFile("d.spec"), {
 		{ file = "out/d1.luau", name = "d adds" },
 	})
 
@@ -306,16 +306,16 @@ local function testMissingAddEventHandlerIsReported()
 end
 
 local function testProjectsOfOnePackageKeepSeparateAccumulators()
-	local coverage = {}
-	local matcherState = {}
+	const coverage = {}
+	const matcherState = {}
 
-	local firstInstallation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
+	const firstInstallation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
 	runTestFile(matcherState, coverage, makeSpecFile("e.spec"), {
 		{ file = "out/e1.luau", name = "e adds" },
 	})
 
-	local secondInstallation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
-	local secondCircus = runTestFile(matcherState, coverage, makeSpecFile("f.spec"), {
+	const secondInstallation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
+	const secondCircus = runTestFile(matcherState, coverage, makeSpecFile("f.spec"), {
 		{ file = "out/f1.luau", name = "f adds" },
 	})
 

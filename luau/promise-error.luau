@@ -1,17 +1,17 @@
 --!strict
 -- Mirrors @rbxts-js/roblox-shared/src/normalizePromiseError.lua.
-local module = {}
+const module = {}
 
-local MAX_PROMISE_ERROR_DEPTH = 64
+const MAX_PROMISE_ERROR_DEPTH = 64
 
-local PATH_LINE_PREFIX = "^[%w_%.@%-/]+:%d+:%s*"
+const PATH_LINE_PREFIX = "^[%w_%.@%-/]+:%d+:%s*"
 
 local function stripPathLinePrefix(message: string): string
 	if string.find(message, "\n", 1, true) ~= nil then
 		return message
 	end
 
-	local stripped, replacements = string.gsub(message, PATH_LINE_PREFIX, "", 1)
+	const stripped, replacements = string.gsub(message, PATH_LINE_PREFIX, "", 1)
 	if replacements > 0 then
 		return stripped
 	end

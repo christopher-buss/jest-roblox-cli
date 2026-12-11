@@ -1,6 +1,6 @@
 --!nocheck
-local socketUrl = __MODULE__
-local Protocol = __PROTOCOL_MODULE__
+const socketUrl = __MODULE__
+const Protocol = __PROTOCOL_MODULE__
 
 local function checkEqual(actual: any, expected: any, message: string)
 	if actual ~= expected then

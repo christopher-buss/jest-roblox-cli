@@ -1,20 +1,20 @@
 --!strict
-local HttpService = game:GetService("HttpService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local StudioTestService = game:GetService("StudioTestService")
+const HttpService = game:GetService("HttpService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const RunService = game:GetService("RunService")
+const StudioTestService = game:GetService("StudioTestService")
 
-local Envelope = require(script.Parent.shared.envelope)
-local Protocol = require(script.Parent.shared.protocol)
-local FRAME = Protocol.studio.frame
-local PROTOCOL_VERSION = Protocol.studio.protocolVersion
-local RUNNING_WAIT_SECONDS = Protocol.studio.runningWaitSeconds
-local SIDE_CHANNEL_ATTRIBUTE = Protocol.studio.sideChannelAttribute
+const Envelope = require(script.Parent.shared.envelope)
+const Protocol = require(script.Parent.shared.protocol)
+const FRAME = Protocol.studio.frame
+const PROTOCOL_VERSION = Protocol.studio.protocolVersion
+const RUNNING_WAIT_SECONDS = Protocol.studio.runningWaitSeconds
+const SIDE_CHANNEL_ATTRIBUTE = Protocol.studio.sideChannelAttribute
 
-local RUNNING_POLL_SECONDS = 0.05
+const RUNNING_POLL_SECONDS = 0.05
 
 local function waitUntilRunning(): boolean
-	local deadline = os.clock() + RUNNING_WAIT_SECONDS
+	const deadline = os.clock() + RUNNING_WAIT_SECONDS
 	while not RunService:IsRunning() do
 		if os.clock() >= deadline then
 			return false
@@ -54,21 +54,21 @@ if not keyOk or typeof(PluginKey) ~= "string" then
 	PluginKey = nil
 end
 
-local RUN_CLAIM_ATTRIBUTE = "JestRobloxRunClaimed"
+const RUN_CLAIM_ATTRIBUTE = "JestRobloxRunClaimed"
 
-local MISMATCH_DEFER_SECONDS = 3
+const MISMATCH_DEFER_SECONDS = 3
 
-local HOST_READY_TIMEOUT_SECONDS = 10
+const HOST_READY_TIMEOUT_SECONDS = 10
 
-local HOST_READY_ATTRIBUTE = Protocol.studio.vmHostReadyAttribute
+const HOST_READY_ATTRIBUTE = Protocol.studio.vmHostReadyAttribute
 
-local NIL_RELAY_WAIT_SECONDS = Protocol.studio.nilRelayWaitSeconds
-local ARGS_WAIT_SECONDS = 5
+const NIL_RELAY_WAIT_SECONDS = Protocol.studio.nilRelayWaitSeconds
+const ARGS_WAIT_SECONDS = 5
 
 local sideChannel: any = nil
-local rawSideChannel = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
+const rawSideChannel = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
 if typeof(rawSideChannel) == "string" then
-	local decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, rawSideChannel)
+	const decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, rawSideChannel)
 	if decodeOk and typeof(decoded) == "table" then
 		sideChannel = decoded
 	end
@@ -88,7 +88,7 @@ end
 local hostSocket: any = nil
 local hasNilRelay = false
 if sideChannel ~= nil then
-	local connectOk, socket = pcall(function()
+	const connectOk, socket = pcall(function()
 		return HttpService:CreateWebStreamClient(
 			Enum.WebStreamClientType.WebSocket,
 			{ Url = sideChannel.url }
@@ -103,7 +103,7 @@ if sideChannel ~= nil then
 			}))
 		end)
 		socket.MessageReceived:Connect(function(data: string)
-			local frameOk, frame = pcall(HttpService.JSONDecode, HttpService, data)
+			const frameOk, frame = pcall(HttpService.JSONDecode, HttpService, data)
 			if
 				frameOk
 				and typeof(frame) == "table"
@@ -122,14 +122,14 @@ local usesSideChannel = false
 
 -- The CLI rejects a reply with no protocolVersion echo as a stale plugin.
 local function endTest(jestOutput: string, gameOutput: string?): ()
-	local result = {
+	const result = {
 		jestOutput = jestOutput,
 		gameOutput = gameOutput or "[]",
 		protocolVersion = PROTOCOL_VERSION,
 		pluginKey = PluginKey,
 		pluginVersion = PluginVersion,
 	}
-	local ok, endErr = pcall(function()
+	const ok, endErr = pcall(function()
 		if usesSideChannel then
 			result.type = FRAME.results
 			result.requestId = sideChannel.requestId
@@ -148,7 +148,7 @@ local function endWithError(err: string): ()
 end
 
 local testArgs = StudioTestService:GetTestArgs()
-local argsDeadline = os.clock()
+const argsDeadline = os.clock()
 	+ if hostSocket ~= nil then NIL_RELAY_WAIT_SECONDS else ARGS_WAIT_SECONDS
 while testArgs == nil and not hasNilRelay and os.clock() < argsDeadline do
 	task.wait(0.1)
@@ -166,16 +166,16 @@ if typeof(testArgs) ~= "table" or testArgs.test ~= true then
 	return
 end
 
-local clientVersion = if typeof(testArgs.protocolVersion) == "number"
+const clientVersion = if typeof(testArgs.protocolVersion) == "number"
 	then testArgs.protocolVersion
 	else nil
-local requestedKey = if typeof(testArgs.pluginKey) == "string" then testArgs.pluginKey else nil
+const requestedKey = if typeof(testArgs.pluginKey) == "string" then testArgs.pluginKey else nil
 local mismatchMessage: string? = nil
 if clientVersion ~= PROTOCOL_VERSION then
 	mismatchMessage =
 		`Studio plugin protocol version mismatch: plugin v{PROTOCOL_VERSION} ({PluginVersion}), CLI v{clientVersion}. Update the jest-roblox Studio plugin to match the CLI.`
 elseif requestedKey ~= nil and requestedKey ~= PluginKey then
-	local thisCopy = PluginKey or `manually installed {PluginVersion}`
+	const thisCopy = PluginKey or `manually installed {PluginVersion}`
 	mismatchMessage =
 		`Studio plugin key mismatch: the CLI asked for plugin {requestedKey}, but no copy with that key answered (this copy: {thisCopy}). The CLI's managed plugin did not load.`
 end
@@ -183,7 +183,7 @@ end
 if mismatchMessage ~= nil then
 	-- `EndTest` is first-past-the-post: defer to a copy that can serve the run
 	-- before reporting, or a stale copy's refusal wins.
-	local deadline = os.clock() + MISMATCH_DEFER_SECONDS
+	const deadline = os.clock() + MISMATCH_DEFER_SECONDS
 	repeat
 		if ReplicatedStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil then
 			return
@@ -201,7 +201,7 @@ end
 ReplicatedStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
 ReplicatedStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
 
-local loadStringEnabled = pcall(function()
+const loadStringEnabled = pcall(function()
 	loadstring("return true")
 end)
 
@@ -210,7 +210,7 @@ if not loadStringEnabled then
 	return
 end
 
-local VmParallel = require(script.Parent.shared["vm-parallel"])
+const VmParallel = require(script.Parent.shared["vm-parallel"])
 
 local function encode(value: any): string
 	return HttpService:JSONEncode(value)
@@ -219,22 +219,22 @@ end
 -- Level-triggered: readiness is an attribute, so a host that bound before this
 -- runs is still seen. Sorted by name so slice 1 always lands on host1.
 local function collectReadyHosts(limit: number): { Actor }
-	local folder = script.Parent:FindFirstChild("vmHosts")
+	const folder = script.Parent:FindFirstChild("vmHosts")
 	if folder == nil then
 		return {}
 	end
 
-	local ready: { Actor } = {}
-	local deadline = os.clock() + HOST_READY_TIMEOUT_SECONDS
+	const ready: { Actor } = {}
+	const deadline = os.clock() + HOST_READY_TIMEOUT_SECONDS
 	repeat
 		table.clear(ready)
-		local children = folder:GetChildren()
+		const children = folder:GetChildren()
 		table.sort(children, function(left: Instance, right: Instance): boolean
 			return left.Name < right.Name
 		end)
 
 		for _, child in children do
-			local hostScript = child:FindFirstChild("runner")
+			const hostScript = child:FindFirstChild("runner")
 			if
 				child:IsA("Actor")
 				and hostScript ~= nil
@@ -267,11 +267,11 @@ type HostExchange = {
 -- The main thread waits: `StudioTestService:EndTest` fails when called from
 -- inside the BindableEvent handler.
 local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
-	local results = script.Parent.vmHosts.results :: BindableEvent
-	local received: { [number]: any } = {}
+	const results = script.Parent.vmHosts.results :: BindableEvent
+	const received: { [number]: any } = {}
 	local receivedCount = 0
-	local connection = results.Event:Connect(function(...: any)
-		local index, answer = exchange.readAnswer(...)
+	const connection = results.Event:Connect(function(...: any)
+		const index, answer = exchange.readAnswer(...)
 		if index ~= nil and received[index] == nil then
 			received[index] = answer
 			receivedCount += 1
@@ -282,7 +282,7 @@ local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
 		exchange.hosts[hostIndex]:SendMessage(exchange.message, exchange.payloadFor(slice))
 	end
 
-	local deadline = os.clock() + exchange.waitSeconds
+	const deadline = os.clock() + exchange.waitSeconds
 	while receivedCount < exchange.expected and os.clock() < deadline do
 		task.wait(0.05)
 	end
@@ -292,19 +292,19 @@ local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
 end
 
 local function missingError(waitSeconds: number): string
-	local seconds = string.format("%.0f", waitSeconds)
+	const seconds = string.format("%.0f", waitSeconds)
 	return `The VM host running this project stopped answering (timed out after {seconds}s)`
 end
 
 -- A host past the deadline is still running, so it takes no further package,
 -- and answers carry their batch number so a late one cannot fill this batch.
 local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
-	local waitSeconds = VmParallel.resolveHostDeadlineSeconds(runBudgetMs)
-	local live = table.clone(hosts)
+	const waitSeconds = VmParallel.resolveHostDeadlineSeconds(runBudgetMs)
+	const live = table.clone(hosts)
 	local batch = 0
 
 	local function failAll(entries: { any }, message: string): { any }
-		local failed = {}
+		const failed = {}
 		for index, entry in entries do
 			failed[index] =
 				VmParallel.workspaceErrorEntry(entry, { encode = encode, message = message })
@@ -322,14 +322,14 @@ local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 		end
 
 		batch += 1
-		local current = batch
-		local slices = VmParallel.planSlices({ configCount = #entries, hostCount = #live })
-		local received = exchangeWithHosts({
+		const current = batch
+		const slices = VmParallel.planSlices({ configCount = #entries, hostCount = #live })
+		const received = exchangeWithHosts({
 			expected = #entries,
 			hosts = live,
 			message = "runStaged",
 			payloadFor = function(slice)
-				local sliceEntries = {}
+				const sliceEntries = {}
 				for _, index in slice do
 					table.insert(sliceEntries, entries[index])
 				end
@@ -343,8 +343,8 @@ local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 			waitSeconds = waitSeconds,
 		})
 
-		local ordered = failAll(entries, missingError(waitSeconds))
-		local stuck: { [Actor]: true } = {}
+		const ordered = failAll(entries, missingError(waitSeconds))
+		const stuck: { [Actor]: true } = {}
 		for hostIndex, slice in slices do
 			for _, index in slice do
 				if received[index] == nil then
@@ -366,7 +366,7 @@ local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 end
 
 if testArgs.workspace ~= nil then
-	local embeddedOk, EmbeddedRunner =
+	const embeddedOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
 	if not embeddedOk then
 		endWithError(`Failed to require shared.staging.embedded-runner: {tostring(EmbeddedRunner)}`)
@@ -374,12 +374,12 @@ if testArgs.workspace ~= nil then
 	end
 
 	local fanOut = nil
-	local vmParallel = testArgs.workspace.vmParallel
-	local hostLimit = if typeof(vmParallel) == "number"
+	const vmParallel = testArgs.workspace.vmParallel
+	const hostLimit = if typeof(vmParallel) == "number"
 		then math.min(vmParallel, EmbeddedRunner.largestPackageSize(testArgs.workspace.entries))
 		else 0
 	if hostLimit > 1 then
-		local hosts = collectReadyHosts(hostLimit)
+		const hosts = collectReadyHosts(hostLimit)
 		if #hosts > 0 then
 			fanOut = fanOutToHosts(hosts, testArgs.workspace.runBudgetMs)
 		else
@@ -387,7 +387,7 @@ if testArgs.workspace ~= nil then
 		end
 	end
 
-	local runOk, entriesOrErr, outcome =
+	const runOk, entriesOrErr, outcome =
 		pcall(EmbeddedRunner.runEmbedded, script, testArgs.workspace, fanOut)
 	if not runOk then
 		endWithError(`EmbeddedRunner.runEmbedded threw: {tostring(entriesOrErr)}`)
@@ -399,54 +399,54 @@ if testArgs.workspace ~= nil then
 end
 
 if testArgs.configs == nil then
-	local keysOk, keys = pcall(HttpService.JSONEncode, HttpService, testArgs)
+	const keysOk, keys = pcall(HttpService.JSONEncode, HttpService, testArgs)
 	endWithError(`testArgs.configs is nil. Keys: {(if keysOk then keys else "<unencodable>")}`)
 	return
 end
 
-local configs = {}
-local runtimeStubMounts: { { string } } = {}
+const configs = {}
+const runtimeStubMounts: { { string } } = {}
 for index, entry in testArgs.configs do
 	configs[index] = entry.config
 	runtimeStubMounts[index] = entry.runtimeStubMounts or {}
 end
 
-local requireOk, Runner = pcall(require, script.Parent.shared.runner)
+const requireOk, Runner = pcall(require, script.Parent.shared.runner)
 if not requireOk then
 	endWithError(`Failed to require shared.runner: {tostring(Runner)}`)
 	return
 end
 
-local stubHooksOk, StubHooks = pcall(require, script.Parent.shared["runtime-stub-hooks"])
+const stubHooksOk, StubHooks = pcall(require, script.Parent.shared["runtime-stub-hooks"])
 if not stubHooksOk then
 	endWithError(`Failed to require shared.runtime-stub-hooks: {tostring(StubHooks)}`)
 	return
 end
 
-local GameOutputCapture = require(script.Parent.shared["game-output-capture"])
+const GameOutputCapture = require(script.Parent.shared["game-output-capture"])
 
 local function runInVmHosts(requested: number): ({ any }?, string?)
-	local hosts = collectReadyHosts(math.min(requested, #configs))
+	const hosts = collectReadyHosts(math.min(requested, #configs))
 	if #hosts == 0 then
 		warn("[jest-roblox] no parallel VM hosts became ready; running projects sequentially")
 		return nil, nil
 	end
 
-	local stopCapture = GameOutputCapture.start()
+	const stopCapture = GameOutputCapture.start()
 
-	local slices = VmParallel.planSlices({
+	const slices = VmParallel.planSlices({
 		configCount = #configs,
 		hostCount = math.min(requested, #hosts),
 		mounts = runtimeStubMounts,
 	})
 
-	local waitSeconds = VmParallel.resolveHostDeadlineSeconds(testArgs.runBudgetMs)
-	local received = exchangeWithHosts({
+	const waitSeconds = VmParallel.resolveHostDeadlineSeconds(testArgs.runBudgetMs)
+	const received = exchangeWithHosts({
 		expected = #configs,
 		hosts = hosts,
 		message = "run",
 		payloadFor = function(slice)
-			local payload = { configs = {}, indices = slice, runtimeStubMounts = {} }
+			const payload = { configs = {}, indices = slice, runtimeStubMounts = {} }
 			for _, configIndex in slice do
 				table.insert(payload.configs, configs[configIndex])
 				table.insert(payload.runtimeStubMounts, runtimeStubMounts[configIndex] or {})
@@ -467,7 +467,7 @@ local function runInVmHosts(requested: number): ({ any }?, string?)
 		waitSeconds = waitSeconds,
 	})
 
-	local entries = VmParallel.finalizeEntries({
+	const entries = VmParallel.finalizeEntries({
 		configCount = #configs,
 		encode = encode,
 		missingError = missingError(waitSeconds),
@@ -480,9 +480,9 @@ local function runInVmHosts(requested: number): ({ any }?, string?)
 	return entries, stopCapture()
 end
 
-local vmParallel = if typeof(testArgs.vmParallel) == "number" then testArgs.vmParallel else 0
+const vmParallel = if typeof(testArgs.vmParallel) == "number" then testArgs.vmParallel else 0
 if vmParallel > 1 and #configs > 1 then
-	local entries, gameOutput = runInVmHosts(vmParallel)
+	const entries, gameOutput = runInVmHosts(vmParallel)
 	if entries ~= nil then
 		endTest(
 			HttpService:JSONEncode(Envelope.task(entries, { batch = true })),
@@ -492,9 +492,9 @@ if vmParallel > 1 and #configs > 1 then
 	end
 end
 
-local hooks, cleanupAllStubs = StubHooks.create(runtimeStubMounts)
+const hooks, cleanupAllStubs = StubHooks.create(runtimeStubMounts)
 
-local runOk, entriesOrErr = pcall(Runner.runProjects, script, configs, hooks)
+const runOk, entriesOrErr = pcall(Runner.runProjects, script, configs, hooks)
 -- Also clears `_G` when every afterConfig hook already ran, in case one yielded early.
 cleanupAllStubs()
 if not runOk then

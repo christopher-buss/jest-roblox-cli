@@ -1,20 +1,20 @@
 --!strict
-local InstanceResolver = require("./instance-resolver")
-local InterceptWriteable = require("./intercept-writeable")
+const InstanceResolver = require("./instance-resolver")
+const InterceptWriteable = require("./intercept-writeable")
 
 type CapturedMessage = InterceptWriteable.CapturedMessage
 
-local module = {}
+const module = {}
 
 function module.install(jestModule: ModuleScript, buffer: { CapturedMessage }): (() -> ())?
-	local ok, restore = pcall(function(): () -> ()
-		local sharedInstance = InstanceResolver.findRobloxShared(jestModule)
+	const ok, restore = pcall(function(): () -> ()
+		const sharedInstance = InstanceResolver.findRobloxShared(jestModule)
 		assert(sharedInstance, "Could not find RobloxShared")
 
-		local RobloxShared = (require :: any)(sharedInstance)
-		local process = RobloxShared.nodeUtils.process
-		local restoreStdout = InterceptWriteable.intercept(process.stdout, buffer, 0)
-		local restoreStderr = InterceptWriteable.intercept(process.stderr, buffer, 1)
+		const RobloxShared = (require :: any)(sharedInstance)
+		const process = RobloxShared.nodeUtils.process
+		const restoreStdout = InterceptWriteable.intercept(process.stdout, buffer, 0)
+		const restoreStderr = InterceptWriteable.intercept(process.stderr, buffer, 1)
 
 		return function()
 			restoreStdout()

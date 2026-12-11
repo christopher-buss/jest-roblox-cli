@@ -18,10 +18,10 @@ type ArmedEntry = {
 	options: ArmOptions,
 }
 
-local module = {}
+const module = {}
 
-local armedEntries: { [Report]: ArmedEntry } = {}
-local patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+const armedEntries: { [Report]: ArmedEntry } = {}
+const patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function serve(report: Report, entry: ArmedEntry, runtime: any)
 	if entry.installed[runtime] then
@@ -30,9 +30,9 @@ local function serve(report: Report, entry: ArmedEntry, runtime: any)
 
 	entry.installed[runtime] = true
 
-	local ok, err = pcall(function()
-		local circusState = runtime:requireInternalModule(entry.options.circusState)
-		local addEventHandler = circusState.addEventHandler
+	const ok, err = pcall(function()
+		const circusState = runtime:requireInternalModule(entry.options.circusState)
+		const addEventHandler = circusState.addEventHandler
 		assert(
 			typeof(addEventHandler) == "function",
 			"jest-circus circus/state exposes no addEventHandler"
@@ -66,7 +66,7 @@ local function patchRuntimeClass(runtimeClass: any)
 		return
 	end
 
-	local original = runtimeClass.setGlobalsForRuntime
+	const original = runtimeClass.setGlobalsForRuntime
 	assert(typeof(original) == "function", "JestRuntime exposes no setGlobalsForRuntime")
 	patchedRuntimeClasses[runtimeClass] = true
 

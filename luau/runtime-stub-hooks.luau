@@ -1,7 +1,7 @@
 --!strict
-local HttpService = game:GetService("HttpService")
+const HttpService = game:GetService("HttpService")
 
-local module = {}
+const module = {}
 
 export type Hooks = {
 	afterConfig: (cfg: any, index: number) -> (),
@@ -9,7 +9,7 @@ export type Hooks = {
 }
 
 local function findInstance(path: string): Instance
-	local parts = string.split(path, "/")
+	const parts = string.split(path, "/")
 	local current: any = game:FindService(parts[1])
 	assert(current, `service not found: {parts[1]}`)
 	for index = 2, #parts do
@@ -23,27 +23,27 @@ end
 -- `runtimeStubMounts` is parallel to the configs; iterate it, not
 -- `cfg.projects`, or stubs land over user-authored configs.
 function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
-	local sessionKey = `__JEST_ROBLOX_RT_{HttpService:GenerateGUID(false):gsub("-", "")}`
+	const sessionKey = `__JEST_ROBLOX_RT_{HttpService:GenerateGUID(false):gsub("-", "")}`
 	assert(_G[sessionKey] == nil, "Session key collision: re-entrant run detected")
 	_G[sessionKey] = { configs = {} }
 
-	local injectedPerConfig: { [number]: { Instance } } = {}
+	const injectedPerConfig: { [number]: { Instance } } = {}
 
 	local function injectStubsForConfig(cfg: any, configIndex: number, injectionPaths: { string })
-		local sessionTable = _G[sessionKey]
-		local mountConfigs = {}
+		const sessionTable = _G[sessionKey]
+		const mountConfigs = {}
 		sessionTable.configs[configIndex] = mountConfigs
 		-- Register the slot before parenting, so cleanup finds partial stubs.
-		local injected: { Instance } = {}
+		const injected: { Instance } = {}
 		injectedPerConfig[configIndex] = injected
 
 		for mountIndex, projectPath in injectionPaths do
-			local leaf = findInstance(projectPath)
+			const leaf = findInstance(projectPath)
 			assert(
 				leaf:FindFirstChild("jest.config") == nil,
 				`Structural collision: jest.config already exists under {projectPath}. This may be a user-authored config not declared as a string entry, a rojo tree mapping, or a model-file mount.`
 			)
-			local stub = Instance.new("ModuleScript")
+			const stub = Instance.new("ModuleScript")
 			stub.Name = "jest.config"
 			-- Jest sets rootDir on the required table in place, so a shared table
 			-- would pin every mount to the first mount's rootDir.
@@ -61,7 +61,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 	end
 
 	local function cleanupStubsForConfig(configIndex: number)
-		local injected = injectedPerConfig[configIndex]
+		const injected = injectedPerConfig[configIndex]
 		if injected ~= nil then
 			for _, inst in injected do
 				pcall(function()
@@ -72,7 +72,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 			injectedPerConfig[configIndex] = nil
 		end
 
-		local sessionTable = _G[sessionKey]
+		const sessionTable = _G[sessionKey]
 		if sessionTable ~= nil then
 			sessionTable.configs[configIndex] = nil
 		end
@@ -86,7 +86,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 		_G[sessionKey] = nil
 	end
 
-	local hooks: Hooks = {
+	const hooks: Hooks = {
 		beforeConfig = function(cfg: any, index: number)
 			injectStubsForConfig(cfg, index, runtimeStubMounts[index] or {})
 		end,

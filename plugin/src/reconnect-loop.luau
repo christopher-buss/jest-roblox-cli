@@ -18,17 +18,17 @@ export type ReconnectLoop = {
 	stop: (self: ReconnectLoop) -> (),
 }
 
-local ReconnectLoop = {}
+const ReconnectLoop = {}
 
 function ReconnectLoop.new(options: Options): ReconnectLoop
 	local nextDelay = options.initialDelay
 	local current: { settled: boolean }? = nil
 	local pending: thread? = nil
-	local loop = {} :: ReconnectLoop
+	const loop = {} :: ReconnectLoop
 
 	local function dial(): ()
 		pending = nil
-		local token = { settled = false }
+		const token = { settled = false }
 		current = token
 
 		options.connect({
@@ -38,7 +38,7 @@ function ReconnectLoop.new(options: Options): ReconnectLoop
 				end
 
 				token.settled = true
-				local delay = nextDelay
+				const delay = nextDelay
 				nextDelay = math.min(nextDelay * 2, options.maxDelay)
 				pending = options.delay(delay, dial)
 			end,

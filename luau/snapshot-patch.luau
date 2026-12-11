@@ -1,11 +1,11 @@
 --!strict
-local CoreScriptSyncService = require("./mock/CoreScriptSyncService")
-local InstanceResolver = require("./instance-resolver")
+const CoreScriptSyncService = require("./mock/CoreScriptSyncService")
+const InstanceResolver = require("./instance-resolver")
 
-local module = {}
+const module = {}
 
 function module.createMockGetDataModelService(snapshotWrites: { [string]: string })
-	local FileSystemService = require("./mock/FileSystemService")(snapshotWrites)
+	const FileSystemService = require("./mock/FileSystemService")(snapshotWrites)
 
 	return function(service: string): any
 		if service == "FileSystemService" then
@@ -16,9 +16,9 @@ function module.createMockGetDataModelService(snapshotWrites: { [string]: string
 			return CoreScriptSyncService
 		end
 
-		local success, result = pcall(function()
-			local service_ = game:GetService(service)
-			local _ = service_.Name
+		const success, result = pcall(function()
+			const service_ = game:GetService(service)
+			const _ = service_.Name
 			return service_
 		end)
 
@@ -34,42 +34,42 @@ export type PatchState = {
 }
 
 function module.patch(jestModule: ModuleScript, snapshotWrites: { [string]: string }): PatchState?
-	local mockGetDataModelService = module.createMockGetDataModelService(snapshotWrites)
+	const mockGetDataModelService = module.createMockGetDataModelService(snapshotWrites)
 
-	local robloxSharedInstance = InstanceResolver.findRobloxShared(jestModule)
+	const robloxSharedInstance = InstanceResolver.findRobloxShared(jestModule)
 	if not robloxSharedInstance then
 		warn("Could not find RobloxShared; snapshot support unavailable")
 		return nil
 	end
 
-	local robloxSharedExports = (require :: any)(robloxSharedInstance)
-	local originalGetDataModelService = robloxSharedExports.getDataModelService
+	const robloxSharedExports = (require :: any)(robloxSharedInstance)
+	const originalGetDataModelService = robloxSharedExports.getDataModelService
 	robloxSharedExports.getDataModelService = mockGetDataModelService
 
 	-- Snapshot before the JestRuntime lookup: workspace patch cycles share
 	-- RobloxShared, so a throw would leak the mock as the next "original".
-	local partialState: PatchState = {
+	const partialState: PatchState = {
 		robloxSharedExports = robloxSharedExports,
 		originalGetDataModelService = originalGetDataModelService,
 		Runtime = nil,
 		originalRequireInternalModule = nil,
 	}
 
-	local ok, err = pcall(function()
-		local getDataModelServiceChild = robloxSharedInstance:FindFirstChild("getDataModelService")
+	const ok, err = pcall(function()
+		const getDataModelServiceChild = robloxSharedInstance:FindFirstChild("getDataModelService")
 
-		local jestRuntimeModule =
+		const jestRuntimeModule =
 			InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
 		if not jestRuntimeModule then
 			warn("Could not find JestRuntime; snapshot interception unavailable")
 			return
 		end
 
-		local Runtime = (require :: any)(jestRuntimeModule)
-		local originalRequireInternalModule = Runtime.requireInternalModule
+		const Runtime = (require :: any)(jestRuntimeModule)
+		const originalRequireInternalModule = Runtime.requireInternalModule
 
 		Runtime.requireInternalModule = function(self: any, from: any, to: any, ...): any
-			local target = if to ~= nil then to else from
+			const target = if to ~= nil then to else from
 			if
 				getDataModelServiceChild
 				and typeof(target) == "Instance"

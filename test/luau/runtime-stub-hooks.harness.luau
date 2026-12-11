@@ -11,7 +11,7 @@ local function check(condition: boolean, message: string)
 end
 
 local function makeInstance(name: string, parent: any): any
-	local instance = { Name = name, children = {}, isFakeInstance = true }
+	const instance = { Name = name, children = {}, isFakeInstance = true }
 
 	function instance.FindFirstChild(self, childName)
 		return self.children[childName]
@@ -86,12 +86,12 @@ Instance = {
 	end,
 }
 
-local _G = {}
+const _G = {}
 
-local RuntimeStubHooks = __MODULE__
+const RuntimeStubHooks = __MODULE__
 
 local function requireStub(stub: any): any
-	local key, rest = string.match(stub.Source, '^return _G%["([^"]+)"%](.*)$')
+	const key, rest = string.match(stub.Source, '^return _G%["([^"]+)"%](.*)$')
 	check(key ~= nil, `unrecognised stub source: {stub.Source}`)
 	local value = _G[key]
 	for kind, token in string.gmatch(rest, "([%.%[])([%w_]+)") do
@@ -102,7 +102,7 @@ local function requireStub(stub: any): any
 end
 
 local function readConfigFileAndSetRootDir(stub: any): any
-	local config = requireStub(stub)
+	const config = requireStub(stub)
 	if type(config.rootDir) ~= "table" or not config.rootDir.isFakeInstance then
 		config.rootDir = stub.Parent
 	end
@@ -111,15 +111,15 @@ local function readConfigFileAndSetRootDir(stub: any): any
 end
 
 do
-	local shared, server = makeTree()
-	local hooks, cleanupAll = RuntimeStubHooks.create({
+	const shared, server = makeTree()
+	const hooks, cleanupAll = RuntimeStubHooks.create({
 		{ "ReplicatedStorage/shared", "ReplicatedStorage/server" },
 	})
-	local cfg = { testMatch = { "**/*.spec" } }
+	const cfg = { testMatch = { "**/*.spec" } }
 	hooks.beforeConfig(cfg, 1)
 
-	local sharedConfig = readConfigFileAndSetRootDir(shared:FindFirstChild("jest.config"))
-	local serverConfig = readConfigFileAndSetRootDir(server:FindFirstChild("jest.config"))
+	const sharedConfig = readConfigFileAndSetRootDir(shared:FindFirstChild("jest.config"))
+	const serverConfig = readConfigFileAndSetRootDir(server:FindFirstChild("jest.config"))
 	check(sharedConfig.rootDir == shared, "shared stub rootDir is not its mount")
 	check(serverConfig.rootDir == server, "server stub rootDir is not its mount")
 	check(serverConfig.testMatch == cfg.testMatch, "stub config lost session fields")
@@ -131,16 +131,16 @@ do
 end
 
 do
-	local shared, server = makeTree()
-	local userRoot = makeInstance("userRoot", nil)
-	local hooks, cleanupAll = RuntimeStubHooks.create({
+	const shared, server = makeTree()
+	const userRoot = makeInstance("userRoot", nil)
+	const hooks, cleanupAll = RuntimeStubHooks.create({
 		{ "ReplicatedStorage/shared", "ReplicatedStorage/server" },
 	})
-	local cfg = { rootDir = userRoot }
+	const cfg = { rootDir = userRoot }
 	hooks.beforeConfig(cfg, 1)
 
-	local sharedConfig = readConfigFileAndSetRootDir(shared:FindFirstChild("jest.config"))
-	local serverConfig = readConfigFileAndSetRootDir(server:FindFirstChild("jest.config"))
+	const sharedConfig = readConfigFileAndSetRootDir(shared:FindFirstChild("jest.config"))
+	const serverConfig = readConfigFileAndSetRootDir(server:FindFirstChild("jest.config"))
 	check(sharedConfig.rootDir == userRoot, "user rootDir overwritten on shared")
 	check(serverConfig.rootDir == userRoot, "user rootDir overwritten on server")
 	cleanupAll()

@@ -5,12 +5,12 @@ type HitTableByFile = { [string]: FileHitCounts }
 type FileStatementDelta = { s: { number } }
 type CoverageDeltaByFile = { [string]: FileStatementDelta }
 
-local module = {}
+const module = {}
 
 function module.snapshot(coverage: HitTableByFile): HitTableByFile
-	local baseline: HitTableByFile = {}
+	const baseline: HitTableByFile = {}
 	for fileKey, fileHitCounts in coverage do
-		local statementCounts: { number } = {}
+		const statementCounts: { number } = {}
 		for statementId, hitCount in fileHitCounts.s do
 			statementCounts[statementId] = hitCount
 		end
@@ -22,13 +22,13 @@ function module.snapshot(coverage: HitTableByFile): HitTableByFile
 end
 
 function module.diff(before: HitTableByFile, after: HitTableByFile): CoverageDeltaByFile
-	local delta: CoverageDeltaByFile = {}
+	const delta: CoverageDeltaByFile = {}
 	for fileKey, afterCounts in after do
-		local beforeCounts = before[fileKey]
-		local coveredStatementIds: { number } = {}
+		const beforeCounts = before[fileKey]
+		const coveredStatementIds: { number } = {}
 
 		for statementId, afterHitCount in afterCounts.s do
-			local beforeHitCount = if beforeCounts then beforeCounts.s[statementId] or 0 else 0
+			const beforeHitCount = if beforeCounts then beforeCounts.s[statementId] or 0 else 0
 			if afterHitCount > beforeHitCount then
 				table.insert(coveredStatementIds, statementId)
 			end

@@ -1,5 +1,5 @@
 --!nocheck
-local ReconnectLoop = __MODULE__
+const ReconnectLoop = __MODULE__
 
 local function fail(message: string)
 	error(message, 0)
@@ -12,12 +12,12 @@ local function checkEqual(actual: any, expected: any, message: string)
 end
 
 local function makeScheduler()
-	local pending: { { callback: () -> (), cancelled: boolean, delay: number } } = {}
+	const pending: { { callback: () -> (), cancelled: boolean, delay: number } } = {}
 
-	local scheduler = {}
+	const scheduler = {}
 
 	function scheduler.delay(seconds: number, callback: () -> ()): any
-		local entry = { delay = seconds, callback = callback, cancelled = false }
+		const entry = { delay = seconds, callback = callback, cancelled = false }
 		table.insert(pending, entry)
 		return entry
 	end
@@ -27,7 +27,7 @@ local function makeScheduler()
 	end
 
 	function scheduler.live(): { any }
-		local live = {}
+		const live = {}
 		for _, entry in pending do
 			if not entry.cancelled then
 				table.insert(live, entry)
@@ -38,9 +38,9 @@ local function makeScheduler()
 	end
 
 	function scheduler.fire()
-		local live = scheduler.live()
+		const live = scheduler.live()
 		checkEqual(#live, 1, "pending attempts before fire")
-		local entry = live[1]
+		const entry = live[1]
 		table.remove(pending, table.find(pending, entry))
 		entry.callback()
 	end
@@ -49,9 +49,9 @@ local function makeScheduler()
 end
 
 local function makeLoop()
-	local scheduler = makeScheduler()
-	local attempts: { any } = {}
-	local loop = ReconnectLoop.new({
+	const scheduler = makeScheduler()
+	const attempts: { any } = {}
+	const loop = ReconnectLoop.new({
 		initialDelay = 0.1,
 		maxDelay = 5,
 		delay = scheduler.delay,
@@ -65,14 +65,14 @@ local function makeLoop()
 end
 
 local function testBackoffGrowsToCap()
-	local loop, scheduler, attempts = makeLoop()
+	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 	checkEqual(#attempts, 1, "start connects at once")
 
-	local expected = { 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 5, 5 }
+	const expected = { 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 5, 5 }
 	for index, delay in expected do
 		attempts[#attempts].failed()
-		local live = scheduler.live()
+		const live = scheduler.live()
 		checkEqual(#live, 1, `pending attempts after failure {index}`)
 		checkEqual(live[1].delay, delay, `delay after failure {index}`)
 		scheduler.fire()
@@ -81,7 +81,7 @@ local function testBackoffGrowsToCap()
 end
 
 local function testOneAttemptFailingTwiceSchedulesOnce()
-	local loop, scheduler, attempts = makeLoop()
+	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 
 	attempts[1].failed()
@@ -94,7 +94,7 @@ local function testOneAttemptFailingTwiceSchedulesOnce()
 end
 
 local function testOpenedResetsDelay()
-	local loop, scheduler, attempts = makeLoop()
+	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 
 	attempts[1].failed()
@@ -107,7 +107,7 @@ local function testOpenedResetsDelay()
 end
 
 local function testStopHaltsAndStartResumes()
-	local loop, scheduler, attempts = makeLoop()
+	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 
 	attempts[1].failed()

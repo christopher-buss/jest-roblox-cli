@@ -169,8 +169,8 @@ describe(evaluateWithLuteAsync, () => {
 
 		const source = invocations[1]!.files[0]!;
 
-		expect(source).toContain(`local VALUE_SENTINEL = "${VALUE}"`);
-		expect(source).toContain(`local ERROR_SENTINEL = "${ERROR}"`);
+		expect(source).toContain(`const VALUE_SENTINEL = "${VALUE}"`);
+		expect(source).toContain(`const ERROR_SENTINEL = "${ERROR}"`);
 		expect(source).not.toMatch(/__[A-Z_]+__/);
 	});
 
