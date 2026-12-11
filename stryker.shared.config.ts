@@ -10,11 +10,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
-/** The name of the ignorer that skips assert messages. */
 const ASSERT_MESSAGE_IGNORER = "assert-message";
-/** The name of the ignorer that skips `import.meta.main` blocks. */
 const ENTRY_POINT_IGNORER = "entry-point";
-/** The name of the ignorer that skips static ArkType definitions. */
 const ARKTYPE_STATIC_SCHEMA_IGNORER = "arktype-static-schema";
 
 const HELPER_FOLDER = /^\.\/(test\/helpers\/[^/]+)\//;
@@ -111,12 +108,20 @@ const manifestSchema = type({
 	"exports?": { "[string]": type("string").or({ "+": "ignore", "source?": "string" }) },
 });
 
-function readHelperFolders(manifestPath: string): Array<string> {
-	if (!existsSync(manifestPath)) {
+/** Reads the package manifest for a shared config. */
+export interface ManifestFileSystem {
+	/** Whether the manifest exists. */
+	existsSync(path: string): boolean;
+	/** The manifest contents as UTF-8. */
+	readFileSync(path: string, encoding: "utf8"): string;
+}
+
+function readHelperFolders(manifestPath: string, fileSystem: ManifestFileSystem): Array<string> {
+	if (!fileSystem.existsSync(manifestPath)) {
 		return [];
 	}
 
-	const manifest = manifestSchema(JSON.parse(readFileSync(manifestPath, "utf8")));
+	const manifest = manifestSchema(JSON.parse(fileSystem.readFileSync(manifestPath, "utf8")));
 	if (manifest instanceof type.errors) {
 		throw new Error(`Invalid manifest ${manifestPath}: ${manifest.summary}`);
 	}
@@ -128,13 +133,6 @@ function readHelperFolders(manifestPath: string): Array<string> {
 	});
 	return [...new Set(folders)];
 }
-
-/** The mutate globs for the package's exported test helper folders. */
-const helperMutate = readHelperFolders(join(process.cwd(), "package.json")).flatMap((folder) => [
-	`${folder}/**/*.ts`,
-	`!${folder}/**/*.spec.ts`,
-	`!${folder}/**/*.spec-d.ts`,
-]);
 
 /**
  * Stryker's plugin loader reads this export by name.
@@ -220,8 +218,7 @@ export function vitestOptions(configFile: string): VitestRunnerOptions {
 	return { configFile, mutantTimeout: 100, project: ["unit"], reuseWorkers: true };
 }
 
-/** Stryker options every project's config starts from. */
-export const sharedConfig: PartialStrykerOptions = {
+const BASE_CONFIG = {
 	checkers: ["typescript"],
 	concurrency: "75%",
 	coverageAnalysis: "perTest",
@@ -248,7 +245,6 @@ export const sharedConfig: PartialStrykerOptions = {
 		"!src/**/*.test-d.ts",
 		"!src/**/*.bench.ts",
 		"!src/**/*.d.ts",
-		...helperMutate,
 	],
 	plugins: [
 		"@stryker-mutator/vitest-runner",
@@ -257,8 +253,38 @@ export const sharedConfig: PartialStrykerOptions = {
 	],
 	reporters: ["html", "clear-text", "progress", "json"],
 	testRunner: "vitest",
-	thresholds: { break: scopedBreak(100), high: 100, low: 100 },
+	thresholds: { high: 100, low: 100 },
 	timeoutMS: 2000,
 } satisfies PartialStrykerOptions;
+
+const NODE_FILE_SYSTEM = { existsSync, readFileSync } satisfies ManifestFileSystem;
+
+/**
+ * Creates the shared Stryker options for a package manifest.
+ *
+ * @param manifestPath - Path to the package.json that lists the helper exports.
+ * @param fileSystem - File system used to read the manifest. Defaults to Node.
+ * @returns The shared Stryker options with mutate globs for exported helpers.
+ */
+export function createSharedConfig(
+	manifestPath: string,
+	fileSystem: ManifestFileSystem = NODE_FILE_SYSTEM,
+): PartialStrykerOptions {
+	const config = structuredClone(BASE_CONFIG);
+	for (const folder of readHelperFolders(manifestPath, fileSystem)) {
+		config.mutate.push(
+			`${folder}/**/*.ts`,
+			`!${folder}/**/*.spec.ts`,
+			`!${folder}/**/*.spec-d.ts`,
+		);
+	}
+
+	return { ...config, thresholds: { ...config.thresholds, break: scopedBreak(100) } };
+}
+
+/** Stryker options every project's config starts from. */
+export const sharedConfig: PartialStrykerOptions = createSharedConfig(
+	join(process.cwd(), "package.json"),
+);
 
 export { type PartialStrykerOptions } from "@stryker-mutator/api/core";
