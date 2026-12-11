@@ -2,7 +2,7 @@ import { precompile } from "@ark/aot/unplugin";
 
 import { defineConfig, mergeConfig } from "vitest/config";
 
-import { sharedConfig, unitProject } from "../../vitest.shared.ts";
+import { integrationProject, sharedConfig, unitProject } from "../../vitest.shared.ts";
 
 const setupFiles = ["./test/setup/load-fetch.ts"];
 
@@ -43,9 +43,14 @@ export default mergeConfig(
 						},
 					},
 				},
+				integrationProject,
 				{
 					extends: true,
-					test: { name: "integration", include: ["test/integration/**/*.spec.ts"] },
+					test: { name: "contract", include: ["test/contract/**/*.spec.ts"] },
+				},
+				{
+					extends: true,
+					test: { name: "e2e", include: ["test/e2e/**/*.spec.ts"] },
 				},
 			],
 		},

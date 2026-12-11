@@ -1,16 +1,21 @@
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
+
 import buffer from "node:buffer";
 import path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import { createPlacePayload, readPlaceFile } from "./file-system.ts";
+import { describePlaceFileContract } from "#test/helpers/contract/place-file.ts";
+import { createPlacePayload } from "./file-system.ts";
+
+describePlaceFileContract("memfs", (_context, bytes) => {
+	const { fileSystem } = createMemoryFileSystem();
+	const filePath = path.resolve("test.rbxl");
+	fileSystem.mkdirSync(path.dirname(filePath), { recursive: true });
+	fileSystem.writeFileSync(filePath, bytes);
+	return { filePath, readFile: fileSystem.readFileSync };
+});
 
 describe("place file adapter", () => {
-	it("should read a file as raw bytes", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(readPlaceFile(import.meta.filename)).toBeInstanceOf(buffer.Buffer);
-	});
-
 	it.for([
 		{ name: "game.RBXLX", format: "rbxlx" },
 		{ name: "game.rbxl", format: "rbxl" },

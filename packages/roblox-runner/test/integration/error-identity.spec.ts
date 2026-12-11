@@ -87,11 +87,15 @@ describe("public error identity", () => {
 
 	it("should reject an unanswered task with a TaskStallError that recovers the same task", async ({
 		expect,
+		onTestFinished,
 	}) => {
 		expect.assertions(4);
 
 		let clock = 1_000_000;
-		vi.spyOn(Date, "now").mockImplementation(() => clock);
+		const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+		onTestFinished(() => {
+			now.mockRestore();
+		});
 		const http = createFakeHttpClient();
 		http.mockResponse({ body: taskBody("QUEUED"), status: 200 });
 		http.mockResponse({ body: taskBody("PROCESSING"), status: 200 });
