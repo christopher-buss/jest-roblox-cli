@@ -7,7 +7,7 @@ const WARNING_NEEDLE = "Infinite yield possible"
 const ABORT_PREFIX = "Infinite yield detected, aborting tests: "
 const MESSAGE_WARNING = Enum.MessageType.MessageWarning
 
-local function withNote(message: string, note: (() -> string)?): string
+const function withNote(message: string, note: (() -> string)?): string
 	if note == nil then
 		return message
 	end
@@ -37,7 +37,7 @@ function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
 	local waiting: thread? = nil
 	local expiredSeconds: number? = nil
 
-	local function wake()
+	const function wake()
 		const parked = waiting
 		waiting = nil
 		if parked ~= nil then

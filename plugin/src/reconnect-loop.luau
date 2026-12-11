@@ -26,7 +26,7 @@ function ReconnectLoop.new(options: Options): ReconnectLoop
 	local pending: thread? = nil
 	const loop = {} :: ReconnectLoop
 
-	local function dial(): ()
+	const function dial(): ()
 		pending = nil
 		const token = { settled = false }
 		current = token

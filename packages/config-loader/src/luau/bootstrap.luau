@@ -16,7 +16,7 @@ type Place = {
 	parentIsList: boolean,
 }
 
-local function toJson(
+const function toJson(
 	value: unknown,
 	place: Place,
 	seen: { [any]: boolean }
@@ -101,7 +101,7 @@ local function toJson(
 	return result, nil
 end
 
-local function fromJson(value: any): any
+const function fromJson(value: any): any
 	if value == json.null then
 		return nil
 	end
@@ -120,20 +120,20 @@ local function fromJson(value: any): any
 	return result
 end
 
-local function report(payload: string)
+const function report(payload: string)
 	print(`\n{payload}`)
 end
 
-local function reportError(failure: { [string]: any })
+const function reportError(failure: { [string]: any })
 	report(ERROR_SENTINEL .. json.serialize(failure))
 end
 
-local function serializeFailure(problem: Unserializable): { [string]: any }
+const function serializeFailure(problem: Unserializable): { [string]: any }
 	const kind = if problem.functionInList then "list-function" else "serialize"
 	return { kind = kind, path = problem.path, type = problem.type }
 end
 
-local function evaluate(config: any)
+const function evaluate(config: any)
 	const functions: { KeyPath } = {}
 	const value, problem = toJson(config, {
 		belowList = false,
@@ -153,7 +153,7 @@ local function evaluate(config: any)
 	report(VALUE_SENTINEL .. json.serialize(value))
 end
 
-local function callFunctions(config: any, callsFile: string)
+const function callFunctions(config: any, callsFile: string)
 	const calls = json.deserialize(fs.readFileToString(callsFile)) :: { any }
 	const results = {}
 	for _, call in calls do

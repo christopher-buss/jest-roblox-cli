@@ -47,19 +47,19 @@ const connections: { RBXScriptConnection } = {}
 const _print = print
 const _warn = warn
 
-local function print(...: any): ()
+const function print(...: any): ()
 	if IsDebug then
 		_print("[jest-roblox]", ...)
 	end
 end
 
-local function warn(...: any): ()
+const function warn(...: any): ()
 	if IsDebug then
 		_warn("[jest-roblox]", ...)
 	end
 end
 
-local function clearConnections(): ()
+const function clearConnections(): ()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -67,7 +67,7 @@ local function clearConnections(): ()
 	table.clear(connections)
 end
 
-local function disconnect(): ()
+const function disconnect(): ()
 	clearConnections()
 
 	if ws then
@@ -79,7 +79,7 @@ local function disconnect(): ()
 	end
 end
 
-local function connect(attempt: any): ()
+const function connect(attempt: any): ()
 	disconnect()
 
 	const url = socketUrl(Protocol.studio, function(name: string): any

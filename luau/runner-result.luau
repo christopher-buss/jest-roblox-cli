@@ -56,7 +56,7 @@ export type Payload = {
 
 const module = {}
 
-local function findCircusState(circusModule: Instance): ModuleScript
+const function findCircusState(circusModule: Instance): ModuleScript
 	const state = InstanceResolver.findCircusModule(circusModule, "state")
 	assert(
 		state and state:IsA("ModuleScript"),
@@ -73,7 +73,7 @@ type HookModules = {
 }
 
 -- Never memoized: a cache would answer for a torn-down jest clone.
-local function resolveHookModules(jestModule: ModuleScript): HookModules
+const function resolveHookModules(jestModule: ModuleScript): HookModules
 	const circusModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestCircus", "jest-circus")
 	const expectModule = InstanceResolver.findSiblingPackage(jestModule, "Expect", "expect")
@@ -92,7 +92,7 @@ local function resolveHookModules(jestModule: ModuleScript): HookModules
 end
 
 -- Not pcall-guarded: a silent attribution failure reads as a real answer.
-local function armPerTestCoverage(
+const function armPerTestCoverage(
 	jestModule: ModuleScript,
 	hits: { [string]: any }
 ): PerTestCoverage.Installation

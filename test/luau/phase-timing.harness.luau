@@ -2,17 +2,17 @@
 
 const PhaseTiming = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function count(t: { [string]: number }): number
+const function count(t: { [string]: number }): number
 	local total = 0
 	for _ in t do
 		total += 1
@@ -21,19 +21,19 @@ local function count(t: { [string]: number }): number
 	return total
 end
 
-local function testDisabledReturnsNil()
+const function testDisabledReturnsNil()
 	const result = PhaseTiming.build(false, { { name = "findJest", seconds = 0.1 } })
 
 	check(result == nil, "T1: disabled build returns nil")
 end
 
-local function testNilEnabledReturnsNil()
+const function testNilEnabledReturnsNil()
 	const result = PhaseTiming.build(nil, { { name = "findJest", seconds = 0.1 } })
 
 	check(result == nil, "T2: nil-enabled build returns nil")
 end
 
-local function testEnabledMapsPhases()
+const function testEnabledMapsPhases()
 	const result = PhaseTiming.build(true, {
 		{ name = "findJest", seconds = 0.1 },
 		{ name = "jestRunCLI", seconds = 2.5 },
@@ -45,7 +45,7 @@ local function testEnabledMapsPhases()
 	check(count(result) == 2, "T3: no extra keys added")
 end
 
-local function testEnabledEmptyPhases()
+const function testEnabledEmptyPhases()
 	const result = PhaseTiming.build(true, {})
 
 	check(result ~= nil, "T4: enabled build with no phases is still a table")

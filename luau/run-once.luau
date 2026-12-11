@@ -59,7 +59,7 @@ export type EntryOutcome = {
 
 const module = {}
 
-local function resolvePaths(paths: { string }?): { Instance }?
+const function resolvePaths(paths: { string }?): { Instance }?
 	if paths == nil or #paths == 0 then
 		return paths :: any
 	end
@@ -72,7 +72,7 @@ local function resolvePaths(paths: { string }?): { Instance }?
 	return resolved
 end
 
-local function encodeBanner(capturedMessages: { CapturedMessage }): string?
+const function encodeBanner(capturedMessages: { CapturedMessage }): string?
 	if #capturedMessages == 0 then
 		return nil
 	end

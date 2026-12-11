@@ -1,9 +1,9 @@
 --!strict
-local function normalizeSnapPath(path: string): string
+const function normalizeSnapPath(path: string): string
 	return (string.gsub(path, "%.snap%.lua$", ".snap.luau"))
 end
 
-local function create(snapshotWrites: { [string]: string })
+const function create(snapshotWrites: { [string]: string })
 	const FileSystemService = {}
 
 	function FileSystemService:WriteFile(path: string, contents: string)

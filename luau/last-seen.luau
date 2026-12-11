@@ -58,7 +58,7 @@ const module = {}
 
 local armedWatch: Watch? = nil
 
-local function onBoundary(handler: Handler, state: State)
+const function onBoundary(handler: Handler, state: State)
 	const matcher = handler.getMatcherState()
 	const testPath = matcher.testPath
 	if testPath ~= handler.cachedPath then
@@ -87,11 +87,11 @@ local function onBoundary(handler: Handler, state: State)
 	}
 end
 
-local function newWatch(now: () -> number): Watch
+const function newWatch(now: () -> number): Watch
 	return { failure = nil, now = now, sighting = nil }
 end
 
-local function install(addEventHandler: (handler: any) -> (), options: InstallOptions)
+const function install(addEventHandler: (handler: any) -> (), options: InstallOptions)
 	const handler: Handler = {
 		cachedFilePath = "",
 		cachedPath = nil,
@@ -110,7 +110,7 @@ local function install(addEventHandler: (handler: any) -> (), options: InstallOp
 	end)
 end
 
-local function disarm()
+const function disarm()
 	if armedWatch ~= nil then
 		CircusHook.disarm(armedWatch)
 		armedWatch = nil
@@ -147,7 +147,7 @@ function module.arm(options: ArmOptions): Watch
 	return watch
 end
 
-local function record(watch: Watch): Record?
+const function record(watch: Watch): Record?
 	const sighting = watch.sighting
 	if sighting == nil then
 		return nil
@@ -161,7 +161,7 @@ local function record(watch: Watch): Record?
 	}
 end
 
-local function quoted(testName: string): string
+const function quoted(testName: string): string
 	return if testName == "" then "an unnamed test" else `"{testName}"`
 end
 

@@ -1,11 +1,11 @@
 --!nocheck
 local activeScheduling = 0
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
@@ -65,7 +65,7 @@ const task = {
 	end,
 }
 
-local function elapse()
+const function elapse()
 	const due = armed
 	armed = {}
 	for _, entry in due do
@@ -76,7 +76,7 @@ local function elapse()
 	end
 end
 
-local function emit(message: string, messageType)
+const function emit(message: string, messageType)
 	for _, handler in listeners do
 		handler(message, messageType)
 	end
@@ -104,7 +104,7 @@ local requeueFailures = 0
 local queuePriority = {}
 local addedTtls = {}
 
-local function sortedMapFor(id: string)
+const function sortedMapFor(id: string)
 	const existing = sortedMaps[id]
 	if existing ~= nil then
 		return existing
@@ -126,7 +126,7 @@ end
 
 const MemoryStoreService = {}
 
-local function popHighestPriority()
+const function popHighestPriority()
 	local best = nil
 	for index, item in queueItems do
 		if best == nil or (queuePriority[item] or 0) > (queuePriority[queueItems[best]] or 0) then
@@ -177,7 +177,7 @@ function game:GetService(name: string)
 	return service
 end
 
-local function warn() end
+const function warn() end
 
 const _G = {}
 
@@ -194,7 +194,7 @@ const jestParks = {}
 
 const YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:WaitForChild(\"x\")'"
 
-local function say(pkg: string, message: string, messageType)
+const function say(pkg: string, message: string, messageType)
 	if not silent[pkg] then
 		emit(message, messageType)
 	end
@@ -203,7 +203,7 @@ end
 local liveRecords: any = nil
 local jestSawConfig: any = nil
 
-local function makeInstance(name: string, children: any?): any
+const function makeInstance(name: string, children: any?): any
 	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
@@ -217,7 +217,7 @@ local function makeInstance(name: string, children: any?): any
 	return instance
 end
 
-local function makeSpecFile(name: string): any
+const function makeSpecFile(name: string): any
 	const root = { Name = "game", Parent = nil }
 	const replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
 
@@ -230,7 +230,7 @@ const RuntimeClass: any = {}
 
 function RuntimeClass.setGlobalsForRuntime() end
 
-local function makeCircusState()
+const function makeCircusState()
 	const handlers: { any } = {}
 
 	return {
@@ -245,7 +245,7 @@ local function makeCircusState()
 	}
 end
 
-local function reachTest(fileName: string, caseName: string)
+const function reachTest(fileName: string, caseName: string)
 	const circusState = makeCircusState()
 	const runtime = {
 		requireInternalModule = function()
@@ -266,7 +266,7 @@ const CircusModule =
 const ExpectModule = makeInstance("Expect")
 const RobloxSharedModule = makeInstance("RobloxShared")
 
-local function makeWriteable(): any
+const function makeWriteable(): any
 	const writeable = { _writeFn = print }
 	function writeable:write(data: string)
 		self._writeFn(data)
@@ -284,11 +284,11 @@ const writeStdout = print
 local deferredPrints = {}
 local flushedPrints = {}
 
-local function print(message: string)
+const function print(message: string)
 	table.insert(deferredPrints, message)
 end
 
-local function flushPrints()
+const function flushPrints()
 	const queued = deferredPrints
 	deferredPrints = {}
 	for _, message in queued do
@@ -432,7 +432,7 @@ const stubs = {
 	},
 }
 
-local function require(target)
+const function require(target)
 	if target == JestModule then
 		return Jest
 	end
@@ -490,11 +490,11 @@ stubs["../run-once"] = __RUN_ONCE_MODULE__
 
 const EmbeddedRunner = __MODULE__
 
-local function entryFor(pkg: string)
+const function entryFor(pkg: string)
 	return { pkg = pkg, project = "unit", config = { pkg = pkg, projects = { "unit" } } }
 end
 
-local function messagesOf(result)
+const function messagesOf(result)
 	const decoded = if result.gameOutput then HttpService:JSONDecode(result.gameOutput) else {}
 	const messages = {}
 	for _, record in decoded do
@@ -504,7 +504,7 @@ local function messagesOf(result)
 	return messages
 end
 
-local function has(messages, wanted: string): boolean
+const function has(messages, wanted: string): boolean
 	for _, message in messages do
 		if message == wanted then
 			return true
@@ -514,7 +514,7 @@ local function has(messages, wanted: string): boolean
 	return false
 end
 
-local function hasPart(messages, wanted: string): boolean
+const function hasPart(messages, wanted: string): boolean
 	for _, message in messages do
 		if string.find(message, wanted, 1, true) ~= nil then
 			return true
@@ -524,13 +524,13 @@ local function hasPart(messages, wanted: string): boolean
 	return false
 end
 
-local function budgetedEntryFor(pkg: string, budgetMs: number)
+const function budgetedEntryFor(pkg: string, budgetMs: number)
 	const entry = entryFor(pkg)
 	entry.config.runnerTimeoutMs = budgetMs
 	return entry
 end
 
-local function runInThread(fn)
+const function runInThread(fn)
 	const outcome = { done = false }
 	const thread = coroutine.create(function()
 		outcome.results, outcome.second = fn()
@@ -542,7 +542,7 @@ local function runInThread(fn)
 	return outcome
 end
 
-local function payloadFor(pkgs, payload)
+const function payloadFor(pkgs, payload)
 	const entries = {}
 	for _, pkg in pkgs do
 		table.insert(entries, entryFor(pkg))
@@ -556,22 +556,22 @@ local function payloadFor(pkgs, payload)
 	return full
 end
 
-local function run(pkgs, payload)
+const function run(pkgs, payload)
 	return EmbeddedRunner.runEmbedded({}, payloadFor(pkgs, payload))
 end
 
-local function runBailing(pkgs)
+const function runBailing(pkgs)
 	return run(pkgs, { bail = true })
 end
 
-local function stealingPayload(pkgs, payload)
+const function stealingPayload(pkgs, payload)
 	const full = payloadFor(pkgs, payload)
 	full.invisibilityWindowSeconds = 90
 	full.queueId = "q"
 	return full
 end
 
-local function runStealing(pkgs, payload)
+const function runStealing(pkgs, payload)
 	queueItems = {}
 	queuePriority = {}
 	removedReads = {}
@@ -584,7 +584,7 @@ local function runStealing(pkgs, payload)
 	return EmbeddedRunner.runWorkStealing({}, stealingPayload(pkgs, payload))
 end
 
-local function testResultsNameTheirJob()
+const function testResultsNameTheirJob()
 	const payload = payloadFor({ "a", "b" })
 	payload.entries[1].config.runnerJobIndex = 7
 	payload.entries[2].config.runnerJobIndex = 3
@@ -595,7 +595,7 @@ local function testResultsNameTheirJob()
 	check(payload.entries[1].config.runnerJobIndex == 7, "job index: the payload keeps its index")
 end
 
-local function testWindowAndNoBleedAcrossPackages()
+const function testWindowAndNoBleedAcrossPackages()
 	const results = run({ "a", "b" })
 	const a = messagesOf(results[1])
 	const b = messagesOf(results[2])
@@ -607,7 +607,7 @@ local function testWindowAndNoBleedAcrossPackages()
 	check(not has(a, "reset") and not has(b, "reset"), "T1: reset output is attributed to neither")
 end
 
-local function testRecordShape()
+const function testRecordShape()
 	const results = run({ "a" })
 	const decoded = HttpService:JSONDecode(results[1].gameOutput)
 
@@ -630,7 +630,7 @@ const FAILURE_CASES = {
 	{ flags = jestMissing, pkg = "e", wanted = "missing:e", label = "runner failure" },
 }
 
-local function testFailuresKeepOutput()
+const function testFailuresKeepOutput()
 	for _, case in FAILURE_CASES do
 		case.flags[case.pkg] = true
 		const results = run({ case.pkg })
@@ -642,7 +642,7 @@ local function testFailuresKeepOutput()
 	end
 end
 
-local function testSilentPackageHasNoOutput()
+const function testSilentPackageHasNoOutput()
 	silent.f = true
 	const results = run({ "f" })
 	silent.f = nil
@@ -650,7 +650,7 @@ local function testSilentPackageHasNoOutput()
 	check(results[1].gameOutput == nil, "T4: silent package has no gameOutput")
 end
 
-local function testBailStopsTheWalk()
+const function testBailStopsTheWalk()
 	jestRedTests.a = true
 	const results, outcome = runBailing({ "a", "b", "c" })
 	jestRedTests.a = nil
@@ -661,7 +661,7 @@ local function testBailStopsTheWalk()
 	check(not outcome.deferred, "T5: a bail is not a deferral, no replacement task")
 end
 
-local function testFailureWithoutBailRunsOn()
+const function testFailureWithoutBailRunsOn()
 	jestRedTests.a = true
 	const results, outcome = run({ "a", "b", "c" })
 	jestRedTests.a = nil
@@ -670,7 +670,7 @@ local function testFailureWithoutBailRunsOn()
 	check(not outcome.bailed, "T6: no --bail never reports a bail")
 end
 
-local function testBailStopsThePopLoop()
+const function testBailStopsThePopLoop()
 	jestRedTests.a = true
 	const results, outcome = runStealing({ "a", "b", "c" }, { bail = true, bailMapId = "bail-map" })
 	jestRedTests.a = nil
@@ -682,7 +682,7 @@ local function testBailStopsThePopLoop()
 	check(#queueItems == 2, "T7: the packages it never reached stay in the queue")
 end
 
-local function testSiblingSignalStopsBeforeFirstPop()
+const function testSiblingSignalStopsBeforeFirstPop()
 	sortedMaps["sibling-map"] = nil
 	const planted = sortedMapFor("sibling-map")
 	planted:SetAsync("signal", { bailed = true }, 600)
@@ -694,7 +694,7 @@ local function testSiblingSignalStopsBeforeFirstPop()
 	check(#queueItems == 2, "T8: it leaves the queue untouched")
 end
 
-local function testPopLoopWithoutBailDrains()
+const function testPopLoopWithoutBailDrains()
 	jestRedTests.a = true
 	const results, outcome = runStealing({ "a", "b" }, {})
 	jestRedTests.a = nil
@@ -703,7 +703,7 @@ local function testPopLoopWithoutBailDrains()
 	check(not outcome.bailed, "T9: no --bail never reports a bail")
 end
 
-local function coveredEntryFor(pkg: string)
+const function coveredEntryFor(pkg: string)
 	return {
 		pkg = pkg,
 		project = "unit",
@@ -716,7 +716,7 @@ local function coveredEntryFor(pkg: string)
 	}
 end
 
-local function runCovered(pkgs)
+const function runCovered(pkgs)
 	const entries = {}
 	for _, pkg in pkgs do
 		table.insert(entries, coveredEntryFor(pkg))
@@ -725,11 +725,11 @@ local function runCovered(pkgs)
 	return EmbeddedRunner.runEmbedded({}, { entries = entries })
 end
 
-local function runnerFieldsOf(result)
+const function runnerFieldsOf(result)
 	return HttpService:JSONDecode(result.jestOutput).runner
 end
 
-local function testPerTestCoverageReachesTheWire()
+const function testPerTestCoverageReachesTheWire()
 	liveRecords = nil
 	const results = runCovered({ "a" })
 	const runner = runnerFieldsOf(results[1])
@@ -741,7 +741,7 @@ local function testPerTestCoverageReachesTheWire()
 	check(runner.perTestCoverage[1].testCaseId == "covers a", "T10: the record names its test")
 end
 
-local function testPerTestCoverageIsPerPackage()
+const function testPerTestCoverageIsPerPackage()
 	liveRecords = nil
 	const results = runCovered({ "a", "b" })
 
@@ -752,7 +752,7 @@ local function testPerTestCoverageIsPerPackage()
 	check(#second == 1 and second[1].testCaseId == "covers b", "T11: b records only its own test")
 end
 
-local function testRunnerFlagsAreStripped()
+const function testRunnerFlagsAreStripped()
 	liveRecords = nil
 	jestSawConfig = nil
 	runCovered({ "a" })
@@ -762,7 +762,7 @@ local function testRunnerFlagsAreStripped()
 	check(jestSawConfig.runnerPerTestCoverage == nil, "T12: the attribution flag is stripped")
 end
 
-local function testCoverageWithoutAttribution()
+const function testCoverageWithoutAttribution()
 	liveRecords = nil
 	const entry = coveredEntryFor("a")
 	entry.config.runnerPerTestCoverage = nil
@@ -774,7 +774,7 @@ local function testCoverageWithoutAttribution()
 	check(runner.perTestCoverage == nil, "T13: no attribution means no field")
 end
 
-local function testInfiniteYieldFailsOnlyItsPackage()
+const function testInfiniteYieldFailsOnlyItsPackage()
 	jestHangs.a = true
 	const results = run({ "a", "b" })
 	jestHangs.a = nil
@@ -802,7 +802,7 @@ local function testInfiniteYieldFailsOnlyItsPackage()
 	check(second.success == true, "T14: the next package still runs")
 end
 
-local function testElapsedBudgetAbandonsOnlyItsPackage()
+const function testElapsedBudgetAbandonsOnlyItsPackage()
 	jestParks.a = true
 
 	const outcome = runInThread(function()
@@ -851,7 +851,7 @@ local function testElapsedBudgetAbandonsOnlyItsPackage()
 	)
 end
 
-local function testTheRecordLandsInTheAbandonedPackagesOutput()
+const function testTheRecordLandsInTheAbandonedPackagesOutput()
 	deferredPrints = {}
 	flushedPrints = {}
 	jestParks.a = true
@@ -878,7 +878,7 @@ local function testTheRecordLandsInTheAbandonedPackagesOutput()
 	)
 end
 
-local function testWithinBudgetLeavesTheReasonAbsent()
+const function testWithinBudgetLeavesTheReasonAbsent()
 	const results = EmbeddedRunner.runEmbedded({}, { entries = { budgetedEntryFor("a", 5000) } })
 
 	const decoded = HttpService:JSONDecode(results[1].jestOutput)
@@ -886,7 +886,7 @@ local function testWithinBudgetLeavesTheReasonAbsent()
 	check(decoded.runner == nil, "T16: a package within budget names no abandon reason")
 end
 
-local function testElapsedBudgetBailsTheBatch()
+const function testElapsedBudgetBailsTheBatch()
 	jestParks.a = true
 
 	const outcome = runInThread(function()
@@ -911,7 +911,7 @@ end
 const HUGE_PKG = string.rep("z", 5000)
 const SMALL_BUDGET_BYTES = 3000
 
-local function testOversizedEntryIsDeferredNotCommitted()
+const function testOversizedEntryIsDeferredNotCommitted()
 	const results, outcome = run({ "a", "b", HUGE_PKG }, { resultBudgetBytes = SMALL_BUDGET_BYTES })
 
 	check(#results == 2, "T18: the oversized entry is not in the results")
@@ -920,7 +920,7 @@ local function testOversizedEntryIsDeferredNotCommitted()
 	check(not outcome.bailed, "T18: a deferral is not a bail")
 end
 
-local function testEntryOverTheWholeBudgetStillGoesOut()
+const function testEntryOverTheWholeBudgetStillGoesOut()
 	const results, outcome = run({ HUGE_PKG, "a" }, { resultBudgetBytes = SMALL_BUDGET_BYTES })
 
 	check(#results == 1, "T19: the oversized first entry is the only one")
@@ -928,7 +928,7 @@ local function testEntryOverTheWholeBudgetStillGoesOut()
 	check(outcome.deferred, "T19: the entries behind it are deferred")
 end
 
-local function testDroppedEntryIsNotStreamed()
+const function testDroppedEntryIsNotStreamed()
 	sortedMaps["stream-map"] = nil
 	const results = run({ "a", HUGE_PKG }, {
 		resultBudgetBytes = SMALL_BUDGET_BYTES,
@@ -941,7 +941,7 @@ local function testDroppedEntryIsNotStreamed()
 	check(streamed[`{HUGE_PKG}::unit`] == nil, "T20: the dropped entry is not streamed")
 end
 
-local function testOversizedEntryGoesBackOnTheQueue()
+const function testOversizedEntryGoesBackOnTheQueue()
 	const results, outcome = runStealing(
 		{ "a", "b", HUGE_PKG },
 		{ resultBudgetBytes = SMALL_BUDGET_BYTES }
@@ -954,7 +954,7 @@ local function testOversizedEntryGoesBackOnTheQueue()
 	check(#removedReads == 3, "T21: every read is settled, the put-back one included")
 end
 
-local function testReplacementTakesTheDroppedItemFirst()
+const function testReplacementTakesTheDroppedItemFirst()
 	const pkgs = { "a", HUGE_PKG, "b", "c" }
 	const options = { resultBudgetBytes = SMALL_BUDGET_BYTES }
 	const first = runStealing(pkgs, options)
@@ -966,7 +966,7 @@ local function testReplacementTakesTheDroppedItemFirst()
 	check(replacement[1].pkg == HUGE_PKG, "T22: and takes the dropped entry first")
 end
 
-local function testRequeueUsesTheSeededTtl()
+const function testRequeueUsesTheSeededTtl()
 	runStealing(
 		{ "a", "b", HUGE_PKG },
 		{ queueTtlSeconds = 120, resultBudgetBytes = SMALL_BUDGET_BYTES }
@@ -975,7 +975,7 @@ local function testRequeueUsesTheSeededTtl()
 	check(#addedTtls == 1 and addedTtls[1] == 120, "T23: the put-back names the payload's TTL")
 end
 
-local function testFailedRequeueLeavesTheReadStanding()
+const function testFailedRequeueLeavesTheReadStanding()
 	requeueFailures = 100
 	const results, outcome = runStealing(
 		{ "a", "b", HUGE_PKG },
@@ -990,7 +990,7 @@ local function testFailedRequeueLeavesTheReadStanding()
 	check(#taskWaits > 0, "T24: it retried before giving up")
 end
 
-local function testRefusedRequeueIsRetried()
+const function testRefusedRequeueIsRetried()
 	requeueFailures = 2
 	const results, outcome = runStealing(
 		{ "a", "b", HUGE_PKG },
@@ -1013,7 +1013,7 @@ const PHASE_CASES = {
 	{ flags = jestFails, pkg = "d", phase = "run", label = "Jest rejection" },
 }
 
-local function testFailuresNameTheirPhase()
+const function testFailuresNameTheirPhase()
 	for _, case in PHASE_CASES do
 		case.flags[case.pkg] = true
 		const results = run({ case.pkg })
@@ -1025,7 +1025,7 @@ local function testFailuresNameTheirPhase()
 	end
 end
 
-local function testFailureReportsWhetherOutputWasWatched()
+const function testFailureReportsWhetherOutputWasWatched()
 	jestFails.a = true
 	const watched = run({ "a" })
 	sharedIsMissing = true
@@ -1039,7 +1039,7 @@ local function testFailureReportsWhetherOutputWasWatched()
 	check(unwatchedRunner.captureInstalled == false, "T27: a tap that never went on is too")
 end
 
-local function testFailureBeforeTheTapAnswersNothing()
+const function testFailureBeforeTheTapAnswersNothing()
 	jestMissing.e = true
 	const results = run({ "e" })
 	jestMissing.e = nil
@@ -1048,7 +1048,7 @@ local function testFailureBeforeTheTapAnswersNothing()
 	check(runner.captureInstalled == nil, "T28: an unattempted tap reports no answer")
 end
 
-local function testJestStdoutReachesBannerOutput()
+const function testJestStdoutReachesBannerOutput()
 	jestBanners.a = "No tests found in a"
 	jestFails.a = true
 	const results = run({ "a" })
@@ -1065,7 +1065,7 @@ local function testJestStdoutReachesBannerOutput()
 	check(has(written, "No tests found in a"), "T29: carrying what Jest wrote")
 end
 
-local function testTheTapIsPutBack()
+const function testTheTapIsPutBack()
 	jestBanners.a = "only a said this"
 	const first = run({ "a" })
 	const second = run({ "b" })
@@ -1075,13 +1075,13 @@ local function testTheTapIsPutBack()
 	check(second[1].bannerOutput == nil, "T30: the package that did not write has none")
 end
 
-local function projectEntry(pkg: string, project: string)
+const function projectEntry(pkg: string, project: string)
 	return { pkg = pkg, project = project, config = { pkg = pkg, projects = { project } } }
 end
 
 local fanOutBatches = {}
 
-local function fanOut(entries)
+const function fanOut(entries)
 	const keys = {}
 	const results = {}
 	for _, entry in entries do
@@ -1093,7 +1093,7 @@ local function fanOut(entries)
 	return results
 end
 
-local function runFannedOut(entries, payload)
+const function runFannedOut(entries, payload)
 	stagingCalls = {}
 	fanOutBatches = {}
 	const full = { entries = entries }
@@ -1104,7 +1104,7 @@ local function runFannedOut(entries, payload)
 	return EmbeddedRunner.runEmbedded({}, full, fanOut)
 end
 
-local function testFanOutStagesEachPackageOnce()
+const function testFanOutStagesEachPackageOnce()
 	const results = runFannedOut({
 		projectEntry("a", "client"),
 		projectEntry("a", "server"),
@@ -1122,7 +1122,7 @@ local function testFanOutStagesEachPackageOnce()
 	check(results[2].project == "server" and results[3].pkg == "b", "T31: in request order")
 end
 
-local function testFanOutFilesThePackageOutputOnce()
+const function testFanOutFilesThePackageOutputOnce()
 	const results = runFannedOut({ projectEntry("a", "client"), projectEntry("a", "server") })
 	const first = messagesOf(results[1])
 
@@ -1131,7 +1131,7 @@ local function testFanOutFilesThePackageOutputOnce()
 	check(results[2].gameOutput == nil, "T32: no second copy under a sibling project")
 end
 
-local function testFanOutStageFailureFailsThePackage()
+const function testFanOutStageFailureFailsThePackage()
 	materializeFails.a = true
 	const results = runFannedOut({
 		projectEntry("a", "client"),
@@ -1149,7 +1149,7 @@ local function testFanOutStageFailureFailsThePackage()
 	check(results[3].pkg == "b", "T33: b still runs")
 end
 
-local function testFanOutBailStopsAtThePackage()
+const function testFanOutBailStopsAtThePackage()
 	jestRedTests.a = true
 	const results, outcome = runFannedOut(
 		{ projectEntry("a", "client"), projectEntry("a", "server"), projectEntry("b", "unit") },
@@ -1162,7 +1162,7 @@ local function testFanOutBailStopsAtThePackage()
 	check(#fanOutBatches == 1, "T34: no package after the failing one")
 end
 
-local function testStagedEntryLeavesStagingAlone()
+const function testStagedEntryLeavesStagingAlone()
 	stagingCalls = {}
 	const result = EmbeddedRunner.runStagedEntry({}, projectEntry("a", "client"))
 
@@ -1171,7 +1171,7 @@ local function testStagedEntryLeavesStagingAlone()
 	check(HttpService:JSONDecode(result.jestOutput).success == true, "T35: the entry ran")
 end
 
-local function testAbandonedStagedEntryLeavesTheStage()
+const function testAbandonedStagedEntryLeavesTheStage()
 	jestParks.a = true
 	stagingCalls = {}
 	const outcome = runInThread(function()

@@ -2,17 +2,17 @@
 
 const PerTestCoverage = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function contains(list: { number }, value: number): boolean
+const function contains(list: { number }, value: number): boolean
 	for _, element in list do
 		if element == value then
 			return true
@@ -22,11 +22,11 @@ local function contains(list: { number }, value: number): boolean
 	return false
 end
 
-local function makeInstance(name: string, parent: any): any
+const function makeInstance(name: string, parent: any): any
 	return { Name = name, Parent = parent }
 end
 
-local function makeFakeFile(): any
+const function makeFakeFile(): any
 	const root = makeInstance("game", nil)
 	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 	const folder = makeInstance("Foo", replicatedStorage)
@@ -34,20 +34,20 @@ local function makeFakeFile(): any
 	return makeInstance("bar.spec", folder)
 end
 
-local function makeDispatcher()
+const function makeDispatcher()
 	local handler: any
-	local function addEventHandler(registered: any)
+	const function addEventHandler(registered: any)
 		handler = registered
 	end
 
-	local function dispatch(event: any)
+	const function dispatch(event: any)
 		handler(nil, event)
 	end
 
 	return addEventHandler, dispatch
 end
 
-local function testRecordsCoverage()
+const function testRecordsCoverage()
 	const addEventHandler, dispatch = makeDispatcher()
 	const state = { currentTestName = "Foo > adds", testPath = makeFakeFile() }
 	const cov = {}
@@ -72,7 +72,7 @@ local function testRecordsCoverage()
 	check(contains(records[1].delta["out/m.luau"].s, 1), "T1: statement 1 attributed")
 end
 
-local function testRecordsEmptyTest()
+const function testRecordsEmptyTest()
 	const addEventHandler, dispatch = makeDispatcher()
 	const state = { currentTestName = "Foo > noop", testPath = makeFakeFile() }
 	const cov = { ["out/m.luau"] = { s = { 1 } } }
@@ -92,7 +92,7 @@ local function testRecordsEmptyTest()
 	check(next(records[1].delta) == nil, "T2: empty delta")
 end
 
-local function testSequentialTests()
+const function testSequentialTests()
 	const addEventHandler, dispatch = makeDispatcher()
 	const state = { currentTestName = "first", testPath = makeFakeFile() }
 	const cov = { ["out/m.luau"] = { s = { 0 } } }
@@ -118,7 +118,7 @@ local function testSequentialTests()
 	check(records[2].testCaseId == "second", "T3: second test recorded")
 end
 
-local function testHandlerRecordsErrors()
+const function testHandlerRecordsErrors()
 	const addEventHandler, dispatch = makeDispatcher()
 	const cov = {}
 	const installation = { failure = nil, records = {} }
@@ -147,7 +147,7 @@ local function testHandlerRecordsErrors()
 	check(installation.failure == "first", "T4: the first failure is kept")
 end
 
-local function testFailingTestStillRecordsItsDelta()
+const function testFailingTestStillRecordsItsDelta()
 	const addEventHandler, dispatch = makeDispatcher()
 	const state = { currentTestName = "Foo > fails", testPath = makeFakeFile() }
 	const cov = {}
@@ -167,7 +167,7 @@ local function testFailingTestStillRecordsItsDelta()
 	check(contains(records[1].delta["out/m.luau"].s, 1), "T9: with the statements it hit")
 end
 
-local function makeCircusState()
+const function makeCircusState()
 	const eventHandlers: { any } = {}
 
 	return {
@@ -212,7 +212,7 @@ function RuntimeClass:setGlobalsForRuntime(globals: any)
 	self.jestGlobals = globals
 end
 
-local function runTestFile(matcherState: any, coverage: any, filePath: any, cases: { any })
+const function runTestFile(matcherState: any, coverage: any, filePath: any, cases: { any })
 	const runtime = RuntimeClass.new()
 	const circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
 	matcherState.testPath = filePath
@@ -229,14 +229,14 @@ local function runTestFile(matcherState: any, coverage: any, filePath: any, case
 	return circus
 end
 
-local function makeSpecFile(name: string): any
+const function makeSpecFile(name: string): any
 	const root = makeInstance("game", nil)
 	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 
 	return makeInstance(name, replicatedStorage)
 end
 
-local function armAgainst(coverage: any, matcherState: any, stateModule: any)
+const function armAgainst(coverage: any, matcherState: any, stateModule: any)
 	return PerTestCoverage.arm({
 		circusState = stateModule,
 		getCoverage = function()
@@ -249,7 +249,7 @@ local function armAgainst(coverage: any, matcherState: any, stateModule: any)
 	})
 end
 
-local function testInstallsInEveryTestFile()
+const function testInstallsInEveryTestFile()
 	const coverage = {}
 	const matcherState = {}
 	const installation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
@@ -275,7 +275,7 @@ local function testInstallsInEveryTestFile()
 	check(second.handlerCount() == 1, "T5: one handler on the second file's list")
 end
 
-local function testDisarmStopsAttributing()
+const function testDisarmStopsAttributing()
 	const coverage = {}
 	const matcherState = {}
 	const installation = armAgainst(coverage, matcherState, CIRCUS_STATE_MODULE)
@@ -290,7 +290,7 @@ local function testDisarmStopsAttributing()
 	check(circus.handlerCount() == 0, "T6: and installs no handler")
 end
 
-local function testMissingAddEventHandlerIsReported()
+const function testMissingAddEventHandlerIsReported()
 	const coverage = {}
 	const matcherState = {}
 	const installation = armAgainst(coverage, matcherState, CIRCUS_ROOT_MODULE)
@@ -305,7 +305,7 @@ local function testMissingAddEventHandlerIsReported()
 	PerTestCoverage.disarm()
 end
 
-local function testProjectsOfOnePackageKeepSeparateAccumulators()
+const function testProjectsOfOnePackageKeepSeparateAccumulators()
 	const coverage = {}
 	const matcherState = {}
 

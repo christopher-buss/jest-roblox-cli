@@ -2,32 +2,32 @@
 
 const VmParallel = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function checkList(actual: { number }, expected: { number }, message: string)
+const function checkList(actual: { number }, expected: { number }, message: string)
 	check(#actual == #expected, `{message} (length {#actual})`)
 	for index, value in expected do
 		check(actual[index] == value, `{message} (index {index})`)
 	end
 end
 
-local function encode(value: any): string
+const function encode(value: any): string
 	return `err={tostring(value.err)};success={tostring(value.success)}`
 end
 
-local function entry(jestOutput: string): any
+const function entry(jestOutput: string): any
 	return { bannerOutput = "[]", elapsedMs = 1, jestOutput = jestOutput }
 end
 
-local function testRoundRobinSplit()
+const function testRoundRobinSplit()
 	const slices = VmParallel.planSlices({ configCount = 5, hostCount = 2 })
 
 	check(#slices == 2, "T1: one slice per host")
@@ -35,7 +35,7 @@ local function testRoundRobinSplit()
 	checkList(slices[2], { 2, 4 }, "T1: host 2 takes the even configs")
 end
 
-local function testMoreHostsThanConfigs()
+const function testMoreHostsThanConfigs()
 	const slices = VmParallel.planSlices({ configCount = 2, hostCount = 4 })
 
 	check(#slices == 2, "T2: only the usable hosts get a slice")
@@ -43,14 +43,14 @@ local function testMoreHostsThanConfigs()
 	checkList(slices[2], { 2 }, "T2: second host takes one config")
 end
 
-local function testSingleHost()
+const function testSingleHost()
 	const slices = VmParallel.planSlices({ configCount = 3, hostCount = 1 })
 
 	check(#slices == 1, "T3: one slice")
 	checkList(slices[1], { 1, 2, 3 }, "T3: the one host takes every config")
 end
 
-local function testRequestOrder()
+const function testRequestOrder()
 	const ordered = VmParallel.finalizeEntries({
 		configCount = 3,
 		encode = encode,
@@ -63,7 +63,7 @@ local function testRequestOrder()
 	check(ordered[3].jestOutput == "third", "T4: third config third")
 end
 
-local function testMissingEntriesBecomeFailures()
+const function testMissingEntriesBecomeFailures()
 	const ordered = VmParallel.finalizeEntries({
 		configCount = 2,
 		encode = encode,
@@ -80,7 +80,7 @@ local function testMissingEntriesBecomeFailures()
 	check(ordered[2].jestOutput == "second", "T5: the answered config is untouched")
 end
 
-local function testMissingEntryDefaultReason()
+const function testMissingEntryDefaultReason()
 	const ordered = VmParallel.finalizeEntries({ configCount = 1, encode = encode, received = {} })
 
 	check(
@@ -89,26 +89,26 @@ local function testMissingEntryDefaultReason()
 	)
 end
 
-local function testHostDeadlineFitsTheRunBudget()
+const function testHostDeadlineFitsTheRunBudget()
 	const seconds = VmParallel.resolveHostDeadlineSeconds(300000)
 
 	check(seconds < 300, "T12: the host deadline lands inside the run budget")
 	check(seconds >= 200, "T12: it still spends most of the budget running tests")
 end
 
-local function testHostDeadlineFloorsAtAUsableWait()
+const function testHostDeadlineFloorsAtAUsableWait()
 	const seconds = VmParallel.resolveHostDeadlineSeconds(1000)
 
 	check(seconds >= 30, "T13: a tiny budget still gets a usable wait")
 end
 
-local function testHostDeadlineWithoutABudget()
+const function testHostDeadlineWithoutABudget()
 	const seconds = VmParallel.resolveHostDeadlineSeconds(nil)
 
 	check(seconds == VmParallel.resolveHostDeadlineSeconds(300000), "T14: default budget is 300s")
 end
 
-local function testNestedMountsShareAHost()
+const function testNestedMountsShareAHost()
 	const slices = VmParallel.planSlices({
 		configCount = 2,
 		hostCount = 2,
@@ -119,7 +119,7 @@ local function testNestedMountsShareAHost()
 	checkList(slices[1], { 1, 2 }, "T8: both configs land on the same host")
 end
 
-local function testIdenticalMountsShareAHost()
+const function testIdenticalMountsShareAHost()
 	const slices = VmParallel.planSlices({
 		configCount = 2,
 		hostCount = 2,
@@ -130,7 +130,7 @@ local function testIdenticalMountsShareAHost()
 	checkList(slices[1], { 1, 2 }, "T9: both configs land on the same host")
 end
 
-local function testSiblingMountsDoNotShareAHost()
+const function testSiblingMountsDoNotShareAHost()
 	const slices = VmParallel.planSlices({
 		configCount = 2,
 		hostCount = 2,
@@ -142,7 +142,7 @@ local function testSiblingMountsDoNotShareAHost()
 	checkList(slices[2], { 2 }, "T10: second host takes the second config")
 end
 
-local function testGroupingLeavesNoHostIdle()
+const function testGroupingLeavesNoHostIdle()
 	const slices = VmParallel.planSlices({
 		configCount = 3,
 		hostCount = 2,
@@ -158,7 +158,7 @@ local function testGroupingLeavesNoHostIdle()
 	checkList(slices[2], { 2 }, "T11: the independent config runs alongside")
 end
 
-local function testFailureEntry()
+const function testFailureEntry()
 	const built = VmParallel.failureEntry({ encode = encode, message = "host threw" })
 
 	check(
@@ -168,7 +168,7 @@ local function testFailureEntry()
 	check(built.gameOutput == nil, "T7: no per-project game output under parallel")
 end
 
-local function testWorkspaceErrorEntry()
+const function testWorkspaceErrorEntry()
 	const built = VmParallel.workspaceErrorEntry(
 		{ config = { runnerJobIndex = 4 }, pkg = "a", project = "client" },
 		{ encode = encode, message = "host threw" }

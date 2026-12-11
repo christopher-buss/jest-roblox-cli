@@ -1,10 +1,10 @@
 --!nocheck
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
@@ -23,7 +23,7 @@ function MessageOut:Connect(handler)
 	}
 end
 
-local function isWatching(): boolean
+const function isWatching(): boolean
 	return next(listeners) ~= nil
 end
 
@@ -32,7 +32,7 @@ const WARNING = { Value = 2 }
 
 const Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
 
-local function emit(message: string, messageType)
+const function emit(message: string, messageType)
 	for _, handler in listeners do
 		handler(message, messageType)
 	end
@@ -76,7 +76,7 @@ const task = {
 	end,
 }
 
-local function elapse()
+const function elapse()
 	const due = armed
 	armed = {}
 	for _, entry in due do
@@ -93,7 +93,7 @@ const YIELD_WARNING = "Infinite yield possible on 'ReplicatedStorage.shared:Wait
 const ABORT_PREFIX = "Infinite yield detected, aborting tests: "
 const TIMED_OUT_60S = "Timed out after 60s, aborting tests. Raise test.projectTimeout"
 
-local function guardInThread(fn, options)
+const function guardInThread(fn, options)
 	const outcome = { done = false }
 	const thread = coroutine.create(function()
 		outcome.ok, outcome.value, outcome.abandon = InfiniteYield.guard(fn, options)
@@ -106,13 +106,13 @@ local function guardInThread(fn, options)
 end
 
 local parkedThread: thread? = nil
-local function parkForever()
+const function parkForever()
 	parkedThread = coroutine.running()
 	coroutine.yield()
 	fail("the parked thunk was resumed")
 end
 
-local function testReturnedValueIsPassedThrough()
+const function testReturnedValueIsPassedThrough()
 	const outcome = guardInThread(function()
 		return "value"
 	end)
@@ -123,7 +123,7 @@ local function testReturnedValueIsPassedThrough()
 	check(not isWatching(), "T1: the watch is disconnected when the run ends")
 end
 
-local function testThrownErrorIsPassedThrough()
+const function testThrownErrorIsPassedThrough()
 	const outcome = guardInThread(function()
 		error("jest exploded", 0)
 	end)
@@ -133,7 +133,7 @@ local function testThrownErrorIsPassedThrough()
 	check(not isWatching(), "T2: the watch is disconnected on the error path")
 end
 
-local function testWarningWhileParkedAbortsTheRun()
+const function testWarningWhileParkedAbortsTheRun()
 	const outcome = guardInThread(parkForever)
 
 	check(not outcome.done, "T3: a parked thunk parks its caller")
@@ -148,7 +148,7 @@ local function testWarningWhileParkedAbortsTheRun()
 	check(coroutine.status(parkedThread) == "dead", "T3: the abandoned thunk is closed")
 end
 
-local function testWarningBeforeParkAbortsTheRun()
+const function testWarningBeforeParkAbortsTheRun()
 	const outcome = guardInThread(function()
 		emit(YIELD_WARNING, WARNING)
 		parkForever()
@@ -159,7 +159,7 @@ local function testWarningBeforeParkAbortsTheRun()
 	check(outcome.value == ABORT_PREFIX .. YIELD_WARNING, "T4: the abort names the yield")
 end
 
-local function testFirstWarningWins()
+const function testFirstWarningWins()
 	const outcome = guardInThread(function()
 		emit(YIELD_WARNING, WARNING)
 		emit("Infinite yield possible on 'Other'", WARNING)
@@ -169,7 +169,7 @@ local function testFirstWarningWins()
 	check(outcome.value == ABORT_PREFIX .. YIELD_WARNING, "T5: the first warning is the one named")
 end
 
-local function testUnrelatedMessagesAreIgnored()
+const function testUnrelatedMessagesAreIgnored()
 	const outcome = guardInThread(function()
 		emit("Something else entirely", WARNING)
 		emit(YIELD_WARNING, OUTPUT)
@@ -180,7 +180,7 @@ local function testUnrelatedMessagesAreIgnored()
 	check(outcome.value == "value", "T6: the thunk's value survives them")
 end
 
-local function testFinishedRunKeepsItsResult()
+const function testFinishedRunKeepsItsResult()
 	const outcome = guardInThread(function()
 		emit(YIELD_WARNING, WARNING)
 		return "value"
@@ -190,7 +190,7 @@ local function testFinishedRunKeepsItsResult()
 	check(outcome.value == "value", "T7: the thunk's value survives the warning")
 end
 
-local function testWarningBetweenRunsAbortsNothing()
+const function testWarningBetweenRunsAbortsNothing()
 	emit(YIELD_WARNING, WARNING)
 
 	const outcome = guardInThread(function()
@@ -201,7 +201,7 @@ local function testWarningBetweenRunsAbortsNothing()
 	check(outcome.value == "second", "T8: the later run keeps its own value")
 end
 
-local function testAbandonedThunkCannotWakeLater()
+const function testAbandonedThunkCannotWakeLater()
 	const outcome = guardInThread(parkForever)
 	check(not outcome.done, "T9: the thunk parks its caller")
 
@@ -212,7 +212,7 @@ local function testAbandonedThunkCannotWakeLater()
 	check(not resumeOk, "T9: the closed thunk refuses to resume")
 end
 
-local function testAbandonRunsTheCallersCleanup()
+const function testAbandonRunsTheCallersCleanup()
 	local cancelled = false
 	const outcome = guardInThread(parkForever, {
 		onAbandon = function()
@@ -228,7 +228,7 @@ local function testAbandonRunsTheCallersCleanup()
 	check(outcome.ok == false, "T10: the abort is still reported")
 end
 
-local function testFinishedRunSkipsTheCleanup()
+const function testFinishedRunSkipsTheCleanup()
 	local cancelled = false
 	const returned = guardInThread(function()
 		return "value"
@@ -249,7 +249,7 @@ local function testFinishedRunSkipsTheCleanup()
 	check(not cancelled, "T11: neither run cancels anything")
 end
 
-local function testThrowingCleanupKeepsTheVerdict()
+const function testThrowingCleanupKeepsTheVerdict()
 	const outcome = guardInThread(parkForever, {
 		onAbandon = function()
 			error("cancel exploded", 0)
@@ -262,7 +262,7 @@ local function testThrowingCleanupKeepsTheVerdict()
 	check(outcome.value == ABORT_PREFIX .. YIELD_WARNING, "T12: it still names the yield")
 end
 
-local function testElapsedBudgetAbortsTheRun()
+const function testElapsedBudgetAbortsTheRun()
 	local cancelled = false
 	const outcome = guardInThread(parkForever, {
 		onAbandon = function()
@@ -285,7 +285,7 @@ local function testElapsedBudgetAbortsTheRun()
 	check(not isWatching(), "T13: the watch is disconnected after a timeout")
 end
 
-local function testWarningDisarmsTheBudget()
+const function testWarningDisarmsTheBudget()
 	const outcome = guardInThread(parkForever, { timeoutMs = 60_000 })
 
 	check(#armed == 1, "T14: the budget is armed while the run is only slow")
@@ -296,7 +296,7 @@ local function testWarningDisarmsTheBudget()
 	check(#armed == 0, "T14: ending the run disarms the budget")
 end
 
-local function testNoBudgetArmsNoDeadline()
+const function testNoBudgetArmsNoDeadline()
 	const zero = guardInThread(parkForever, { timeoutMs = 0 })
 	check(#armed == 0, "T15: a zero budget arms no deadline")
 	emit(YIELD_WARNING, WARNING)
@@ -314,7 +314,7 @@ local function testNoBudgetArmsNoDeadline()
 	)
 end
 
-local function testRunWithinBudgetKeepsItsResult()
+const function testRunWithinBudgetKeepsItsResult()
 	const outcome = guardInThread(function()
 		return "value"
 	end, { timeoutMs = 60_000 })
@@ -324,7 +324,7 @@ local function testRunWithinBudgetKeepsItsResult()
 	check(outcome.abandon == nil, "T16: a run that finished did not run out of time")
 end
 
-local function testBudgetCoversWorkBeforeTheFirstYield()
+const function testBudgetCoversWorkBeforeTheFirstYield()
 	local cancelled = false
 	const outcome = guardInThread(function()
 		elapse()
@@ -344,9 +344,9 @@ local function testBudgetCoversWorkBeforeTheFirstYield()
 	check(not isWatching(), "T17: the watch is disconnected")
 end
 
-local function testAbandonNoteIsAppended()
+const function testAbandonNoteIsAppended()
 	local asked = 0
-	local function note()
+	const function note()
 		asked += 1
 		return 'Last test seen: "spins" in ReplicatedStorage/wedge.spec (running for 52.3s)'
 	end
@@ -373,7 +373,7 @@ local function testAbandonNoteIsAppended()
 	check(asked == 0, "T18: and is never asked for a note")
 end
 
-local function testUselessNoteLeavesTheAbortAlone()
+const function testUselessNoteLeavesTheAbortAlone()
 	const threw = guardInThread(parkForever, {
 		abandonNote = function()
 			error("the record exploded", 0)
@@ -392,7 +392,7 @@ local function testUselessNoteLeavesTheAbortAlone()
 	check(empty.value == TIMED_OUT_60S, "T19: an empty note adds no punctuation of its own")
 end
 
-local function testLateSecondWakeResumesNothing()
+const function testLateSecondWakeResumesNothing()
 	local worker: thread? = nil
 	local cleanupResumed = false
 	const outcome = guardInThread(function()

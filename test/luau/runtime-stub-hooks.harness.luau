@@ -1,16 +1,16 @@
 --!nocheck
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function makeInstance(name: string, parent: any): any
+const function makeInstance(name: string, parent: any): any
 	const instance = { Name = name, children = {}, isFakeInstance = true }
 
 	function instance.FindFirstChild(self, childName)
@@ -54,7 +54,7 @@ end
 
 local replicatedStorage
 
-local function makeTree(): (any, any)
+const function makeTree(): (any, any)
 	replicatedStorage = makeInstance("ReplicatedStorage", nil)
 	return makeInstance("shared", replicatedStorage), makeInstance("server", replicatedStorage)
 end
@@ -90,7 +90,7 @@ const _G = {}
 
 const RuntimeStubHooks = __MODULE__
 
-local function requireStub(stub: any): any
+const function requireStub(stub: any): any
 	const key, rest = string.match(stub.Source, '^return _G%["([^"]+)"%](.*)$')
 	check(key ~= nil, `unrecognised stub source: {stub.Source}`)
 	local value = _G[key]
@@ -101,7 +101,7 @@ local function requireStub(stub: any): any
 	return value
 end
 
-local function readConfigFileAndSetRootDir(stub: any): any
+const function readConfigFileAndSetRootDir(stub: any): any
 	const config = requireStub(stub)
 	if type(config.rootDir) ~= "table" or not config.rootDir.isFakeInstance then
 		config.rootDir = stub.Parent

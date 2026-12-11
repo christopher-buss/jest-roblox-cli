@@ -45,7 +45,7 @@ function module.resolveHostDeadlineSeconds(runBudgetMs: number?): number
 	return math.max(MIN_HOST_DEADLINE_SECONDS, budgetSeconds * HOST_BUDGET_RATIO)
 end
 
-local function isAtOrUnder(path: string, candidate: string): boolean
+const function isAtOrUnder(path: string, candidate: string): boolean
 	if candidate == path then
 		return true
 	end
@@ -53,7 +53,7 @@ local function isAtOrUnder(path: string, candidate: string): boolean
 	return #candidate > #path and string.sub(candidate, 1, #path + 1) == `{path}/`
 end
 
-local function mountsCollide(left: { string }, right: { string }): boolean
+const function mountsCollide(left: { string }, right: { string }): boolean
 	for _, leftPath in left do
 		for _, rightPath in right do
 			if isAtOrUnder(leftPath, rightPath) or isAtOrUnder(rightPath, leftPath) then
@@ -65,7 +65,7 @@ local function mountsCollide(left: { string }, right: { string }): boolean
 	return false
 end
 
-local function groupColludingConfigs(configCount: number, mounts: { { string } }): { number }
+const function groupColludingConfigs(configCount: number, mounts: { { string } }): { number }
 	const groupOf: { number } = {}
 	for index = 1, configCount do
 		groupOf[index] = index

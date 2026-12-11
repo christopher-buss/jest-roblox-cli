@@ -5,7 +5,7 @@ const module = {}
 
 const patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
-local function findCircusTypes(jestModule: ModuleScript): Instance?
+const function findCircusTypes(jestModule: ModuleScript): Instance?
 	const circusModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestCircus", "jest-circus")
 	return if circusModule then InstanceResolver.findCircusModule(circusModule, "types") else nil

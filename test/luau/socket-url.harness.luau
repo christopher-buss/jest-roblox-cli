@@ -2,13 +2,13 @@
 const socketUrl = __MODULE__
 const Protocol = __PROTOCOL_MODULE__
 
-local function checkEqual(actual: any, expected: any, message: string)
+const function checkEqual(actual: any, expected: any, message: string)
 	if actual ~= expected then
 		error(`{message}: expected {tostring(expected)}, got {tostring(actual)}`, 0)
 	end
 end
 
-local function attributes(values: { [string]: any }): (string) -> any
+const function attributes(values: { [string]: any }): (string) -> any
 	return function(name: string): any
 		return values[name]
 	end

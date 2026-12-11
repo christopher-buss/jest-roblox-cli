@@ -1,11 +1,11 @@
 --!nocheck
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		error(message, 0)
 	end
 end
 
-local function makeInstance(name: string, children: { [string]: any }?)
+const function makeInstance(name: string, children: { [string]: any }?)
 	return {
 		Name = name,
 		FindFirstChild = function(_self, child: string)
@@ -14,7 +14,7 @@ local function makeInstance(name: string, children: { [string]: any }?)
 	}
 end
 
-local function makeRegistry(entries: { [any]: any })
+const function makeRegistry(entries: { [any]: any })
 	return {
 		get = function(_self, key)
 			return entries[key]
@@ -32,7 +32,7 @@ const JestModule = makeInstance("Jest")
 
 local current
 
-local function makeJest()
+const function makeJest()
 	const jest = { teardowns = {} }
 	jest.runtimeModule = makeInstance("JestRuntime")
 	jest.packages = { JestCircus = CircusModule, JestRuntime = jest.runtimeModule }
@@ -47,7 +47,7 @@ local function makeJest()
 	return jest
 end
 
-local function require(target)
+const function require(target)
 	if target == "./instance-resolver" then
 		return {
 			findSiblingPackage = function(_jestModule, name: string)
@@ -71,7 +71,7 @@ const fakeGlobals = {}
 
 const CircusStateRelease = __MODULE__
 
-local function makeRuntime(entries)
+const function makeRuntime(entries)
 	return { _internalModuleRegistry = makeRegistry(entries) }
 end
 

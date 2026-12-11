@@ -1,17 +1,17 @@
 --!nocheck
 const ReconnectLoop = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function checkEqual(actual: any, expected: any, message: string)
+const function checkEqual(actual: any, expected: any, message: string)
 	if actual ~= expected then
 		fail(`{message}: expected {tostring(expected)}, got {tostring(actual)}`)
 	end
 end
 
-local function makeScheduler()
+const function makeScheduler()
 	const pending: { { callback: () -> (), cancelled: boolean, delay: number } } = {}
 
 	const scheduler = {}
@@ -48,7 +48,7 @@ local function makeScheduler()
 	return scheduler
 end
 
-local function makeLoop()
+const function makeLoop()
 	const scheduler = makeScheduler()
 	const attempts: { any } = {}
 	const loop = ReconnectLoop.new({
@@ -64,7 +64,7 @@ local function makeLoop()
 	return loop, scheduler, attempts
 end
 
-local function testBackoffGrowsToCap()
+const function testBackoffGrowsToCap()
 	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 	checkEqual(#attempts, 1, "start connects at once")
@@ -80,7 +80,7 @@ local function testBackoffGrowsToCap()
 	end
 end
 
-local function testOneAttemptFailingTwiceSchedulesOnce()
+const function testOneAttemptFailingTwiceSchedulesOnce()
 	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 
@@ -93,7 +93,7 @@ local function testOneAttemptFailingTwiceSchedulesOnce()
 	checkEqual(scheduler.live()[1].delay, 0.2, "delay grows once per attempt")
 end
 
-local function testOpenedResetsDelay()
+const function testOpenedResetsDelay()
 	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 
@@ -106,7 +106,7 @@ local function testOpenedResetsDelay()
 	checkEqual(scheduler.live()[1].delay, 0.1, "delay after a socket that opened")
 end
 
-local function testStopHaltsAndStartResumes()
+const function testStopHaltsAndStartResumes()
 	const loop, scheduler, attempts = makeLoop()
 	loop:start()
 

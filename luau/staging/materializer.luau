@@ -14,7 +14,7 @@ const SHARED_POOL_ATTRIBUTE = StagedPlace.sharedPoolAttribute
 const SHARED_POOL_NAME = StagedPlace.sharedPoolName
 const NESTED_PINNED_CLASSES: { [string]: { string } } = StagedPlace.nestedPinnedClasses
 
-local function restoreOne(instance: Instance)
+const function restoreOne(instance: Instance)
 	if instance:IsA("Script") and instance.RunContext == Enum.RunContext.Legacy then
 		-- Some runtimes refuse this write; the script then stays legacy.
 		pcall(function()
@@ -23,28 +23,28 @@ local function restoreOne(instance: Instance)
 	end
 end
 
-local function restoreRunContext(root: Instance)
+const function restoreRunContext(root: Instance)
 	restoreOne(root)
 	for _, descendant in root:GetDescendants() do
 		restoreOne(descendant)
 	end
 end
 
-local function clearUndeclaredLighting()
+const function clearUndeclaredLighting()
 	for _, child in Lighting:GetChildren() do
 		child:Destroy()
 	end
 end
 
-local function isContainer(instance: Instance): boolean
+const function isContainer(instance: Instance): boolean
 	return instance:IsA("Folder") or instance:IsA("Model")
 end
 
-local function isLive(instance: Instance): boolean
+const function isLive(instance: Instance): boolean
 	return instance:IsDescendantOf(game)
 end
 
-local function pooledEntry(pool: Instance?, source: Instance): Instance?
+const function pooledEntry(pool: Instance?, source: Instance): Instance?
 	if pool == nil then
 		return nil
 	end
@@ -66,14 +66,14 @@ type Plan = {
 	steps: { Step },
 }
 
-local function newPlan(pool: Instance?): Plan
+const function newPlan(pool: Instance?): Plan
 	const claimed: { [Instance]: { [string]: Instance } } = {}
 	const collisions: { string } = {}
 	const steps: { Step } = {}
 
 	local resolveNestedMarkers: (root: Instance) -> ()
 
-	local function add(children: { Instance }, dest: Instance)
+	const function add(children: { Instance }, dest: Instance)
 		local held = claimed[dest]
 		if held == nil then
 			held = {}

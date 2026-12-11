@@ -76,7 +76,7 @@ type StreamingSummary = {
 	success: boolean,
 }
 
-local function buildSummary(result: ResultEntry): StreamingSummary
+const function buildSummary(result: ResultEntry): StreamingSummary
 	const summary: StreamingSummary = {
 		pkg = result.pkg,
 		project = result.project,
@@ -107,7 +107,7 @@ local function buildSummary(result: ResultEntry): StreamingSummary
 end
 
 -- SortedMap items cap at 32 KB, so stream the summary only.
-local function streamResult(summary: StreamingSummary, sortedMapId: string?, ttlSeconds: number?)
+const function streamResult(summary: StreamingSummary, sortedMapId: string?, ttlSeconds: number?)
 	if sortedMapId == nil or sortedMapId == "" then
 		return
 	end
@@ -119,7 +119,7 @@ local function streamResult(summary: StreamingSummary, sortedMapId: string?, ttl
 	end)
 end
 
-local function summarize(run: Run, result: ResultEntry): StreamingSummary?
+const function summarize(run: Run, result: ResultEntry): StreamingSummary?
 	const sortedMapId = run.payload.sortedMapId
 	const isStreaming = sortedMapId ~= nil and sortedMapId ~= ""
 	if not isStreaming and not Bail.isEnabled(run.bail) then
@@ -129,7 +129,7 @@ local function summarize(run: Run, result: ResultEntry): StreamingSummary?
 	return buildSummary(result)
 end
 
-local function publishEntry(run: Run, result: ResultEntry)
+const function publishEntry(run: Run, result: ResultEntry)
 	const summary = summarize(run, result)
 	if summary ~= nil then
 		const payload = run.payload
@@ -138,7 +138,7 @@ local function publishEntry(run: Run, result: ResultEntry)
 	end
 end
 
-local function stageFailure(entry: EntryPayload, err: any, elapsedMs: number): ResultEntry
+const function stageFailure(entry: EntryPayload, err: any, elapsedMs: number): ResultEntry
 	return {
 		pkg = entry.pkg,
 		project = entry.project,
@@ -155,7 +155,7 @@ type EntryPlacement = {
 	prevPkg: string?,
 }
 
-local function executeEntry(
+const function executeEntry(
 	callingScript: LuaSourceContainer,
 	entry: EntryPayload,
 	placement: EntryPlacement
@@ -201,13 +201,13 @@ local function executeEntry(
 	return result, if outcome.timedOut then nil else entry.pkg
 end
 
-local function retireRead(queue: any, removeId: any)
+const function retireRead(queue: any, removeId: any)
 	pcall(function()
 		queue:RemoveAsync(removeId)
 	end)
 end
 
-local function requeueRead(queue: any, item: QueueItem, ttlSeconds: number): boolean
+const function requeueRead(queue: any, item: QueueItem, ttlSeconds: number): boolean
 	for attempt = 1, REQUEUE_ATTEMPTS do
 		const added = pcall(function()
 			queue:AddAsync(item, ttlSeconds, REQUEUE_PRIORITY)
@@ -224,7 +224,7 @@ local function requeueRead(queue: any, item: QueueItem, ttlSeconds: number): boo
 	return false
 end
 
-local function resolveSignalMap(payload: Payload): Bail.SignalMap?
+const function resolveSignalMap(payload: Payload): Bail.SignalMap?
 	const bailMapId = payload.bailMapId
 	if bailMapId == nil or bailMapId == "" then
 		return nil
@@ -238,7 +238,7 @@ local function resolveSignalMap(payload: Payload): Bail.SignalMap?
 end
 
 -- Bail first: a deferral asks the CLI for a new task; a bail asks for none.
-local function stopReason(run: Run): StopReason?
+const function stopReason(run: Run): StopReason?
 	if Bail.shouldStop(run.bail) then
 		return "bailed"
 	end
@@ -250,7 +250,7 @@ local function stopReason(run: Run): StopReason?
 	return nil
 end
 
-local function newRun(payload: Payload, bail: Bail.State): Run
+const function newRun(payload: Payload, bail: Bail.State): Run
 	return {
 		bail = bail,
 		budget = ResultBudget.new(payload.resultBudgetBytes),
@@ -259,12 +259,12 @@ local function newRun(payload: Payload, bail: Bail.State): Run
 	}
 end
 
-local function toOutcome(stop: StopReason?): RunOutcome
+const function toOutcome(stop: StopReason?): RunOutcome
 	return { bailed = stop == "bailed", deferred = stop == "deferred" }
 end
 
 -- Measure before commit: past Open Cloud's 4 MiB cap the whole task is lost.
-local function commitEntry(run: Run, result: ResultEntry): boolean
+const function commitEntry(run: Run, result: ResultEntry): boolean
 	const measured = ResultBudget.measure(result)
 	if not ResultBudget.fits(run.budget, measured) then
 		return false
@@ -278,7 +278,7 @@ end
 
 export type FanOut = (entries: { EntryPayload }) -> { ResultEntry }
 
-local function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
+const function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
 	const batches: { { EntryPayload } } = {}
 	local current: { EntryPayload }? = nil
 	for _, entry in entries do
@@ -293,7 +293,7 @@ local function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
 	return batches
 end
 
-local function runPackage(entries: { EntryPayload }, fanOut: FanOut): { ResultEntry }
+const function runPackage(entries: { EntryPayload }, fanOut: FanOut): { ResultEntry }
 	const t0 = os.clock()
 	const stopCapture = GameOutputCapture.start()
 	const stageOk, stageErr = pcall(Materializer.materialize, entries[1].pkg)
@@ -312,7 +312,7 @@ local function runPackage(entries: { EntryPayload }, fanOut: FanOut): { ResultEn
 	return results
 end
 
-local function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry }, RunOutcome)
+const function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry }, RunOutcome)
 	const run = newRun(payload, Bail.new({ enabled = payload.bail }))
 	local stop: StopReason? = nil
 

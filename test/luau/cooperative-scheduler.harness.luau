@@ -1,6 +1,6 @@
 --!nocheck
 const CircusHook = __HOOK__
-local function require(name)
+const function require(name)
 	assert(name == "./circus-hook", "unexpected dependency")
 	return CircusHook
 end
@@ -10,7 +10,7 @@ const STATE = {}
 const Runtime = {}
 function Runtime.setGlobalsForRuntime() end
 
-local function openFile()
+const function openFile()
 	const handlers = {}
 	const state = {
 		addEventHandler = function(handler)
@@ -38,7 +38,7 @@ local yields = 0
 local resumedAt = 0
 local phase = "finished"
 local observed = false
-local function waitForHeartbeat()
+const function waitForHeartbeat()
 	assert(phase == "finished", "yielded before test and afterEach completed")
 	assert(observed, "yielded before the completed-test observer")
 	yields += 1
@@ -46,7 +46,7 @@ local function waitForHeartbeat()
 	resumedAt = now
 end
 
-local function arm()
+const function arm()
 	return Scheduler.arm({
 		circusState = STATE,
 		runtimeClass = Runtime,
@@ -168,7 +168,7 @@ const stopParked = Scheduler.arm({
 const parkedDispatch = openFile()
 now += 1
 local continued = 0
-local function park()
+const function park()
 	const thread = coroutine.create(function()
 		parkedDispatch("test_done")
 		continued += 1

@@ -1,10 +1,10 @@
 --!nocheck
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
@@ -37,7 +37,7 @@ const state: { [any]: any } = {}
 const instanceMeta = {}
 const methods = {}
 
-local function newInstance(className: string, name: string)
+const function newInstance(className: string, name: string)
 	const instance = setmetatable({}, instanceMeta)
 	state[instance] = {
 		attributes = {},
@@ -53,7 +53,7 @@ local function newInstance(className: string, name: string)
 	return instance
 end
 
-local function setParent(instance, parent)
+const function setParent(instance, parent)
 	const entry = state[instance]
 	check(entry.destroyed ~= true, `Parent is locked: {entry.fields.Name} was destroyed`)
 
@@ -91,7 +91,7 @@ function methods.GetChildren(instance)
 	return copy
 end
 
-local function collectDescendants(instance, into)
+const function collectDescendants(instance, into)
 	for _, child in state[instance].children do
 		table.insert(into, child)
 		collectDescendants(child, into)
@@ -245,7 +245,7 @@ const DEPTH = 14
 
 type StageOptions = { runContextScripts: boolean?, service: string? }
 
-local function stagePackage(pkgName: string, options: StageOptions?)
+const function stagePackage(pkgName: string, options: StageOptions?)
 	const settings: StageOptions = options or {}
 	const staged = newInstance("Folder", pkgName)
 	if settings.runContextScripts then
@@ -260,7 +260,7 @@ local function stagePackage(pkgName: string, options: StageOptions?)
 	return stagedService
 end
 
-local function stageDeepPackage(pkgName: string, runContextScripts: boolean)
+const function stageDeepPackage(pkgName: string, runContextScripts: boolean)
 	const stagedService = stagePackage(pkgName, { runContextScripts = runContextScripts })
 
 	local nodeCount = 0
@@ -290,7 +290,7 @@ local function stageDeepPackage(pkgName: string, runContextScripts: boolean)
 	return nodeCount
 end
 
-local function testRestoreRunContextIsLinear()
+const function testRestoreRunContextIsLinear()
 	const nodeCount = stageDeepPackage("deep", true)
 
 	getDescendantsCalls = 0
@@ -306,7 +306,7 @@ local function testRestoreRunContextIsLinear()
 	)
 end
 
-local function testRestoreRunContextReachesEveryDepth()
+const function testRestoreRunContextReachesEveryDepth()
 	local cursor = methods.FindFirstChild(ReplicatedStorage, "chain")
 	check(cursor ~= nil, "T2: chain materialized into ReplicatedStorage")
 
@@ -331,7 +331,7 @@ local function testRestoreRunContextReachesEveryDepth()
 	check(moduleScript.RunContext == Enum.RunContext.Legacy, "T2: deep ModuleScript left legacy")
 end
 
-local function testResetClearsMaterialized()
+const function testResetClearsMaterialized()
 	Materializer.reset()
 
 	check(
@@ -341,7 +341,7 @@ local function testResetClearsMaterialized()
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T3: live service left empty")
 end
 
-local function testWithoutRunContextAttribute()
+const function testWithoutRunContextAttribute()
 	const nodeCount = stageDeepPackage("legacy", false)
 
 	getDescendantsCalls = 0
@@ -370,7 +370,7 @@ local function testWithoutRunContextAttribute()
 	Materializer.reset()
 end
 
-local function testCollisionMaterializesNothing()
+const function testCollisionMaterializesNothing()
 	const liveModule = newInstance("ModuleScript", "Shared")
 	setParent(liveModule, ReplicatedStorage)
 
@@ -400,7 +400,7 @@ local function testCollisionMaterializesNothing()
 	setParent(liveModule, nil)
 end
 
-local function testMixedContainerCollisionErrors(liveClass: string, stagedClass: string)
+const function testMixedContainerCollisionErrors(liveClass: string, stagedClass: string)
 	const live = newInstance(liveClass, "Mixed")
 	setParent(live, ReplicatedStorage)
 
@@ -421,7 +421,7 @@ local function testMixedContainerCollisionErrors(liveClass: string, stagedClass:
 	setParent(live, nil)
 end
 
-local function testAllCollisionsReportedTogether()
+const function testAllCollisionsReportedTogether()
 	const first = newInstance("ModuleScript", "First")
 	const second = newInstance("Script", "Second")
 	setParent(first, ReplicatedStorage)
@@ -459,7 +459,7 @@ local function testAllCollisionsReportedTogether()
 	setParent(second, nil)
 end
 
-local function testContainersMerge(containerClass: string, childClass: string)
+const function testContainersMerge(containerClass: string, childClass: string)
 	const liveShared = newInstance(containerClass, "Shared")
 	setParent(liveShared, ReplicatedStorage)
 	const liveChild = newInstance(childClass, "Existing")
@@ -504,7 +504,7 @@ local function testContainersMerge(containerClass: string, childClass: string)
 	setParent(liveShared, nil)
 end
 
-local function testStagedTerrainLandsInLiveTerrain()
+const function testStagedTerrainLandsInLiveTerrain()
 	const stagedService = stagePackage("terrain", { service = "Workspace" })
 	const stagedTerrain = newInstance("Folder", "Terrain")
 	setParent(stagedTerrain, stagedService)
@@ -526,7 +526,7 @@ local function testStagedTerrainLandsInLiveTerrain()
 	check(methods.FindFirstChild(Terrain, "TerrainChild") == nil, "T29: reset takes the child back")
 end
 
-local function testStagedSiblingsCollide()
+const function testStagedSiblingsCollide()
 	const stagedService = stagePackage("staged-twins")
 	setParent(newInstance("ModuleScript", "Twin"), stagedService)
 	setParent(newInstance("Folder", "Twin"), stagedService)
@@ -548,7 +548,7 @@ local function testStagedSiblingsCollide()
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T9: neither staged child lands")
 end
 
-local function testModuleScriptStageRoot()
+const function testModuleScriptStageRoot()
 	const staged = newInstance("ModuleScript", "solo")
 	setParent(staged, stage)
 
@@ -578,7 +578,7 @@ local function testModuleScriptStageRoot()
 	setParent(staged, nil)
 end
 
-local function testPlainModelClonesWithItsClass()
+const function testPlainModelClonesWithItsClass()
 	const stagedService = stagePackage("plain-model")
 	const model = newInstance("Model", "Prop")
 	setParent(model, stagedService)
@@ -613,7 +613,7 @@ const MERGE_POOL_KEY = "abcdef0123456789"
 local pooledEntry
 local pooledModuleEntry
 
-local function stagePool()
+const function stagePool()
 	const pool = newInstance("Folder", StagedPlace.sharedPoolName)
 	setParent(pool, stage)
 
@@ -633,14 +633,14 @@ local function stagePool()
 	setParent(newInstance("ModuleScript", "entryModule"), entryModules)
 end
 
-local function newMarker(name: string, key: string, parent)
+const function newMarker(name: string, key: string, parent)
 	const marker = newInstance("Folder", name)
 	methods.SetAttribute(marker, SHARED_POOL_ATTRIBUTE, key)
 	setParent(marker, parent)
 	return marker
 end
 
-local function stagePooledPackage(pkgName: string, runContextScripts: boolean)
+const function stagePooledPackage(pkgName: string, runContextScripts: boolean)
 	return newMarker(
 		"rbxts_include",
 		POOL_KEY,
@@ -648,7 +648,7 @@ local function stagePooledPackage(pkgName: string, runContextScripts: boolean)
 	)
 end
 
-local function testPooledMarkerResolves()
+const function testPooledMarkerResolves()
 	stagePooledPackage("pooled", true)
 	Materializer.materialize("pooled")
 
@@ -675,7 +675,7 @@ local function testPooledMarkerResolves()
 	)
 end
 
-local function testResetDestroysPooledClone()
+const function testResetDestroysPooledClone()
 	Materializer.reset()
 
 	check(
@@ -686,7 +686,7 @@ local function testResetDestroysPooledClone()
 	check(state[pooledEntry].destroyed ~= true, "T12: the pooled entry survives the reset")
 end
 
-local function testPooledMarkerWithoutRunContext()
+const function testPooledMarkerWithoutRunContext()
 	stagePooledPackage("pooledLegacy", false)
 	Materializer.materialize("pooledLegacy")
 
@@ -700,7 +700,7 @@ local function testPooledMarkerWithoutRunContext()
 	Materializer.reset()
 end
 
-local function testPooledMarkerMergesIntoLiveFolder()
+const function testPooledMarkerMergesIntoLiveFolder()
 	const live = newInstance("Folder", "rbxts_include")
 	setParent(live, ReplicatedStorage)
 	setParent(newInstance("ModuleScript", "liveOnly"), live)
@@ -728,7 +728,7 @@ local function testPooledMarkerMergesIntoLiveFolder()
 	live:Destroy()
 end
 
-local function testNestedPooledMarkerResolves()
+const function testNestedPooledMarkerResolves()
 	const stagedService = stagePackage("nested", { runContextScripts = true })
 
 	const include = newInstance("Folder", "rbxts_include")
@@ -765,7 +765,7 @@ local function testNestedPooledMarkerResolves()
 	)
 end
 
-local function testMarkerChildrenMergeIntoClone()
+const function testMarkerChildrenMergeIntoClone()
 	const marker = stagePooledPackage("markerChildren", true)
 
 	const modules = newInstance("Folder", "node_modules")
@@ -806,13 +806,13 @@ local function testMarkerChildrenMergeIntoClone()
 	)
 end
 
-local function stageNestedMarker(pkgName: string, key: string)
+const function stageNestedMarker(pkgName: string, key: string)
 	const vendor = newInstance("Folder", "Vendor")
 	setParent(vendor, stagePackage(pkgName))
 	return newMarker("rbxts_include", key, vendor)
 end
 
-local function testNestedMarkerKeepsItsChildren()
+const function testNestedMarkerKeepsItsChildren()
 	const marker = stageNestedMarker("nestedChildren", POOL_KEY)
 
 	const modules = newInstance("Folder", "node_modules")
@@ -843,7 +843,7 @@ local function testNestedMarkerKeepsItsChildren()
 	Materializer.reset()
 end
 
-local function testMarkerHalvesMergeIntoLiveFolder()
+const function testMarkerHalvesMergeIntoLiveFolder()
 	const live = newInstance("Folder", "rbxts_include")
 	setParent(live, ReplicatedStorage)
 
@@ -876,7 +876,7 @@ local function testMarkerHalvesMergeIntoLiveFolder()
 	live:Destroy()
 end
 
-local function getModule(from: any, scope: string, packageName: string)
+const function getModule(from: any, scope: string, packageName: string)
 	local cursor = from.Parent
 	while cursor ~= nil do
 		const modules = methods.FindFirstChild(cursor, "node_modules")
@@ -890,7 +890,7 @@ local function getModule(from: any, scope: string, packageName: string)
 	return nil
 end
 
-local function testPooledModuleScriptResolves()
+const function testPooledModuleScriptResolves()
 	const stagedService = stagePackage("pooledModuleScript")
 
 	const include = newInstance("Folder", "rbxts_include")
@@ -939,7 +939,7 @@ local function testPooledModuleScriptResolves()
 	)
 end
 
-local function testPooledCloneGoesLiveWhole()
+const function testPooledCloneGoesLiveWhole()
 	const marker = stagePooledPackage("wholeOnArrival", true)
 	setParent(newInstance("Folder", "node_modules"), marker)
 
@@ -962,7 +962,7 @@ local function testPooledCloneGoesLiveWhole()
 	Materializer.reset()
 end
 
-local function testNestedMarkerChildCollides()
+const function testNestedMarkerChildCollides()
 	const marker = stageNestedMarker("nestedCollide", POOL_KEY)
 	setParent(newInstance("Folder", "pooledModule"), marker)
 
@@ -983,7 +983,7 @@ local function testNestedMarkerChildCollides()
 	check(#methods.GetChildren(ReplicatedStorage) == 0, "T21: nothing materialized")
 end
 
-local function testNestedMarkerChildMerges()
+const function testNestedMarkerChildMerges()
 	const marker = stageNestedMarker("nestedMerge", MERGE_POOL_KEY)
 	const modules = newInstance("Folder", "node_modules")
 	setParent(modules, marker)
@@ -1009,7 +1009,7 @@ local function testNestedMarkerChildMerges()
 	Materializer.reset()
 end
 
-local function testMarkerInsideNestedMarkerChildren()
+const function testMarkerInsideNestedMarkerChildren()
 	const marker = stageNestedMarker("nestedTwice", POOL_KEY)
 	newMarker("services", MODULE_POOL_KEY, marker)
 
@@ -1033,14 +1033,14 @@ local function testMarkerInsideNestedMarkerChildren()
 	Materializer.reset()
 end
 
-local function addStudioLightingDefaults()
+const function addStudioLightingDefaults()
 	const bloom = newInstance("BloomEffect", "Bloom")
 	setParent(bloom, Lighting)
 	setParent(newInstance("ColorGradingEffect", "ColorGrading"), Lighting)
 	return bloom
 end
 
-local function testStagedEffectReplacesStudioDefault()
+const function testStagedEffectReplacesStudioDefault()
 	const studioBloom = addStudioLightingDefaults()
 
 	setParent(
@@ -1057,7 +1057,7 @@ local function testStagedEffectReplacesStudioDefault()
 	Materializer.reset()
 end
 
-local function testUndeclaredLightingCleared()
+const function testUndeclaredLightingCleared()
 	testStagedTerrainLandsInLiveTerrain()
 	addStudioLightingDefaults()
 	setParent(newInstance("Sky", "Sky"), Lighting)

@@ -13,7 +13,7 @@ const SIDE_CHANNEL_ATTRIBUTE = Protocol.studio.sideChannelAttribute
 
 const RUNNING_POLL_SECONDS = 0.05
 
-local function waitUntilRunning(): boolean
+const function waitUntilRunning(): boolean
 	const deadline = os.clock() + RUNNING_WAIT_SECONDS
 	while not RunService:IsRunning() do
 		if os.clock() >= deadline then
@@ -121,7 +121,7 @@ end
 local usesSideChannel = false
 
 -- The CLI rejects a reply with no protocolVersion echo as a stale plugin.
-local function endTest(jestOutput: string, gameOutput: string?): ()
+const function endTest(jestOutput: string, gameOutput: string?): ()
 	const result = {
 		jestOutput = jestOutput,
 		gameOutput = gameOutput or "[]",
@@ -143,7 +143,7 @@ local function endTest(jestOutput: string, gameOutput: string?): ()
 	end
 end
 
-local function endWithError(err: string): ()
+const function endWithError(err: string): ()
 	endTest(HttpService:JSONEncode(Envelope.failure(err)), "[]")
 end
 
@@ -212,13 +212,13 @@ end
 
 const VmParallel = require(script.Parent.shared["vm-parallel"])
 
-local function encode(value: any): string
+const function encode(value: any): string
 	return HttpService:JSONEncode(value)
 end
 
 -- Level-triggered: readiness is an attribute, so a host that bound before this
 -- runs is still seen. Sorted by name so slice 1 always lands on host1.
-local function collectReadyHosts(limit: number): { Actor }
+const function collectReadyHosts(limit: number): { Actor }
 	const folder = script.Parent:FindFirstChild("vmHosts")
 	if folder == nil then
 		return {}
@@ -266,7 +266,7 @@ type HostExchange = {
 
 -- The main thread waits: `StudioTestService:EndTest` fails when called from
 -- inside the BindableEvent handler.
-local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
+const function exchangeWithHosts(exchange: HostExchange): { [number]: any }
 	const results = script.Parent.vmHosts.results :: BindableEvent
 	const received: { [number]: any } = {}
 	local receivedCount = 0
@@ -291,19 +291,19 @@ local function exchangeWithHosts(exchange: HostExchange): { [number]: any }
 	return received
 end
 
-local function missingError(waitSeconds: number): string
+const function missingError(waitSeconds: number): string
 	const seconds = string.format("%.0f", waitSeconds)
 	return `The VM host running this project stopped answering (timed out after {seconds}s)`
 end
 
 -- A host past the deadline is still running, so it takes no further package,
 -- and answers carry their batch number so a late one cannot fill this batch.
-local function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
+const function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 	const waitSeconds = VmParallel.resolveHostDeadlineSeconds(runBudgetMs)
 	const live = table.clone(hosts)
 	local batch = 0
 
-	local function failAll(entries: { any }, message: string): { any }
+	const function failAll(entries: { any }, message: string): { any }
 		const failed = {}
 		for index, entry in entries do
 			failed[index] =
@@ -425,7 +425,7 @@ end
 
 const GameOutputCapture = require(script.Parent.shared["game-output-capture"])
 
-local function runInVmHosts(requested: number): ({ any }?, string?)
+const function runInVmHosts(requested: number): ({ any }?, string?)
 	const hosts = collectReadyHosts(math.min(requested, #configs))
 	if #hosts == 0 then
 		warn("[jest-roblox] no parallel VM hosts became ready; running projects sequentially")

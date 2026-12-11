@@ -1,11 +1,11 @@
 --!nocheck
 local activeScheduling = 0
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
@@ -59,7 +59,7 @@ const task = {
 	end,
 }
 
-local function elapse()
+const function elapse()
 	const due = armed
 	armed = {}
 	for _, entry in due do
@@ -70,7 +70,7 @@ local function elapse()
 	end
 end
 
-local function emit(message: string, messageType)
+const function emit(message: string, messageType)
 	for _, handler in listeners do
 		handler(message, messageType)
 	end
@@ -104,7 +104,7 @@ function game:GetService(name: string)
 	return service
 end
 
-local function warn() end
+const function warn() end
 
 const _G = {}
 
@@ -117,7 +117,7 @@ local jestBanners = {}
 
 local jestSawConfig: any = nil
 
-local function makeInstance(name: string, children: any?): any
+const function makeInstance(name: string, children: any?): any
 	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
@@ -131,7 +131,7 @@ local function makeInstance(name: string, children: any?): any
 	return instance
 end
 
-local function makeSpecFile(name: string): any
+const function makeSpecFile(name: string): any
 	const root = { Name = "game", Parent = nil }
 	const replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
 
@@ -144,7 +144,7 @@ const RuntimeClass: any = {}
 
 function RuntimeClass.setGlobalsForRuntime() end
 
-local function makeCircusState()
+const function makeCircusState()
 	const handlers: { any } = {}
 
 	return {
@@ -159,7 +159,7 @@ local function makeCircusState()
 	}
 end
 
-local function reachTest(fileName: string, caseName: string)
+const function reachTest(fileName: string, caseName: string)
 	const circusState = makeCircusState()
 	const runtime = {
 		requireInternalModule = function()
@@ -181,7 +181,7 @@ const ExpectModule = makeInstance("Expect")
 const RuntimeModule = makeInstance("JestRuntime")
 const RobloxSharedModule = makeInstance("RobloxShared")
 
-local function makeWriteable(): any
+const function makeWriteable(): any
 	const writeable = { _writeFn = print }
 	function writeable:write(data: string)
 		self._writeFn(data)
@@ -200,11 +200,11 @@ const writeStdout = print
 local deferredPrints = {}
 local flushedPrints = {}
 
-local function print(message: string)
+const function print(message: string)
 	table.insert(deferredPrints, message)
 end
 
-local function flushPrints()
+const function flushPrints()
 	const queued = deferredPrints
 	deferredPrints = {}
 	for _, message in queued do
@@ -339,7 +339,7 @@ const stubs = {
 	},
 }
 
-local function require(target)
+const function require(target)
 	if target == JestModule then
 		if requireFails then
 			error("Jest failed to load", 0)
@@ -387,7 +387,7 @@ stubs["./run-once"] = __RUN_ONCE_MODULE__
 
 const Runner = __MODULE__
 
-local function reset()
+const function reset()
 	check(activeScheduling == 0, "finished, failed, or abandoned run retained scheduling")
 	check(livePatches.setupTiming == 0, "a run left setup timing patched")
 	check(livePatches.snapshot == 0, "a run left the snapshot mock patched")
@@ -403,7 +403,7 @@ local function reset()
 	flushedPrints = {}
 end
 
-local function configFor(project: string, budgetMs: number?)
+const function configFor(project: string, budgetMs: number?)
 	return {
 		projects = { project },
 		runnerCoverage = false,
@@ -413,11 +413,11 @@ local function configFor(project: string, budgetMs: number?)
 	}
 end
 
-local function outputOf(entry)
+const function outputOf(entry)
 	return HttpService:JSONDecode(entry.jestOutput)
 end
 
-local function messagesOf(entry)
+const function messagesOf(entry)
 	const decoded = if entry.gameOutput then HttpService:JSONDecode(entry.gameOutput) else {}
 	const messages = {}
 	for _, record in decoded do
@@ -427,7 +427,7 @@ local function messagesOf(entry)
 	return messages
 end
 
-local function has(messages, wanted: string): boolean
+const function has(messages, wanted: string): boolean
 	for _, message in messages do
 		if message == wanted then
 			return true
@@ -437,7 +437,7 @@ local function has(messages, wanted: string): boolean
 	return false
 end
 
-local function hasPart(messages, wanted: string): boolean
+const function hasPart(messages, wanted: string): boolean
 	for _, message in messages do
 		if string.find(message, wanted, 1, true) ~= nil then
 			return true
@@ -447,7 +447,7 @@ local function hasPart(messages, wanted: string): boolean
 	return false
 end
 
-local function runInThread(fn)
+const function runInThread(fn)
 	const outcome = { done = false }
 	const thread = coroutine.create(function()
 		outcome.entries = fn()
@@ -459,7 +459,7 @@ local function runInThread(fn)
 	return outcome
 end
 
-local function testEveryConfigGetsItsOwnEntry()
+const function testEveryConfigGetsItsOwnEntry()
 	reset()
 	const entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
 
@@ -470,7 +470,7 @@ local function testEveryConfigGetsItsOwnEntry()
 	check(not has(messagesOf(entries[1]), "jest:beta"), "T1: and none of the next config's")
 end
 
-local function testJestRejectionIsAFailureEnvelope()
+const function testJestRejectionIsAFailureEnvelope()
 	reset()
 	jestFails.alpha = true
 	const entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") })
@@ -487,7 +487,7 @@ local function testJestRejectionIsAFailureEnvelope()
 	check(outputOf(entries[2]).success == true, "T2: the batch runs on past it")
 end
 
-local function testMissingJestFailsBeforeTheRun()
+const function testMissingJestFailsBeforeTheRun()
 	reset()
 	jestMissing.alpha = true
 	const entries = Runner.runProjects({}, { configFor("alpha") })
@@ -499,7 +499,7 @@ local function testMissingJestFailsBeforeTheRun()
 	check(failed.runner.captureInstalled == nil, "T3: and answers nothing about an unattempted tap")
 end
 
-local function testJestStdoutReachesBannerOutput()
+const function testJestStdoutReachesBannerOutput()
 	reset()
 	jestBanners.alpha = "No tests found in alpha"
 	jestFails.alpha = true
@@ -519,7 +519,7 @@ local function testJestStdoutReachesBannerOutput()
 	)
 end
 
-local function testElapsedBudgetAbandonsOnlyItsConfig()
+const function testElapsedBudgetAbandonsOnlyItsConfig()
 	reset()
 	jestParks.alpha = true
 
@@ -555,7 +555,7 @@ local function testElapsedBudgetAbandonsOnlyItsConfig()
 	check(outputOf(entries[2]).success == true, "T4: the next config still runs")
 end
 
-local function testInfiniteYieldNamesTheTest()
+const function testInfiniteYieldNamesTheTest()
 	reset()
 	jestHangs.alpha = true
 
@@ -579,7 +579,7 @@ local function testInfiniteYieldNamesTheTest()
 	)
 end
 
-local function testTheRecordLandsInTheAbandonedConfigsOutput()
+const function testTheRecordLandsInTheAbandonedConfigsOutput()
 	reset()
 	jestParks.alpha = true
 
@@ -603,7 +603,7 @@ local function testTheRecordLandsInTheAbandonedConfigsOutput()
 	)
 end
 
-local function testNoteWithNoCaptureOpenDropsNothingLater()
+const function testNoteWithNoCaptureOpenDropsNothingLater()
 	reset()
 	const Capture = stubs["./game-output-capture"]
 	const line = 'Last test seen: "gamma wedges" in ReplicatedStorage/gamma.spec'
@@ -619,7 +619,7 @@ local function testNoteWithNoCaptureOpenDropsNothingLater()
 	check(has(messagesOf({ gameOutput = captured }), line), "T4d: and kept its byte-identical line")
 end
 
-local function testWithinBudgetNamesNoReason()
+const function testWithinBudgetNamesNoReason()
 	reset()
 	const entries = Runner.runProjects({}, { configFor("alpha", 5000) })
 
@@ -628,7 +628,7 @@ local function testWithinBudgetNamesNoReason()
 	check(decoded.runner == nil, "T5: a config within budget names no abandon reason")
 end
 
-local function testRunnerFlagsAreStripped()
+const function testRunnerFlagsAreStripped()
 	reset()
 	Runner.runProjects({}, { configFor("alpha", 5000) })
 
@@ -640,7 +640,7 @@ local function testRunnerFlagsAreStripped()
 	check(jestSawConfig.runnerCaptureGameOutput == nil, "T6: the capture flag is stripped")
 end
 
-local function testHooksFireAroundEveryConfig()
+const function testHooksFireAroundEveryConfig()
 	reset()
 	jestFails.beta = true
 	const calls = {}
@@ -660,7 +660,7 @@ local function testHooksFireAroundEveryConfig()
 	)
 end
 
-local function testFailedInjectionStillCleansUp()
+const function testFailedInjectionStillCleansUp()
 	reset()
 	const cleaned = {}
 
@@ -683,7 +683,7 @@ local function testFailedInjectionStillCleansUp()
 	)
 end
 
-local function testFailedCleanupDoesNotEndTheBatch()
+const function testFailedCleanupDoesNotEndTheBatch()
 	reset()
 	const entries = Runner.runProjects({}, { configFor("alpha"), configFor("beta") }, {
 		afterConfig = function()
@@ -696,7 +696,7 @@ local function testFailedCleanupDoesNotEndTheBatch()
 	check(outputOf(entries[2]).success == true, "T9: and so is the second")
 end
 
-local function testFailedRunsUnpatch()
+const function testFailedRunsUnpatch()
 	reset()
 	jestFails.alpha = true
 	Runner.runProjects({}, { configFor("alpha") })
@@ -711,7 +711,7 @@ local function testFailedRunsUnpatch()
 	check(failed.runner.phase == "resolveJest", "T10: in the phase it died in")
 end
 
-local function testNoProjectsIsRefused()
+const function testNoProjectsIsRefused()
 	reset()
 	const config = configFor("alpha")
 	config.projects = {}

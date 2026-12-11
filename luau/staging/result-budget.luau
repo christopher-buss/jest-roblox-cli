@@ -30,7 +30,7 @@ end
 function module.measure(entry: Measurable): number
 	-- Nested, and seeded at zero: works around `weld` bugs in `rename-locals`
 	-- and `inline-trivial-aliases` that emit a nil call. Undo once fixed.
-	local function encodedLength(text: string): number
+	const function encodedLength(text: string): number
 		const _, specials = string.gsub(text, '[%c"\\]', "")
 		return #text + specials + 2
 	end

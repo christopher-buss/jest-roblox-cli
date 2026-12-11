@@ -15,21 +15,21 @@ end
 const results = script.Parent.Parent.results :: BindableEvent
 const VmParallel = require(script.Parent.shared["vm-parallel"])
 
-local function encode(value: any): string
+const function encode(value: any): string
 	return HttpService:JSONEncode(value)
 end
 
-local function report(configIndex: number, entry: any): ()
+const function report(configIndex: number, entry: any): ()
 	results:Fire(configIndex, entry.jestOutput, entry.bannerOutput, entry.elapsedMs)
 end
 
-local function reportSliceFailure(indices: { number }, message: string): ()
+const function reportSliceFailure(indices: { number }, message: string): ()
 	for _, configIndex in indices do
 		report(configIndex, VmParallel.failureEntry({ encode = encode, message = message }))
 	end
 end
 
-local function runSlice(payload: any): ()
+const function runSlice(payload: any): ()
 	const indices: { number } = payload.indices
 
 	const requireOk, modules = pcall(function(): any
@@ -77,7 +77,7 @@ local function runSlice(payload: any): ()
 	end
 end
 
-local function runStagedSlice(payload: any): ()
+const function runStagedSlice(payload: any): ()
 	const requireOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
 	for position, configIndex in payload.indices do

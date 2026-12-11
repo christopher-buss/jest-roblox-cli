@@ -2,17 +2,17 @@
 
 const attribution = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function contains(list: { number }, value: number): boolean
+const function contains(list: { number }, value: number): boolean
 	for _, element in list do
 		if element == value then
 			return true
@@ -22,7 +22,7 @@ local function contains(list: { number }, value: number): boolean
 	return false
 end
 
-local function count(list: { number }): number
+const function count(list: { number }): number
 	local total = 0
 	for _ in list do
 		total += 1
@@ -31,7 +31,7 @@ local function count(list: { number }): number
 	return total
 end
 
-local function testSingleStatement()
+const function testSingleStatement()
 	const before = attribution.snapshot({})
 	const after = { ["out/a.luau"] = { s = { 1 } } }
 
@@ -41,7 +41,7 @@ local function testSingleStatement()
 	check(contains(delta["out/a.luau"].s, 1), "S1: statement 1 attributed")
 end
 
-local function testExcludesUnhitStatements()
+const function testExcludesUnhitStatements()
 	const before = attribution.snapshot({})
 	const after = { ["out/a.luau"] = { s = { 1, 0, 2 } } }
 
@@ -53,7 +53,7 @@ local function testExcludesUnhitStatements()
 	check(not contains(delta["out/a.luau"].s, 2), "S2: unhit statement 2 excluded")
 end
 
-local function testCumulativeBaseline()
+const function testCumulativeBaseline()
 	const before = attribution.snapshot({ ["out/a.luau"] = { s = { 1, 5 } } })
 	const after = { ["out/a.luau"] = { s = { 2, 5 } } }
 
@@ -64,7 +64,7 @@ local function testCumulativeBaseline()
 	check(not contains(delta["out/a.luau"].s, 2), "S3: steady statement 2 excluded")
 end
 
-local function testEmptyDelta()
+const function testEmptyDelta()
 	const before = attribution.snapshot({ ["out/a.luau"] = { s = { 1 } } })
 	const after = { ["out/a.luau"] = { s = { 1 } } }
 
@@ -73,7 +73,7 @@ local function testEmptyDelta()
 	check(next(delta) == nil, "S4: no file recorded when nothing new is covered")
 end
 
-local function testSnapshotIsolation()
+const function testSnapshotIsolation()
 	const live = { ["out/a.luau"] = { s = { 1 } } }
 	const before = attribution.snapshot(live)
 

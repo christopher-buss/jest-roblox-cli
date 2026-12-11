@@ -23,7 +23,7 @@ const module = {}
 const armedEntries: { [Report]: ArmedEntry } = {}
 const patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
-local function serve(report: Report, entry: ArmedEntry, runtime: any)
+const function serve(report: Report, entry: ArmedEntry, runtime: any)
 	if entry.installed[runtime] then
 		return
 	end
@@ -46,7 +46,7 @@ local function serve(report: Report, entry: ArmedEntry, runtime: any)
 	end
 end
 
-local function installInto(runtime: any)
+const function installInto(runtime: any)
 	for report, entry in armedEntries do
 		if not entry.options.installLast then
 			serve(report, entry, runtime)
@@ -61,7 +61,7 @@ local function installInto(runtime: any)
 end
 
 -- Left patched: re-patching per run would restore a stale wrapper.
-local function patchRuntimeClass(runtimeClass: any)
+const function patchRuntimeClass(runtimeClass: any)
 	if patchedRuntimeClasses[runtimeClass] then
 		return
 	end

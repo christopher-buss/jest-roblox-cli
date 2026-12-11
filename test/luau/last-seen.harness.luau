@@ -2,34 +2,34 @@
 
 const LastSeen = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function checkContains(haystack: string, needle: string, message: string)
+const function checkContains(haystack: string, needle: string, message: string)
 	if string.find(haystack, needle, 1, true) == nil then
 		fail(`{message}, got: {haystack}`)
 	end
 end
 
-local function makeInstance(name: string, parent: any): any
+const function makeInstance(name: string, parent: any): any
 	return { Name = name, Parent = parent }
 end
 
-local function makeSpecFile(name: string): any
+const function makeSpecFile(name: string): any
 	const root = makeInstance("game", nil)
 	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 
 	return makeInstance(name, replicatedStorage)
 end
 
-local function makeClock()
+const function makeClock()
 	local seconds = 0
 
 	return function()
@@ -39,7 +39,7 @@ local function makeClock()
 	end
 end
 
-local function makeCircusState()
+const function makeCircusState()
 	const eventHandlers: { any } = {}
 
 	return {
@@ -84,7 +84,7 @@ function RuntimeClass:setGlobalsForRuntime(globals: any)
 	self.jestGlobals = globals
 end
 
-local function armAgainst(matcherState: any, stateModule: any, now: () -> number)
+const function armAgainst(matcherState: any, stateModule: any, now: () -> number)
 	return LastSeen.arm({
 		circusState = stateModule,
 		getMatcherState = function()
@@ -95,7 +95,7 @@ local function armAgainst(matcherState: any, stateModule: any, now: () -> number
 	})
 end
 
-local function openTestFile(matcherState: any, filePath: any)
+const function openTestFile(matcherState: any, filePath: any)
 	const runtime = RuntimeClass.new()
 	const circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
 	matcherState.testPath = filePath
@@ -104,7 +104,7 @@ local function openTestFile(matcherState: any, filePath: any)
 	return circus
 end
 
-local function runTestFile(matcherState: any, filePath: any, caseNames: { string })
+const function runTestFile(matcherState: any, filePath: any, caseNames: { string })
 	const circus = openTestFile(matcherState, filePath)
 	for _, caseName in caseNames do
 		matcherState.currentTestName = caseName
@@ -115,7 +115,7 @@ local function runTestFile(matcherState: any, filePath: any, caseNames: { string
 	return circus
 end
 
-local function testRecordsTheRunningTest()
+const function testRecordsTheRunningTest()
 	const now, advance = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -132,7 +132,7 @@ local function testRecordsTheRunningTest()
 	)
 end
 
-local function testRecordsTheFinishedTest()
+const function testRecordsTheFinishedTest()
 	const now, advance = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -151,7 +151,7 @@ local function testRecordsTheFinishedTest()
 	)
 end
 
-local function testTestFunctionEndFinishesTheTest()
+const function testTestFunctionEndFinishesTheTest()
 	const now, advance = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -178,7 +178,7 @@ local function testTestFunctionEndFinishesTheTest()
 	)
 end
 
-local function testRepeatedBoundaryKeepsTheClock()
+const function testRepeatedBoundaryKeepsTheClock()
 	const now, advance = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -196,7 +196,7 @@ local function testRepeatedBoundaryKeepsTheClock()
 	)
 end
 
-local function testWedgeBetweenFilesNamesTheLastTest()
+const function testWedgeBetweenFilesNamesTheLastTest()
 	const now, advance = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -211,7 +211,7 @@ local function testWedgeBetweenFilesNamesTheLastTest()
 	)
 end
 
-local function testFileBoundaryIsIgnored()
+const function testFileBoundaryIsIgnored()
 	const now = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -227,7 +227,7 @@ local function testFileBoundaryIsIgnored()
 	)
 end
 
-local function testHandlerSwallowsErrors()
+const function testHandlerSwallowsErrors()
 	const now = makeClock()
 	const watch = LastSeen.arm({
 		circusState = CIRCUS_STATE_MODULE,
@@ -249,7 +249,7 @@ local function testHandlerSwallowsErrors()
 	)
 end
 
-local function testEmptyWatchSaysSo()
+const function testEmptyWatchSaysSo()
 	const now = makeClock()
 	const watch = armAgainst({}, CIRCUS_STATE_MODULE, now)
 
@@ -265,7 +265,7 @@ local function testEmptyWatchSaysSo()
 	)
 end
 
-local function testInstallsInEveryTestFile()
+const function testInstallsInEveryTestFile()
 	const now = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -283,7 +283,7 @@ local function testInstallsInEveryTestFile()
 	)
 end
 
-local function testArmingAgainStandsThePreviousRunDown()
+const function testArmingAgainStandsThePreviousRunDown()
 	const now = makeClock()
 	const matcherState: any = {}
 	const first = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
@@ -304,7 +304,7 @@ local function testArmingAgainStandsThePreviousRunDown()
 	)
 end
 
-local function testMissingAddEventHandlerIsReported()
+const function testMissingAddEventHandlerIsReported()
 	const now = makeClock()
 	const matcherState: any = {}
 	const watch = armAgainst(matcherState, CIRCUS_ROOT_MODULE, now)
@@ -320,7 +320,7 @@ local function testMissingAddEventHandlerIsReported()
 	)
 end
 
-local function testUnarmedWatchCarriesItsReason()
+const function testUnarmedWatchCarriesItsReason()
 	const now = makeClock()
 	const matcherState: any = {}
 	const armed = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)

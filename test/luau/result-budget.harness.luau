@@ -2,30 +2,30 @@
 
 const Budget = __MODULE__
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function testFirstItemAlwaysTaken()
+const function testFirstItemAlwaysTaken()
 	const tracker = Budget.new(1)
 
 	check(not Budget.shouldStop(tracker), "T1: an empty worker never stops")
 end
 
-local function testKeepsTakingWhileItFits()
+const function testKeepsTakingWhileItFits()
 	const tracker = Budget.new(1000)
 	Budget.add(tracker, 100)
 
 	check(not Budget.shouldStop(tracker), "T2: 100 used, 100 projected, 1000 cap, keep going")
 end
 
-local function testProjectsFromLargestSeen()
+const function testProjectsFromLargestSeen()
 	const tracker = Budget.new(1000)
 	Budget.add(tracker, 600)
 	Budget.add(tracker, 10)
@@ -36,7 +36,7 @@ local function testProjectsFromLargestSeen()
 	)
 end
 
-local function testStopsBeforeOverflow()
+const function testStopsBeforeOverflow()
 	const tracker = Budget.new(1000)
 	Budget.add(tracker, 400)
 	check(not Budget.shouldStop(tracker), "T4: 400 + 400 fits under 1000")
@@ -45,7 +45,7 @@ local function testStopsBeforeOverflow()
 	check(Budget.shouldStop(tracker), "T4: 800 + 400 overflows 1000")
 end
 
-local function testMeasureCountsPayloadFields()
+const function testMeasureCountsPayloadFields()
 	const measured = Budget.measure({
 		bannerOutput = "cd",
 		gameOutput = "bcd",
@@ -57,19 +57,19 @@ local function testMeasureCountsPayloadFields()
 	check(measured >= 105, `T5: measure counts every payload field, got {tostring(measured)}`)
 end
 
-local function testMeasureToleratesMissingFields()
+const function testMeasureToleratesMissingFields()
 	const measured = Budget.measure({ jestOutput = string.rep("a", 50), pkg = "x", project = "y" })
 
 	check(measured >= 50, "T6: measure handles absent optional fields")
 end
 
-local function testEmptyWorkerAcceptsAnyEntry()
+const function testEmptyWorkerAcceptsAnyEntry()
 	const tracker = Budget.new(100)
 
 	check(Budget.fits(tracker, 5000), "T7: an empty worker fits an entry larger than its budget")
 end
 
-local function testMeasuredEntryOverBudgetDoesNotFit()
+const function testMeasuredEntryOverBudgetDoesNotFit()
 	const tracker = Budget.new(1000)
 	Budget.add(tracker, 100)
 	Budget.add(tracker, 100)
@@ -78,7 +78,7 @@ local function testMeasuredEntryOverBudgetDoesNotFit()
 	check(not Budget.fits(tracker, 900), "T8: the entry it took does not fit once measured")
 end
 
-local function testEntryFillingTheBudgetFits()
+const function testEntryFillingTheBudgetFits()
 	const tracker = Budget.new(1000)
 	Budget.add(tracker, 600)
 

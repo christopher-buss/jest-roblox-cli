@@ -2,17 +2,17 @@
 
 const _G = {}
 
-local function fail(message: string)
+const function fail(message: string)
 	error(message, 0)
 end
 
-local function check(condition: boolean, message: string)
+const function check(condition: boolean, message: string)
 	if not condition then
 		fail(message)
 	end
 end
 
-local function makeInstance(name: string, children: any?): any
+const function makeInstance(name: string, children: any?): any
 	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
@@ -117,7 +117,7 @@ const stubs = {
 	},
 }
 
-local function require(target: any)
+const function require(target: any)
 	if target == CircusModule then
 		return { getState = function() end, resetState = function() end, run = function() end }
 	end
@@ -143,7 +143,7 @@ local function require(target: any)
 	return stub
 end
 
-local function warn()
+const function warn()
 	fail("the result builder must not degrade attribution to a warning")
 end
 
@@ -151,7 +151,7 @@ const RunnerResult = __MODULE__
 
 const JEST_RESULT = { numPassedTests = 3, success = true }
 
-local function reset()
+const function reset()
 	schedulingArmedWith = nil
 	schedulingFailure = nil
 	schedulingStops = 0
@@ -166,7 +166,7 @@ local function reset()
 	siblingsResolve = true
 end
 
-local function testBareRunHasNoRunnerKey()
+const function testBareRunHasNoRunnerKey()
 	reset()
 	const payload = RunnerResult.build(JEST_RESULT, {})
 
@@ -175,7 +175,7 @@ local function testBareRunHasNoRunnerKey()
 	check(payload.runner == nil, "T1: no dimensions means no runner key")
 end
 
-local function testLastSeenArmsAgainstThisRunsJest()
+const function testLastSeenArmsAgainstThisRunsJest()
 	reset()
 	const watch = RunnerResult.beginLastSeen(JestModule)
 
@@ -186,7 +186,7 @@ local function testLastSeenArmsAgainstThisRunsJest()
 	check(typeof(lastSeenArmedWith.now()) == "number", "T1b: and a clock to time the record with")
 end
 
-local function testUnresolvableJestStillWatches()
+const function testUnresolvableJestStillWatches()
 	reset()
 	siblingsResolve = false
 	const watch = RunnerResult.beginLastSeen(JestModule)
@@ -199,7 +199,7 @@ local function testUnresolvableJestStillWatches()
 	)
 end
 
-local function testAThrowingArmStillWatches()
+const function testAThrowingArmStillWatches()
 	reset()
 	lastSeenArmThrows = true
 	const ok, watch = pcall(RunnerResult.beginLastSeen, JestModule)
@@ -211,7 +211,7 @@ local function testAThrowingArmStillWatches()
 	)
 end
 
-local function testAbandonNoteIsFiledAndReturned()
+const function testAbandonNoteIsFiledAndReturned()
 	reset()
 	const note = RunnerResult.noteAbandon({ failure = "nothing armed" })
 
@@ -224,7 +224,7 @@ local function testAbandonNoteIsFiledAndReturned()
 	)
 end
 
-local function testCoverageAttachesTheSink()
+const function testCoverageAttachesTheSink()
 	reset()
 	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
 	const armed = state.hits
@@ -236,7 +236,7 @@ local function testCoverageAttachesTheSink()
 	check(next(payload.runner.coverage) == nil, "T2: an untouched sink stays empty")
 end
 
-local function testCoverageOffAttachesNothing()
+const function testCoverageOffAttachesNothing()
 	reset()
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
 	const state = RunnerResult.beginCoverage(JestModule, { coverage = false })
@@ -247,7 +247,7 @@ local function testCoverageOffAttachesNothing()
 	check(_G.__jest_roblox_cov["Foo/bar"] ~= nil, "T3: coverage off leaves the sink alone")
 end
 
-local function testBeginCoverageResetsTheSink()
+const function testBeginCoverageResetsTheSink()
 	reset()
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
 	RunnerResult.beginCoverage(JestModule, { coverage = true })
@@ -255,7 +255,7 @@ local function testBeginCoverageResetsTheSink()
 	check(next(_G.__jest_roblox_cov) == nil, "T4: the sink starts empty")
 end
 
-local function testPerTestCoverageAttaches()
+const function testPerTestCoverageAttaches()
 	reset()
 	nextInstallation = {
 		failure = nil,
@@ -273,7 +273,7 @@ local function testPerTestCoverageAttaches()
 	)
 end
 
-local function testPerTestCoverageResolvesCircusState()
+const function testPerTestCoverageResolvesCircusState()
 	reset()
 	RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
 
@@ -289,7 +289,7 @@ local function testPerTestCoverageResolvesCircusState()
 	)
 end
 
-local function testPerTestCoverageAbsentCases()
+const function testPerTestCoverageAbsentCases()
 	reset()
 	RunnerResult.beginCoverage(JestModule, { coverage = true })
 	check(armedWith == nil, "T6: coverage alone does not arm the hook")
@@ -303,7 +303,7 @@ local function testPerTestCoverageAbsentCases()
 	check(payload.runner.perTestCoverage == nil, "T6: no records means no field")
 end
 
-local function testUnresolvableJestFailsTheRun()
+const function testUnresolvableJestFailsTheRun()
 	reset()
 	siblingsResolve = false
 	const ok = pcall(RunnerResult.beginCoverage, JestModule, { coverage = true, perTest = true })
@@ -311,7 +311,7 @@ local function testUnresolvableJestFailsTheRun()
 	check(not ok, "T7: unresolvable attribution fails the run")
 end
 
-local function testFailedInstallFailsTheRun()
+const function testFailedInstallFailsTheRun()
 	reset()
 	nextInstallation = { failure = "attempt to call a nil value", records = {} }
 	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
@@ -324,7 +324,7 @@ local function testFailedInstallFailsTheRun()
 	)
 end
 
-local function testSetupSeconds()
+const function testSetupSeconds()
 	reset()
 	const timed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0.25 })
 	const untimed = RunnerResult.build(JEST_RESULT, { setupSeconds = 0 })
@@ -333,7 +333,7 @@ local function testSetupSeconds()
 	check(untimed.runner == nil, "T8: zero setup time is not reported")
 end
 
-local function testSnapshotWrites()
+const function testSnapshotWrites()
 	reset()
 	const writes = { ["Foo/__snapshots__/bar.snap"] = "exports[[a]] = [[b]]" }
 	const wrote = RunnerResult.build(JEST_RESULT, { snapshotWrites = writes })
@@ -343,7 +343,7 @@ local function testSnapshotWrites()
 	check(wroteNothing.runner == nil, "T9: an empty write set is not attached")
 end
 
-local function testTiming()
+const function testTiming()
 	reset()
 	const phases = { jestRunCLI = 1.5, total = 2 }
 	const timed = RunnerResult.build(JEST_RESULT, { timing = phases })
@@ -353,7 +353,7 @@ local function testTiming()
 	check(untimed.runner == nil, "T10: no timing means no runner key")
 end
 
-local function testFailureEnvelope()
+const function testFailureEnvelope()
 	reset()
 	const payload = RunnerResult.fail("boom")
 
@@ -363,7 +363,7 @@ local function testFailureEnvelope()
 	check(payload.runner == nil, "T11: no dimensions means no runner key")
 end
 
-local function testAbandonReason()
+const function testAbandonReason()
 	reset()
 	const payload = RunnerResult.fail("Timed out after 5s, aborting tests", {
 		abandon = "timeout",
@@ -375,14 +375,14 @@ local function testAbandonReason()
 	check(payload.err ~= nil, "T12: the abandon message travels as the cause")
 end
 
-local function testFailureWithoutAbandon()
+const function testFailureWithoutAbandon()
 	reset()
 	const payload = RunnerResult.fail("boom", {})
 
 	check(payload.runner == nil, "T13: an empty dimension set attaches nothing")
 end
 
-local function testPhaseAndCaptureState()
+const function testPhaseAndCaptureState()
 	reset()
 	const payload = RunnerResult.fail("Exited with code: 1", {
 		captureInstalled = false,
@@ -394,7 +394,7 @@ local function testPhaseAndCaptureState()
 	check(payload.runner.abandon == nil, "T14: a run nothing abandoned names no reason")
 end
 
-local function testEachDimensionRidesAlone()
+const function testEachDimensionRidesAlone()
 	reset()
 	const phaseOnly = RunnerResult.fail("boom", { phase = "staging" })
 	const captureOnly = RunnerResult.fail("boom", { captureInstalled = true })
@@ -403,7 +403,7 @@ local function testEachDimensionRidesAlone()
 	check(captureOnly.runner.phase == nil, "T15: a capture state alone names no phase")
 end
 
-local function testSchedulingLifecycleAndFailures()
+const function testSchedulingLifecycleAndFailures()
 	reset()
 	const stop = RunnerResult.beginScheduling(JestModule)
 	check(schedulingArmedWith.circusState == CircusStateModule, "scheduler uses this run's circus")

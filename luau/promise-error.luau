@@ -6,7 +6,7 @@ const MAX_PROMISE_ERROR_DEPTH = 64
 
 const PATH_LINE_PREFIX = "^[%w_%.@%-/]+:%d+:%s*"
 
-local function stripPathLinePrefix(message: string): string
+const function stripPathLinePrefix(message: string): string
 	if string.find(message, "\n", 1, true) ~= nil then
 		return message
 	end

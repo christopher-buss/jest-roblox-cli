@@ -8,7 +8,7 @@ export type Hooks = {
 	beforeConfig: (cfg: any, index: number) -> (),
 }
 
-local function findInstance(path: string): Instance
+const function findInstance(path: string): Instance
 	const parts = string.split(path, "/")
 	local current: any = game:FindService(parts[1])
 	assert(current, `service not found: {parts[1]}`)
@@ -29,7 +29,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 
 	const injectedPerConfig: { [number]: { Instance } } = {}
 
-	local function injectStubsForConfig(cfg: any, configIndex: number, injectionPaths: { string })
+	const function injectStubsForConfig(cfg: any, configIndex: number, injectionPaths: { string })
 		const sessionTable = _G[sessionKey]
 		const mountConfigs = {}
 		sessionTable.configs[configIndex] = mountConfigs
@@ -60,7 +60,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 		end
 	end
 
-	local function cleanupStubsForConfig(configIndex: number)
+	const function cleanupStubsForConfig(configIndex: number)
 		const injected = injectedPerConfig[configIndex]
 		if injected ~= nil then
 			for _, inst in injected do
@@ -78,7 +78,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 		end
 	end
 
-	local function cleanupAll()
+	const function cleanupAll()
 		for index in injectedPerConfig do
 			cleanupStubsForConfig(index)
 		end
