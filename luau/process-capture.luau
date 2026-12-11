@@ -11,7 +11,14 @@ function module.install(jestModule: ModuleScript, buffer: { CapturedMessage }): 
 		const sharedInstance = InstanceResolver.findRobloxShared(jestModule)
 		assert(sharedInstance, "Could not find RobloxShared")
 
-		const RobloxShared = (require :: any)(sharedInstance)
+		const RobloxShared = (require :: (unknown) -> unknown)(sharedInstance) :: {
+			nodeUtils: {
+				process: {
+					stderr: InterceptWriteable.Writeable,
+					stdout: InterceptWriteable.Writeable,
+				},
+			},
+		}
 		const process = RobloxShared.nodeUtils.process
 		const restoreStdout = InterceptWriteable.intercept(process.stdout, buffer, 0)
 		const restoreStderr = InterceptWriteable.intercept(process.stderr, buffer, 1)

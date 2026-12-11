@@ -1,7 +1,7 @@
 --!nocheck
 const Envelope = __MODULE__
 
-const function checkEqual(actual: any, expected: any, message: string)
+const function checkEqual(actual: unknown, expected: unknown, message: string)
 	if actual ~= expected then
 		error(`{message}: expected {tostring(expected)}, got {tostring(actual)}`, 0)
 	end

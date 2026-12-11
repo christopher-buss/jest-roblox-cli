@@ -141,7 +141,7 @@ describe(generateMaterializerScript, () => {
 		]);
 
 		expect(script).toContain("setupFilesAfterEnv");
-		expect(script).toMatch(/config\.setupFiles = \w*resolvePaths\(config\.setupFiles\)/);
+		expect(script).toMatch(/jestConfig\.setupFiles = \w*resolvePaths\(config\.setupFiles\)/);
 	});
 
 	it("should bundle the per-package coverage reset/capture logic into the materializer template", ({

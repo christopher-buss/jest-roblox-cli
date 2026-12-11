@@ -12,7 +12,7 @@ const function check(condition: boolean, message: string)
 	end
 end
 
-const function newMap(options: { stored: any?, throwOnGet: boolean?, throwOnSet: boolean? }?)
+const function newMap(options: { stored: unknown?, throwOnGet: boolean?, throwOnSet: boolean? }?)
 	const settings = options or {}
 	const map = {
 		getCalls = 0,
@@ -29,7 +29,7 @@ const function newMap(options: { stored: any?, throwOnGet: boolean?, throwOnSet:
 		return if key == Bail.SIGNAL_KEY then self.stored else nil
 	end
 
-	function map:SetAsync(key: string, value: any, ttl: number)
+	function map:SetAsync(key: string, value: unknown, ttl: number)
 		if settings.throwOnSet then
 			error("SetAsync failed")
 		end

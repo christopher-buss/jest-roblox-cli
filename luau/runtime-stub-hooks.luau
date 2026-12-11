@@ -3,14 +3,16 @@ const HttpService = game:GetService("HttpService")
 
 const module = {}
 
+type Config = { [string]: unknown }
+
 export type Hooks = {
-	afterConfig: (cfg: any, index: number) -> (),
-	beforeConfig: (cfg: any, index: number) -> (),
+	afterConfig: (cfg: Config, index: number) -> (),
+	beforeConfig: (cfg: Config, index: number) -> (),
 }
 
 const function findInstance(path: string): Instance
 	const parts = string.split(path, "/")
-	local current: any = game:FindService(parts[1])
+	local current: Instance? = game:FindService(parts[1])
 	assert(current, `service not found: {parts[1]}`)
 	for index = 2, #parts do
 		current = current:FindFirstChild(parts[index])
@@ -29,7 +31,11 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 
 	const injectedPerConfig: { [number]: { Instance } } = {}
 
-	const function injectStubsForConfig(cfg: any, configIndex: number, injectionPaths: { string })
+	const function injectStubsForConfig(
+		cfg: Config,
+		configIndex: number,
+		injectionPaths: { string }
+	)
 		const sessionTable = _G[sessionKey]
 		const mountConfigs = {}
 		sessionTable.configs[configIndex] = mountConfigs
@@ -87,10 +93,10 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 	end
 
 	const hooks: Hooks = {
-		beforeConfig = function(cfg: any, index: number)
+		beforeConfig = function(cfg: Config, index: number)
 			injectStubsForConfig(cfg, index, runtimeStubMounts[index] or {})
 		end,
-		afterConfig = function(_cfg: any, index: number)
+		afterConfig = function(_cfg: Config, index: number)
 			cleanupStubsForConfig(index)
 		end,
 	}

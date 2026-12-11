@@ -9,25 +9,25 @@ if not RunService:IsEdit() then
 end
 
 const Shared = script:WaitForChild("shared")
-const Envelope = require(Shared:WaitForChild("envelope") :: any)
-const Protocol = require(Shared:WaitForChild("protocol") :: any)
+const Envelope = require(Shared:WaitForChild("envelope") :: ModuleScript)
+const Protocol = require(Shared:WaitForChild("protocol") :: ModuleScript)
 const PROTOCOL_VERSION = Protocol.studio.protocolVersion
 const FRAME = Protocol.studio.frame
 
 const RECONNECT_DELAY = 0.1
 const MAX_RECONNECT_DELAY = 5
 
-const socketUrl = require(script:WaitForChild("socket-url") :: any)
+const socketUrl = require(script:WaitForChild("socket-url") :: ModuleScript)
 
 -- `script` is the plugin root here, so `version` is a child of it, not a
 -- sibling as in the run-mode runner.
 local versionOk, PluginVersion =
-	pcall(require, script:FindFirstChild(Protocol.studio.pluginVersionModule) :: any)
+	pcall(require, script:FindFirstChild(Protocol.studio.pluginVersionModule) :: ModuleScript)
 if not versionOk or typeof(PluginVersion) ~= "string" then
 	PluginVersion = "unknown"
 end
 
-const ReconnectLoop = require(script:WaitForChild("reconnect-loop") :: any)
+const ReconnectLoop = require(script:WaitForChild("reconnect-loop") :: ModuleScript)
 
 local IsDebug = ReplicatedStorage:GetAttribute("JEST_ROBLOX_DEBUG") == true
 ReplicatedStorage:GetAttributeChangedSignal("JEST_ROBLOX_DEBUG"):Connect(function(): ()
@@ -47,13 +47,13 @@ const connections: { RBXScriptConnection } = {}
 const _print = print
 const _warn = warn
 
-const function print(...: any): ()
+const function print(...: unknown): ()
 	if IsDebug then
 		_print("[jest-roblox]", ...)
 	end
 end
 
-const function warn(...: any): ()
+const function warn(...: unknown): ()
 	if IsDebug then
 		_warn("[jest-roblox]", ...)
 	end
@@ -79,10 +79,10 @@ const function disconnect(): ()
 	end
 end
 
-const function connect(attempt: any): ()
+const function connect(attempt: ReconnectLoop.Attempt): ()
 	disconnect()
 
-	const url = socketUrl(Protocol.studio, function(name: string): any
+	const url = socketUrl(Protocol.studio, function(name: string): unknown
 		return ReplicatedStorage:GetAttribute(name)
 	end)
 	print(`[jest-roblox] Connecting to {url}...`)
@@ -105,7 +105,7 @@ const function connect(attempt: any): ()
 		ws.MessageReceived:Connect(function(rawMessage: string): ()
 			assert(ws, "Luau")
 
-			const ok, message = pcall(function(): any
+			const ok, message = pcall(function(): { [string]: unknown }
 				return HttpService:JSONDecode(rawMessage)
 			end)
 			if not ok then
@@ -138,7 +138,7 @@ const function connect(attempt: any): ()
 				payload.test = true
 				payload.protocolVersion = PROTOCOL_VERSION
 
-				const runOk, result = pcall(function(): any
+				const runOk, result = pcall(function(): { gameOutput: string?, jestOutput: string? }
 					return StudioTestService:ExecuteRunModeAsync(payload)
 				end)
 

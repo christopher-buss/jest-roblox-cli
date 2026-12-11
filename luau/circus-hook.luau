@@ -1,5 +1,11 @@
 --!strict
-export type Installer = (addEventHandler: (handler: any) -> ()) -> ()
+export type Event = { name: string, test: unknown }
+
+export type EventHandler = (self: unknown, event: Event, state: unknown) -> ()
+
+export type AddEventHandler = (handler: EventHandler) -> ()
+
+export type Installer = (addEventHandler: AddEventHandler) -> ()
 
 export type Report = {
 	failure: string?,
@@ -10,20 +16,32 @@ export type ArmOptions = {
 	install: Installer,
 	installLast: boolean?,
 	report: Report,
-	runtimeClass: any,
+	runtimeClass: unknown,
 }
 
+const WEAK_KEYS = { __mode = "k" }
+
+type WeakSet = typeof(setmetatable({} :: { [unknown]: boolean }, WEAK_KEYS))
+
 type ArmedEntry = {
-	installed: { [any]: boolean },
+	installed: WeakSet,
 	options: ArmOptions,
 }
 
 const module = {}
 
 const armedEntries: { [Report]: ArmedEntry } = {}
-const patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+type Runtime = {
+	requireInternalModule: (self: Runtime, module: ModuleScript) -> { addEventHandler: unknown },
+}
 
-const function serve(report: Report, entry: ArmedEntry, runtime: any)
+type RuntimeClass = {
+	setGlobalsForRuntime: (self: Runtime, ...unknown) -> (),
+}
+
+const patchedRuntimeClasses = setmetatable({} :: { [unknown]: boolean }, WEAK_KEYS)
+
+const function serve(report: Report, entry: ArmedEntry, runtime: Runtime)
 	if entry.installed[runtime] then
 		return
 	end
@@ -38,7 +56,7 @@ const function serve(report: Report, entry: ArmedEntry, runtime: any)
 			"jest-circus circus/state exposes no addEventHandler"
 		)
 
-		entry.options.install(addEventHandler)
+		entry.options.install(addEventHandler :: AddEventHandler)
 	end)
 
 	if not ok and report.failure == nil then
@@ -46,7 +64,7 @@ const function serve(report: Report, entry: ArmedEntry, runtime: any)
 	end
 end
 
-const function installInto(runtime: any)
+const function installInto(runtime: Runtime)
 	for report, entry in armedEntries do
 		if not entry.options.installLast then
 			serve(report, entry, runtime)
@@ -61,7 +79,7 @@ const function installInto(runtime: any)
 end
 
 -- Left patched: re-patching per run would restore a stale wrapper.
-const function patchRuntimeClass(runtimeClass: any)
+const function patchRuntimeClass(runtimeClass: RuntimeClass)
 	if patchedRuntimeClasses[runtimeClass] then
 		return
 	end
@@ -70,17 +88,17 @@ const function patchRuntimeClass(runtimeClass: any)
 	assert(typeof(original) == "function", "JestRuntime exposes no setGlobalsForRuntime")
 	patchedRuntimeClasses[runtimeClass] = true
 
-	runtimeClass.setGlobalsForRuntime = function(self: any, ...: any)
+	runtimeClass.setGlobalsForRuntime = function(self: Runtime, ...: unknown)
 		original(self, ...)
 		installInto(self)
 	end
 end
 
 function module.arm(options: ArmOptions)
-	patchRuntimeClass(options.runtimeClass)
+	patchRuntimeClass(options.runtimeClass :: RuntimeClass)
 
 	armedEntries[options.report] = {
-		installed = setmetatable({}, { __mode = "k" }) :: any,
+		installed = setmetatable({}, WEAK_KEYS),
 		options = options,
 	}
 end

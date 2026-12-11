@@ -8,8 +8,8 @@ const SIGNAL_KEY = "signal"
 module.SIGNAL_KEY = SIGNAL_KEY
 
 export type SignalMap = {
-	GetAsync: (self: any, key: string) -> any,
-	SetAsync: (self: any, key: string, value: any, expiration: number) -> ...any,
+	GetAsync: (self: SignalMap, key: string) -> unknown,
+	SetAsync: (self: SignalMap, key: string, value: unknown, expiration: number) -> ...unknown,
 }
 
 export type Options = {

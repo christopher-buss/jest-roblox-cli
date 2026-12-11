@@ -12,7 +12,7 @@ const function check(condition: boolean, message: string)
 	end
 end
 
-const function makeInstance(name: string, children: any?): any
+const function makeInstance(name: string, children: { [string]: unknown }?)
 	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
@@ -45,11 +45,11 @@ const task = {
 	end,
 }
 local siblingsResolve = true
-local armedWith: any = nil
-local lastSeenArmedWith: any = nil
+local armedWith: { [string]: unknown }? = nil
+local lastSeenArmedWith: { [string]: unknown }? = nil
 local lastSeenArmThrows = false
 local disarms = 0
-local nextInstallation: any = nil
+local nextInstallation: { failure: string?, records: { unknown } }? = nil
 
 const stubs = {
 	["./cooperative-scheduler"] = {
@@ -68,7 +68,7 @@ const stubs = {
 		end,
 	},
 	["./instance-resolver"] = {
-		findSiblingPackage = function(_module: any, name: string)
+		findSiblingPackage = function(_module: unknown, name: string)
 			if not siblingsResolve then
 				return nil
 			end
@@ -85,7 +85,7 @@ const stubs = {
 		end,
 	},
 	["./per-test-coverage"] = {
-		arm = function(options: any)
+		arm = function(options: { [string]: unknown })
 			armedWith = options
 			nextInstallation = nextInstallation or { failure = nil, records = {} }
 			return nextInstallation
@@ -95,7 +95,7 @@ const stubs = {
 		end,
 	},
 	["./last-seen"] = {
-		arm = function(options: any)
+		arm = function(options: { [string]: unknown })
 			if lastSeenArmThrows then
 				error("JestRuntime exposes no setGlobalsForRuntime", 0)
 			end
@@ -103,7 +103,7 @@ const stubs = {
 			lastSeenArmedWith = options
 			return { failure = nil, now = options.now, sighting = nil }
 		end,
-		describe = function(watch: any)
+		describe = function(watch: { failure: string? }?)
 			return `described:{tostring(if watch then watch.failure else "no watch")}`
 		end,
 		unarmed = function(failure: string)
@@ -117,7 +117,7 @@ const stubs = {
 	},
 }
 
-const function require(target: any)
+const function require(target: unknown)
 	if target == CircusModule then
 		return { getState = function() end, resetState = function() end, run = function() end }
 	end

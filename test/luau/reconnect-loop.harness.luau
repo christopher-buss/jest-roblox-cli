@@ -5,28 +5,30 @@ const function fail(message: string)
 	error(message, 0)
 end
 
-const function checkEqual(actual: any, expected: any, message: string)
+const function checkEqual(actual: unknown, expected: unknown, message: string)
 	if actual ~= expected then
 		fail(`{message}: expected {tostring(expected)}, got {tostring(actual)}`)
 	end
 end
 
+type Entry = { callback: () -> (), cancelled: boolean, delay: number }
+
 const function makeScheduler()
-	const pending: { { callback: () -> (), cancelled: boolean, delay: number } } = {}
+	const pending: { Entry } = {}
 
 	const scheduler = {}
 
-	function scheduler.delay(seconds: number, callback: () -> ()): any
+	function scheduler.delay(seconds: number, callback: () -> ()): Entry
 		const entry = { delay = seconds, callback = callback, cancelled = false }
 		table.insert(pending, entry)
 		return entry
 	end
 
-	function scheduler.cancel(entry: any)
+	function scheduler.cancel(entry: Entry)
 		entry.cancelled = true
 	end
 
-	function scheduler.live(): { any }
+	function scheduler.live(): { Entry }
 		const live = {}
 		for _, entry in pending do
 			if not entry.cancelled then
@@ -50,7 +52,7 @@ end
 
 const function makeLoop()
 	const scheduler = makeScheduler()
-	const attempts: { any } = {}
+	const attempts: { { failed: () -> (), opened: () -> () } } = {}
 	const loop = ReconnectLoop.new({
 		initialDelay = 0.1,
 		maxDelay = 5,

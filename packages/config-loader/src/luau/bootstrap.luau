@@ -15,15 +15,16 @@ type Place = {
 	keys: KeyPath,
 	parentIsList: boolean,
 }
+type Call = { below: json.Value, path: KeyPath }
 
 const function toJson(
 	value: unknown,
 	place: Place,
-	seen: { [any]: boolean }
-): (any, Unserializable?)
+	seen: { [unknown]: boolean }
+): (json.Value, Unserializable?)
 	const valueType = type(value)
 	if valueType == "string" or valueType == "boolean" then
-		return value, nil
+		return value :: boolean | string, nil
 	end
 
 	if valueType == "number" then
@@ -48,7 +49,7 @@ const function toJson(
 		return nil, { path = place.keys, type = `a {typeof(value)}` }
 	end
 
-	const tableValue = value :: { [any]: unknown }
+	const tableValue = value :: { [unknown]: unknown }
 	if seen[tableValue] then
 		return nil, { path = place.keys, type = "a table that holds itself" }
 	end
@@ -67,7 +68,7 @@ const function toJson(
 		end
 	end
 
-	local result: { [any]: any }
+	local result: json.Array | json.Object
 	if stringKeys > 0 and numberKeys > 0 then
 		return nil, { path = place.keys, type = "a table that mixes list and record entries" }
 	end
@@ -94,14 +95,14 @@ const function toJson(
 			return nil, problem
 		end
 
-		result[key] = converted
+		(result :: { [unknown]: json.Value })[key] = converted
 	end
 
 	seen[tableValue] = nil
 	return result, nil
 end
 
-const function fromJson(value: any): any
+const function fromJson(value: json.Value): unknown
 	if value == json.null then
 		return nil
 	end
@@ -124,16 +125,16 @@ const function report(payload: string)
 	print(`\n{payload}`)
 end
 
-const function reportError(failure: { [string]: any })
+const function reportError(failure: json.Object)
 	report(ERROR_SENTINEL .. json.serialize(failure))
 end
 
-const function serializeFailure(problem: Unserializable): { [string]: any }
+const function serializeFailure(problem: Unserializable): json.Object
 	const kind = if problem.functionInList then "list-function" else "serialize"
 	return { kind = kind, path = problem.path, type = problem.type }
 end
 
-const function evaluate(config: any)
+const function evaluate(config: unknown)
 	const functions: { KeyPath } = {}
 	const value, problem = toJson(config, {
 		belowList = false,
@@ -153,17 +154,18 @@ const function evaluate(config: any)
 	report(VALUE_SENTINEL .. json.serialize(value))
 end
 
-const function callFunctions(config: any, callsFile: string)
-	const calls = json.deserialize(fs.readFileToString(callsFile)) :: { any }
+const function callFunctions(config: { [unknown]: unknown }, callsFile: string)
+	const calls = json.deserialize(fs.readFileToString(callsFile)) :: { Call }
 	const results = {}
 	for _, call in calls do
-		const keys = call.path :: KeyPath
+		const keys = call.path
 		local holder = config
 		for index = 1, #keys - 1 do
-			holder = holder[keys[index]]
+			holder = holder[keys[index]] :: { [unknown]: unknown }
 		end
 
-		const ok, returned = pcall(holder[keys[#keys]], fromJson(call.below))
+		const ok, returned =
+			pcall(holder[keys[#keys]] :: (unknown) -> unknown, fromJson(call.below))
 		if not ok then
 			reportError({ kind = "call", path = keys, message = tostring(returned) })
 			return

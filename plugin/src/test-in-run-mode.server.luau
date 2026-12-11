@@ -42,14 +42,16 @@ if not RunService:IsRunning() then
 	end
 end
 
-local versionOk, PluginVersion =
-	pcall(require, script.Parent:FindFirstChild(Protocol.studio.pluginVersionModule) :: any)
+local versionOk, PluginVersion = pcall(
+	require,
+	script.Parent:FindFirstChild(Protocol.studio.pluginVersionModule) :: ModuleScript
+)
 if not versionOk or typeof(PluginVersion) ~= "string" then
 	PluginVersion = "unknown"
 end
 
 local keyOk, PluginKey =
-	pcall(require, script.Parent:FindFirstChild(Protocol.studio.pluginKeyModule) :: any)
+	pcall(require, script.Parent:FindFirstChild(Protocol.studio.pluginKeyModule) :: ModuleScript)
 if not keyOk or typeof(PluginKey) ~= "string" then
 	PluginKey = nil
 end
@@ -65,7 +67,9 @@ const HOST_READY_ATTRIBUTE = Protocol.studio.vmHostReadyAttribute
 const NIL_RELAY_WAIT_SECONDS = Protocol.studio.nilRelayWaitSeconds
 const ARGS_WAIT_SECONDS = 5
 
-local sideChannel: any = nil
+type SideChannel = { payload: { [string]: unknown }?, requestId: unknown, url: unknown }
+
+local sideChannel: SideChannel? = nil
 const rawSideChannel = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
 if typeof(rawSideChannel) == "string" then
 	const decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, rawSideChannel)
@@ -85,13 +89,14 @@ then
 	sideChannel = nil
 end
 
-local hostSocket: any = nil
+local hostSocket: WebStreamClient? = nil
 local hasNilRelay = false
 if sideChannel ~= nil then
+	const channel = sideChannel
 	const connectOk, socket = pcall(function()
 		return HttpService:CreateWebStreamClient(
 			Enum.WebStreamClientType.WebSocket,
-			{ Url = sideChannel.url }
+			{ Url = channel.url }
 		)
 	end)
 	if connectOk then
@@ -99,7 +104,7 @@ if sideChannel ~= nil then
 		socket.Opened:Once(function()
 			socket:Send(HttpService:JSONEncode({
 				type = FRAME.pluginReady,
-				requestId = sideChannel.requestId,
+				requestId = channel.requestId,
 			}))
 		end)
 		socket.MessageReceived:Connect(function(data: string)
@@ -108,7 +113,7 @@ if sideChannel ~= nil then
 				frameOk
 				and typeof(frame) == "table"
 				and frame.type == FRAME.nilRelay
-				and frame.requestId == sideChannel.requestId
+				and frame.requestId == channel.requestId
 			then
 				hasNilRelay = true
 			end
@@ -132,8 +137,9 @@ const function endTest(jestOutput: string, gameOutput: string?): ()
 	const ok, endErr = pcall(function()
 		if usesSideChannel then
 			result.type = FRAME.results
-			result.requestId = sideChannel.requestId
-			hostSocket:Send(HttpService:JSONEncode(result))
+			const socket = hostSocket :: WebStreamClient
+			result.requestId = (sideChannel :: SideChannel).requestId
+			socket:Send(HttpService:JSONEncode(result))
 		else
 			StudioTestService:EndTest(result)
 		end
@@ -158,7 +164,7 @@ end
 -- Remove this fallback once Roblox fixes
 -- https://devforum.roblox.com/t/executerunmodeasync-returns-nil-when-called-from-task-runscript-before-the-place-reaches-placeidle/4921336
 if testArgs == nil and hasNilRelay then
-	testArgs = sideChannel.payload
+	testArgs = (sideChannel :: SideChannel).payload
 	usesSideChannel = true
 end
 
@@ -212,7 +218,7 @@ end
 
 const VmParallel = require(script.Parent.shared["vm-parallel"])
 
-const function encode(value: any): string
+const function encode(value: unknown): string
 	return HttpService:JSONEncode(value)
 end
 
@@ -254,23 +260,25 @@ const function collectReadyHosts(limit: number): { Actor }
 	return ready
 end
 
-type HostExchange = {
+type StagedEntry = { config: { runnerJobIndex: number? }, pkg: string, project: string }
+
+type HostExchange<Answer, Args...> = {
 	expected: number,
 	hosts: { Actor },
 	message: string,
-	payloadFor: (slice: { number }) -> any,
-	readAnswer: (...any) -> (number?, any),
+	payloadFor: (slice: { number }) -> unknown,
+	readAnswer: (Args...) -> (number?, Answer),
 	slices: { { number } },
 	waitSeconds: number,
 }
 
 -- The main thread waits: `StudioTestService:EndTest` fails when called from
 -- inside the BindableEvent handler.
-const function exchangeWithHosts(exchange: HostExchange): { [number]: any }
+const function exchangeWithHosts<Answer, Args...>(exchange: HostExchange<Answer, Args...>): { [number]: Answer }
 	const results = script.Parent.vmHosts.results :: BindableEvent
-	const received: { [number]: any } = {}
+	const received: { [number]: Answer } = {}
 	local receivedCount = 0
-	const connection = results.Event:Connect(function(...: any)
+	const connection = results.Event:Connect(function(...)
 		const index, answer = exchange.readAnswer(...)
 		if index ~= nil and received[index] == nil then
 			received[index] = answer
@@ -303,8 +311,8 @@ const function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 	const live = table.clone(hosts)
 	local batch = 0
 
-	const function failAll(entries: { any }, message: string): { any }
-		const failed = {}
+	const function failAll(entries: { StagedEntry }, message: string): { Envelope.Entry }
+		const failed: { Envelope.Entry } = {}
 		for index, entry in entries do
 			failed[index] =
 				VmParallel.workspaceErrorEntry(entry, { encode = encode, message = message })
@@ -313,7 +321,7 @@ const function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 		return failed
 	end
 
-	return function(entries: { any }): { any }
+	return function(entries: { StagedEntry }): { Envelope.Entry }
 		if #live == 0 then
 			return failAll(
 				entries,
@@ -336,7 +344,7 @@ const function fanOutToHosts(hosts: { Actor }, runBudgetMs: number?)
 
 				return { batch = current, entries = sliceEntries, indices = slice }
 			end,
-			readAnswer = function(index: number, result: any, answerBatch: number)
+			readAnswer = function(index: number, result: Envelope.Entry, answerBatch: number)
 				return if answerBatch == current then index else nil, result
 			end,
 			slices = slices,
@@ -425,7 +433,7 @@ end
 
 const GameOutputCapture = require(script.Parent.shared["game-output-capture"])
 
-const function runInVmHosts(requested: number): ({ any }?, string?)
+const function runInVmHosts(requested: number): ({ VmParallel.ProjectEntry }?, string?)
 	const hosts = collectReadyHosts(math.min(requested, #configs))
 	if #hosts == 0 then
 		warn("[jest-roblox] no parallel VM hosts became ready; running projects sequentially")

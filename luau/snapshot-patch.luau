@@ -7,7 +7,7 @@ const module = {}
 function module.createMockGetDataModelService(snapshotWrites: { [string]: string })
 	const FileSystemService = require("./mock/FileSystemService")(snapshotWrites)
 
-	return function(service: string): any
+	return function(service: string): unknown
 		if service == "FileSystemService" then
 			return FileSystemService
 		end
@@ -26,11 +26,19 @@ function module.createMockGetDataModelService(snapshotWrites: { [string]: string
 	end
 end
 
+type GetDataModelService = (service: string) -> unknown
+
+type RequireInternalModule = (self: unknown, from: unknown, to: unknown, ...unknown) -> ...unknown
+
+type RobloxSharedExports = { getDataModelService: GetDataModelService? }
+
+type RuntimeClass = { requireInternalModule: RequireInternalModule }
+
 export type PatchState = {
-	originalGetDataModelService: any,
-	originalRequireInternalModule: any,
-	robloxSharedExports: any,
-	Runtime: any,
+	originalGetDataModelService: GetDataModelService?,
+	originalRequireInternalModule: RequireInternalModule?,
+	robloxSharedExports: RobloxSharedExports,
+	Runtime: RuntimeClass?,
 }
 
 function module.patch(jestModule: ModuleScript, snapshotWrites: { [string]: string }): PatchState?
@@ -42,7 +50,9 @@ function module.patch(jestModule: ModuleScript, snapshotWrites: { [string]: stri
 		return nil
 	end
 
-	const robloxSharedExports = (require :: any)(robloxSharedInstance)
+	const robloxSharedExports = (require :: (unknown) -> unknown)(
+			robloxSharedInstance
+		) :: RobloxSharedExports
 	const originalGetDataModelService = robloxSharedExports.getDataModelService
 	robloxSharedExports.getDataModelService = mockGetDataModelService
 
@@ -65,10 +75,15 @@ function module.patch(jestModule: ModuleScript, snapshotWrites: { [string]: stri
 			return
 		end
 
-		const Runtime = (require :: any)(jestRuntimeModule)
+		const Runtime = (require :: (unknown) -> unknown)(jestRuntimeModule) :: RuntimeClass
 		const originalRequireInternalModule = Runtime.requireInternalModule
 
-		Runtime.requireInternalModule = function(self: any, from: any, to: any, ...): any
+		Runtime.requireInternalModule = function(
+			self: unknown,
+			from: unknown,
+			to: unknown,
+			...: unknown
+		): ...unknown
 			const target = if to ~= nil then to else from
 			if
 				getDataModelServiceChild

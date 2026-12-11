@@ -2,6 +2,8 @@
 -- Mirrors @rbxts-js/roblox-shared/src/normalizePromiseError.lua.
 const module = {}
 
+type PromiseError = { error: unknown, parent: unknown }
+
 const MAX_PROMISE_ERROR_DEPTH = 64
 
 const PATH_LINE_PREFIX = "^[%w_%.@%-/]+:%d+:%s*"
@@ -19,22 +21,24 @@ const function stripPathLinePrefix(message: string): string
 	return message
 end
 
-function module.normalize(err: any): string
+function module.normalize(err: unknown): string
 	if type(err) ~= "table" then
 		return stripPathLinePrefix(tostring(err))
 	end
 
-	local current: any = err
+	local current: PromiseError = err :: PromiseError
 	for _ = 1, MAX_PROMISE_ERROR_DEPTH do
-		if type(current.parent) ~= "table" then
+		const parent = current.parent
+		if type(parent) ~= "table" then
 			break
 		end
 
-		current = current.parent
+		current = parent :: PromiseError
 	end
 
-	if type(current.error) == "string" then
-		return stripPathLinePrefix(current.error)
+	const message = current.error
+	if type(message) == "string" then
+		return stripPathLinePrefix(message)
 	end
 
 	return stripPathLinePrefix(tostring(err))

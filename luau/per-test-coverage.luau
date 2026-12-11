@@ -4,7 +4,12 @@ const CircusHook = require("./circus-hook")
 const dataModelPath = require("./data-model-path")
 
 type MatcherState = { currentTestName: string?, testPath: Instance? }
-export type Record = { delta: any, testCaseId: string, testFilePath: string }
+export type HitTable = Attribution.HitTableByFile
+export type Record = {
+	delta: Attribution.CoverageDeltaByFile,
+	testCaseId: string,
+	testFilePath: string,
+}
 
 export type Installation = {
 	failure: string?,
@@ -13,9 +18,9 @@ export type Installation = {
 
 export type ArmOptions = {
 	circusState: ModuleScript,
-	getCoverage: () -> any,
+	getCoverage: () -> HitTable,
 	getMatcherState: () -> MatcherState,
-	runtimeClass: any,
+	runtimeClass: unknown,
 }
 
 const module = {}
@@ -23,15 +28,15 @@ const module = {}
 local armedInstallation: Installation? = nil
 
 function module.install(
-	addEventHandler: (handler: any) -> (),
+	addEventHandler: CircusHook.AddEventHandler,
 	getMatcherState: () -> MatcherState,
-	getCoverage: () -> any,
+	getCoverage: () -> HitTable,
 	installation: Installation
 )
-	local before: any = nil
+	local before: HitTable? = nil
 
 	-- pcall: circus does not guard handlers; a throw rejects the run.
-	addEventHandler(function(_self: any, event: { name: string })
+	addEventHandler(function(_self: unknown, event: CircusHook.Event)
 		const ok, err = pcall(function()
 			if event.name == "test_start" then
 				before = Attribution.snapshot(getCoverage())

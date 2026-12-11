@@ -15,11 +15,20 @@ end
 const results = script.Parent.Parent.results :: BindableEvent
 const VmParallel = require(script.Parent.shared["vm-parallel"])
 
-const function encode(value: any): string
+type Entry = { bannerOutput: string?, elapsedMs: number, jestOutput: string }
+type SlicePayload = {
+	configs: { { [string]: unknown } },
+	indices: { number },
+	runtimeStubMounts: { { string } }?,
+}
+type StagedEntry = { config: { runnerJobIndex: number? }, pkg: string, project: string }
+type StagedPayload = { batch: unknown, entries: { StagedEntry }, indices: { number } }
+
+const function encode(value: unknown): string
 	return HttpService:JSONEncode(value)
 end
 
-const function report(configIndex: number, entry: any): ()
+const function report(configIndex: number, entry: Entry): ()
 	results:Fire(configIndex, entry.jestOutput, entry.bannerOutput, entry.elapsedMs)
 end
 
@@ -29,10 +38,10 @@ const function reportSliceFailure(indices: { number }, message: string): ()
 	end
 end
 
-const function runSlice(payload: any): ()
+const function runSlice(payload: SlicePayload): ()
 	const indices: { number } = payload.indices
 
-	const requireOk, modules = pcall(function(): any
+	const requireOk, modules = pcall(function()
 		return {
 			Runner = require(script.Parent.shared.runner),
 			StubHooks = require(script.Parent.shared["runtime-stub-hooks"]),
@@ -77,7 +86,7 @@ const function runSlice(payload: any): ()
 	end
 end
 
-const function runStagedSlice(payload: any): ()
+const function runStagedSlice(payload: StagedPayload): ()
 	const requireOk, EmbeddedRunner =
 		pcall(require, script.Parent.shared.staging["embedded-runner"])
 	for position, configIndex in payload.indices do
@@ -101,7 +110,7 @@ const function runStagedSlice(payload: any): ()
 	end
 end
 
-actor:BindToMessage("runStaged", function(payload: any): ()
+actor:BindToMessage("runStaged", function(payload: StagedPayload): ()
 	-- A BindToMessage callback may not yield, and the run does.
 	task.spawn(runStagedSlice, payload)
 end)
@@ -109,7 +118,7 @@ end)
 actor:BindToMessage("run", function(rawPayload: string): ()
 	-- A BindToMessage callback may not yield, and the run does.
 	task.spawn(function(): ()
-		const decodeOk, payload = pcall(function(): any
+		const decodeOk, payload = pcall(function(): SlicePayload
 			return HttpService:JSONDecode(rawPayload)
 		end)
 		if not decodeOk then

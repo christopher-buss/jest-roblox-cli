@@ -1,9 +1,9 @@
 --!strict
 type FileHitCounts = { s: { number } }
-type HitTableByFile = { [string]: FileHitCounts }
+export type HitTableByFile = { [string]: FileHitCounts }
 
 type FileStatementDelta = { s: { number } }
-type CoverageDeltaByFile = { [string]: FileStatementDelta }
+export type CoverageDeltaByFile = { [string]: FileStatementDelta }
 
 const module = {}
 

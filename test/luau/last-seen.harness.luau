@@ -18,11 +18,15 @@ const function checkContains(haystack: string, needle: string, message: string)
 	end
 end
 
-const function makeInstance(name: string, parent: any): any
+type FakeInstance = { Name: string, Parent: FakeInstance? }
+type MatcherState = { currentTestName: string?, testPath: FakeInstance? }
+type Module = { Name: string }
+
+const function makeInstance(name: string, parent: FakeInstance?): FakeInstance
 	return { Name = name, Parent = parent }
 end
 
-const function makeSpecFile(name: string): any
+const function makeSpecFile(name: string): FakeInstance
 	const root = makeInstance("game", nil)
 	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 
@@ -40,10 +44,10 @@ const function makeClock()
 end
 
 const function makeCircusState()
-	const eventHandlers: { any } = {}
+	const eventHandlers: { (unknown, { name: string }, {}) -> () } = {}
 
 	return {
-		addEventHandler = function(handler: any)
+		addEventHandler = function(handler: (unknown, { name: string }, {}) -> ())
 			table.insert(eventHandlers, handler)
 		end,
 		dispatch = function(name: string)
@@ -68,7 +72,7 @@ function RuntimeClass.new()
 	return setmetatable({ internalRegistry = {} }, RuntimeClass)
 end
 
-function RuntimeClass:requireInternalModule(moduleScript: any)
+function RuntimeClass:requireInternalModule(moduleScript: Module)
 	local cached = self.internalRegistry[moduleScript]
 	if cached == nil then
 		cached = if moduleScript == CIRCUS_ROOT_MODULE
@@ -80,11 +84,11 @@ function RuntimeClass:requireInternalModule(moduleScript: any)
 	return cached
 end
 
-function RuntimeClass:setGlobalsForRuntime(globals: any)
+function RuntimeClass:setGlobalsForRuntime(globals: {})
 	self.jestGlobals = globals
 end
 
-const function armAgainst(matcherState: any, stateModule: any, now: () -> number)
+const function armAgainst(matcherState: MatcherState, stateModule: Module, now: () -> number)
 	return LastSeen.arm({
 		circusState = stateModule,
 		getMatcherState = function()
@@ -95,7 +99,7 @@ const function armAgainst(matcherState: any, stateModule: any, now: () -> number
 	})
 end
 
-const function openTestFile(matcherState: any, filePath: any)
+const function openTestFile(matcherState: MatcherState, filePath: FakeInstance)
 	const runtime = RuntimeClass.new()
 	const circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
 	matcherState.testPath = filePath
@@ -104,7 +108,11 @@ const function openTestFile(matcherState: any, filePath: any)
 	return circus
 end
 
-const function runTestFile(matcherState: any, filePath: any, caseNames: { string })
+const function runTestFile(
+	matcherState: MatcherState,
+	filePath: FakeInstance,
+	caseNames: { string }
+)
 	const circus = openTestFile(matcherState, filePath)
 	for _, caseName in caseNames do
 		matcherState.currentTestName = caseName
@@ -117,7 +125,7 @@ end
 
 const function testRecordsTheRunningTest()
 	const now, advance = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
@@ -134,7 +142,7 @@ end
 
 const function testRecordsTheFinishedTest()
 	const now, advance = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
@@ -153,7 +161,7 @@ end
 
 const function testTestFunctionEndFinishesTheTest()
 	const now, advance = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
@@ -180,7 +188,7 @@ end
 
 const function testRepeatedBoundaryKeepsTheClock()
 	const now, advance = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	const circus = openTestFile(matcherState, makeSpecFile("wedge.spec"))
@@ -198,7 +206,7 @@ end
 
 const function testWedgeBetweenFilesNamesTheLastTest()
 	const now, advance = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	runTestFile(matcherState, makeSpecFile("old.spec"), { "old adds" })
@@ -213,7 +221,7 @@ end
 
 const function testFileBoundaryIsIgnored()
 	const now = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	runTestFile(matcherState, makeSpecFile("old.spec"), { "old adds" })
@@ -267,7 +275,7 @@ end
 
 const function testInstallsInEveryTestFile()
 	const now = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	const first = runTestFile(matcherState, makeSpecFile("a.spec"), { "a adds" })
@@ -285,7 +293,7 @@ end
 
 const function testArmingAgainStandsThePreviousRunDown()
 	const now = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const first = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 	const second = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
@@ -306,7 +314,7 @@ end
 
 const function testMissingAddEventHandlerIsReported()
 	const now = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const watch = armAgainst(matcherState, CIRCUS_ROOT_MODULE, now)
 
 	const ok = pcall(runTestFile, matcherState, makeSpecFile("d.spec"), { "d adds" })
@@ -322,7 +330,7 @@ end
 
 const function testUnarmedWatchCarriesItsReason()
 	const now = makeClock()
-	const matcherState: any = {}
+	const matcherState: MatcherState = {}
 	const armed = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	const watch = LastSeen.unarmed("could not resolve the jest-circus package")

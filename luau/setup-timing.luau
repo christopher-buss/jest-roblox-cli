@@ -3,10 +3,14 @@ const InstanceResolver = require("./instance-resolver")
 
 const module = {}
 
+type RequireModule = (self: unknown, moduleName: unknown, ...unknown) -> ...unknown
+
+type RuntimeClass = { requireModule: RequireModule }
+
 export type PatchState = {
 	accumulatedSeconds: { value: number },
-	originalRequireModule: any,
-	Runtime: any,
+	originalRequireModule: RequireModule,
+	Runtime: RuntimeClass,
 }
 
 function module.patch(
@@ -39,12 +43,12 @@ function module.patch(
 		return nil
 	end
 
-	const Runtime = (require :: any)(jestRuntimeModule)
+	const Runtime = (require :: (unknown) -> unknown)(jestRuntimeModule) :: RuntimeClass
 	const originalRequireModule = Runtime.requireModule
 	const accumulated = { value = 0 }
 	local insideSetupRequire = false
 
-	Runtime.requireModule = function(self: any, moduleName: any, ...): any
+	Runtime.requireModule = function(self: unknown, moduleName: unknown, ...: unknown): ...unknown
 		if not insideSetupRequire and typeof(moduleName) == "Instance" and setupSet[moduleName] then
 			insideSetupRequire = true
 			const t0 = os.clock()

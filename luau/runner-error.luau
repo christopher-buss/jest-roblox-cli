@@ -9,13 +9,15 @@ const CODED = {
 	end,
 }
 
+type CodedError = typeof(setmetatable({} :: Coded, CODED))
+
 function module.raise(code: string, message: string): never
 	error(setmetatable({ code = code, message = message }, CODED), 0)
 end
 
-function module.codeOf(err: any): string?
-	if type(err) == "table" and getmetatable(err) == CODED then
-		return err.code
+function module.codeOf(err: unknown): string?
+	if type(err) == "table" and getmetatable(err :: CodedError) == CODED then
+		return (err :: Coded).code
 	end
 
 	return nil

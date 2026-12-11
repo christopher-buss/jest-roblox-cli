@@ -5,7 +5,7 @@ const function check(condition: boolean, message: string)
 	end
 end
 
-const function makeInstance(name: string, children: { [string]: any }?)
+const function makeInstance(name: string, children: { [string]: unknown }?)
 	return {
 		Name = name,
 		FindFirstChild = function(_self, child: string)
@@ -14,7 +14,7 @@ const function makeInstance(name: string, children: { [string]: any }?)
 	}
 end
 
-const function makeRegistry(entries: { [any]: any })
+const function makeRegistry(entries: { [unknown]: unknown })
 	return {
 		get = function(_self, key)
 			return entries[key]

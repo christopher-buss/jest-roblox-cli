@@ -25,13 +25,13 @@ export type Task = {
 }
 
 export type Failure = {
-	err: any,
+	err: unknown,
 	success: boolean,
 }
 
 const module = {}
 
-function module.failure(err: any): Failure
+function module.failure(err: unknown): Failure
 	return { err = err, success = false }
 end
 

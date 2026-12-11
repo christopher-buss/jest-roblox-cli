@@ -3,7 +3,17 @@ const InstanceResolver = require("./instance-resolver")
 
 const module = {}
 
-const patchedRuntimeClasses: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+type ModuleRegistry = {
+	get: (self: ModuleRegistry, module: Instance) -> { exports: { STATE_SYM: unknown } }?,
+}
+
+type Runtime = { _internalModuleRegistry: ModuleRegistry? }
+
+type RuntimeClass = {
+	teardown: (self: Runtime, ...unknown) -> ...unknown,
+}
+
+const patchedRuntimeClasses = setmetatable({} :: { [unknown]: boolean }, { __mode = "k" })
 
 const function findCircusTypes(jestModule: ModuleScript): Instance?
 	const circusModule =
@@ -19,14 +29,14 @@ function module.patch(jestModule: ModuleScript)
 		return
 	end
 
-	const Runtime = (require :: any)(runtimeModule)
+	const Runtime = (require :: (unknown) -> unknown)(runtimeModule) :: RuntimeClass
 	if patchedRuntimeClasses[Runtime] then
 		return
 	end
 
 	patchedRuntimeClasses[Runtime] = true
 	const originalTeardown = Runtime.teardown
-	Runtime.teardown = function(self: any, ...: any): ...any
+	Runtime.teardown = function(self: Runtime, ...: unknown): ...unknown
 		const registry = self._internalModuleRegistry
 		const entry = if registry then registry:get(circusTypes) else nil
 		if entry then

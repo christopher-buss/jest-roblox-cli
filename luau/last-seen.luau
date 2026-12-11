@@ -2,7 +2,7 @@
 const CircusHook = require("./circus-hook")
 const dataModelPath = require("./data-model-path")
 
-type MatcherState = { currentTestName: string?, testPath: Instance? }
+export type MatcherState = { currentTestName: string?, testPath: Instance? }
 
 export type State = "finished" | "running"
 
@@ -35,7 +35,7 @@ export type ArmOptions = {
 	circusState: ModuleScript,
 	getMatcherState: () -> MatcherState,
 	now: () -> number,
-	runtimeClass: any,
+	runtimeClass: unknown,
 }
 
 type Handler = {
@@ -91,7 +91,7 @@ const function newWatch(now: () -> number): Watch
 	return { failure = nil, now = now, sighting = nil }
 end
 
-const function install(addEventHandler: (handler: any) -> (), options: InstallOptions)
+const function install(addEventHandler: CircusHook.AddEventHandler, options: InstallOptions)
 	const handler: Handler = {
 		cachedFilePath = "",
 		cachedPath = nil,
@@ -99,7 +99,7 @@ const function install(addEventHandler: (handler: any) -> (), options: InstallOp
 		watch = options.watch,
 	}
 
-	addEventHandler(function(_self: any, event: { name: string })
+	addEventHandler(function(_self: unknown, event: CircusHook.Event)
 		const state = STATE_BY_EVENT[event.name]
 		if state == nil then
 			return

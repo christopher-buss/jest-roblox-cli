@@ -19,11 +19,13 @@ const function checkList(actual: { number }, expected: { number }, message: stri
 	end
 end
 
-const function encode(value: any): string
+const function encode(value: { err: unknown, success: unknown }): string
 	return `err={tostring(value.err)};success={tostring(value.success)}`
 end
 
-const function entry(jestOutput: string): any
+type Entry = { bannerOutput: string, elapsedMs: number, jestOutput: string }
+
+const function entry(jestOutput: string): Entry
 	return { bannerOutput = "[]", elapsedMs = 1, jestOutput = jestOutput }
 end
 

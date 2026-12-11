@@ -8,7 +8,7 @@ const PerTestCoverage = require("./per-test-coverage")
 const Protocol = require("./protocol")
 
 export type CoverageState = {
-	hits: { [string]: any }?,
+	hits: PerTestCoverage.HitTable?,
 	perTest: PerTestCoverage.Installation?,
 }
 
@@ -39,7 +39,7 @@ export type RunnerFields = {
 	abandon: Abandon?,
 	captureInstalled: boolean?,
 	code: string?,
-	coverage: { [string]: any }?,
+	coverage: PerTestCoverage.HitTable?,
 	perTestCoverage: { PerTestCoverage.Record }?,
 	phase: Phase?,
 	setup: number?,
@@ -48,10 +48,10 @@ export type RunnerFields = {
 }
 
 export type Payload = {
-	err: any?,
+	err: unknown,
 	runner: RunnerFields?,
 	success: boolean,
-	value: any?,
+	value: unknown,
 }
 
 const module = {}
@@ -68,8 +68,8 @@ end
 
 type HookModules = {
 	circusState: ModuleScript,
-	getMatcherState: () -> any,
-	runtimeClass: any,
+	getMatcherState: () -> LastSeen.MatcherState,
+	runtimeClass: unknown,
 }
 
 -- Never memoized: a cache would answer for a torn-down jest clone.
@@ -86,15 +86,17 @@ const function resolveHookModules(jestModule: ModuleScript): HookModules
 
 	return {
 		circusState = findCircusState(circusModule),
-		getMatcherState = (require :: any)(expectModule).getState,
-		runtimeClass = (require :: any)(runtimeModule),
+		getMatcherState = ((require :: (unknown) -> unknown)(expectModule) :: {
+			getState: () -> LastSeen.MatcherState,
+		}).getState,
+		runtimeClass = (require :: (unknown) -> unknown)(runtimeModule),
 	}
 end
 
 -- Not pcall-guarded: a silent attribution failure reads as a real answer.
 const function armPerTestCoverage(
 	jestModule: ModuleScript,
-	hits: { [string]: any }
+	hits: PerTestCoverage.HitTable
 ): PerTestCoverage.Installation
 	const hooks = resolveHookModules(jestModule)
 
@@ -174,7 +176,7 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 		return {}
 	end
 
-	const hits = {}
+	const hits: PerTestCoverage.HitTable = {}
 	_G[Protocol.coverage.global] = hits
 
 	return {
@@ -183,7 +185,7 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 	}
 end
 
-function module.build(value: any, dimensions: Dimensions): Payload
+function module.build(value: unknown, dimensions: Dimensions): Payload
 	const runner: RunnerFields = {}
 
 	const coverage = dimensions.coverage
@@ -222,15 +224,15 @@ function module.build(value: any, dimensions: Dimensions): Payload
 		value = value,
 	}
 
-	if next(runner :: any) then
+	if next((runner :: unknown) :: { [string]: unknown }) then
 		payload.runner = runner
 	end
 
 	return payload
 end
 
-function module.fail(err: any, dimensions: FailureDimensions?): Payload
-	const payload: Payload = Envelope.failure(err) :: any
+function module.fail(err: unknown, dimensions: FailureDimensions?): Payload
+	const payload = Envelope.failure(err) :: Payload
 
 	if dimensions == nil then
 		return payload
@@ -242,7 +244,7 @@ function module.fail(err: any, dimensions: FailureDimensions?): Payload
 		code = dimensions.code,
 		phase = dimensions.phase,
 	}
-	if next(fields :: any) then
+	if next((fields :: unknown) :: { [string]: unknown }) then
 		payload.runner = fields
 	end
 

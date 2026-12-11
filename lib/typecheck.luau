@@ -1,8 +1,9 @@
 --!strict
 type function Same(actual, expected)
-	const assumed: { { any } } = {}
+	type Pack = { head: { type }?, tail: type? }
+	const assumed: { { type } } = {}
 
-	const function isAssumed(a: any, b: any): boolean
+	const function isAssumed(a: type, b: type): boolean
 		for _, pair in assumed do
 			if pair[1] == a and pair[2] == b then
 				return true
@@ -12,7 +13,7 @@ type function Same(actual, expected)
 		return false
 	end
 
-	const function members(x: any, out: { any }): { any }
+	const function members(x: type, out: { type }): { type }
 		if x.tag == "union" then
 			for _, c in x:components() do
 				members(c, out)
@@ -27,9 +28,9 @@ type function Same(actual, expected)
 		return out
 	end
 
-	local eq: (any, any) -> boolean
+	local eq: (type, type) -> boolean
 
-	const function sameSet(as: { any }, bs: { any }): boolean
+	const function sameSet(as: { type }, bs: { type }): boolean
 		for _, a in as do
 			local found = false
 			for _, b in bs do
@@ -61,7 +62,7 @@ type function Same(actual, expected)
 		return true
 	end
 
-	const function optEq(a: any, b: any): boolean
+	const function optEq(a: type?, b: type?): boolean
 		if a == nil or b == nil then
 			return a == nil and b == nil
 		end
@@ -69,7 +70,7 @@ type function Same(actual, expected)
 		return eq(a, b)
 	end
 
-	const function listEq(as: { any }?, bs: { any }?): boolean
+	const function listEq(as: { type }?, bs: { type }?): boolean
 		const la, lb = as or {}, bs or {}
 		if #la ~= #lb then
 			return false
@@ -84,11 +85,11 @@ type function Same(actual, expected)
 		return true
 	end
 
-	const function packEq(a: any, b: any): boolean
+	const function packEq(a: Pack, b: Pack): boolean
 		return listEq(a.head, b.head) and optEq(a.tail, b.tail)
 	end
 
-	const function withoutAnyTail(pack: any): any
+	const function withoutAnyTail(pack: Pack): Pack
 		if pack.tail ~= nil and pack.tail.tag == "any" then
 			return { head = pack.head }
 		end
@@ -96,7 +97,7 @@ type function Same(actual, expected)
 		return pack
 	end
 
-	const function tableEq(a: any, b: any): boolean
+	const function tableEq(a: type, b: type): boolean
 		local count = 0
 		for key, pa in a:properties() do
 			count += 1
@@ -138,7 +139,7 @@ type function Same(actual, expected)
 		return optEq(a:metatable(), b:metatable())
 	end
 
-	const function functionEq(a: any, b: any): boolean
+	const function functionEq(a: type, b: type): boolean
 		const ga, gb = a:generics(), b:generics()
 		if #ga ~= #gb then
 			return false
@@ -152,7 +153,7 @@ type function Same(actual, expected)
 			and packEq(a:returns(), b:returns())
 	end
 
-	eq = function(a: any, b: any): boolean
+	eq = function(a: type, b: type): boolean
 		if isAssumed(a, b) then
 			return true
 		end
@@ -228,11 +229,11 @@ export type Matchers<T> = {
 }
 
 const function expectTypeOf<T>(_value: T): Matchers<T>
-	return nil :: any
+	return (nil :: unknown) :: Matchers<T>
 end
 
 const function expectType<T>(): Matchers<T>
-	return nil :: any
+	return (nil :: unknown) :: Matchers<T>
 end
 
 const function describe(_name: string, _body: () -> ()) end

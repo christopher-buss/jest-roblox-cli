@@ -29,7 +29,26 @@ export type Config = {
 	runnerPerTestCoverage: boolean?,
 	runnerTimeoutMs: number?,
 	runnerTiming: boolean?,
-	[string]: any,
+	[string]: unknown,
+}
+
+type JestRun = {
+	cancel: (self: JestRun) -> (),
+	expect: (self: JestRun) -> { results: { testResults: { { testFilePath: string } } } },
+}
+
+type JestConfig = {
+	setupFiles: { Instance }?,
+	setupFilesAfterEnv: { Instance }?,
+	[string]: unknown,
+}
+
+type Jest = {
+	runCLI: (
+		callingScript: LuaSourceContainer,
+		config: JestConfig,
+		projects: { Instance }?
+	) -> JestRun,
 }
 
 export type Progress = {
@@ -60,8 +79,12 @@ export type EntryOutcome = {
 const module = {}
 
 const function resolvePaths(paths: { string }?): { Instance }?
-	if paths == nil or #paths == 0 then
-		return paths :: any
+	if paths == nil then
+		return nil
+	end
+
+	if #paths == 0 then
+		return {}
 	end
 
 	const resolved = {}
@@ -125,14 +148,14 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	const restoreCapture = ProcessCapture.install(jestModule, capturedMessages)
 	progress.captureInstalled = restoreCapture ~= nil
 
-	local pending: any = nil
+	local pending: JestRun? = nil
 	local lastSeen: LastSeen.Watch? = nil
 	local stopScheduling: (() -> string?)? = nil
 	local setupTimingState: SetupTiming.PatchState? = nil
 
 	const ok, value, abandonCode = InfiniteYield.guard(function()
 		const t_requireJest0 = os.clock()
-		const Jest = (require :: any)(jestModule)
+		const Jest = (require :: (unknown) -> unknown)(jestModule) :: Jest
 		const t_requireJest = os.clock()
 
 		progress.phase = Protocol.phases.ResolveProjects
@@ -150,15 +173,13 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		const t_resolveProjects = os.clock()
 
 		const t_resolveSetupFiles0 = os.clock()
-		config.setupFiles = resolvePaths(config.setupFiles) :: any
-		config.setupFilesAfterEnv = resolvePaths(config.setupFilesAfterEnv) :: any
+		const jestConfig = (config :: unknown) :: JestConfig
+		jestConfig.setupFiles = resolvePaths(config.setupFiles)
+		jestConfig.setupFilesAfterEnv = resolvePaths(config.setupFilesAfterEnv)
 		const t_resolveSetupFiles = os.clock()
 
-		setupTimingState = SetupTiming.patch(
-			jestModule,
-			config.setupFiles :: any,
-			config.setupFilesAfterEnv :: any
-		)
+		setupTimingState =
+			SetupTiming.patch(jestModule, jestConfig.setupFiles, jestConfig.setupFilesAfterEnv)
 
 		progress.phase = Protocol.phases.Run
 		stopScheduling = RunnerResult.beginScheduling(jestModule)
@@ -171,8 +192,9 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 
 		const t_jestRunCLI0 = os.clock()
 		const runOk, result = pcall(function()
-			pending = Jest.runCLI(callingScript, config, projectInstances)
-			return pending:expect()
+			const run = Jest.runCLI(callingScript, jestConfig, projectInstances)
+			pending = run
+			return run:expect()
 		end)
 		const t_jestRunCLI = os.clock()
 
@@ -221,7 +243,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	SnapshotPatch.unpatch(patchState)
 
 	const jestOutput = if ok
-		then value
+		then value :: string
 		else HttpService:JSONEncode(RunnerResult.fail(PromiseError.normalize(value), {
 			abandon = if timedOut then Protocol.abandons.Timeout else nil,
 			captureInstalled = progress.captureInstalled,
@@ -245,7 +267,7 @@ function module.runEntry(
 	const progress: Progress = { phase = Protocol.phases.Staging }
 	const stopCapture = if hooks.capture then GameOutputCapture.start() else nil
 
-	local ok: boolean, value: any = true, nil
+	local ok: boolean, value: unknown = true, nil
 	if hooks.stage then
 		ok, value = pcall(hooks.stage)
 	end
@@ -256,9 +278,9 @@ function module.runEntry(
 
 	const elapsedMs = math.floor((os.clock() - t0) * 1000)
 
-	local cleanUpOk: boolean, cleanUpErr: any = true, nil
+	local cleanUpOk: boolean, cleanUpErr: unknown = true, nil
 	if hooks.cleanUp then
-		cleanUpOk, cleanUpErr = pcall(hooks.cleanUp, if ok then value else nil)
+		cleanUpOk, cleanUpErr = pcall(hooks.cleanUp, if ok then value :: Outcome else nil)
 	end
 
 	const gameOutput = if stopCapture then stopCapture() else nil

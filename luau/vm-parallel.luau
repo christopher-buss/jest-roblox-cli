@@ -11,7 +11,7 @@ export type ProjectEntry = {
 	jobIndex: number?,
 }
 
-export type Encode = (value: any) -> string
+export type Encode = (value: unknown) -> string
 
 export type FailureRequest = {
 	elapsedMs: number?,
@@ -136,8 +136,8 @@ function module.workspaceErrorEntry(
 		project: string,
 	},
 	request: FailureRequest
-): any
-	const result: any = module.failureEntry(request)
+): Envelope.Entry
+	const result = (module.failureEntry(request) :: unknown) :: Envelope.Entry
 	result.jobIndex = entry.config.runnerJobIndex
 	result.pkg = entry.pkg
 	result.project = entry.project

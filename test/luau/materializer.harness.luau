@@ -29,11 +29,19 @@ const SUPERCLASS: { [string]: string } = {
 
 local getDescendantsCalls = 0
 
-const cloneCounts: { [any]: number } = {}
+const cloneCounts: { [unknown]: number } = {}
 
 const liveArrivals: { { children: { string }, name: string } } = {}
 
-const state: { [any]: any } = {}
+type InstanceState = {
+	attributes: { [string]: unknown },
+	children: { unknown },
+	destroyed: boolean?,
+	fields: { [string]: unknown },
+	live: boolean?,
+}
+
+const state: { [unknown]: InstanceState } = {}
 const instanceMeta = {}
 const methods = {}
 
@@ -180,7 +188,7 @@ function methods.GetAttribute(instance, key: string)
 	return state[instance].attributes[key]
 end
 
-function methods.SetAttribute(instance, key: string, value: any)
+function methods.SetAttribute(instance, key: string, value: unknown)
 	state[instance].attributes[key] = value
 end
 
@@ -876,7 +884,7 @@ const function testMarkerHalvesMergeIntoLiveFolder()
 	live:Destroy()
 end
 
-const function getModule(from: any, scope: string, packageName: string)
+const function getModule(from: { Parent: unknown }, scope: string, packageName: string)
 	local cursor = from.Parent
 	while cursor ~= nil do
 		const modules = methods.FindFirstChild(cursor, "node_modules")

@@ -207,7 +207,7 @@ const function testAbandonedThunkCannotWakeLater()
 
 	emit(YIELD_WARNING, WARNING)
 
-	const resumeOk = coroutine.resume(parkedThread :: any)
+	const resumeOk = coroutine.resume(parkedThread :: thread)
 
 	check(not resumeOk, "T9: the closed thunk refuses to resume")
 end
@@ -409,7 +409,7 @@ const function testLateSecondWakeResumesNothing()
 	emit(YIELD_WARNING, WARNING)
 	check(not outcome.done, "T20: the yielding cleanup holds the caller")
 
-	const ok, err = coroutine.resume(worker :: any)
+	const ok, err = coroutine.resume(worker :: thread)
 
 	check(ok, `T20: the late worker finishes cleanly, got {tostring(err)}`)
 	check(not cleanupResumed, "T20: a late second wake resumes nothing")

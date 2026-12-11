@@ -138,7 +138,7 @@ const function publishEntry(run: Run, result: ResultEntry)
 	end
 end
 
-const function stageFailure(entry: EntryPayload, err: any, elapsedMs: number): ResultEntry
+const function stageFailure(entry: EntryPayload, err: unknown, elapsedMs: number): ResultEntry
 	return {
 		pkg = entry.pkg,
 		project = entry.project,
@@ -164,7 +164,7 @@ const function executeEntry(
 	const changingPackage = entry.pkg ~= prevPkg
 
 	-- Tear down the previous package before this entry's capture opens.
-	local resetOk: boolean, resetErr: any = true, nil
+	local resetOk: boolean, resetErr: unknown = true, nil
 	if changingPackage and prevPkg ~= nil then
 		resetOk, resetErr = pcall(Materializer.reset)
 	end
@@ -201,13 +201,13 @@ const function executeEntry(
 	return result, if outcome.timedOut then nil else entry.pkg
 end
 
-const function retireRead(queue: any, removeId: any)
+const function retireRead(queue: MemoryStoreQueue, removeId: string)
 	pcall(function()
 		queue:RemoveAsync(removeId)
 	end)
 end
 
-const function requeueRead(queue: any, item: QueueItem, ttlSeconds: number): boolean
+const function requeueRead(queue: MemoryStoreQueue, item: QueueItem, ttlSeconds: number): boolean
 	for attempt = 1, REQUEUE_ATTEMPTS do
 		const added = pcall(function()
 			queue:AddAsync(item, ttlSeconds, REQUEUE_PRIORITY)
@@ -234,7 +234,7 @@ const function resolveSignalMap(payload: Payload): Bail.SignalMap?
 		return MemoryStoreService:GetSortedMap(bailMapId)
 	end)
 
-	return if ok then map :: any else nil
+	return if ok then (map :: unknown) :: Bail.SignalMap else nil
 end
 
 -- Bail first: a deferral asks the CLI for a new task; a bail asks for none.

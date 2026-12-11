@@ -22,11 +22,18 @@ const function contains(list: { number }, value: number): boolean
 	return false
 end
 
-const function makeInstance(name: string, parent: any): any
+type FakeInstance = { Name: string, Parent: FakeInstance? }
+type Event = { name: string }
+type Handler = (unknown, Event, {}?) -> ()
+type MatcherState = { currentTestName: string?, testPath: FakeInstance? }
+type Coverage = { [string]: { s: { number } } }
+type Module = { Name: string }
+
+const function makeInstance(name: string, parent: FakeInstance?): FakeInstance
 	return { Name = name, Parent = parent }
 end
 
-const function makeFakeFile(): any
+const function makeFakeFile(): FakeInstance
 	const root = makeInstance("game", nil)
 	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 	const folder = makeInstance("Foo", replicatedStorage)
@@ -35,12 +42,12 @@ const function makeFakeFile(): any
 end
 
 const function makeDispatcher()
-	local handler: any
-	const function addEventHandler(registered: any)
+	local handler: Handler
+	const function addEventHandler(registered: Handler)
 		handler = registered
 	end
 
-	const function dispatch(event: any)
+	const function dispatch(event: Event)
 		handler(nil, event)
 	end
 
@@ -168,13 +175,13 @@ const function testFailingTestStillRecordsItsDelta()
 end
 
 const function makeCircusState()
-	const eventHandlers: { any } = {}
+	const eventHandlers: { Handler } = {}
 
 	return {
-		addEventHandler = function(handler: any)
+		addEventHandler = function(handler: Handler)
 			table.insert(eventHandlers, handler)
 		end,
-		dispatch = function(event: any)
+		dispatch = function(event: Event)
 			for _, handler in eventHandlers do
 				handler(nil, event, {})
 			end
@@ -196,7 +203,7 @@ function RuntimeClass.new()
 	return setmetatable({ internalRegistry = {} }, RuntimeClass)
 end
 
-function RuntimeClass:requireInternalModule(moduleScript: any)
+function RuntimeClass:requireInternalModule(moduleScript: Module)
 	local cached = self.internalRegistry[moduleScript]
 	if cached == nil then
 		cached = if moduleScript == CIRCUS_ROOT_MODULE
@@ -208,11 +215,16 @@ function RuntimeClass:requireInternalModule(moduleScript: any)
 	return cached
 end
 
-function RuntimeClass:setGlobalsForRuntime(globals: any)
+function RuntimeClass:setGlobalsForRuntime(globals: {})
 	self.jestGlobals = globals
 end
 
-const function runTestFile(matcherState: any, coverage: any, filePath: any, cases: { any })
+const function runTestFile(
+	matcherState: MatcherState,
+	coverage: Coverage,
+	filePath: FakeInstance,
+	cases: { { file: string, name: string } }
+)
 	const runtime = RuntimeClass.new()
 	const circus = runtime:requireInternalModule(CIRCUS_STATE_MODULE)
 	matcherState.testPath = filePath
@@ -229,14 +241,14 @@ const function runTestFile(matcherState: any, coverage: any, filePath: any, case
 	return circus
 end
 
-const function makeSpecFile(name: string): any
+const function makeSpecFile(name: string): FakeInstance
 	const root = makeInstance("game", nil)
 	const replicatedStorage = makeInstance("ReplicatedStorage", root)
 
 	return makeInstance(name, replicatedStorage)
 end
 
-const function armAgainst(coverage: any, matcherState: any, stateModule: any)
+const function armAgainst(coverage: Coverage, matcherState: MatcherState, stateModule: Module)
 	return PerTestCoverage.arm({
 		circusState = stateModule,
 		getCoverage = function()

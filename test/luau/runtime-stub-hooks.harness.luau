@@ -10,7 +10,17 @@ const function check(condition: boolean, message: string)
 	end
 end
 
-const function makeInstance(name: string, parent: any): any
+type FakeInstance = {
+	children: { [string]: FakeInstance },
+	Destroy: (FakeInstance) -> (),
+	FindFirstChild: (FakeInstance, string) -> FakeInstance?,
+	isFakeInstance: boolean,
+	Name: string,
+	Parent: FakeInstance?,
+}
+type Stub = { Parent: FakeInstance?, Source: string }
+
+const function makeInstance(name: string, parent: FakeInstance?): FakeInstance
 	const instance = { Name = name, children = {}, isFakeInstance = true }
 
 	function instance.FindFirstChild(self, childName)
@@ -54,7 +64,7 @@ end
 
 local replicatedStorage
 
-const function makeTree(): (any, any)
+const function makeTree(): (FakeInstance, FakeInstance)
 	replicatedStorage = makeInstance("ReplicatedStorage", nil)
 	return makeInstance("shared", replicatedStorage), makeInstance("server", replicatedStorage)
 end
@@ -90,7 +100,7 @@ const _G = {}
 
 const RuntimeStubHooks = __MODULE__
 
-const function requireStub(stub: any): any
+const function requireStub(stub: Stub): unknown
 	const key, rest = string.match(stub.Source, '^return _G%["([^"]+)"%](.*)$')
 	check(key ~= nil, `unrecognised stub source: {stub.Source}`)
 	local value = _G[key]
@@ -101,7 +111,7 @@ const function requireStub(stub: any): any
 	return value
 end
 
-const function readConfigFileAndSetRootDir(stub: any): any
+const function readConfigFileAndSetRootDir(stub: Stub): { [string]: unknown }
 	const config = requireStub(stub)
 	if type(config.rootDir) ~= "table" or not config.rootDir.isFakeInstance then
 		config.rootDir = stub.Parent

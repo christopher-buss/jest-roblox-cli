@@ -28,11 +28,11 @@ export type Options = {
 	timeoutMs: number?,
 }
 
-function module.guard(fn: () -> any, options: Options?): (boolean, any, string?)
+function module.guard(fn: () -> unknown, options: Options?): (boolean, unknown, string?)
 	const settings: Options = options or {}
 	local finished = false
 	local ok = false
-	local value: any = nil
+	local value: unknown = nil
 	local warning: string? = nil
 	local waiting: thread? = nil
 	local expiredSeconds: number? = nil

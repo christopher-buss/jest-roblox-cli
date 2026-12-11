@@ -3,8 +3,10 @@ const module = {}
 
 export type CapturedMessage = { message: string, messageType: number, timestamp: number }
 
+export type Writeable = { _writeFn: ((data: string) -> ())? }
+
 function module.intercept(
-	writeable: any,
+	writeable: Writeable,
 	buffer: { CapturedMessage },
 	messageType: number
 ): () -> ()

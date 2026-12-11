@@ -2,14 +2,14 @@
 const socketUrl = __MODULE__
 const Protocol = __PROTOCOL_MODULE__
 
-const function checkEqual(actual: any, expected: any, message: string)
+const function checkEqual(actual: unknown, expected: unknown, message: string)
 	if actual ~= expected then
 		error(`{message}: expected {tostring(expected)}, got {tostring(actual)}`, 0)
 	end
 end
 
-const function attributes(values: { [string]: any }): (string) -> any
-	return function(name: string): any
+const function attributes(values: { [string]: unknown }): (string) -> unknown
+	return function(name: string): unknown
 		return values[name]
 	end
 end

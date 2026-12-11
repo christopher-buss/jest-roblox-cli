@@ -200,10 +200,10 @@ const function say(pkg: string, message: string, messageType)
 	end
 end
 
-local liveRecords: any = nil
-local jestSawConfig: any = nil
+local liveRecords: { unknown }? = nil
+local jestSawConfig: { [string]: unknown }? = nil
 
-const function makeInstance(name: string, children: any?): any
+const function makeInstance(name: string, children: { [string]: unknown }?)
 	const instance = { Name = name, children = children or {} }
 
 	function instance:FindFirstChild(childName: string)
@@ -217,24 +217,25 @@ const function makeInstance(name: string, children: any?): any
 	return instance
 end
 
-const function makeSpecFile(name: string): any
+const function makeSpecFile(name: string)
 	const root = { Name = "game", Parent = nil }
 	const replicatedStorage = { Name = "ReplicatedStorage", Parent = root }
 
 	return { Name = name, Parent = replicatedStorage }
 end
 
-const matcherState: any = { currentTestName = nil, testPath = nil }
+const matcherState: { currentTestName: string?, testPath: unknown } =
+	{ currentTestName = nil, testPath = nil }
 
-const RuntimeClass: any = {}
+const RuntimeClass = {}
 
 function RuntimeClass.setGlobalsForRuntime() end
 
 const function makeCircusState()
-	const handlers: { any } = {}
+	const handlers: { (unknown, { name: string }) -> () } = {}
 
 	return {
-		addEventHandler = function(handler: any)
+		addEventHandler = function(handler: (unknown, { name: string }) -> ())
 			table.insert(handlers, handler)
 		end,
 		dispatch = function(name: string)
@@ -266,7 +267,7 @@ const CircusModule =
 const ExpectModule = makeInstance("Expect")
 const RobloxSharedModule = makeInstance("RobloxShared")
 
-const function makeWriteable(): any
+const function makeWriteable()
 	const writeable = { _writeFn = print }
 	function writeable:write(data: string)
 		self._writeFn(data)

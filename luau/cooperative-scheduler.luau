@@ -13,7 +13,7 @@ export type Options = {
 	cancel: (thread) -> (),
 	circusState: ModuleScript,
 	now: () -> number,
-	runtimeClass: any,
+	runtimeClass: unknown,
 	yield: () -> (),
 }
 
@@ -30,7 +30,7 @@ function module.arm(options: Options): () -> string?
 		report = report,
 		installLast = true,
 		install = function(addEventHandler)
-			addEventHandler(function(_self: any, event: { name: string })
+			addEventHandler(function(_self: unknown, event: CircusHook.Event)
 				if not active or not COMPLETION_EVENTS[event.name] then
 					return
 				end
