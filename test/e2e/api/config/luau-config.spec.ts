@@ -7,7 +7,7 @@ import path from "node:path";
 import { describe, it, type TestContext, vi } from "vitest";
 
 import { luteExecFile } from "#test/helpers/lute-exec-file.ts";
-import packageJson from "../../../package.json" with { type: "json" };
+import packageJson from "../../../../package.json" with { type: "json" };
 
 const ROJO_TREE = {
 	$className: "DataModel",

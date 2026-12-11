@@ -1,9 +1,8 @@
 import { type } from "arktype";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, it } from "vitest";
 
-const PACKAGE_ROOT = path.resolve(__dirname, "..", "..");
+import packageJsonSource from "../../package.json?raw";
+import tsdownConfig from "../../tsdown.config.ts?raw";
 
 const packageJsonSchema = type({
 	"+": "ignore",
@@ -11,9 +10,7 @@ const packageJsonSchema = type({
 	"publishConfig": { "+": "ignore", "exports": type.Record("string", "string") },
 });
 
-const packageJson = packageJsonSchema.assert(
-	JSON.parse(readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf-8")),
-);
+const packageJson = packageJsonSchema.assert(JSON.parse(packageJsonSource));
 
 function readConditionalExports(): Array<[string, Record<string, string>]> {
 	return Object.entries(packageJson.exports).filter(
@@ -42,7 +39,6 @@ describe("package exports", () => {
 	it("should build every source entry", ({ expect }) => {
 		expect.assertions(1);
 
-		const tsdownConfig = readFileSync(path.join(PACKAGE_ROOT, "tsdown.config.ts"), "utf-8");
 		const missing = readConditionalExports()
 			.map(([, conditions]) => conditions["source"]!.replace(/^\.\/src\/(.+)\.ts$/, "$1"))
 			.filter((stem) => !tsdownConfig.includes(`"${stem}"`));

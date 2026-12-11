@@ -6,14 +6,12 @@ import { hostStudioEnvironment, isStudioOnHost } from "#test/helpers/e2e/workspa
 import { createFixtureSandbox, runCliAsync } from "#test/helpers/integration/helpers.ts";
 
 const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace-studio");
-const RUN_TIMEOUT_MS = 180_000;
-const CLI_TIMEOUT_MS = 90_000;
 const IS_STUDIO_ON_HOST = isStudioOnHost();
 
 describe("workspace studio-cli smoke", () => {
 	it.runIf(IS_STUDIO_ON_HOST)(
 		"should run every workspace package in one Studio process under backend studio-cli",
-		async ({ expect }) => {
+		async ({ expect, task }) => {
 			expect.assertions(3);
 
 			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
@@ -28,15 +26,14 @@ describe("workspace studio-cli smoke", () => {
 					"--backend",
 					"studio-cli",
 					"--timeout",
-					CLI_TIMEOUT_MS.toString(),
+					task.timeout.toString(),
 				],
-				{ cwd: sandbox, env: hostStudioEnvironment(), timeoutMs: RUN_TIMEOUT_MS },
+				{ cwd: sandbox, env: hostStudioEnvironment(), timeoutMs: task.timeout },
 			);
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(result.stdout).toContain("@e2e/studio-foo");
 			expect(result.stdout).toContain("@e2e/studio-bar");
 		},
-		RUN_TIMEOUT_MS + 5000,
 	);
 });

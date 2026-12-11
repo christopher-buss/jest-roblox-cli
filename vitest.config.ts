@@ -10,7 +10,11 @@ import { QuotaSkipReporter } from "#test/setup/quota-skip-reporter.ts";
 import { virtualModulesPlugin } from "./loaders/virtual-modules.mjs";
 import { nodeFileSystem } from "./src/utils/file-system.ts";
 import { normalizeWindowsPath } from "./src/utils/normalize-windows-path.ts";
-import { sharedConfig, unitProject as sharedUnitProject } from "./vitest.shared.ts";
+import {
+	integrationProject,
+	sharedConfig,
+	unitProject as sharedUnitProject,
+} from "./vitest.shared.ts";
 
 const luauPlugin = {
 	name: "luau-raw",
@@ -164,6 +168,12 @@ function selfSourceEntry(): string {
 
 const JITI_SOURCE_ALIAS = JSON.stringify({ "@isentinel/jest-roblox": selfSourceEntry() });
 
+const sourceRunEnvironment = {
+	GITHUB_ACTIONS: "",
+	JEST_ROBLOX_LUTE_PATH: "",
+	JITI_ALIAS: JITI_SOURCE_ALIAS,
+};
+
 const sharedViteOptions = {
 	plugins: [virtualModulesPlugin(), luauPlugin],
 	resolve: {
@@ -268,25 +278,19 @@ export default mergeConfig(
 						},
 					},
 				},
-				{
-					extends: true,
+				mergeConfig(integrationProject, {
 					test: {
-						name: "integration",
 						benchmark: {
 							include: [],
 						},
 						env: {
-							GITHUB_ACTIONS: "",
-							JEST_ROBLOX_LUTE_PATH: "",
+							...sourceRunEnvironment,
 							JEST_ROBLOX_QUOTA_STATE_DIR: QUOTA_STATE_DIR,
-							JITI_ALIAS: JITI_SOURCE_ALIAS,
 						},
-						include: ["test/integration/**/*.spec.ts"],
 						pool: "forks",
 						setupFiles,
-						testTimeout: 30_000,
 					},
-				},
+				}),
 				{
 					extends: true,
 					test: {
@@ -304,6 +308,7 @@ export default mergeConfig(
 					test: {
 						...e2eTest,
 						name: "e2e",
+						env: { ...sourceRunEnvironment, ...e2eTest.env },
 						exclude: [
 							...defaultExclude,
 							...SANDBOX_EXCLUDE,
@@ -312,6 +317,7 @@ export default mergeConfig(
 							STUDIO_SPEC,
 						],
 						include: ["test/e2e/**/*.spec.ts"],
+						pool: "forks",
 					},
 				},
 				{

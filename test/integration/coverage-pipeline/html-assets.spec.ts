@@ -1,6 +1,7 @@
+import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
+
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
-import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import istanbulHtmlAssets from "virtual:istanbul-html-assets";
@@ -29,12 +30,13 @@ function digestSourceAssets(group: HtmlAssetGroup): Map<string, string> {
 	const directories = ASSET_SOURCE_DIRECTORIES[group];
 	for (const directory of directories) {
 		const resolved = path.join(root, directory);
-		const names = fs.readdirSync(resolved).filter((name) => {
-			return fs.statSync(path.join(resolved, name)).isFile();
+		const { fileSystem } = loadFixtures(resolved);
+		const names = fileSystem.readdirSync(resolved).filter((name) => {
+			return fileSystem.statSync(path.join(resolved, name)).isFile();
 		});
 
 		for (const name of names) {
-			digests.set(name, digest(fs.readFileSync(path.join(resolved, name))));
+			digests.set(name, digest(fileSystem.readFileSync(path.join(resolved, name))));
 		}
 	}
 

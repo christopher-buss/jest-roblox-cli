@@ -8,7 +8,7 @@ import {
 import { buildSyntheticCoverage } from "#test/helpers/integration/coverage-spec-synthetic.ts";
 import { createRbxtsFixtureSandbox } from "#test/helpers/integration/helpers.ts";
 
-const RBXTS_FIXTURE = path.resolve(__dirname, "../../e2e/fixtures/rbxts-project");
+const RBXTS_FIXTURE = path.resolve(__dirname, "../../fixtures/rbxts-project");
 
 function normalizePath(filePath: string): string {
 	return filePath.replaceAll("\\", "/");

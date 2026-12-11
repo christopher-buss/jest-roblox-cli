@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { describe, it } from "vitest";
 
-const SOURCE_ENTRY = path.resolve(__dirname, "../../../src/index.ts");
+const SOURCE_ENTRY = path.resolve(__dirname, "../../../../src/index.ts");
 
 const LOAD_THROUGH_C12 = `
 const { loadConfig } = await import("c12");
@@ -17,7 +17,7 @@ await loadConfig({
 `;
 
 describe("package source entry", () => {
-	it("should load through c12, as a config file imports it", ({ expect }) => {
+	it("should load through c12, as a config file imports it", ({ expect, task }) => {
 		expect.assertions(1);
 
 		expect(() => {
@@ -27,7 +27,7 @@ describe("package source entry", () => {
 				{
 					cwd: path.dirname(SOURCE_ENTRY),
 					stdio: "pipe",
-					timeout: 15_000,
+					timeout: task.timeout,
 					windowsHide: true,
 				},
 			);

@@ -1,30 +1,21 @@
-import { readFileSync } from "node:fs";
+import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
+
 import path from "node:path";
 import { describe, it } from "vitest";
 
 import { BASE_JOINING_KEYS, OPTION_ROWS } from "#src/config/options.ts";
+import REFERENCE from "../../skills/jest-roblox-cli/references/configuration.md?raw";
 
-const REFERENCE = readFileSync(
-	path.resolve(
-		__dirname,
-		"..",
-		"..",
-		"skills",
-		"jest-roblox-cli",
-		"references",
-		"configuration.md",
-	),
+const CONFIG_DIRECTORY = path.resolve(__dirname, "..", "..", "src", "config");
+
+const CONFIG_TYPES = loadFixtures(CONFIG_DIRECTORY).fileSystem.readFileSync(
+	path.join(CONFIG_DIRECTORY, "config-types.ts"),
 	"utf8",
 );
 
 const JOINS_BASE = "Joins the default list";
 
 const BASE_JOINING_DOC = "Joins the default list. Use a function to remove a default item.";
-
-const CONFIG_TYPES = readFileSync(
-	path.resolve(__dirname, "..", "..", "src", "config", "config-types.ts"),
-	"utf8",
-);
 
 function section(heading: string): string {
 	const start = REFERENCE.indexOf(`${heading}\n`);

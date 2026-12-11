@@ -1,9 +1,10 @@
-import { writeFileSync } from "node:fs";
+import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
+
 import path from "node:path";
 import { describe, it } from "vitest";
 
 import { createStyles, formatFailure } from "#src/api.ts";
-import { createFixtureSandbox } from "#test/helpers/integration/helpers.ts";
+import { createMemoryTsconfigReader } from "#test/helpers/integration/memory-fixtures.ts";
 import {
 	buildProjectSourceMapperAsync,
 	type SourceMapper,
@@ -18,14 +19,18 @@ let rootDirectory = "";
 let outDirectory = "";
 
 async function createFixtureSourceMapperAsync(): Promise<SourceMapper> {
-	const sandbox = createFixtureSandbox(FIXTURE_DIR);
-	writeFileSync(
-		path.join(sandbox, "tsconfig.json"),
+	const { fileSystem } = loadFixtures(FIXTURE_DIR);
+	fileSystem.writeFileSync(
+		path.join(FIXTURE_DIR, "tsconfig.json"),
 		JSON.stringify({ compilerOptions: { outDir: "out", rootDir: "src" } }),
 	);
-	rootDirectory = posixPath(path.join(sandbox, "src"));
-	outDirectory = posixPath(path.join(sandbox, "out"));
-	return buildProjectSourceMapperAsync(sandbox);
+	rootDirectory = posixPath(path.join(FIXTURE_DIR, "src"));
+	outDirectory = posixPath(path.join(FIXTURE_DIR, "out"));
+	return buildProjectSourceMapperAsync({
+		fileSystem,
+		rootDirectory: FIXTURE_DIR,
+		tsconfigReader: createMemoryTsconfigReader(fileSystem),
+	});
 }
 
 function normalizePaths(output: string): string {

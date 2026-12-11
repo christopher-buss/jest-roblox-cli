@@ -3,8 +3,8 @@ import { describe, it } from "vitest";
 
 import { runTypecheckAsync } from "#src/api.ts";
 
-const FIXTURE_DIR = path.resolve(__dirname, "..", "fixtures", "typecheck");
-const SOURCE_FIXTURE_DIR = path.resolve(__dirname, "..", "fixtures", "typecheck-source");
+const FIXTURE_DIR = path.resolve(__dirname, "..", "..", "fixtures", "typecheck");
+const SOURCE_FIXTURE_DIR = path.resolve(__dirname, "..", "..", "fixtures", "typecheck-source");
 
 describe("typecheck integration", () => {
 	it("should pass all tests when file has no type errors", async ({ expect }) => {

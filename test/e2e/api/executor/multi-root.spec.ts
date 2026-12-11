@@ -8,7 +8,7 @@ import { runAsync } from "#src/cli.ts";
 import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import { createFixtureSandbox } from "#test/helpers/integration/helpers.ts";
 
-const MULTI_ROOT_FIXTURE = path.resolve(__dirname, "../../e2e/fixtures/multi-root-project");
+const MULTI_ROOT_FIXTURE = path.resolve(__dirname, "../../fixtures/multi-root-project");
 
 const SHARED_MOUNT = "ReplicatedStorage/PkgShared";
 const SERVER_MOUNT = "ServerScriptService/PkgServer";

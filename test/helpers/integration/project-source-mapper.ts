@@ -1,7 +1,7 @@
 import process from "node:process";
 import { onTestFinished, vi } from "vitest";
 
-import type { Backend, ExecuteResult } from "#src/api.ts";
+import type { Backend, ExecuteResult, RunProjectsOptions } from "#src/api.ts";
 import { runProjectsAsync } from "#src/api.ts";
 import { createResolvedConfig } from "#test/helpers/integration/resolved-config.ts";
 
@@ -19,7 +19,15 @@ const EMPTY_RUN = JSON.stringify({
 	testResults: [],
 });
 
-export async function buildProjectSourceMapperAsync(rootDirectory: string): Promise<SourceMapper> {
+export async function buildProjectSourceMapperAsync({
+	fileSystem,
+	rootDirectory,
+	tsconfigReader,
+}: {
+	fileSystem: NonNullable<RunProjectsOptions["fileSystem"]>;
+	rootDirectory: string;
+	tsconfigReader?: RunProjectsOptions["tsconfigReader"];
+}): Promise<SourceMapper> {
 	const previous = process.cwd();
 	process.chdir(rootDirectory);
 	onTestFinished(() => {
@@ -36,9 +44,11 @@ export async function buildProjectSourceMapperAsync(rootDirectory: string): Prom
 	const config = createResolvedConfig({ rootDir: rootDirectory });
 	const { results } = await runProjectsAsync({
 		backend,
+		fileSystem,
 		projects: [{ config, testFiles: [] }],
 		runSettings: config,
 		startTime: 0,
+		tsconfigReader,
 		version: "0.0.0",
 	});
 	const sourceMapper = results[0]?.sourceMapper;

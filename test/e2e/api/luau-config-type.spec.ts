@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { runTypecheckAsync } from "#src/api.ts";
 
-const FIXTURES_DIR = path.resolve(__dirname, "..", "fixtures");
+const FIXTURES_DIR = path.resolve(__dirname, "..", "..", "fixtures");
 
 async function checkAsync(fileName: string, fixture = "luau-config-type") {
 	const fixtureDirectory = path.join(FIXTURES_DIR, fixture);

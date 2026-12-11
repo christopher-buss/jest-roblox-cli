@@ -2,7 +2,7 @@ import type { JestResult } from "@isentinel/jest-roblox/api";
 
 import { type } from "arktype";
 import { execFile, execFileSync } from "node:child_process";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -196,7 +196,7 @@ export function patchSandboxConfig(sandbox: string, fields: string): void {
 
 export function createRbxtsFixtureSandbox(sourcePath: string): string {
 	const sandboxPath = createFixtureSandbox(sourcePath);
-	writeRbxtsCompiledOutput(sandboxPath);
+	writeRbxtsCompiledOutput(sandboxPath, { mkdirSync, writeFileSync });
 
 	return sandboxPath;
 }

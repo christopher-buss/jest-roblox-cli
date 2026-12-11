@@ -5,7 +5,7 @@ import { describe, it, type TestContext } from "vitest";
 
 import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
 
-const PACKAGE_ROOT = path.resolve(__dirname, "../..");
+const PACKAGE_ROOT = path.resolve(__dirname, "../../..");
 const VITEST_BIN = path.resolve(PACKAGE_ROOT, "node_modules/vitest/vitest.mjs");
 
 const COLLECTING_PROJECTS = [{ name: "e2e", sentinel: "test/e2e/bundle.spec.ts" }] as const;
@@ -38,14 +38,14 @@ function plantStaleSandbox(
 	};
 }
 
-function listProjectFiles(project: string): string {
+function listProjectFiles(project: string, timeout: number): string {
 	return execFileSync(
 		"node",
 		[VITEST_BIN, "list", "--filesOnly", "--no-fsModuleCache", "--project", project],
 		{
 			cwd: PACKAGE_ROOT,
 			encoding: "utf-8",
-			timeout: 10_000,
+			timeout,
 			windowsHide: true,
 		},
 	);
@@ -54,12 +54,12 @@ function listProjectFiles(project: string): string {
 describe("file collection", () => {
 	it.for(COLLECTING_PROJECTS)(
 		"should keep a sandbox left behind in .tmp out of $name's file list",
-		({ name, sentinel }, { expect, onTestFinished }) => {
+		({ name, sentinel }, { expect, onTestFinished, task }) => {
 			expect.assertions(3);
 
 			const stale = plantStaleSandbox(onTestFinished);
 
-			const listed = listProjectFiles(name);
+			const listed = listProjectFiles(name, task.timeout);
 
 			expect(listed).toContain(sentinel);
 			expect(listed).not.toContain(stale.e2e);

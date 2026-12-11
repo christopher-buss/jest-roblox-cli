@@ -1,16 +1,13 @@
 import { type } from "arktype";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, it } from "vitest";
 
 import { VM_HOST_POOL_SIZE } from "#src/protocol/studio.ts";
+import pluginProjectSource from "../../plugin/plugin.project.json?raw";
 
 const nodeSchema = type({ "$className?": "string" }).or("string");
 
 const pluginProject = type({ tree: { vmHosts: { "[string]": nodeSchema } } }).assert(
-	JSON.parse(
-		readFileSync(path.resolve(__dirname, "..", "..", "plugin", "plugin.project.json"), "utf8"),
-	),
+	JSON.parse(pluginProjectSource),
 );
 
 function isActor(node: typeof nodeSchema.infer): boolean {

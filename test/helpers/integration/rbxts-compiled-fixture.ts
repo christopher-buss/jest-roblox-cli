@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { mkdirSync, writeFileSync } from "node:fs";
+import type * as nodeFs from "node:fs";
 import path from "node:path";
 
 /* eslint-disable unicorn/no-incorrect-template-string-interpolation -- Luau `{name}` interpolation syntax, not a JS placeholder; fixture text for a compiled Luau file, must stay byte-exact */
@@ -65,19 +65,28 @@ return {
 }
 `;
 
-export function writeRbxtsCompiledOutput(sandboxPath: string): void {
+export function writeRbxtsCompiledOutput(
+	sandboxPath: string,
+	fileSystem: Pick<typeof nodeFs, "mkdirSync" | "writeFileSync">,
+): void {
 	const outDirectory = path.join(sandboxPath, "out");
 
-	mkdirSync(outDirectory, { recursive: true });
-	writeFileSync(path.join(sandboxPath, "game.rbxl"), Buffer.from("fake-rbxl-place", "utf-8"));
-	writeFileSync(path.join(outDirectory, "example.luau"), RBXTS_EXAMPLE_LUAU);
-	writeFileSync(path.join(outDirectory, "example.luau.map"), RBXTS_EXAMPLE_LUAU_MAP);
-	writeFileSync(path.join(outDirectory, "example.spec.luau"), RBXTS_EXAMPLE_SPEC_LUAU);
-	writeFileSync(path.join(outDirectory, "example.spec.luau.map"), RBXTS_EXAMPLE_SPEC_LUAU_MAP);
-	writeFileSync(
+	fileSystem.mkdirSync(outDirectory, { recursive: true });
+	fileSystem.writeFileSync(
+		path.join(sandboxPath, "game.rbxl"),
+		Buffer.from("fake-rbxl-place", "utf-8"),
+	);
+	fileSystem.writeFileSync(path.join(outDirectory, "example.luau"), RBXTS_EXAMPLE_LUAU);
+	fileSystem.writeFileSync(path.join(outDirectory, "example.luau.map"), RBXTS_EXAMPLE_LUAU_MAP);
+	fileSystem.writeFileSync(path.join(outDirectory, "example.spec.luau"), RBXTS_EXAMPLE_SPEC_LUAU);
+	fileSystem.writeFileSync(
+		path.join(outDirectory, "example.spec.luau.map"),
+		RBXTS_EXAMPLE_SPEC_LUAU_MAP,
+	);
+	fileSystem.writeFileSync(
 		path.join(outDirectory, "example.d.ts"),
 		"export declare function greet(name: string): string;\nexport declare function add(a: number, b: number): number;\n",
 	);
-	writeFileSync(path.join(outDirectory, "example.spec.d.ts"), "export {};\n");
-	writeFileSync(path.join(outDirectory, "jest.config.luau"), RBXTS_JEST_CONFIG_LUAU);
+	fileSystem.writeFileSync(path.join(outDirectory, "example.spec.d.ts"), "export {};\n");
+	fileSystem.writeFileSync(path.join(outDirectory, "jest.config.luau"), RBXTS_JEST_CONFIG_LUAU);
 }

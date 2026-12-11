@@ -7,7 +7,7 @@ import { describe, it, vi } from "vitest";
 
 import { createFixtureSandbox } from "#test/helpers/integration/helpers.ts";
 
-const RBXTS_FIXTURE = path.resolve(__dirname, "../../e2e/fixtures/rbxts-project");
+const RBXTS_FIXTURE = path.resolve(__dirname, "../../fixtures/rbxts-project");
 const ENV_PREFIX = "JEST_";
 
 function writeConfigWithCredentials(

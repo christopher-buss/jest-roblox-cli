@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { runTypecheckAsync } from "#src/api.ts";
 
-const FIXTURE_DIR = path.resolve(__dirname, "..", "fixtures", "typecheck-luau");
+const FIXTURE_DIR = path.resolve(__dirname, "..", "..", "fixtures", "typecheck-luau");
 
 async function checkAsync(fileName: string, ignoreSourceErrors = false) {
 	return runTypecheckAsync({
