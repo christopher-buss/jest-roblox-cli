@@ -74,7 +74,7 @@
 		"memfs": "4.80.1"
 	},
 	"devDependencies": {
-		"@isentinel/eslint-config": "9.0.0",
+		"@isentinel/eslint-config": "9.0.2",
 		"@isentinel/tsconfig": "3.0.0",
 		"@stryker-mutator/core": "10.1.1",
 		"@stryker-mutator/typescript-checker": "10.1.1",

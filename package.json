@@ -105,7 +105,7 @@
 		"@isentinel/dev-vitest-utils": "workspace:*",
 		"@isentinel/dict-rbxts": "1.0.31",
 		"@isentinel/dict-roblox": "1.0.24",
-		"@isentinel/eslint-config": "9.0.0",
+		"@isentinel/eslint-config": "9.0.2",
 		"@isentinel/luau-ast": "workspace:*",
 		"@isentinel/roblox-runner": "workspace:*",
 		"@isentinel/rojo-utils": "workspace:*",

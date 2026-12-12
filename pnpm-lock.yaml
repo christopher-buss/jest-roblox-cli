@@ -259,8 +259,8 @@ importers:
         specifier: 1.0.24
         version: 1.0.24
       '@isentinel/eslint-config':
-        specifier: 9.0.0
-        version: 9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)
+        specifier: 9.0.2
+        version: 9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)
       '@isentinel/luau-ast':
         specifier: workspace:*
         version: link:packages/luau-ast
@@ -410,8 +410,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.0
-        version: 9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)
+        specifier: 9.0.2
+        version: 9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -474,8 +474,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.0
-        version: 9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)
+        specifier: 9.0.2
+        version: 9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -544,8 +544,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.0
-        version: 9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)
+        specifier: 9.0.2
+        version: 9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -611,8 +611,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.0
-        version: 9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)
+        specifier: 9.0.2
+        version: 9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -675,8 +675,8 @@ importers:
         version: 4.80.1(patch_hash=62201b25a875454ac6771ad413fa3edaac84d720dcfee19a313d697b8ce09c32)
     devDependencies:
       '@isentinel/eslint-config':
-        specifier: 9.0.0
-        version: 9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)
+        specifier: 9.0.2
+        version: 9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -1661,8 +1661,8 @@ packages:
     resolution: {integrity: sha512-XikfdNx5F72xpv50QrFP4LpkbFFzdUqa0yTl2QFkaWctOlvM5v2RnbFrc4LBteaToqLzWS2icS/wQQ3sd423+w==}
     engines: {node: '>=20.18.0'}
 
-  '@isentinel/eslint-config@9.0.0':
-    resolution: {integrity: sha512-EPkmC0yInw7XjPjgXdyIRnkqbf13bpCXsfFSx/0KTAs71PyMFv6cbljBGFmcpwVvW+OCmeXml2qeaCNqAKi4zQ==}
+  '@isentinel/eslint-config@9.0.2':
+    resolution: {integrity: sha512-JOwksoQXXwDaRykhJQg2iNq5YjTBWWw+phwyQpTQ+6AcfNo+rYazrh4p2j0o561D7IxziMWFuo+x2ZIPGuCflA==}
     engines: {node: '>=26.0.0'}
     hasBin: true
     peerDependencies:
@@ -3375,8 +3375,8 @@ packages:
       '@stryker-mutator/core': 10.1.1
       vitest: '>=2.0.0'
 
-  '@stylistic/eslint-plugin@6.0.1':
-    resolution: {integrity: sha512-7nyi2RmGIuzBYGq5C8cFaoQsh+COfo6oHMWCygzg2iaqJJ4RDThaKCMYRkkOUAQWv80R7sbBbpuKZfulH7bFcw==}
+  '@stylistic/eslint-plugin@6.1.0':
+    resolution: {integrity: sha512-U6X+5shXSFpniAR4Pi4O+ccDxscyky6obXKd+O5P8pGPkGwo4vTdsXynA0ldCi4lwpEPdDLtZbAsci+AnpMvXw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
@@ -4247,8 +4247,8 @@ packages:
   eslint-parser-plain@0.1.1:
     resolution: {integrity: sha512-KRgd6wuxH4U8kczqPp+Oyk4irThIhHWxgFgLDtpgjUGVIS3wGrJntvZW/p6hHq1T4FOwnOtCNkvAI4Kr+mQ/Hw==}
 
-  eslint-plugin-antfu@3.3.1:
-    resolution: {integrity: sha512-SP1Wmq8EPgXOMWE3SNGS6T7sCcKYOId5vLU8hUO0VFMJ7PwaMYEqFNdp0jlL6vnsT1h1LCKuRmoed1ktRjWHjA==}
+  eslint-plugin-antfu@3.3.2:
+    resolution: {integrity: sha512-6P3/bOWr/NAmeL5otlSu9OfolWEHtXIpzFnBOsKh9SwehI1KGbgHmBgKZkZrWP2rGzx6FRkQ0zskKCRX0nNvVQ==}
     peerDependencies:
       eslint: '*'
 
@@ -4278,8 +4278,8 @@ packages:
     peerDependencies:
       eslint: '>=8'
 
-  eslint-plugin-flawless@1.19.0:
-    resolution: {integrity: sha512-E7l6tfjCebpU7yLH/svV+mnt9lOfQMWl5Y7bawenWz42fAnSQLsxq7dmrcz7qYAp1h/TCMTzO2dGFkuAi2ow+g==}
+  eslint-plugin-flawless@1.20.0:
+    resolution: {integrity: sha512-fxFQvZQj3rvRn0+6MqT1ILDyDzs90aJvKGhE6ZVpSufVPE88Lm6qBgSF9isriszCRDh3kGNHaoVsR8cteQRTEw==}
     engines: {node: '>=24.12.0'}
     peerDependencies:
       eslint: '>=9.15.0'
@@ -6193,6 +6193,10 @@ packages:
     resolution: {integrity: sha512-9OpKOLeaoNFecEp7P6iYbzze/5CqWoH7N3SMs/6y1XF4nMvFMspEGZzJ6uFi9MmQwXhyzqYoSEKO3tvA3Z/o2w==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
+  yargs@18.2.1:
+    resolution: {integrity: sha512-0jkW1G4tKoGBS83KX29iv8yjnnfWi2mpl/llURSvX+ldzzowcb7yfhGNWtoInymcYjRSqh1n/ZfcuJZoc/fZfQ==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=23}
+
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
@@ -7235,7 +7239,7 @@ snapshots:
 
   '@isentinel/dict-roblox@1.0.24': {}
 
-  '@isentinel/eslint-config@9.0.0(ecd2bf941c7b57da9eae4114cfb23aeb)':
+  '@isentinel/eslint-config@9.0.2(ecd2bf941c7b57da9eae4114cfb23aeb)':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@clack/prompts': 1.9.0
@@ -7248,7 +7252,7 @@ snapshots:
       '@isentinel/machine-budget': 0.2.1
       '@oxlint/plugins': 1.96.0
       '@pobammer-ts/small-rules': 3.13.2(typescript@6.0.3)
-      '@stylistic/eslint-plugin': 6.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
+      '@stylistic/eslint-plugin': 6.1.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
       '@typescript-eslint/parser': 8.74.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
       ansis: 4.5.0
@@ -7257,11 +7261,11 @@ snapshots:
       eslint-config-flat-gitignore: 2.4.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-config-prettier: 10.1.9(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-flat-config-utils: 3.2.0
-      eslint-plugin-antfu: 3.3.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
+      eslint-plugin-antfu: 3.3.2(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-better-max-params: 1.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-comment-length: 2.3.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
       eslint-plugin-de-morgan: 2.3.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
-      eslint-plugin-flawless: 1.19.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
+      eslint-plugin-flawless: 1.20.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
       eslint-plugin-format-lua: 2.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-import-lite: 0.6.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-jsdoc: 65.6.3(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
@@ -7290,7 +7294,7 @@ snapshots:
       semver: 7.8.6
       toml-eslint-parser: 1.0.3
       yaml-eslint-parser: 2.1.0
-      yargs: 18.2.0
+      yargs: 18.2.1
     optionalDependencies:
       '@vitest/eslint-plugin': 1.6.27(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)(vitest@5.1.2)
       eslint-plugin-jest-extended: 3.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
@@ -8658,7 +8662,7 @@ snapshots:
       tslib: 2.8.1
       vitest: 5.1.2(@types/node@26.6.6)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@stylistic/eslint-plugin@6.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))':
+  '@stylistic/eslint-plugin@6.1.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
       '@typescript-eslint/types': 8.74.0
@@ -9470,7 +9474,7 @@ snapshots:
 
   eslint-parser-plain@0.1.1: {}
 
-  eslint-plugin-antfu@3.3.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0)):
+  eslint-plugin-antfu@3.3.2(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
       eslint: 10.15.0(jiti@2.7.0)(supports-color@11.0.0)
 
@@ -9498,7 +9502,7 @@ snapshots:
       eslint: 10.15.0(jiti@2.7.0)(supports-color@11.0.0)
       eslint-compat-utils: 0.5.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
 
-  eslint-plugin-flawless@1.19.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3):
+  eslint-plugin-flawless@1.20.0(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3):
     dependencies:
       '@eslint-react/core': 5.30.8(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0-rc.1)(typescript@6.0.3)
       '@oxlint/plugins': 1.96.0
@@ -11640,6 +11644,15 @@ snapshots:
       yargs-parser: 21.1.1
 
   yargs@18.2.0:
+    dependencies:
+      cliui: 9.0.1
+      escalade: 3.2.0
+      get-caller-file: 2.0.5
+      string-width: 8.3.0
+      y18n: 5.0.8
+      yargs-parser: 22.0.0
+
+  yargs@18.2.1:
     dependencies:
       cliui: 9.0.1
       escalade: 3.2.0
