@@ -1,5 +1,6 @@
 /// <reference path="./vitest.d.ts" />
 /// <reference path="./esnext.d.ts" />
+/// <reference path="./raw-content.d.ts" />
 
 /**
  * Types the global fetch `json()` bodies as `JSONValue`, and lets

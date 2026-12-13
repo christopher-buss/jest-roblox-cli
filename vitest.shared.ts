@@ -15,8 +15,7 @@ export const STRYKER_SANDBOXES = ".stryker-tmp/**";
 
 const NO_DISK_WRITE_SETUP = "@isentinel/dev-vitest-utils/setup/no-disk-write";
 
-/** Setup file that fails a test which opens a socket. */
-export const NO_SOCKET_CONNECT_SETUP = "@isentinel/dev-vitest-utils/setup/no-socket-connect";
+const NO_SOCKET_CONNECT_SETUP = "@isentinel/dev-vitest-utils/setup/no-socket-connect";
 
 const MACHINE_BUDGET_SOURCE = resolve(
 	import.meta.dirname,
@@ -80,6 +79,15 @@ export const integrationProject = {
 		include: ["test/integration/**/*.spec.ts"],
 		setupFiles: [NO_PROCESS_START_SETUP, NO_DISK_WRITE_SETUP, NO_SOCKET_CONNECT_SETUP],
 		testTimeout: 5000,
+	},
+} satisfies TestProjectInlineConfiguration;
+
+/** Vitest project settings for the contract tier. */
+export const contractProject = {
+	extends: true,
+	test: {
+		name: "contract",
+		include: ["test/contract/**/*.spec.ts"],
 	},
 } satisfies TestProjectInlineConfiguration;
 

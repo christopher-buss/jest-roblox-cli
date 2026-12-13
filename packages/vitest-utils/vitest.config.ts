@@ -1,6 +1,11 @@
 import { defineConfig, mergeConfig } from "vitest/config";
 
-import { sharedConfig, unitProject } from "../../vitest.shared.ts";
+import {
+	contractProject,
+	integrationProject,
+	sharedConfig,
+	unitProject,
+} from "../../vitest.shared.ts";
 
 export default mergeConfig(
 	sharedConfig,
@@ -18,6 +23,8 @@ export default mergeConfig(
 			},
 			projects: [
 				unitProject,
+				integrationProject,
+				contractProject,
 				{
 					extends: true,
 					test: {

@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import os from "node:os";
+import process from "node:process";
 import { onTestFinished } from "vitest";
 
 import { bindFixtureLoader, type LoadFixtures } from "./fixtures.ts";
+import { bindProcessProbe } from "./process-probe.ts";
 import {
 	bindContextTemporaryDirectory,
 	bindTemporaryDirectory,
@@ -18,6 +20,11 @@ export type { ContextTemporaryDirectory, CreateTemporaryDirectory } from "./temp
  * integration test reads its fixtures without touching the real disk.
  */
 export const loadFixtures: LoadFixtures = bindFixtureLoader(fs);
+
+/** Reports whether a signal zero probe of the PID succeeds. */
+export const isProcessRunning: (pid: number) => boolean = bindProcessProbe(
+	process.kill.bind(process),
+);
 
 /**
  * Creates a real directory under the OS temporary directory, writes `files`
