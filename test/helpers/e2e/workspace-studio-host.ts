@@ -71,7 +71,7 @@ function isWindowsServiceSession(): boolean {
 	}
 
 	const sessionId = execFileSync(
-		"powershell.exe",
+		"pwsh",
 		[
 			"-NoProfile",
 			"-NonInteractive",

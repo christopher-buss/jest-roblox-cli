@@ -1876,7 +1876,7 @@ describe(StudioCliBackend, () => {
 			});
 			await promise;
 
-			expect(request().file).toBe("powershell.exe");
+			expect(request().file).toBe("pwsh");
 		});
 
 		it("should spawn Studio directly on Windows when hiddenDesktop is off", async ({

@@ -84,7 +84,7 @@ describe(launchOnHiddenDesktop, () => {
 		const { calls } = makeLaunch(onTestFinished);
 		const call = calls[0]!;
 
-		expect(call.file).toBe("powershell.exe");
+		expect(call.file).toBe("pwsh");
 		expect(call.args.slice(0, 3)).toStrictEqual([
 			"-NoProfile",
 			"-NonInteractive",

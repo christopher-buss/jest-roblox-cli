@@ -181,7 +181,7 @@ function buildWindowsCommandLine(argv: ReadonlyArray<string>): string {
 
 function spawnHelper(request: HiddenLaunchRequest): ChildProcess {
 	return request.childProcess.spawn(
-		"powershell.exe",
+		"pwsh",
 		[
 			"-NoProfile",
 			"-NonInteractive",
