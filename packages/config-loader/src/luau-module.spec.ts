@@ -394,9 +394,9 @@ describe(renderLuauConfigTypes, () => {
 		expect(
 			renderLuauConfigTypes(schema, {
 				comments: new Map([
-					["Backend", 'mirror-cut-next-line: "lute" |'],
-					["Config.host", "mirror-strip-next-line"],
-					["Config.test.root", "mirror-strip-next-line"],
+					["Backend", ['mirror-cut-next-line: "lute" |']],
+					["Config.host", ["mirror-strip-next-line"]],
+					["Config.test.root", ["mirror-strip-next-line"]],
 				]),
 				...OPTIONS,
 				types: [["Backend", backend]],
@@ -430,6 +430,26 @@ describe(renderLuauConfigTypes, () => {
 				"\ttest: {",
 				"\t\t-- mirror-strip-next-line",
 				"\t\troot: string?,",
+			].join("\n"),
+		);
+	});
+
+	it("should write each comment line of a list above its line", ({ expect }) => {
+		expect.assertions(1);
+
+		const backend = type("'lute' | 'ocale' | 'rex'");
+
+		expect(
+			renderLuauConfigTypes(type({ "+": "reject" }), {
+				comments: new Map([["Backend", ['mirror-cut-next-line: "lute" |', "second line"]]]),
+				...OPTIONS,
+				types: [["Backend", backend]],
+			}),
+		).toContain(
+			[
+				'-- mirror-cut-next-line: "lute" |',
+				"-- second line",
+				'export type Backend = "lute" | "ocale" | "rex"',
 			].join("\n"),
 		);
 	});
@@ -497,8 +517,8 @@ describe(renderLuauConfigTypes, () => {
 		expect(() => {
 			renderLuauConfigTypes(schema, {
 				comments: new Map([
-					["Config.gone", "note"],
-					["Config.lost", "note"],
+					["Config.gone", ["note"]],
+					["Config.lost", ["note"]],
 				]),
 				...OPTIONS,
 			});

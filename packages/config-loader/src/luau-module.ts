@@ -29,12 +29,12 @@ export interface LuauDocumentationClass {
 /** How {@link renderLuauConfigTypes} writes a tool's Luau type module. */
 export interface LuauTypesOptions {
 	/**
-	 * A comment line above a line of the module and above its line in the
+	 * The comment lines above a line of the module and above its line in the
 	 * Moonwave docs, keyed by a type name or a `Type.key` path
 	 * (`Config.test.root` for a key of an unnamed table). A key that matches
 	 * no line throws.
 	 */
-	readonly comments?: ReadonlyMap<string, string>;
+	readonly comments?: ReadonlyMap<string, ReadonlyArray<string>>;
 	/** The Moonwave class the module's docs sit within. */
 	readonly docClass: LuauDocumentationClass;
 	/**
@@ -54,7 +54,7 @@ export interface LuauTypesOptions {
 }
 
 interface Context {
-	readonly comments: ReadonlyMap<string, string>;
+	readonly comments: ReadonlyMap<string, ReadonlyArray<string>>;
 	readonly docClass: string;
 	readonly docs: Pick<ReadonlyMap<string, string>, "get">;
 	readonly named: ReadonlyMap<string, string>;
@@ -175,13 +175,13 @@ function withExtends(node: JSONValue): JSONValue {
 }
 
 function commentFor(context: Context, path: string): Array<string> {
-	const line = context.comments.get(path);
-	if (line === undefined) {
+	const lines = context.comments.get(path);
+	if (lines === undefined) {
 		return [];
 	}
 
 	context.used.add(path);
-	return [`-- ${line}`];
+	return lines.map((line) => `-- ${line}`);
 }
 
 function documentationFor(context: Context, path: string): string {

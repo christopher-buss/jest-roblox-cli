@@ -279,7 +279,7 @@ describe("a one-project run", () => {
 			}),
 		});
 
-		expect(spies.consoleError).toHaveBeenCalledWith(
+		expect(spies.consoleError).toHaveBeenLastCalledWith(
 			"Blocked (1):\n  src/gap.spec.ts > reaches a gap\n    script  1 raise",
 		);
 	});

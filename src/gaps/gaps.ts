@@ -1,6 +1,9 @@
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
 import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
 
+/** How often a run raised `NotEmulated` for each member, by `Class.Member`. */
+export type GapTally = Record<string, number>;
+
 /** Every attribution a run set with its gaps, keyed by DataModel path. */
 export interface GapRecord {
 	/** Gaps raised inside each attributed test file or test. */
@@ -14,9 +17,6 @@ export interface BlockedEntry {
 	gaps: GapTally;
 	test?: TestCaseResult;
 }
-
-/** How often a run raised `NotEmulated` for each member, by `Class.Member`. */
-type GapTally = Record<string, number>;
 
 /** The gaps of one test, or of one test file outside its tests. */
 type AttributedGaps =
@@ -91,9 +91,7 @@ export function applyFailureGaps(result: JestResult, record: GapRecord): void {
 		addGaps(gaps, entry.gaps);
 	}
 
-	for (const file of result.testResults) {
-		file.gaps = { ...gaps };
-	}
+	setFileGaps(result, gaps);
 }
 
 function addGaps(into: GapTally, from: GapTally): GapTally {
@@ -159,5 +157,11 @@ function applyTestGaps(file: TestFileResult, reported: Map<number, TestGaps>): v
 function failWhenBlocked(result: JestResult): void {
 	if (listBlocked(result).length > 0) {
 		result.success = false;
+	}
+}
+
+function setFileGaps(result: JestResult, gaps: GapTally): void {
+	for (const file of result.testResults) {
+		file.gaps = { ...gaps };
 	}
 }

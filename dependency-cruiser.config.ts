@@ -46,6 +46,10 @@ const COVERAGE_MAPPER_MODULES = ["src/coverage-report/mapper/mapper.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
 
+const RUN_REPORT_MODULES = ["src/output/output.ts", "src/run/seams.ts"].map(
+	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
+);
+
 const OPTION_REGISTRY_MODULES = ["src/config/options.ts", "src/config/option-row.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
@@ -184,12 +188,13 @@ export default createDependencyCruiserConfig({
 	allowedImports: {
 		"integration-imports-only-package-interface": {
 			comment:
-				"The configuration reference check reads the option registry it documents, and the Luau config type checks the schema they mirror and the renderer of the committed types. The coverage report check maps raw hits the way a run does, with no backend to run. The plugin checks read the wire constants the plugin must match.",
+				"The configuration reference check reads the option registry it documents, and the Luau config type checks the schema they mirror and the renderer of the committed types. The coverage report check maps raw hits the way a run does, with no backend to run. The plugin checks read the wire constants the plugin must match. A backend check swaps the child process seam for a fake executable and reports the run as the CLI prints it.",
 			targets: [
 				OPTION_REGISTRY_MODULES,
 				CONFIG_SCHEMA_MODULES,
 				COVERAGE_MAPPER_MODULES,
 				PROTOCOL_MODULES,
+				RUN_REPORT_MODULES,
 			].flat(),
 		},
 		"unit-spec-imports-only-sibling": {
