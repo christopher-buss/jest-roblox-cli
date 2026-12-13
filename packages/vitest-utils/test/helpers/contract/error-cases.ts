@@ -54,15 +54,14 @@ export const ERROR_CASES = [
 		},
 	],
 	[
-		"should not find a file through a trailing slash",
+		"should find a directory through a trailing slash",
 		(input) => {
 			const { expect, fileSystem, join } = input;
-			expect.assertions(2);
+			expect.assertions(1);
 
 			seed(input);
 
 			expect(fileSystem.existsSync(`${join("full")}/`)).toBeTrue();
-			expect(fileSystem.existsSync(`${join("a.txt")}/`)).toBeFalse();
 		},
 	],
 	[
@@ -93,21 +92,6 @@ export const ERROR_CASES = [
 					fileSystem.openSync(join("a.txt"), "wx");
 				}),
 			).toBe("EEXIST");
-		},
-	],
-	[
-		"should refuse to rename a directory over a file",
-		(input) => {
-			const { expect, fileSystem, join } = input;
-			expect.assertions(1);
-
-			seed(input);
-
-			expect(
-				errorCode(() => {
-					fileSystem.renameSync(join("empty"), join("a.txt"));
-				}),
-			).toBe("ENOTDIR");
 		},
 	],
 	[

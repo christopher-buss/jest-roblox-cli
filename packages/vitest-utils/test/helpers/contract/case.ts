@@ -7,11 +7,7 @@ export interface CaseInput extends FileSystemContractSubject {
 	readonly join: (...names: Array<string>) => string;
 }
 
-export type ContractCase = readonly [
-	title: string,
-	run: (input: CaseInput) => void,
-	options?: { readonly posixOnly: true },
-];
+export type ContractCase = readonly [title: string, run: (input: CaseInput) => void];
 
 export type CreateSubject = (context: TestContext) => FileSystemContractSubject;
 

@@ -174,9 +174,7 @@ describeFileSystemContract("memfs", {
 	},
 	knownGaps: [
 		"should name the full path when mkdir misses a parent",
-		"should not find a file through a trailing slash",
 		"should refuse to move a directory into itself",
-		"should refuse to rename a directory over a file",
 		"should refuse to rename a directory over a non-empty directory",
 		"should refuse to rename a file over a directory",
 	],

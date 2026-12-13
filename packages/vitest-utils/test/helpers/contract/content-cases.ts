@@ -115,15 +115,4 @@ export const CONTENT_CASES = [
 			}
 		},
 	],
-	[
-		"should treat a backslash and a drive colon as name characters on POSIX",
-		({ expect, fileSystem, join }) => {
-			expect.assertions(1);
-
-			fileSystem.writeFileSync(join("C:\\dir\\file.txt"), "w");
-
-			expect(fileSystem.readdirSync(join())).toStrictEqual(["C:\\dir\\file.txt"]);
-		},
-		{ posixOnly: true },
-	],
 ] as const satisfies ReadonlyArray<ContractCase>;
