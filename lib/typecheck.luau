@@ -67,7 +67,8 @@ type function Same(actual, expected)
 			return a == nil and b == nil
 		end
 
-		return eq(a, b)
+		-- Ungrouped helper returns trigger ...never on Luau 0.750 (https://github.com/luau-lang/luau/issues/3194).
+		return (eq(a, b))
 	end
 
 	const function listEq(as: { type }?, bs: { type }?): boolean
@@ -136,7 +137,7 @@ type function Same(actual, expected)
 			return false
 		end
 
-		return optEq(a:metatable(), b:metatable())
+		return (optEq(a:metatable(), b:metatable()))
 	end
 
 	const function functionEq(a: type, b: type): boolean
@@ -159,7 +160,7 @@ type function Same(actual, expected)
 		end
 
 		if a.tag == "union" or b.tag == "union" then
-			return sameSet(members(a, {}), members(b, {}))
+			return (sameSet(members(a, {}), members(b, {})))
 		end
 
 		if a.tag ~= b.tag then
@@ -171,11 +172,11 @@ type function Same(actual, expected)
 		end
 
 		if a.tag == "intersection" then
-			return sameSet(a:components(), b:components())
+			return (sameSet(a:components(), b:components()))
 		end
 
 		if a.tag == "negation" then
-			return eq(a:inner(), b:inner())
+			return (eq(a:inner(), b:inner()))
 		end
 
 		if a.tag == "table" or a.tag == "function" then

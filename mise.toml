@@ -5,7 +5,7 @@ _.path = ['{{config_root}}/node_modules/.bin', '{{cwd}}/node_modules/.bin']
 [tools]
 "github:jacktabscode/drillbit" = "0.2.0"
 "github:johnnymorganz/stylua" = "2.6.0"
-"github:luau-lang/lute" = "1.0.1-nightly.20261117"
+"github:luau-lang/lute" = "1.0.1-nightly.20261213"
 "github:rojo-rbx/rojo" = "7.7.0"
 "npm:@antfu/ni" = "30.6.0"
 node = "26.14.0"

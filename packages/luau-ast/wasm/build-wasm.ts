@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-const LUAU_TAG = "0.747";
+const LUAU_TAG = "0.750";
 const LUAU_REPOSITORY = "https://github.com/luau-lang/luau";
 const EMSDK_VERSION = "6.0.8";
 
@@ -67,6 +67,8 @@ interface WasmBuild {
 	sources: Array<string>;
 }
 
+const ACTIVE_LOCALS_INCREMENT = "        activeLocals++;\n";
+
 const COMPILER_INSTRUMENTATION = [
 	{
 		needle: "namespace Luau\n{\n",
@@ -85,8 +87,8 @@ const COMPILER_INSTRUMENTATION = [
 			"        RegScope rs(this);\n        recordFrameStart(func->location);\n\n        bool self",
 	},
 	{
-		needle: "            activeLocals++;\n",
-		replacement: "            activeLocals++;\n        recordPeakLocals(activeLocals);\n",
+		needle: ACTIVE_LOCALS_INCREMENT,
+		replacement: `${ACTIVE_LOCALS_INCREMENT}        recordPeakLocals(activeLocals);\n`,
 	},
 	{
 		needle: "        bytecode.endFunction(uint8_t(stackSize), uint8_t(upvals.size()), protoflags, costModel);",
