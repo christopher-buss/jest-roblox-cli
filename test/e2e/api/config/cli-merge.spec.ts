@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import { createFixtureSandbox } from "#test/helpers/integration/helpers.ts";
+import { createFixtureSandbox } from "#test/helpers/e2e/helpers.ts";
 
 const RBXTS_FIXTURE = path.resolve(__dirname, "../../fixtures/rbxts-project");
 const ENV_PREFIX = "JEST_";

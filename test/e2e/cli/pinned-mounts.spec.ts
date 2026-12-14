@@ -1,12 +1,12 @@
 import { describe, it } from "vitest";
 
+import { rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import {
 	buildFixturePlaceAsync,
 	FIXTURE_PACKAGE,
 	modelXml,
 } from "#test/helpers/e2e/place-fixture.ts";
 import { descendants, nodeAt, readPlaceTree } from "#test/helpers/e2e/place-tree.ts";
-import { rojoOnPath } from "#test/helpers/integration/helpers.ts";
 
 const PINNED_CLASSES = new Set([
 	"Lighting",

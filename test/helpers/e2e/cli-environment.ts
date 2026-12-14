@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import nodeProcess from "node:process";
 
-import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
+import { createSandboxDirectory } from "#test/helpers/e2e/sandbox-root.ts";
 
 // cspell:ignore MSYSTEM PROGRAMDATA WINDIR
 const ALLOWED_ENV_VARS = [

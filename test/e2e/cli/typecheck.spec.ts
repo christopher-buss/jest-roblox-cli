@@ -5,7 +5,7 @@ import {
 	createFixtureSandbox,
 	readMergedTestFilePaths,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
 
 const SINGLE_FIXTURE = path.resolve(__dirname, "../fixtures/typecheck-single");
 const SINGLE_BROKEN_FIXTURE = path.resolve(__dirname, "../fixtures/typecheck-single-broken");

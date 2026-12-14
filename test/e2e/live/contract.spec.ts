@@ -3,12 +3,12 @@ import { OcaleRunner, TaskStallError } from "@isentinel/roblox-runner";
 import type { TestContext } from "vitest";
 import { describe, it } from "vitest";
 
-import { MAXIMUM_SUBMIT_MS } from "#test/helpers/e2e/live-budgets.ts";
-import { liveCredentials, liveQuotaLockout } from "#test/helpers/e2e/live-gate.ts";
 import {
 	type FakeOpenCloudTask,
 	startFakeOpenCloudServerAsync,
-} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+} from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
+import { MAXIMUM_SUBMIT_MS } from "#test/helpers/e2e/live-budgets.ts";
+import { liveCredentials, liveQuotaLockout } from "#test/helpers/e2e/live-gate.ts";
 import { skipOnQuotaAsync, skipWhileQuotaLocked } from "#test/setup/quota-skip.ts";
 
 const TASK_TIMEOUT_MS = 10_000;

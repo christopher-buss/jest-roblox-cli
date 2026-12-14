@@ -3,7 +3,7 @@ import { type } from "arktype";
 import type {
 	FakeOpenCloudOptions,
 	FakeOpenCloudTask,
-} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+} from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 
 export const createTaskRequestSchema = type({
 	script: "string",

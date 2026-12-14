@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { assert, describe, it } from "vitest";
 
+import { createFixtureSandbox, runCliAsync } from "#test/helpers/e2e/helpers.ts";
 import { LIVE_STARTUP_BUDGET_MS, MAXIMUM_SUBMIT_MS } from "#test/helpers/e2e/live-budgets.ts";
 import {
 	IS_LIVE,
@@ -10,7 +11,6 @@ import {
 	liveEnvironment,
 	liveQuotaLockout,
 } from "#test/helpers/e2e/live-gate.ts";
-import { createFixtureSandbox, runCliAsync } from "#test/helpers/integration/helpers.ts";
 import { quotaSkipNote, skipWhileQuotaLocked } from "#test/setup/quota-skip.ts";
 
 const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");

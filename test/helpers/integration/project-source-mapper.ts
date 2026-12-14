@@ -3,7 +3,7 @@ import { onTestFinished, vi } from "vitest";
 
 import type { Backend, ExecuteResult, RunProjectsOptions } from "#src/api.ts";
 import { runProjectsAsync } from "#src/api.ts";
-import { createResolvedConfig } from "#test/helpers/integration/resolved-config.ts";
+import { createResolvedConfig } from "#test/helpers/resolved-config.ts";
 
 export type SourceMapper = NonNullable<ExecuteResult["sourceMapper"]>;
 

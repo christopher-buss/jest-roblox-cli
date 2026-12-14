@@ -2,14 +2,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
 	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runSeaBundleAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
 
 // Regression (jest-roblox-cli#6): `istanbul-reports` requires reporters by a
 // runtime path the standalone binary cannot resolve.

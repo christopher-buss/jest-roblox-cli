@@ -22,9 +22,10 @@ const PUBLISHED_INTERFACE = [
 	ENTRY_POINTS,
 	`^${RegExp.escape(PROJECT_ROOT)}/(?:bin/|loaders/luau-raw[.]mjs$)`,
 ];
-const E2E_PRIVATE_IMPORT_RETROFITS = ["workspace/synthesizer-rojo-build.spec.ts"].map(
-	(file) => `^${RegExp.escape(path.posix.join(E2E_ROOT, file))}$`,
-);
+const E2E_PRIVATE_IMPORT_RETROFITS = [
+	"e2e/workspace/synthesizer-rojo-build.spec.ts",
+	"helpers/e2e/coverage-run.ts",
+].map((file) => `^${RegExp.escape(path.posix.join(TEST_ROOT, file))}$`);
 const ERROR_CLASS_MODULES = [
 	"src/config/errors.ts",
 	"src/jest-output/luau-script-error.ts",
@@ -42,10 +43,6 @@ const CONFIG_SCHEMA_MODULES = [
 	"src/config/config-validation.ts",
 	"scripts/luau-config-types.ts",
 ].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
-const COVERAGE_MAPPER_MODULES = ["src/coverage-report/mapper/mapper.ts"].map(
-	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
-);
-
 const RUN_REPORT_MODULES = ["src/output/output.ts", "src/run/seams.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
@@ -165,7 +162,9 @@ const ARCHITECTURE_RULES = [
 		comment:
 			"Luau harness specs drive Luau modules in lute; TypeScript production is not theirs.",
 		from: {
-			path: `^${RegExp.escape(path.posix.join(TEST_ROOT, "luau"))}/`,
+			path: ["luau", "helpers/luau"].map(
+				(root) => `^${RegExp.escape(path.posix.join(TEST_ROOT, root))}/`,
+			),
 		},
 		severity: "error",
 		to: {
@@ -188,14 +187,17 @@ export default createDependencyCruiserConfig({
 	allowedImports: {
 		"integration-imports-only-package-interface": {
 			comment:
-				"The configuration reference check reads the option registry it documents, and the Luau config type checks the schema they mirror and the renderer of the committed types. The coverage report check maps raw hits the way a run does, with no backend to run. The plugin checks read the wire constants the plugin must match. A backend check swaps the child process seam for a fake executable and reports the run as the CLI prints it.",
+				"The configuration reference check reads the option registry it documents, and the Luau config type checks the schema they mirror and the renderer of the committed types. The plugin checks read the wire constants the plugin must match. A backend check swaps the child process seam for a fake executable and reports the run as the CLI prints it.",
 			targets: [
 				OPTION_REGISTRY_MODULES,
 				CONFIG_SCHEMA_MODULES,
-				COVERAGE_MAPPER_MODULES,
 				PROTOCOL_MODULES,
 				RUN_REPORT_MODULES,
 			].flat(),
+		},
+		"neutral-fixtures-contain-no-production-access": {
+			comment: "The shared resolved config helper clones the published default config.",
+			targets: [`^${SOURCE_ROOT}/api[.]ts$`],
 		},
 		"unit-spec-imports-only-sibling": {
 			comment:

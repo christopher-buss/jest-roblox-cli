@@ -3,14 +3,14 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { assert, onTestFinished } from "vitest";
 
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildPassingJestOutput,
 	createOpenCloudEnvironment,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
-import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
+} from "#test/helpers/e2e/helpers.ts";
+import { createSandboxDirectory } from "#test/helpers/e2e/sandbox-root.ts";
 
 export interface WorkspacePackage {
 	name: string;

@@ -6,7 +6,7 @@ import {
 	readHarness,
 	readLuauModule,
 	spawnHarness,
-} from "#test/helpers/integration/lute-harness.ts";
+} from "#test/helpers/luau/lute-harness.ts";
 
 const PROTOCOL_SOURCE = readLuauModule("protocol.luau");
 const MODULE_SOURCE = readLuauModule("staging/materializer.luau").replace(

@@ -5,7 +5,7 @@ import type { ServerResponse } from "node:http";
 import {
 	type FakeOpenCloudState,
 	JSON_CONTENT_TYPE,
-} from "#test/helpers/integration/fake-open-cloud/state.ts";
+} from "#test/helpers/e2e/fake-open-cloud/state.ts";
 
 const QUEUE_PATH_PATTERN = /\/memory-store\/queues\/([^/]+)(\/items(?::read|:discard)?)?$/;
 

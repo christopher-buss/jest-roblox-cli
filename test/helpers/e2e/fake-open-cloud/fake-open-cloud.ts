@@ -10,22 +10,19 @@ import {
 } from "node:http";
 import { onTestFinished } from "vitest";
 
-import {
-	handleQueueRequest,
-	parseQueuePath,
-} from "#test/helpers/integration/fake-open-cloud/queues.ts";
+import { handleQueueRequest, parseQueuePath } from "#test/helpers/e2e/fake-open-cloud/queues.ts";
 import {
 	type BootProbeAnswer,
 	createState,
 	type FakeOpenCloudServer,
 	type FakeOpenCloudState,
 	JSON_CONTENT_TYPE,
-} from "#test/helpers/integration/fake-open-cloud/state.ts";
+} from "#test/helpers/e2e/fake-open-cloud/state.ts";
 import {
 	handleCreateTask,
 	handleListLogs,
 	handlePoll,
-} from "#test/helpers/integration/fake-open-cloud/tasks.ts";
+} from "#test/helpers/e2e/fake-open-cloud/tasks.ts";
 
 export const TASK_CREATE_SUFFIX = "/luau-execution-session-tasks";
 

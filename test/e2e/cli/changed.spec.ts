@@ -4,19 +4,19 @@ import * as path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { describe, it } from "vitest";
 
+import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import type { GitRepository } from "#test/helpers/e2e/git-repository.ts";
 import { initGitRepository } from "#test/helpers/e2e/git-repository.ts";
-import {
-	PARTIAL_RUN_TIMEOUT_MS as RUN_TIMEOUT_MS,
-	runPartialAsync,
-} from "#test/helpers/e2e/partial-run.ts";
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
 import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
 	rojoOnPath,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
+import {
+	PARTIAL_RUN_TIMEOUT_MS as RUN_TIMEOUT_MS,
+	runPartialAsync,
+} from "#test/helpers/e2e/partial-run.ts";
 
 const RELATED_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/related-project");
 const SETUP_FILES = /"setupFiles":(\[[^\]]*\])/g;

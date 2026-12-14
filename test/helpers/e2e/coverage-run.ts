@@ -15,7 +15,7 @@ import {
 } from "#src/api.ts";
 import { type CliDependencies, runAsync } from "#src/cli.ts";
 import { mapCoverageToTypeScript } from "#src/coverage-report/mapper/mapper.ts";
-import { createResolvedConfig } from "#test/helpers/integration/resolved-config.ts";
+import { createResolvedConfig } from "#test/helpers/resolved-config.ts";
 
 const PASSING_RUN = {
 	numFailedTests: 0,

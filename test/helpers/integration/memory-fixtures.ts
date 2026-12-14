@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 
 import type { RunProjectsOptions } from "#src/api.ts";
-import { writeRbxtsCompiledOutput } from "#test/helpers/integration/rbxts-compiled-fixture.ts";
+import { writeRbxtsCompiledOutput } from "#test/helpers/rbxts-compiled-fixture.ts";
 
 type MemoryFixture = ReturnType<typeof loadFixtures>;
 type FileSystem = NonNullable<RunProjectsOptions["fileSystem"]>;

@@ -4,12 +4,12 @@ import { stripVTControlCharacters } from "node:util";
 import { describe, it } from "vitest";
 
 import { initGitRepository } from "#test/helpers/e2e/git-repository.ts";
+import { createFixtureSandbox, rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import type { PartialRunResult } from "#test/helpers/e2e/partial-run.ts";
 import {
 	PARTIAL_RUN_TIMEOUT_MS as RUN_TIMEOUT_MS,
 	runPartialAsync,
 } from "#test/helpers/e2e/partial-run.ts";
-import { createFixtureSandbox, rojoOnPath } from "#test/helpers/integration/helpers.ts";
 
 const RELATED_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/related-project");
 const RBXTS_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/related-rbxts-project");

@@ -1,6 +1,10 @@
 import { Buffer } from "node:buffer";
-import type * as nodeFs from "node:fs";
 import path from "node:path";
+
+interface FixtureFileSystem {
+	mkdirSync: (directory: string, options: { recursive: true }) => string | undefined;
+	writeFileSync: (file: string, contents: Buffer | string) => void;
+}
 
 /* eslint-disable unicorn/no-incorrect-template-string-interpolation -- Luau `{name}` interpolation syntax, not a JS placeholder; fixture text for a compiled Luau file, must stay byte-exact */
 const RBXTS_EXAMPLE_LUAU = `-- Compiled with @isentinel/roblox-ts v3.1.5
@@ -65,10 +69,7 @@ return {
 }
 `;
 
-export function writeRbxtsCompiledOutput(
-	sandboxPath: string,
-	fileSystem: Pick<typeof nodeFs, "mkdirSync" | "writeFileSync">,
-): void {
+export function writeRbxtsCompiledOutput(sandboxPath: string, fileSystem: FixtureFileSystem): void {
 	const outDirectory = path.join(sandboxPath, "out");
 
 	fileSystem.mkdirSync(outDirectory, { recursive: true });

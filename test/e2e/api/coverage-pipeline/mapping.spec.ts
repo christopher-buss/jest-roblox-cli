@@ -3,12 +3,9 @@ import path from "node:path";
 import { describe, it } from "vitest";
 
 import type { RawCoverageData } from "#src/api.ts";
-import {
-	instrumentFixtureAsync,
-	reportCoverageAsync,
-} from "#test/helpers/integration/coverage-run.ts";
-import { buildSyntheticCoverage } from "#test/helpers/integration/coverage-spec-synthetic.ts";
-import { createRbxtsFixtureSandbox } from "#test/helpers/integration/helpers.ts";
+import { instrumentFixtureAsync, reportCoverageAsync } from "#test/helpers/e2e/coverage-run.ts";
+import { buildSyntheticCoverage } from "#test/helpers/e2e/coverage-spec-synthetic.ts";
+import { createRbxtsFixtureSandbox } from "#test/helpers/e2e/helpers.ts";
 
 const RBXTS_FIXTURE = path.resolve(__dirname, "../../fixtures/rbxts-project");
 

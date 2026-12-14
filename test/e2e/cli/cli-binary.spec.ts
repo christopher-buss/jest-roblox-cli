@@ -1,11 +1,7 @@
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import {
-	createFixtureSandbox,
-	patchSandboxConfig,
-	runCli,
-} from "#test/helpers/integration/helpers.ts";
+import { createFixtureSandbox, patchSandboxConfig, runCli } from "#test/helpers/e2e/helpers.ts";
 
 const LUAU_FIXTURE = path.resolve(__dirname, "../fixtures/luau-project");
 const RBXTS_FIXTURE = path.resolve(__dirname, "../fixtures/rbxts-project");

@@ -1,15 +1,15 @@
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
-import type { JestEnvelopePayload } from "#test/helpers/integration/helpers.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
+import type { JestEnvelopePayload } from "#test/helpers/e2e/helpers.ts";
 import {
 	buildMixedOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
 	createRbxtsFixtureSandbox,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
 
 const LUAU_FIXTURE = path.resolve(__dirname, "../fixtures/luau-project");
 const RBXTS_FIXTURE = path.resolve(__dirname, "../fixtures/rbxts-project");

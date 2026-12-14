@@ -4,9 +4,9 @@ import path from "node:path";
 import nodeProcess from "node:process";
 import { assert } from "vitest";
 
-import { hermeticEnvironment } from "#test/helpers/integration/cli-environment.ts";
-import { runCli } from "#test/helpers/integration/helpers.ts";
-import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
+import { hermeticEnvironment } from "#test/helpers/e2e/cli-environment.ts";
+import { runCli } from "#test/helpers/e2e/helpers.ts";
+import { createSandboxDirectory } from "#test/helpers/e2e/sandbox-root.ts";
 
 const OPEN_CLOUD_BACKEND_PATTERN = /^Backend: open-cloud \((.+)\)$/mu;
 const WINDOWS_SESSION_ID_PATTERN = /^\d+$/u;

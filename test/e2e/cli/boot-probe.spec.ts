@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import {
 	isTaskCreatePost,
 	startFakeOpenCloudServerAsync,
-} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+} from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildMixedOutput,
 	buildPassingPayload,
@@ -14,7 +14,7 @@ import {
 	patchSandboxConfig,
 	rojoOnPath,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
 
 const RBXTS_FIXTURE = path.resolve(__dirname, "../fixtures/rbxts-project");
 

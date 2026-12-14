@@ -6,7 +6,7 @@ import {
 	readLuauTree,
 	spawnHarness,
 	stubbedModules,
-} from "#test/helpers/integration/lute-harness.ts";
+} from "#test/helpers/luau/lute-harness.ts";
 
 const HARNESS = readHarness("runner");
 const STUBBED = stubbedModules(HARNESS);

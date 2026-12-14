@@ -5,8 +5,8 @@ import { describe, it, vi } from "vitest";
 import type { JestResult } from "#src/api.ts";
 import { loadConfig } from "#src/api.ts";
 import { runAsync } from "#src/cli.ts";
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
-import { createFixtureSandbox } from "#test/helpers/integration/helpers.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
+import { createFixtureSandbox } from "#test/helpers/e2e/helpers.ts";
 
 const MULTI_ROOT_FIXTURE = path.resolve(__dirname, "../../fixtures/multi-root-project");
 

@@ -5,7 +5,7 @@ import {
 	readHarness,
 	readLuauModule,
 	spawnHarness,
-} from "#test/helpers/integration/lute-harness.ts";
+} from "#test/helpers/luau/lute-harness.ts";
 
 const MODULE_SOURCE = readLuauModule("runtime-stub-hooks.luau");
 const HARNESS = readHarness("runtime-stub-hooks");

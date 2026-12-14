@@ -1,11 +1,11 @@
 import { type } from "arktype";
 
-import { startFakeOpenCloudServerAsync } from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildPassingJestOutput,
 	createOpenCloudEnvironment,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
 
 export interface PartialRunResult {
 	exitCode: number;

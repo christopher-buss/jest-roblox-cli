@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
+import { rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import {
 	childNames,
 	namedNodes,
@@ -9,7 +10,6 @@ import {
 } from "#test/helpers/e2e/sourcemap.ts";
 import type { WorkspacePackage } from "#test/helpers/e2e/workspace-place.ts";
 import { synthesizeWorkspaceAsync } from "#test/helpers/e2e/workspace-place.ts";
-import { rojoOnPath } from "#test/helpers/integration/helpers.ts";
 
 const SHARED_STUB = { Config: { $path: "../../shared-config.luau" } };
 

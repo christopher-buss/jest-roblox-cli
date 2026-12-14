@@ -9,10 +9,10 @@ import path from "node:path";
 import nodeProcess from "node:process";
 import { assert, inject, onTestFinished } from "vitest";
 
-import { buildCliEnvironment } from "#test/helpers/integration/cli-environment.ts";
-import { absolutizeEscapingProjectPaths } from "#test/helpers/integration/project-path-rewrite.ts";
-import { writeRbxtsCompiledOutput } from "#test/helpers/integration/rbxts-compiled-fixture.ts";
-import { createSandboxDirectory } from "#test/helpers/integration/sandbox-root.ts";
+import { buildCliEnvironment } from "#test/helpers/e2e/cli-environment.ts";
+import { absolutizeEscapingProjectPaths } from "#test/helpers/e2e/project-path-rewrite.ts";
+import { createSandboxDirectory } from "#test/helpers/e2e/sandbox-root.ts";
+import { writeRbxtsCompiledOutput } from "#test/helpers/rbxts-compiled-fixture.ts";
 
 export const RUN_TIMEOUT_MS = 60_000;
 

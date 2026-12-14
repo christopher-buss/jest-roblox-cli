@@ -7,12 +7,12 @@ import { BOOT_PROBE_SCRIPT } from "#src/protocol/open-cloud.ts";
 import type {
 	FakeOpenCloudOptions,
 	FakeOpenCloudTask,
-} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+} from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import {
 	createTaskRequestSchema,
 	type FakeOpenCloudState,
 	JSON_CONTENT_TYPE,
-} from "#test/helpers/integration/fake-open-cloud/state.ts";
+} from "#test/helpers/e2e/fake-open-cloud/state.ts";
 
 const LOGS_SUFFIX_PATTERN = /\/logs$/;
 

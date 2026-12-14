@@ -4,12 +4,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { assert, describe, it } from "vitest";
 
-import { descendants, readPlaceTree } from "#test/helpers/e2e/place-tree.ts";
 import {
 	isTaskCreatePost,
 	startFakeOpenCloudServerAsync,
 	TASK_CREATE_SUFFIX,
-} from "#test/helpers/integration/fake-open-cloud/fake-open-cloud.ts";
+} from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
 import {
 	buildMixedOutput,
 	buildPassingPayload,
@@ -17,7 +16,8 @@ import {
 	createRbxtsFixtureSandbox,
 	rojoOnPath,
 	runCliAsync,
-} from "#test/helpers/integration/helpers.ts";
+} from "#test/helpers/e2e/helpers.ts";
+import { descendants, readPlaceTree } from "#test/helpers/e2e/place-tree.ts";
 
 const RBXTS_FIXTURE = path.resolve(__dirname, "../fixtures/rbxts-project");
 const PLACE_FILE = "game.rbxlx";

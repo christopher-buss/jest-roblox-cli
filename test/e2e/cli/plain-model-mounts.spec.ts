@@ -1,5 +1,6 @@
 import { describe, it } from "vitest";
 
+import { rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import type { FixtureInstance } from "#test/helpers/e2e/place-fixture.ts";
 import {
 	buildFixturePlaceAsync,
@@ -7,7 +8,6 @@ import {
 	modelXml,
 } from "#test/helpers/e2e/place-fixture.ts";
 import { nodeAt, readPlaceTree } from "#test/helpers/e2e/place-tree.ts";
-import { rojoOnPath } from "#test/helpers/integration/helpers.ts";
 
 const STAGE_PATH = ["ServerStorage", "__pkg_stage", FIXTURE_PACKAGE] as const;
 

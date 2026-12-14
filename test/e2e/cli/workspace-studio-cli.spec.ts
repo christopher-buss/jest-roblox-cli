@@ -1,9 +1,9 @@
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
+import { createFixtureSandbox, runCliAsync } from "#test/helpers/e2e/helpers.ts";
 import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
 import { hostStudioEnvironment, isStudioOnHost } from "#test/helpers/e2e/workspace-studio-host.ts";
-import { createFixtureSandbox, runCliAsync } from "#test/helpers/integration/helpers.ts";
 
 const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace-studio");
 const IS_STUDIO_ON_HOST = isStudioOnHost();
