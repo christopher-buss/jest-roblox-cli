@@ -6,53 +6,10 @@
 	"type": "module",
 	"devDependencies": {
 		"@isentinel/jest-roblox": "workspace:*",
-		"@isentinel/tsconfig": "catalog:tsc",
-		"@rbxts/compiler-types": "catalog:types",
-		"@rbxts/jest": "catalog:test",
-		"@rbxts/jest-globals": "catalog:test",
-		"@rbxts/types": "catalog:types"
-	},
-	"nx": {
-		"name": "jest-roblox-cli-fixture-live-place",
-		"tags": [
-			"scope:tooling",
-			"type:fixture"
-		],
-		"includedScripts": [],
-		"namedInputs": {
-			"tools": []
-		},
-		"targets": {
-			"build": {
-				"executor": "nx:noop",
-				"cache": true,
-				"dependsOn": [],
-				"inputs": [],
-				"outputs": []
-			},
-			"build-test": {
-				"executor": "nx:noop",
-				"cache": true,
-				"dependsOn": [],
-				"inputs": []
-			},
-			"test": {
-				"executor": "nx:noop",
-				"cache": true,
-				"dependsOn": [],
-				"inputs": []
-			},
-			"test:changed": {
-				"executor": "nx:noop",
-				"cache": false,
-				"dependsOn": []
-			},
-			"typecheck": {
-				"executor": "nx:noop",
-				"cache": true,
-				"dependsOn": [],
-				"inputs": []
-			}
-		}
+		"@isentinel/tsconfig": "3.0.0",
+		"@rbxts/compiler-types": "git+https://github.com/roblox-ts/compiler-types.git#5a6bc3d0664c938d4a94479c67d0b23f991606b2",
+		"@rbxts/jest": "3.16.0-ts.1",
+		"@rbxts/jest-globals": "3.16.0-ts.1",
+		"@rbxts/types": "latest"
 	}
 }

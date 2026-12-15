@@ -24,8 +24,8 @@ inside Roblox and get the results in your terminal.
 - Runs roblox-ts and pure Luau tests.
 - Maps Luau errors back to the lines of your `.ts` files.
 - Collects code coverage, with thresholds and Istanbul reporters.
-- Runs on three backends: a hidden Studio it starts itself, Open Cloud, or a
-  Studio you have open.
+- Runs in a hidden Studio it starts itself, in Open Cloud, or in a Studio you
+  have open.
 - Runs every package of a monorepo in one command.
 - Runs only the tests that reach the files you changed.
 - Runs TypeScript and Luau type tests on your machine.
