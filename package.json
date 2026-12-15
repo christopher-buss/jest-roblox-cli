@@ -70,7 +70,7 @@
 		"knip": "pnpm knip-production && knip",
 		"knip-production": "knip --production",
 		"lint": "oxlint && eslint --cache",
-		"lint:ci": "oxlint && eslint --cache --cache-strategy content",
+		"lint:ci": "oxlint --deny-warnings && eslint --cache --cache-strategy content --max-warnings 0",
 		"mutation": "pnpm build:bundle && stryker run",
 		"prepack": "pnpm build",
 		"prepublishOnly": "pnpm build",
