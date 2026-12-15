@@ -1,3 +1,5 @@
+/// <reference path="./content.d.ts" />
+
 import type { ExecException } from "node:child_process";
 import * as path from "node:path";
 
