@@ -3,11 +3,17 @@ const function normalizeSnapPath(path: string): string
 	return (string.gsub(path, "%.snap%.lua$", ".snap.luau"))
 end
 
-const function create(snapshotWrites: { [string]: string })
+export type Capture = {
+	writes: { [string]: string },
+}
+
+const function create(capture: Capture)
+	const snapshotWrites = capture.writes
 	const FileSystemService = {}
 
 	function FileSystemService:WriteFile(path: string, contents: string)
-		snapshotWrites[normalizeSnapPath(path)] = contents
+		const normalized = normalizeSnapPath(path)
+		snapshotWrites[normalized] = contents
 	end
 
 	function FileSystemService:CreateDirectories(_path: string) end
@@ -17,7 +23,8 @@ const function create(snapshotWrites: { [string]: string })
 	end
 
 	function FileSystemService:Remove(path: string)
-		snapshotWrites[normalizeSnapPath(path)] = nil
+		const normalized = normalizeSnapPath(path)
+		snapshotWrites[normalized] = nil
 	end
 
 	function FileSystemService:IsRegularFile(path: string): boolean

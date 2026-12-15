@@ -22,7 +22,7 @@ const testCaseResultSchema = type.declare<TestCaseResult>().type({
 	"title": "string",
 });
 
-const testFileResultSchema = type.declare<TestFileResult>().type({
+export const testFileResultSchema: Type<TestFileResult> = type.declare<TestFileResult>().type({
 	"failureMessage?": "string | undefined",
 	"gaps?": gapsSchema.or("undefined"),
 	"numFailingTests": "number",

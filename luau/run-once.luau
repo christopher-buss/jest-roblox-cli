@@ -140,7 +140,9 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	-- the guard so the unpatches run, or the next run saves this mock as original.
 	const snapshotWrites: { [string]: string } = {}
 	const t_patchSnapshot0 = os.clock()
-	const patchState = SnapshotPatch.patch(jestModule, snapshotWrites)
+	const patchState = SnapshotPatch.patch(jestModule, {
+		writes = snapshotWrites,
+	})
 	CircusStateRelease.patch(jestModule)
 	const t_patchSnapshot = os.clock()
 

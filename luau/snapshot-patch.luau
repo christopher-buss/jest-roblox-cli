@@ -1,11 +1,12 @@
 --!strict
 const CoreScriptSyncService = require("./mock/CoreScriptSyncService")
 const InstanceResolver = require("./instance-resolver")
+const createFileSystemService = require("./mock/FileSystemService")
 
 const module = {}
 
-function module.createMockGetDataModelService(snapshotWrites: { [string]: string })
-	const FileSystemService = require("./mock/FileSystemService")(snapshotWrites)
+const function createMockGetDataModelService(capture: createFileSystemService.Capture)
+	const FileSystemService = createFileSystemService(capture)
 
 	return function(service: string): unknown
 		if service == "FileSystemService" then
@@ -41,8 +42,11 @@ export type PatchState = {
 	Runtime: RuntimeClass?,
 }
 
-function module.patch(jestModule: ModuleScript, snapshotWrites: { [string]: string }): PatchState?
-	const mockGetDataModelService = module.createMockGetDataModelService(snapshotWrites)
+function module.patch(
+	jestModule: ModuleScript,
+	capture: createFileSystemService.Capture
+): PatchState?
+	const mockGetDataModelService = createMockGetDataModelService(capture)
 
 	const robloxSharedInstance = InstanceResolver.findRobloxShared(jestModule)
 	if not robloxSharedInstance then
