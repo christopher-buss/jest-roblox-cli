@@ -82,7 +82,7 @@ export interface BackendResult {
 	 * entry.
 	 */
 	bailed?: boolean | undefined;
-	/** One raw entry per job that ran, in any order. */
+	/** Raw entries for the jobs that ran, in any order. */
 	rawResults: Array<RawBackendEntry>;
 	/** Time the backend spent on the run. */
 	timing: BackendTiming;

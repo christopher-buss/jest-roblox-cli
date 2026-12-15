@@ -1,5 +1,7 @@
 import type { Argv } from "@rbxts/jest/src/config";
 
+import type { Except } from "type-fest";
+
 import type { SnapshotFormatOptions } from "../config/config-types.ts";
 import { JEST_ARGV_KEYS } from "../config/options.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
@@ -15,7 +17,7 @@ export interface JestArgvInput {
 }
 
 /** Jest's argv plus the `runner*` keys our own runner reads. */
-export type JestArgv = Argv &
+export type JestArgv = Except<Argv, "testPathPattern"> &
 	RunnerArgv & {
 		/** Instance path of the Jest module the runner requires. */
 		jestPath?: string;
@@ -25,6 +27,8 @@ export type JestArgv = Argv &
 		testLocationInResults?: boolean;
 		/** Globs that select the test files to run. */
 		testMatch: Array<string>;
+		/** Regular expression that selects test paths in Roblox Jest. */
+		testPathPattern?: string | undefined;
 	};
 
 export type IndexedJestArgv = JestArgv & Required<Pick<RunnerArgv, "runnerJobIndex">>;

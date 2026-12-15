@@ -76,6 +76,8 @@ export interface BuildProjectJobOptions {
 /** Signature of `executeJobsAsync`, for injection. */
 export type ExecuteJobs = typeof executeJobsAsync;
 
+type JobEntries = [RawBackendEntry, ...Array<RawBackendEntry>];
+
 /**
  * Dispatch built jobs and post-process each result.
  * @param options - Jobs, their tsconfig cache, backend and run settings.
@@ -99,8 +101,10 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 	} satisfies EntryContext;
 
 	const results = timing.profile("processResults", () => {
-		return ran.map(({ job, jobIndex, raw }) => {
-			return { ...processOrRecoverEntry({ context, job, raw }), jobIndex };
+		return ran.map(({ job, jobIndex, raws }) => {
+			const entries = raws.map((raw) => processOrRecoverEntry({ context, job, raw }));
+			const [first] = entries;
+			return { ...first, jobIndex };
 		});
 	});
 
@@ -136,8 +140,8 @@ export function buildProjectJob({
 function indexRawResults(
 	jobs: ReadonlyArray<ProjectJob>,
 	rawResults: ReadonlyArray<RawBackendEntry>,
-): Map<number, RawBackendEntry> {
-	const byIndex = new Map<number, RawBackendEntry>();
+): Map<number, JobEntries> {
+	const byIndex = new Map<number, JobEntries>();
 	for (const raw of rawResults) {
 		const job = jobs[raw.jobIndex];
 		if (job === undefined) {
@@ -146,13 +150,14 @@ function indexRawResults(
 			);
 		}
 
-		if (byIndex.has(raw.jobIndex)) {
+		const existing = byIndex.get(raw.jobIndex);
+		if (existing !== undefined) {
 			throw new Error(
 				`Backend returned two results for job ${raw.jobIndex.toString()} (${job.displayName})`,
 			);
 		}
 
-		byIndex.set(raw.jobIndex, raw);
+		byIndex.set(raw.jobIndex, [raw]);
 	}
 
 	return byIndex;
@@ -161,16 +166,16 @@ function indexRawResults(
 function pairByJobIndex<Job extends ProjectJob>(
 	jobs: Array<Job>,
 	{ bailed, rawResults }: Pick<BackendResult, "bailed" | "rawResults">,
-): Array<{ job: Job; jobIndex: number; raw: RawBackendEntry }> {
+): Array<{ job: Job; jobIndex: number; raws: JobEntries }> {
 	const byIndex = indexRawResults(jobs, rawResults);
-	const ran: Array<{ job: Job; jobIndex: number; raw: RawBackendEntry }> = [];
+	const ran: Array<{ job: Job; jobIndex: number; raws: JobEntries }> = [];
 	const missing: Array<string> = [];
 	for (const [jobIndex, job] of jobs.entries()) {
-		const raw = byIndex.get(jobIndex);
-		if (raw === undefined) {
+		const raws = byIndex.get(jobIndex);
+		if (raws === undefined) {
 			missing.push(job.displayName);
 		} else {
-			ran.push({ job, jobIndex, raw });
+			ran.push({ job, jobIndex, raws });
 		}
 	}
 

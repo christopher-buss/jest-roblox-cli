@@ -164,7 +164,7 @@ function runRuntimeCatalog(files: Array<string>): void {
 		return {
 			backendTiming: { executionMs: 0 },
 			results: jobs.map((job, jobIndex) => {
-				const pattern = new RegExp(String(job.argv.testPathPattern ?? ""));
+				const pattern = new RegExp(job.argv.testPathPattern ?? "");
 				const matched = files.filter((file) => pattern.test(file));
 				return {
 					...makeExecuteResult({

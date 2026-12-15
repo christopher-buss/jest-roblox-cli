@@ -37,7 +37,9 @@ export function buildPlannedJob({
 		tsconfigReader,
 	});
 	return {
-		job,
+		job: {
+			...job,
+		},
 		project: {
 			...project,
 			config: { ...project.config, snapshotFormat: job.config.snapshotFormat },

@@ -58,6 +58,12 @@ export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilit
 	"studio-cli": { opensPlaceFile: true },
 };
 
+interface BackendDependencies {
+	childProcess: ChildProcessRunner;
+	fileSystem: FileSystem;
+	webSocketServerFactory: WebSocketServerFactory;
+}
+
 /**
  * Resolves the backend kind, checks the run fits it, and builds it.
  *
@@ -77,20 +83,16 @@ export function openBackend({
 	const settings = resolveBackendSettings({ cli, config, isStudioInstalled });
 	const capabilities = BACKEND_CAPABILITIES[settings.kind];
 	assertVmParallel(capabilities, config.experimentalVmParallel);
-	return createBackend(settings, { childProcess, fileSystem, webSocketServerFactory });
+	return createBackend(settings, {
+		childProcess,
+		fileSystem,
+		webSocketServerFactory,
+	});
 }
 
 function createBackend(
 	settings: BackendSettings,
-	{
-		childProcess,
-		fileSystem,
-		webSocketServerFactory,
-	}: {
-		childProcess: ChildProcessRunner;
-		fileSystem: FileSystem;
-		webSocketServerFactory: WebSocketServerFactory;
-	},
+	{ childProcess, fileSystem, webSocketServerFactory }: BackendDependencies,
 ): Backend {
 	if (settings.kind === "studio") {
 		return new StudioBackend({
