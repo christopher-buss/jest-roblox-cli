@@ -12,7 +12,6 @@ import { assert, it as baseIt, describe, type Mock, type TestContext, vi } from 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import {
 	getLastCreatedServer,
-	type MockWebSocketServer,
 	mockWebSocketServerFactory as webSocketServerFactory,
 } from "#test/helpers/unit/mock-web-socket-server.ts";
 import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
@@ -240,6 +239,10 @@ type RojoExec = (
 	done: (error: Error | null, stdout: string, stderr: string) => void,
 ) => void;
 
+async function immediateGateAsync(): Promise<() => void> {
+	return vi.fn<() => void>();
+}
+
 function installed(): () => Promise<ManagedPluginInstall | undefined> {
 	return async () => ({ key: PLUGIN_KEY, manualPlugins: [] });
 }
@@ -266,6 +269,7 @@ function backendBuildingPlugin(
 ): StudioCliBackend {
 	const execFile = vi.fn<RojoExec>(writingRojoExec({ bytes: "rbxm-bytes", fileSystem }));
 	return new StudioCliBackend({
+		acquireSignInGateAsync: immediateGateAsync,
 		childProcess: fromAny({ execFile }),
 		discover: () => "C:/Studio/RobloxStudioBeta.exe",
 		fileSystem,
@@ -284,6 +288,7 @@ function makeBackend({
 	readonly launch: StudioCliLauncher;
 }): StudioCliBackend {
 	return new StudioCliBackend({
+		acquireSignInGateAsync: immediateGateAsync,
 		childProcess: fromAny({}),
 		discover: () => "C:/Studio/RobloxStudioBeta.exe",
 		fileSystem,
@@ -698,6 +703,101 @@ describe(StudioCliBackend, () => {
 		expect(getLastCreatedServer()!.close).toHaveBeenCalledExactlyOnceWith();
 	});
 
+	it("should launch the next Studio as soon as the first starts running tests", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(4);
+
+		useResultDeadlineTimers(onTestFinished);
+		const first = createMemoryFileSystem();
+		const second = createMemoryFileSystem();
+		const studio = bootingStudio(first.fileSystem);
+		const gate = Promise.withResolvers<void>();
+		const release = vi.fn<() => void>();
+		const launch = vi.fn<StudioCliLauncher>(
+			replyWith({ fileSystem: second.fileSystem }).launch,
+		);
+		const running = makeBackend({
+			extra: { acquireSignInGateAsync: async () => gate.resolve },
+			fileSystem: first.fileSystem,
+			launch: studio.launch,
+		}).runTestsAsync(singleJob);
+		await vi.advanceTimersByTimeAsync(0);
+		const queued = makeBackend({
+			extra: {
+				acquireSignInGateAsync: async () => {
+					await gate.promise;
+					return release;
+				},
+				bootTimeout: 100,
+			},
+			fileSystem: second.fileSystem,
+			launch,
+		}).runTestsAsync(timed(singleJob, 40));
+
+		await vi.advanceTimersByTimeAsync(150);
+
+		expect(launch).not.toHaveBeenCalled();
+
+		studio.send("started");
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(launch).toHaveBeenCalledOnce();
+		expect(release).toHaveBeenCalledOnce();
+		expect(studio.process.killOnLockRelease).not.toHaveBeenCalled();
+
+		studio.send("results");
+		await Promise.all([running, queued]);
+	});
+
+	it("should keep the gate until a failed boot finishes teardown", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const release = vi.fn<() => void>();
+		const stopped = Promise.withResolvers<void>();
+		const { settled, studio } = startBootingRun({
+			extra: { acquireSignInGateAsync: async () => release, bootTimeout: 100 },
+			onTestFinished,
+		});
+		studio.process.kill.mockReturnValue(stopped.promise);
+		await vi.advanceTimersByTimeAsync(100);
+
+		expect(release).not.toHaveBeenCalled();
+
+		stopped.reject(new Error("teardown failed"));
+		await settled;
+
+		expect(release).toHaveBeenCalledOnce();
+	});
+
+	it("should close the result server without launching if the gate times out", async ({
+		expect,
+	}) => {
+		expect.assertions(5);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const previous = getLastCreatedServer();
+		const launch = vi.fn<StudioCliLauncher>();
+		const acquireSignInGateAsync = vi
+			.fn<() => Promise<Error>>()
+			.mockResolvedValue(new Error("sign-in gate timeout"));
+		const backend = makeBackend({
+			extra: { acquireSignInGateAsync, bootTimeout: 300, gracefulShutdownTimeout: 200 },
+			fileSystem,
+			launch,
+		});
+
+		await expect(backend.runTestsAsync(singleJob)).rejects.toThrow("sign-in gate timeout");
+		expect(acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({ maxWaitMs: 500 });
+		expect(launch).not.toHaveBeenCalled();
+		expect(getLastCreatedServer()).not.toBe(previous);
+		expect(getLastCreatedServer()!.close).toHaveBeenCalledOnce();
+	});
+
 	it("should start the run timeout once the bootstrap reports the run started", async ({
 		expect,
 		onTestFinished,
@@ -775,6 +875,7 @@ describe(StudioCliBackend, () => {
 
 			expect(() => {
 				return new StudioCliBackend({
+					acquireSignInGateAsync: immediateGateAsync,
 					childProcess: fromAny({}),
 					fileSystem: createMemoryFileSystem().fileSystem,
 				});
@@ -962,6 +1063,7 @@ describe(StudioCliBackend, () => {
 			() => "C:/Studio/RobloxStudioBeta.exe",
 		);
 		const backend = new StudioCliBackend({
+			acquireSignInGateAsync: immediateGateAsync,
 			childProcess: fromAny({}),
 			discover,
 			fileSystem,
@@ -1143,6 +1245,7 @@ describe(StudioCliBackend, () => {
 		const { fileSystem } = createMemoryFileSystem();
 
 		const backend = new StudioCliBackend({
+			acquireSignInGateAsync: immediateGateAsync,
 			childProcess: fromAny({}),
 			fileSystem,
 		});
@@ -1167,6 +1270,7 @@ describe(StudioCliBackend, () => {
 			reply: {},
 		});
 		const backend = new StudioCliBackend({
+			acquireSignInGateAsync: immediateGateAsync,
 			childProcess: fromAny({}),
 			fileSystem,
 			installPluginAsync: installed(),
@@ -1238,6 +1342,7 @@ describe(StudioCliBackend, () => {
 			},
 		});
 		const backend = new StudioCliBackend({
+			acquireSignInGateAsync: immediateGateAsync,
 			childProcess: fromAny({
 				execFile: vi.fn<RojoExec>(writingRojoExec({ bytes: "rbxm-bytes", fileSystem })),
 			}),
@@ -1319,6 +1424,7 @@ describe(StudioCliBackend, () => {
 			reply: {},
 		});
 		const backend = new StudioCliBackend({
+			acquireSignInGateAsync: immediateGateAsync,
 			childProcess: fromAny({}),
 			fileSystem,
 			installPluginAsync: installed(),
@@ -1727,6 +1833,7 @@ describe(StudioCliBackend, () => {
 			readonly fileSystem: FileSystem;
 		}): StudioCliBackend {
 			return new StudioCliBackend({
+				acquireSignInGateAsync: immediateGateAsync,
 				childProcess,
 				discover: () => "C:/Studio/RobloxStudioBeta.exe",
 				fileSystem,
@@ -1742,13 +1849,12 @@ describe(StudioCliBackend, () => {
 		async function replyOverServerAsync({
 			args,
 			fileSystem,
-			previous,
 		}: {
 			readonly args: () => Array<string>;
 			readonly fileSystem: FileSystem;
-			readonly previous: InstanceType<typeof MockWebSocketServer> | undefined;
 		}): Promise<void> {
-			const server = await settledServerAsync(previous);
+			await vi.advanceTimersByTimeAsync(0);
+			const server = getLastCreatedServer()!;
 			const socket = new MockWebSocket();
 			server.emit("connection", socket);
 			socket.emit("message", Buffer.from(resultFrame(readRequestId(fileSystem, args()), {})));
@@ -1764,21 +1870,6 @@ describe(StudioCliBackend, () => {
 			}
 
 			throw new Error("the backend never spawned Studio");
-		}
-
-		async function settledServerAsync(
-			previous: InstanceType<typeof MockWebSocketServer> | undefined,
-		): Promise<InstanceType<typeof MockWebSocketServer>> {
-			for (let turn = 0; turn < SERVER_TURNS; turn += 1) {
-				const server = getLastCreatedServer();
-				if (server !== undefined && server !== previous) {
-					return server;
-				}
-
-				await Promise.resolve();
-			}
-
-			throw new Error("the backend never created a result server");
 		}
 
 		function useLockPollTimers(onTestFinished: TestContext["onTestFinished"]): void {
@@ -1798,13 +1889,12 @@ describe(StudioCliBackend, () => {
 			useLockPollTimers(onTestFinished);
 
 			const { args, childProcess, request } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({
 				childProcess,
 				extra: { environment: { PATH: "/bin" } },
 				fileSystem,
 			}).runTestsAsync(singleJob);
-			await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+			await replyOverServerAsync({ args, fileSystem });
 			const { rawResults } = await promise;
 
 			expect(rawResults).toHaveLength(1);
@@ -1831,7 +1921,6 @@ describe(StudioCliBackend, () => {
 			useLockPollTimers(onTestFinished);
 
 			const { args, childProcess, request } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({
 				childProcess,
 				extra: {
@@ -1839,7 +1928,7 @@ describe(StudioCliBackend, () => {
 				},
 				fileSystem,
 			}).runTestsAsync(singleJob);
-			await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+			await replyOverServerAsync({ args, fileSystem });
 			await promise;
 
 			expect(request().options.windowsHide).toBeFalse();
@@ -1856,7 +1945,6 @@ describe(StudioCliBackend, () => {
 			useLockPollTimers(onTestFinished);
 
 			const { childProcess, request } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({
 				childProcess,
 				extra: { hiddenDesktop: true, platform: "win32" },
@@ -1872,7 +1960,6 @@ describe(StudioCliBackend, () => {
 					];
 				},
 				fileSystem,
-				previous: previousServer,
 			});
 			await promise;
 
@@ -1890,13 +1977,12 @@ describe(StudioCliBackend, () => {
 			useLockPollTimers(onTestFinished);
 
 			const { args, childProcess, request } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({
 				childProcess,
 				extra: { hiddenDesktop: false, platform: "win32" },
 				fileSystem,
 			}).runTestsAsync(singleJob);
-			await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+			await replyOverServerAsync({ args, fileSystem });
 			await promise;
 
 			expect(request().file).toBe("C:/Studio/RobloxStudioBeta.exe");
@@ -1913,7 +1999,6 @@ describe(StudioCliBackend, () => {
 			useLockPollTimers(onTestFinished);
 
 			const { childProcess, request } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({
 				childProcess,
 				extra: {
@@ -1931,7 +2016,6 @@ describe(StudioCliBackend, () => {
 					);
 				},
 				fileSystem,
-				previous: previousServer,
 			});
 			await promise;
 
@@ -1953,13 +2037,12 @@ describe(StudioCliBackend, () => {
 			useLockPollTimers(onTestFinished);
 
 			const { args, childProcess, request } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({
 				childProcess,
 				extra: { platform: "darwin" },
 				fileSystem,
 			}).runTestsAsync(singleJob);
-			await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+			await replyOverServerAsync({ args, fileSystem });
 			await promise;
 
 			expect(request().file).toBe("C:/Studio/RobloxStudioBeta.exe");
@@ -1982,11 +2065,10 @@ describe(StudioCliBackend, () => {
 			fileSystem.writeFileSync(lockPath, "stale lock from a killed Studio");
 
 			const { args, childProcess } = stubSpawn();
-			const previousServer = getLastCreatedServer();
 			const promise = backendWithDefaultLaunch({ childProcess, fileSystem }).runTestsAsync(
 				singleJob,
 			);
-			await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+			await replyOverServerAsync({ args, fileSystem });
 			await promise;
 
 			expect(fileSystem.existsSync(lockPath)).toBeFalse();
@@ -2126,12 +2208,11 @@ describe(StudioCliBackend, () => {
 				useLockPollTimers(onTestFinished);
 
 				const { args, childProcess, killGroup } = stubSpawn();
-				const previousServer = getLastCreatedServer();
 				const promise = backendWithDefaultLaunch({
 					childProcess,
 					fileSystem,
 				}).runTestsAsync(singleJob);
-				await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+				await replyOverServerAsync({ args, fileSystem });
 				await promise;
 
 				fileSystem.mkdirSync(path.dirname(lockPath), { recursive: true });
@@ -2157,7 +2238,6 @@ describe(StudioCliBackend, () => {
 				useLockPollTimers(onTestFinished);
 
 				const { args, childProcess, killGroup } = stubSpawn();
-				const previousServer = getLastCreatedServer();
 				const promise = backendWithDefaultLaunch({
 					childProcess,
 					extra: {
@@ -2165,7 +2245,7 @@ describe(StudioCliBackend, () => {
 					},
 					fileSystem,
 				}).runTestsAsync(singleJob);
-				await replyOverServerAsync({ args, fileSystem, previous: previousServer });
+				await replyOverServerAsync({ args, fileSystem });
 				await promise;
 
 				fileSystem.mkdirSync(path.dirname(lockPath), { recursive: true });

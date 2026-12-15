@@ -31,7 +31,13 @@ hidden Studio, runs the tests, and quits. No API key, no upload, no plugin to
 install: it builds and installs its own plugin on first use after an upgrade.
 Studio windows already open stay untouched.
 
-- Serial: one session, `--parallel` ignored.
+- Each CLI run starts one session and ignores `--parallel`. Concurrent CLI runs
+  on one machine serialize startup to protect Studio's saved login. The next
+  launch can proceed once the bootstrap starts, while the tests still run.
+  Waiting for another launch does not consume the boot or test timeout.
+- If the sign-in gate times out with no other run starting, check for another
+  application listening on `127.0.0.1:31981`. Move that application to a
+  different port before retrying.
 - `--coverage` works and matches Open Cloud's report semantics.
 - `timeout` starts once Studio has opened the place, so a slow launch does not
   eat the test budget. The launch has its own window, raised with

@@ -23,6 +23,7 @@ const NIL_RETURN_HEADLINE =
 
 export interface ResultDeadline {
 	bootTimeout: number;
+	onStarted: () => void;
 	outputFile: string;
 	timeout: number;
 }
@@ -44,6 +45,7 @@ export function startRunDeadlines({
 	bootTimeout,
 	fileSystem,
 	onExpired,
+	onStarted,
 	outputFile,
 	timeout,
 }: ResultDeadline & {
@@ -74,6 +76,7 @@ export function startRunDeadlines({
 
 			isBooting = false;
 			clearTimeout(timer);
+			onStarted();
 			timer = arm(timeout, `studio-cli: Studio run timed out after ${timeout.toString()}ms.`);
 		},
 	};

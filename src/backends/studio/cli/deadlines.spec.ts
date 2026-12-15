@@ -20,14 +20,16 @@ function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
 function deadlines({ bootTimeout = 100 } = {}) {
 	const { fileSystem, volume } = createMemoryFileSystem();
 	const onExpired = vi.fn<(error: Error) => void>();
+	const onStarted = vi.fn<() => void>();
 	const started = startRunDeadlines({
 		bootTimeout,
 		fileSystem,
 		onExpired,
+		onStarted,
 		outputFile: OUTPUT_FILE,
 		timeout: 40,
 	});
-	return { onExpired, started, volume };
+	return { onExpired, onStarted, started, volume };
 }
 
 function expiredMessage(onExpired: ReturnType<typeof deadlines>["onExpired"]): string {
@@ -71,15 +73,16 @@ describe(startRunDeadlines, () => {
 	});
 
 	it("should not restart the run timeout on a repeated start", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		useFakeTimers(onTestFinished);
-		const { onExpired, started } = deadlines();
+		const { onExpired, onStarted, started } = deadlines();
 		started.markStarted();
 		vi.advanceTimersByTime(30);
 		started.markStarted();
 		vi.advanceTimersByTime(10);
 
+		expect(onStarted).toHaveBeenCalledOnce();
 		expect(expiredMessage(onExpired)).toBe(
 			`studio-cli: Studio run timed out after 40ms.\n  Studio log: ${OUTPUT_FILE}`,
 		);

@@ -327,6 +327,7 @@ export default mergeConfig(
 						name: "e2e-studio",
 						disableConsoleIntercept: true,
 						include: [STUDIO_SPEC],
+						testTimeout: 2 * e2eTest.testTimeout,
 					},
 				},
 				{

@@ -1,0 +1,67 @@
+import { createServer, type Server } from "node:net";
+import process from "node:process";
+
+const GATE_ADDRESS = { exclusive: true, host: "127.0.0.1", port: 31_981 };
+const POLL_INTERVAL_MS = 100;
+
+export type ReleaseSignInGate = () => void;
+
+interface SignInGateOptions {
+	readonly createGateServer?: () => Server;
+	readonly maxWaitMs: number;
+}
+
+export async function acquireSignInGateAsync({
+	createGateServer = createServer,
+	maxWaitMs,
+}: SignInGateOptions): Promise<Error | ReleaseSignInGate> {
+	const deadline = performance.now() + maxWaitMs;
+	let isWaiting = false;
+	// https://devforum.roblox.com/t/opening-multiple-studio-windows-at-the-same-time-logs-you-out/4929968
+	for (;;) {
+		const server = createGateServer();
+		const error = await bindGateAsync(server);
+		if (error === undefined) {
+			return releaseFor(server);
+		}
+
+		if (error.code !== "EADDRINUSE") {
+			return error;
+		}
+
+		const remaining = deadline - performance.now();
+		if (remaining <= 0) {
+			return new Error(
+				`studio-cli: Timed out after ${maxWaitMs.toString()}ms waiting for the Studio sign-in gate on ${GATE_ADDRESS.host}:${GATE_ADDRESS.port.toString()}.`,
+			);
+		}
+
+		if (!isWaiting) {
+			process.stderr.write("studio-cli: Waiting for another Studio launch to sign in.\n");
+			isWaiting = true;
+		}
+
+		await new Promise((resolve) => {
+			setTimeout(resolve, Math.min(POLL_INTERVAL_MS, remaining));
+		});
+	}
+}
+
+function releaseFor(server: Server): ReleaseSignInGate {
+	server.unref();
+	return () => {
+		if (server.listening) {
+			server.close();
+		}
+	};
+}
+
+async function bindGateAsync(server: Server): Promise<NodeJS.ErrnoException | undefined> {
+	return new Promise((resolve) => {
+		server.maxConnections = 0;
+		server.once("error", resolve);
+		server.listen(GATE_ADDRESS, () => {
+			resolve(undefined);
+		});
+	});
+}

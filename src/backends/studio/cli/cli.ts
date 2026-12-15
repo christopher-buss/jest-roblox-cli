@@ -28,11 +28,13 @@ import {
 	startGracefulTeardown,
 } from "./process.ts";
 import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./result-wait.ts";
+import { acquireSignInGateAsync, type ReleaseSignInGate } from "./sign-in-gate.ts";
 
 const GRACEFUL_SHUTDOWN_CAP_MS = 15_000;
 const WORK_DIR = path.join(WORK_DIRECTORY, "studio-cli");
 
 export interface StudioCliOptions {
+	acquireSignInGateAsync?: typeof acquireSignInGateAsync | undefined;
 	bootTimeout?: number | undefined;
 	childProcess: ChildProcessRunner;
 	discover?: ((override: string | undefined) => string) | undefined;
@@ -52,7 +54,6 @@ export interface StudioCliOptions {
 }
 
 interface StudioCliDispatch {
-	deadline: ResultDeadline;
 	jobs: StudioDispatch["jobs"];
 	place: RunPlace;
 	plugin: ManagedPluginInstall | undefined;
@@ -64,10 +65,12 @@ interface StudioCliDispatch {
 
 interface StudioCliSession {
 	child?: StudioCliProcess | undefined;
+	releaseSignInGate?: ReleaseSignInGate;
 	wasGracefulTeardownStarted: boolean;
 }
 
 export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch> {
+	private readonly acquireSignInGateAsync: typeof acquireSignInGateAsync;
 	private readonly bootTimeout: number;
 	private readonly childProcess: ChildProcessRunner;
 	private readonly discover: (override: string | undefined) => string;
@@ -111,6 +114,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 				pluginsDirectory: options.pluginsDirectory,
 			});
 		this.launch = options.launch ?? launchStudioProcess;
+		this.acquireSignInGateAsync = options.acquireSignInGateAsync ?? acquireSignInGateAsync;
 		this.studioPath = options.studioPath;
 		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
 	}
@@ -130,7 +134,6 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		const session: StudioCliSession = { wasGracefulTeardownStarted: false };
 		try {
 			return await this.dispatchRunAsync(session, {
-				deadline: this.deadlineFor(place.workDirectory, runSettings.timeout),
 				jobs,
 				place,
 				plugin,
@@ -140,43 +143,22 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 				studioPath,
 			});
 		} finally {
-			if (!session.wasGracefulTeardownStarted) {
-				await hardTeardown(session.child, server);
+			try {
+				if (!session.wasGracefulTeardownStarted) {
+					await hardTeardown(session.child, server);
+				}
+			} finally {
+				session.releaseSignInGate?.();
 			}
 		}
 	}
 
-	private deadlineFor(workDirectory: string, timeout: number): ResultDeadline {
-		return {
-			bootTimeout: this.bootTimeout,
-			outputFile: studioOutputFile(workDirectory),
-			timeout,
-		};
-	}
-
 	private async dispatchRunAsync(
 		session: StudioCliSession,
-		{
-			deadline,
-			jobs,
-			place,
-			plugin,
-			progress,
-			runRequest,
-			server,
-			studioPath,
-		}: StudioCliDispatch,
+		dispatch: StudioCliDispatch,
 	): Promise<BackendResult> {
-		const requestId = randomUUID();
-		const args = buildStudioArgs({
-			...place,
-			...runRequest,
-			fileSystem: this.fileSystem,
-			jobs,
-			pluginKey: plugin?.key,
-			port: await serverPortAsync(server),
-			requestId,
-		});
+		const { jobs, place, plugin, progress, server, studioPath } = dispatch;
+		const { args, deadline, requestId } = await this.prepareLaunchAsync(session, dispatch);
 		const done = progress.begin("tests", describeProjectCount(jobs.length));
 		const executionStart = Date.now();
 		const child = this.launchStudio({ args, placeFile: place.placeFile, studioPath });
@@ -215,6 +197,38 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 			platform: this.platform,
 			studioPath,
 		});
+	}
+
+	private async prepareLaunchAsync(
+		session: StudioCliSession,
+		{ jobs, place, plugin, runRequest, server }: StudioCliDispatch,
+	): Promise<{ args: Array<string>; deadline: ResultDeadline; requestId: string }> {
+		const requestId = randomUUID();
+		const port = await serverPortAsync(server);
+		const release = await this.acquireSignInGateAsync({
+			maxWaitMs: this.bootTimeout + this.gracefulShutdownTimeout,
+		});
+		if (release instanceof Error) {
+			throw release;
+		}
+
+		session.releaseSignInGate = release;
+		const args = buildStudioArgs({
+			...place,
+			...runRequest,
+			fileSystem: this.fileSystem,
+			jobs,
+			pluginKey: plugin?.key,
+			port,
+			requestId,
+		});
+		const deadline = {
+			bootTimeout: this.bootTimeout,
+			onStarted: release,
+			outputFile: studioOutputFile(place.workDirectory),
+			timeout: runRequest.runBudgetMs,
+		} satisfies ResultDeadline;
+		return { args, deadline, requestId };
 	}
 
 	private prepareRunPlace(runSettings: RunSettings): RunPlace {

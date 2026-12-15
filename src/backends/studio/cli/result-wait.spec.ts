@@ -75,7 +75,12 @@ function startWait() {
 	} satisfies StudioCliProcess;
 	const waiting = waitForResultAsync({
 		child,
-		deadline: { bootTimeout: 60_000, outputFile: "/repo/output.log", timeout: 60_000 },
+		deadline: {
+			bootTimeout: 60_000,
+			onStarted: vi.fn<() => void>(),
+			outputFile: "/repo/output.log",
+			timeout: 60_000,
+		},
 		fileSystem,
 		pluginKey: undefined,
 		requestId: "request-1",
@@ -195,7 +200,12 @@ describe(waitForResultAsync, () => {
 		} satisfies StudioCliProcess;
 		const waiting = waitForResultAsync({
 			child,
-			deadline: { bootTimeout: 0, outputFile: "/repo/output.log", timeout: 0 },
+			deadline: {
+				bootTimeout: 0,
+				onStarted: vi.fn<() => void>(),
+				outputFile: "/repo/output.log",
+				timeout: 0,
+			},
 			fileSystem,
 			pluginKey: undefined,
 			requestId: "request-1",

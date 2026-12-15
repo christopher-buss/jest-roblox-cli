@@ -246,6 +246,10 @@ The default backend, `auto`, uses `studio-cli` when Roblox Studio is installed.
 Otherwise it uses `open-cloud`. The choice is made once: if a `studio-cli` run
 fails, the CLI does not try Open Cloud.
 
+Concurrent `studio-cli` runs on the same machine take turns launching Studio to
+avoid losing the saved login. Once a run starts, the next Studio can launch
+while the first runs its tests.
+
 | Backend      | How it runs                                                 | Coverage |
 | ------------ | ----------------------------------------------------------- | -------- |
 | `studio-cli` | Starts a hidden Studio, runs the tests, and closes it       | yes      |
