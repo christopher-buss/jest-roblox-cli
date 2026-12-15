@@ -235,6 +235,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	const timedOut = abandonCode == Protocol.errorCodes.Timeout
 	RunnerResult.finishScheduling(stopScheduling)
 
+
 	if restoreCapture then
 		restoreCapture()
 	end
