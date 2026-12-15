@@ -92,6 +92,17 @@ const ARCHITECTURE_RULES = [
 		},
 	},
 	{
+		name: "host-time-and-config-do-not-import-backends",
+		from: {
+			path: `^${SOURCE_ROOT}/(?:host-time|config)/`,
+			pathNot: NOT_SPEC,
+		},
+		severity: "error",
+		to: {
+			path: `^${SOURCE_ROOT}/backends/`,
+		},
+	},
+	{
 		name: "utils-import-only-leaf-modules",
 		from: {
 			path: `^${SOURCE_ROOT}/utils/`,
