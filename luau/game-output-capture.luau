@@ -16,12 +16,16 @@ local pendingEcho: string? = nil
 
 -- Call the stop function once, as late as possible: late warns arrive after
 -- the run returns.
-function module.start(): () -> string?
+function module.start(progressPrefix: string?): () -> string?
 	const logMessages: { CapturedMessage } = {}
 	table.insert(openBuffers, logMessages)
 
 	const connection = LogService.MessageOut:Connect(
 		function(message: string, messageType: Enum.MessageType)
+			if progressPrefix and string.sub(message, 1, #progressPrefix) == progressPrefix then
+				return
+			end
+
 			if message == pendingEcho then
 				pendingEcho = nil
 				return

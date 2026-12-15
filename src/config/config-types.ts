@@ -3,9 +3,10 @@ import type { Except } from "type-fest";
 
 import type { FormatterEntry } from "./formatter-selection.ts";
 import type { TypecheckConfig } from "./resolve-typecheck-config.ts";
+import type { WorkersConfig } from "./workers-option.ts";
 
 /** Execution backend that runs the tests. */
-export type BackendName = "auto" | "open-cloud" | "studio" | "studio-cli";
+export type BackendName = "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli";
 
 /** Name of an Istanbul coverage reporter. */
 export type CoverageReporter = keyof ReportOptions;
@@ -275,6 +276,8 @@ export interface Config {
 	pluginsDirectory?: string;
 	/** WebSocket port for the Studio backend. Default `3001`. */
 	port?: number;
+	/** The r-engine executable. Default `"r-engine"` on `PATH`. */
+	rEnginePath?: string;
 	/** Path to the Rojo project file. Auto-detected when unset. */
 	rojoProject?: string;
 	/** Base directory for relative paths, relative to the config file. */
@@ -293,6 +296,8 @@ export interface Config {
 	universeId?: string;
 	/** Skip the upload when the place is already uploaded. Default `true`. */
 	uploadCache?: boolean;
+	/** Worker count and file isolation for local emulator backends. */
+	workers?: WorkersConfig;
 	/** Workspace-mode knobs. Ignored outside `--workspace`. */
 	workspace?: WorkspaceConfig;
 }

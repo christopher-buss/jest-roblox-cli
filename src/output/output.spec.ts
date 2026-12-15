@@ -284,6 +284,32 @@ describe("a one-project run", () => {
 		);
 	});
 
+	it("should print the blocked notice after the gap summary", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { dependencies } = setupOutput(onTestFinished);
+		const spies = setupOutputSpies();
+
+		await outputOneProjectAsync({
+			config: makeOutputConfig(),
+			dependencies,
+			result: makeSingleResult({
+				runtimeResult: makeExecuteResult({
+					blockedNotice: "notice",
+					result: makeBlockedResult("src/gap.spec.ts", "reaches a gap"),
+				}),
+			}),
+		});
+
+		expect(spies.consoleError.mock.calls.slice(-2)).toStrictEqual([
+			["Blocked (1):\n  src/gap.spec.ts > reaches a gap\n    script  1 raise"],
+			["notice"],
+		]);
+	});
+
 	it("should not print the gap summary when silent", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 

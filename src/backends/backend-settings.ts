@@ -4,6 +4,7 @@ import type { RunnerCredentials } from "@isentinel/roblox-runner";
 import process from "node:process";
 
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
+import { resolveWorkers, type WorkersConfig } from "../config/workers-option.ts";
 import type { BackendKind } from "./interface.ts";
 import {
 	configuredStudioPath,
@@ -18,6 +19,7 @@ export type StudioInstalledCheck = () => boolean;
 
 export type BackendSettings =
 	| OpenCloudBackendSettings
+	| RengineBackendSettings
 	| StudioBackendSettings
 	| StudioCliBackendSettings;
 
@@ -34,6 +36,12 @@ export interface BackendSettingsRequest {
 interface OpenCloudBackendSettings {
 	readonly credentials: RunnerCredentials;
 	readonly kind: "open-cloud";
+}
+
+interface RengineBackendSettings {
+	readonly kind: "r-engine";
+	readonly rEnginePath: string;
+	readonly workers: Required<WorkersConfig>;
 }
 
 interface StudioBackendSettings {
@@ -85,7 +93,22 @@ export function resolveBackendSettings({
 		};
 	}
 
+	if (kind === "r-engine") {
+		return rengineSettings({ cli, config });
+	}
+
 	return { credentials: resolveOpenCloudCredentials(cli, config), kind };
+}
+
+function rengineSettings({
+	cli,
+	config,
+}: Pick<BackendSettingsRequest, "cli" | "config">): RengineBackendSettings {
+	return {
+		kind: "r-engine",
+		rEnginePath: config.rEnginePath ?? "r-engine",
+		workers: resolveWorkers(cli, config.workers),
+	};
 }
 
 function resolveAutoBackend(

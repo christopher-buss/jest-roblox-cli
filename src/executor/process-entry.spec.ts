@@ -145,6 +145,32 @@ describe(processOrRecoverEntry, () => {
 		expect(result.result.testResults[0]!.gaps).toStrictEqual({ script: 2 });
 	});
 
+	it("should keep the blocked notice on a parsed entry", ({ expect }) => {
+		expect.assertions(3);
+
+		const result = processEntry({
+			blockedNotice: "notice",
+			entry: { jestOutput: JSON.stringify({ ...createPassingResult(), runner: {} }) },
+		});
+
+		expect(result.result.testResults[0]).not.toHaveProperty("gaps");
+		expect(result.exitCode).toBe(0);
+		expect(result.blockedNotice).toBe("notice");
+	});
+
+	it("should put the run's gaps and notice on a recovered entry", ({ expect }) => {
+		expect.assertions(2);
+
+		const result = processEntry({
+			blockedNotice: "notice",
+			entry: { jestOutput: FAILURE_ENVELOPE },
+			gaps: { attributed: [], unattributed: { script: 2 } },
+		});
+
+		expect(result.result.testResults[0]!.gaps).toStrictEqual({ script: 2 });
+		expect(result.blockedNotice).toBe("notice");
+	});
+
 	it("should use the exec-error result contract on the synthetic failure (failureMessage + empty testResults, counts stay 0)", ({
 		expect,
 	}) => {

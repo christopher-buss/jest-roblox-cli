@@ -25,6 +25,7 @@ export interface TestPlan {
 	jobs: Array<ConfiguredJob>;
 	matchedRuntimeFiles: Array<string>;
 	projects: Array<ResolvedProjectConfig>;
+	runtimeTestPaths: Array<Array<string>>;
 	tsconfigCache: TsconfigMappingCache;
 	typeTestEntries: Array<TypecheckGroupEntry>;
 }
@@ -103,8 +104,9 @@ function planJob(
 function collectJobs(
 	discovery: RunDiscovery,
 	{ scopes, tsconfigCache }: TestsPlan,
-): Pick<TestPlan, "jobs" | "matchedRuntimeFiles" | "projects"> {
+): Pick<TestPlan, "jobs" | "matchedRuntimeFiles" | "projects" | "runtimeTestPaths"> {
 	const jobs: Array<ConfiguredJob> = [];
+	const runtimeTestPaths: Array<Array<string>> = [];
 	const projects = scopes
 		.flatMap((scope) => scope.projects)
 		.map((planned) => {
@@ -114,11 +116,13 @@ function collectJobs(
 
 			const { job, project } = planJob(discovery, { planned, tsconfigCache });
 			jobs.push(job);
+			runtimeTestPaths.push(planned.runtimeTestPaths);
 			return project;
 		});
 	return {
 		jobs,
 		matchedRuntimeFiles: jobs.flatMap((job) => job.testFiles),
 		projects,
+		runtimeTestPaths,
 	};
 }

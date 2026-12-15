@@ -3,6 +3,7 @@ _.file = { path = ".env" }
 _.path = ['{{config_root}}/node_modules/.bin', '{{cwd}}/node_modules/.bin']
 
 [tools]
+"github:Anime-Vanguards/r-engine" = "0.27.0"
 "github:jacktabscode/drillbit" = "0.2.0"
 "github:johnnymorganz/stylua" = "2.6.0"
 "github:luau-lang/lute" = "1.0.1-nightly.20261213"

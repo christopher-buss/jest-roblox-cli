@@ -13,6 +13,7 @@ import type {
 } from "./config-types.ts";
 import type { FormatterEntry, FormatterName } from "./formatter-selection.ts";
 import { LOCKFILES } from "./lockfiles.ts";
+import type { WorkersMax } from "./workers-option.ts";
 
 /**
  * Lets optional properties take `undefined`. Never on `Config`: its validation
@@ -199,6 +200,8 @@ export interface CliOptions {
 	experimentalVmParallel?: ParallelCount | undefined;
 	/** Test file paths given as positional arguments. */
 	files?: Array<string> | undefined;
+	/** Worker count for local emulator backends (`--workers`). */
+	fileWorkers?: undefined | WorkersMax;
 	/** Output formatter names. */
 	formatters?: Array<FormatterName> | undefined;
 	/** Where to write Game Output. */
@@ -209,6 +212,8 @@ export interface CliOptions {
 	help?: boolean | undefined;
 	/** Run the `studio-cli` Studio hidden. */
 	hiddenDesktop?: boolean | undefined;
+	/** Give each test file a fresh realm on local emulator backends. */
+	isolate?: boolean | undefined;
 	/** Where to write the Jest result JSON. */
 	outputFile?: string | undefined;
 	/** Packages to select in workspace mode. */

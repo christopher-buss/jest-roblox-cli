@@ -34,6 +34,10 @@ export function narrowForLuauRun({
 	});
 }
 
+export function exactTestPathPattern(paths: ReadonlyArray<string>): string {
+	return `^(${paths.map(escapeRegex).join("|")})$`;
+}
+
 function escapeRegex(value: string): string {
 	return value.replace(REGEX_METACHARACTERS, "\\$&");
 }

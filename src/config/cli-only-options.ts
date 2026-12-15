@@ -3,6 +3,7 @@ import { isCountValue, parseVmParallel } from "./option-parsers.ts";
 import type { CliOnlyKey, CliOnlyRow, HelpSection, OptionRow } from "./option-row.ts";
 import { rowsOf } from "./option-row.ts";
 import type { CliOptions } from "./resolved-config.ts";
+import { parseWorkersMax } from "./workers-option.ts";
 
 const TYPE_TESTS: HelpSection = "Type tests";
 
@@ -55,6 +56,15 @@ const CLI_ONLY_OPTIONS = {
 		},
 		workspace: "cli",
 	},
+	fileWorkers: {
+		cli: {
+			name: "workers",
+			help: 'Worker count for local emulators, a share of the CPUs such as "50%", or "auto" (default)',
+			parse: parseWorkersMax,
+			section: "Backend",
+			value: "<n>",
+		},
+	},
 	headed: {
 		cli: {
 			name: "headed",
@@ -63,6 +73,13 @@ const CLI_ONLY_OPTIONS = {
 		},
 	},
 	help: { cli: { name: "help", help: "Show this help message", section: "General" } },
+	isolate: {
+		cli: {
+			name: "isolate",
+			help: "Give each test file a fresh realm on a local emulator",
+			section: "Backend",
+		},
+	},
 	packages: {
 		cli: {
 			name: "packages",

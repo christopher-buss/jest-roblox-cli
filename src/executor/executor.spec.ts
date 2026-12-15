@@ -45,6 +45,32 @@ async function executeAsync(backend: Backend): ReturnType<typeof executeJobsAsyn
 	});
 }
 
+function fileGroup(file: string, withArtifacts: boolean): RawBackendEntry {
+	const result = createPassingResult();
+	const runner = withArtifacts
+		? {
+				perTestCoverage: [{ delta: {}, testCaseId: file, testFilePath: file }],
+			}
+		: undefined;
+	return {
+		entry: {
+			gameOutput: withArtifacts
+				? JSON.stringify([{ message: file, messageType: 0, timestamp: 0 }])
+				: undefined,
+			jestOutput: JSON.stringify({ ...result, runner }),
+		},
+		fileGroup: { testFileCount: 1 },
+		jobIndex: 0,
+	};
+}
+
+function groupedBackend(rawResults: Array<RawBackendEntry>): Backend {
+	return {
+		kind: "r-engine",
+		runTestsAsync: async () => ({ rawResults, timing: { executionMs: 0 } }),
+	};
+}
+
 describe(executeJobsAsync, () => {
 	it("should refuse a backend result that names a job twice", async ({ expect }) => {
 		expect.assertions(1);
@@ -83,4 +109,51 @@ describe(executeJobsAsync, () => {
 
 		expect(results[0]).toMatchObject({ gameOutputScope: "batch" });
 	});
+
+	it("should merge File Group output and attribution for the project", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { results } = await executeAsync(
+			groupedBackend([
+				fileGroup("a.spec", true),
+				fileGroup("b.spec", true),
+				fileGroup("c.spec", false),
+			]),
+		);
+
+		expect(results).toHaveLength(1);
+		expect(results[0]!.attribution!.tests.map(({ testId }) => testId)).toStrictEqual([
+			"a.spec::a.spec",
+			"b.spec::b.spec",
+		]);
+		expect(results[0]!.gameOutput).toContain("b.spec");
+	});
+
+	it("should leave Game Output absent when no File Group returns it", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { results } = await executeAsync(
+			groupedBackend([fileGroup("a.spec", false), fileGroup("b.spec", false)]),
+		);
+
+		expect(results[0]!.gameOutput).toBeUndefined();
+	});
+
+	it.for([
+		["group", "full"],
+		["full", "group"],
+	] as const)(
+		"should reject a File Group mixed with a whole-project entry (order: %j)",
+		async (order, { expect }) => {
+			expect.assertions(1);
+
+			const full = fileGroup("a.spec", false);
+			delete full.fileGroup;
+			const entries = { full, group: fileGroup("b.spec", false) };
+
+			await expect(
+				executeAsync(groupedBackend(order.map((kind) => entries[kind]))),
+			).rejects.toThrow("Backend returned two results for job 0 (alpha)");
+		},
+	);
 });

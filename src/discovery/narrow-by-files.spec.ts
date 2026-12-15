@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
-import { narrowForLuauRun } from "./narrow-by-files.ts";
+import { exactTestPathPattern, narrowForLuauRun } from "./narrow-by-files.ts";
 
 function noMountOwnsIt(): undefined {}
 
@@ -272,5 +272,20 @@ describe(narrowForLuauRun, () => {
 		});
 
 		expect(result.testPathPattern).toBeUndefined();
+	});
+});
+
+describe(exactTestPathPattern, () => {
+	it("should match only the exact DataModel paths in the group", ({ expect }) => {
+		expect.assertions(1);
+
+		const selected = ["ReplicatedStorage/client/a.spec", "ServerScriptService/a.spec"];
+		const pattern = new RegExp(exactTestPathPattern(selected));
+
+		expect(
+			[...selected, "ReplicatedStorage/client/aa.spec", "ServerScriptService/a+spec"].filter(
+				(file) => pattern.test(file),
+			),
+		).toStrictEqual(selected);
 	});
 });

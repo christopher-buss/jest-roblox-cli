@@ -28,7 +28,11 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { createGlobCache, type GlobCache } from "../utils/glob.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { toTypeTestPattern } from "../utils/test-file-kind.ts";
-import { createInstancePathResolver, type InstancePathOptions } from "./instance-path.ts";
+import {
+	createDataModelPathResolver,
+	createInstancePathResolver,
+	type InstancePathOptions,
+} from "./instance-path.ts";
 import { selectProjectFiles } from "./project-files.ts";
 
 export interface EmptyRunPolicy {
@@ -58,6 +62,7 @@ export interface PlannedProject {
 	config: ResolvedConfig;
 	project: ResolvedProjectConfig;
 	runtimeFiles: Array<string>;
+	runtimeTestPaths: Array<string>;
 	typecheck: ResolvedTypecheckConfig;
 	typeTestFiles: Array<string>;
 }
@@ -168,12 +173,14 @@ function planProject(context: ScopeContext, input: ResolvedProjectInput): Discov
 		toInstancePath: createInstancePathResolver(mounted),
 		typecheck,
 	});
+	const toTestPath = createDataModelPathResolver(mounted);
 	return {
 		discovered: selected.discovered,
 		planned: {
 			config: selected.config,
 			project,
 			runtimeFiles: selected.runtimeFiles,
+			runtimeTestPaths: selected.runtimeFiles.map((file) => toTestPath(file) ?? file),
 			typecheck,
 			typeTestFiles: selected.typeTestFiles.map((file) => path.resolve(config.rootDir, file)),
 		},

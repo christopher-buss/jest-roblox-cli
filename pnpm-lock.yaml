@@ -726,6 +726,27 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.6)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))
 
+  test/e2e/fixtures/live-place:
+    devDependencies:
+      '@isentinel/jest-roblox':
+        specifier: workspace:*
+        version: link:../../../..
+      '@isentinel/tsconfig':
+        specifier: 3.0.0
+        version: 3.0.0(typescript@6.0.3)
+      '@rbxts/compiler-types':
+        specifier: git+https://github.com/roblox-ts/compiler-types.git#5a6bc3d0664c938d4a94479c67d0b23f991606b2
+        version: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2
+      '@rbxts/jest':
+        specifier: 3.16.0-ts.1
+        version: 3.16.0-ts.1
+      '@rbxts/jest-globals':
+        specifier: 3.16.0-ts.1
+        version: 3.16.0-ts.1
+      '@rbxts/types':
+        specifier: latest
+        version: 1.0.965
+
 packages:
 
   '@altano/repository-tools@2.1.3':
@@ -3088,6 +3109,10 @@ packages:
 
   '@rbxts-js/timers@1.2.3-ts.1':
     resolution: {integrity: sha512-HKP4ymFX3QLWbR/2Gy4LXwvkhjC9OzbwZ5bNunxu+M8Ocbi1cjRduiZK/y5ogLr9cNIfSoxs6e1DQ3soc8/hwA==}
+
+  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2':
+    resolution: {gitHosted: true, integrity: sha512-giew1MogSzrM7JsVCWEngekyZVnrnhnfpeya0dED2qh8tM4ydc7TQW8PuqaAsnYOh168TypqQQVrrtcZBW19Jw==, tarball: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2}
+    version: 3.0.0-types.0
 
   '@rbxts/emittery@3.16.0-ts.1':
     resolution: {integrity: sha512-eqfRdvvN6sdoeboXsN7glTWboZCzMiK+MSd6rz/hnvwZqo73xmrsKyqtT+C1iFg5tpKqwqF0KhNfrrtPml+ZRA==}
@@ -8435,6 +8460,8 @@ snapshots:
   '@rbxts-js/timers@1.2.3-ts.1':
     dependencies:
       '@rbxts-js/collections': 1.2.3-ts.1
+
+  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2': {}
 
   '@rbxts/emittery@3.16.0-ts.1':
     dependencies:

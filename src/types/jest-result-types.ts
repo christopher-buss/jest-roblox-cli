@@ -48,6 +48,13 @@ export interface TestFileResult {
 	numPassingTests: number;
 	/** Count of pending tests in the file. */
 	numPendingTests: number;
+	/** Timing information that Jest reports for the suite. */
+	perfStats?:
+		| undefined
+		| {
+				/** Suite and setup duration in milliseconds. */
+				runtime: number;
+		  };
 	/** The path of the test file. */
 	testFilePath: string;
 	/** The result of each test in the file. */

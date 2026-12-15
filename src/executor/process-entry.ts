@@ -66,6 +66,7 @@ export function processOrRecoverEntry({
 			applyGapRecord(projectResult.result, raw.gaps);
 		}
 
+		projectResult.blockedNotice = raw.blockedNotice;
 		return processProjectResult(projectResult, { ...context, config: job.config });
 	} catch (err) {
 		if (!(err instanceof LuauScriptError)) {
@@ -180,6 +181,7 @@ function processProjectResult(
 
 	return {
 		attribution: artifacts.attribution,
+		blockedNotice: backendResult.blockedNotice,
 		coverageData: backendResult.coverageData,
 		exitCode: failed === 0 && result.success ? 0 : 1,
 		gameOutput: backendResult.gameOutput,
@@ -207,7 +209,7 @@ function recoverFromParseFailure({
 		entry: {
 			pkg: job.pkg,
 			project: job.displayName,
-			testFileCount: job.testFiles.length,
+			testFileCount: raw.fileGroup?.testFileCount ?? job.testFiles.length,
 		},
 		error,
 		startTime: context.startTime,
@@ -216,5 +218,6 @@ function recoverFromParseFailure({
 		applyFailureGaps(failed.result, raw.gaps);
 	}
 
+	failed.blockedNotice = raw.blockedNotice;
 	return failed;
 }

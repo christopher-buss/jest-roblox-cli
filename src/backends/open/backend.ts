@@ -11,6 +11,7 @@ import type {
 import { isStudioDiscoverable, resolveBackendSettings } from "../backend-settings.ts";
 import type { Backend } from "../dispatch-request.ts";
 import type { BackendKind } from "../interface.ts";
+import { physicalCoreCount } from "../r-engine/physical-cores.ts";
 import { StudioBackend } from "../studio.ts";
 import { StudioCliBackend } from "../studio/cli/cli.ts";
 import {
@@ -36,6 +37,8 @@ export interface OpenBackendRequest {
 		/** How many Luau VMs each Studio session runs tests in. */
 		readonly experimentalVmParallel?: ParallelCount | undefined;
 	};
+	/** Reads the available physical CPU core count for r-engine. */
+	readonly countPhysicalCores?: () => number;
 	/** File system the backend reads and writes. */
 	readonly fileSystem: FileSystem;
 	/** Reports whether Studio is installed, for the `auto` backend. */
@@ -54,12 +57,19 @@ export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilit
 			"second Luau VM to run a project in. Use --parallel to shard the run " +
 			"across Open Cloud sessions instead.",
 	},
+	"r-engine": {
+		opensPlaceFile: true,
+		vmParallelRefusal:
+			"--experimental-vm-parallel is Studio-only: use --workers to size the r-engine batch.",
+		workspaceRefusal: "The r-engine backend does not support workspace runs",
+	},
 	"studio": { opensPlaceFile: false },
 	"studio-cli": { opensPlaceFile: true },
 };
 
 interface BackendDependencies {
 	childProcess: ChildProcessRunner;
+	countPhysicalCores: () => number;
 	fileSystem: FileSystem;
 	webSocketServerFactory: WebSocketServerFactory;
 }
@@ -76,23 +86,52 @@ export function openBackend({
 	childProcess = nodeChildProcessRunner,
 	cli,
 	config,
+	countPhysicalCores = physicalCoreCount,
 	fileSystem,
 	isStudioInstalled = isStudioDiscoverable,
 	webSocketServerFactory = nodeWebSocketServerFactory,
+	workspace,
 }: OpenBackendRequest): Backend {
 	const settings = resolveBackendSettings({ cli, config, isStudioInstalled });
 	const capabilities = BACKEND_CAPABILITIES[settings.kind];
+	if (workspace && capabilities.workspaceRefusal !== undefined) {
+		throw new Error(capabilities.workspaceRefusal);
+	}
+
 	assertVmParallel(capabilities, config.experimentalVmParallel);
 	return createBackend(settings, {
 		childProcess,
+		countPhysicalCores,
 		fileSystem,
 		webSocketServerFactory,
 	});
 }
 
+function lazyRengineBackend(
+	{ kind, ...options }: Extract<BackendSettings, { kind: "r-engine" }>,
+	{
+		childProcess,
+		countPhysicalCores,
+	}: Pick<BackendDependencies, "childProcess" | "countPhysicalCores">,
+): Backend {
+	return {
+		kind,
+		runTestsAsync: async (request) => {
+			const { RengineBackend } = await import("../r-engine/r-engine.ts");
+			const { createRengineLauncher } = await import("../r-engine/process.ts");
+			const backend = new RengineBackend({
+				...options,
+				countPhysicalCores,
+				launcher: createRengineLauncher(childProcess),
+			});
+			return backend.runTestsAsync(request);
+		},
+	};
+}
+
 function createBackend(
 	settings: BackendSettings,
-	{ childProcess, fileSystem, webSocketServerFactory }: BackendDependencies,
+	{ childProcess, countPhysicalCores, fileSystem, webSocketServerFactory }: BackendDependencies,
 ): Backend {
 	if (settings.kind === "studio") {
 		return new StudioBackend({
@@ -109,6 +148,10 @@ function createBackend(
 			fileSystem,
 			webSocketServerFactory,
 		});
+	}
+
+	if (settings.kind === "r-engine") {
+		return lazyRengineBackend(settings, { childProcess, countPhysicalCores });
 	}
 
 	return new OpenCloudBackend(settings.credentials, { fileSystem });

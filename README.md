@@ -50,11 +50,10 @@ npm install -D @isentinel/jest-roblox
 
 A run also needs these tools:
 
-- **Backend**: install Roblox Studio and log in, or get Open Cloud credentials
-  (see [Backends](#backends)).
-- **[rojo](https://rojo.space)** on your `PATH`: the `studio-cli` and
-  `open-cloud` backends use it to build the place, and coverage uses it on every
-  backend.
+- **Backend**: install Roblox Studio and log in, get Open Cloud credentials, or
+  install r-engine 0.27.0 or later (see [Backends](#backends)).
+- **[rojo](https://rojo.space)** on your `PATH`: `studio-cli`, `open-cloud`, and
+  `r-engine` use it to build the place. Coverage uses it on every backend.
 - **Jest Roblox** in your place: install `@rbxts/jest` (roblox-ts) or
   [`roblox/jest`](https://wally.run/package/roblox/jest) (Wally), and put it in
   your Rojo tree. The CLI finds it in `ReplicatedStorage`. Set `jestPath` when
@@ -251,6 +250,7 @@ fails, the CLI does not try Open Cloud.
 | ------------ | ----------------------------------------------------------- | -------- |
 | `studio-cli` | Starts a hidden Studio, runs the tests, and closes it       | yes      |
 | `open-cloud` | Uploads the place to Roblox and runs it as a Luau task      | yes      |
+| `r-engine`   | Runs the built place locally with r-engine 0.27.0 or later  | yes      |
 | `studio`     | Connects to a Studio you have open, through a Studio plugin | no       |
 
 `open-cloud` reads these environment variables:
@@ -273,6 +273,19 @@ keep the record in another folder.
 
 For the API key scopes, CI setup, timeouts, plugin install and the experimental
 VM parallelism, see [backends](skills/jest-roblox-cli/references/backends.md).
+
+### r-engine
+
+Install r-engine in your project and run the tests locally:
+
+```bash
+mise use github:Anime-Vanguards/r-engine
+mise exec -- npx jest-roblox --backend r-engine
+```
+
+See the
+[backend reference](skills/jest-roblox-cli/references/backends.md#r-engine) for
+setup, worker settings, timeouts, and parity reports.
 
 ## Coverage
 

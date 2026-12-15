@@ -10,7 +10,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 
 | Field                  | Purpose                                                                                                     | Default                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `backend`              | `"auto"`, `"studio-cli"`, `"open-cloud"`, or `"studio"`                                                     | `"auto"`                                                                        |
+| `backend`              | `"auto"`, `"studio-cli"`, `"open-cloud"`, `"r-engine"`, or `"studio"`                                       | `"auto"`                                                                        |
 | `bootProbeTimeout`     | How long the Open Cloud boot probe may take to prove a place version starts (ms). `0` skips the probe       | `90000`                                                                         |
 | `color`                | Force colored output                                                                                        | `true`                                                                          |
 | `coverageCache`        | Reuse the instrumented coverage files between runs                                                          | `true`                                                                          |
@@ -27,6 +27,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 | `placeId`              | Open Cloud place to run tests in (also `ROBLOX_PLACE_ID`)                                                   | -                                                                               |
 | `pluginsDirectory`     | Absolute path of the Studio plugins folder that `studio-cli` installs into (also `JEST_ROBLOX_PLUGINS_DIR`) | the Studio plugins folder of your OS, inside `JEST_ROBLOX_STUDIO_HOME` when set |
 | `port`                 | WebSocket port for the `studio` backend                                                                     | `3001`                                                                          |
+| `rEnginePath`          | Path to the r-engine executable                                                                             | `r-engine` on `PATH`                                                            |
 | `rojoProject`          | Path to the Rojo project file                                                                               | found in the root folder                                                        |
 | `rootDir`              | Base folder for relative paths, relative to the config file                                                 | the current folder                                                              |
 | `showLuau`             | Show the Luau line in error output                                                                          | `true`                                                                          |
@@ -35,6 +36,8 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 | `timeout`              | Max run time in Roblox (ms)                                                                                 | `300000`                                                                        |
 | `universeId`           | Open Cloud universe that owns the place (also `ROBLOX_UNIVERSE_ID`)                                         | -                                                                               |
 | `uploadCache`          | Skip the place upload when the place file did not change                                                    | `true`                                                                          |
+| `workers.isolate`      | Use one File Group per test file on r-engine                                                                | `false`                                                                         |
+| `workers.max`          | r-engine worker count, a percentage such as `"50%"`, or `"auto"`                                            | `"auto"` (one worker per available physical core)                               |
 | `workspace.exclude`    | Globs of package folders that a `--workspace` run skips                                                     | -                                                                               |
 | `workspace.gameOutput` | `true` to write game output for each package under `.jest-roblox/output/`                                   | -                                                                               |
 | `workspace.outputFile` | `true` to write a result file for each package under `.jest-roblox/output/`                                 | -                                                                               |

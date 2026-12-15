@@ -592,7 +592,7 @@ describe(configSchema, () => {
 			assert(result instanceof type.errors);
 
 			expect(result.summary).toMatchInlineSnapshot(
-				'"backend must be "auto", "open-cloud", "studio" or "studio-cli""',
+				'"backend must be "auto", "open-cloud", "r-engine", "studio" or "studio-cli""',
 			);
 		});
 

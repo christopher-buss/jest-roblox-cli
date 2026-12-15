@@ -101,6 +101,9 @@ function printGapSummary(settings: OutputSettings, runtime: ExecuteResult): void
 	});
 	if (summary !== undefined && !settings.silent) {
 		console.error(summary);
+		if (runtime.blockedNotice !== undefined) {
+			console.error(runtime.blockedNotice);
+		}
 	}
 }
 

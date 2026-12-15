@@ -92,7 +92,7 @@ describe("auto backend", () => {
 		expect(resolveKind({ backend: "auto" }, () => false)).toBe("open-cloud");
 	});
 
-	it.for(["open-cloud", "studio", "studio-cli"] as const)(
+	it.for(["open-cloud", "r-engine", "studio", "studio-cli"] as const)(
 		"should keep an explicit %s backend",
 		(backend, { expect }) => {
 			expect.assertions(1);
@@ -176,6 +176,38 @@ describe(resolveBackendSettings, () => {
 			kind: "studio-cli",
 			pluginsDirectory: "plugins",
 			studioPath: STUDIO_EXECUTABLE,
+		});
+	});
+
+	it("should default the r-engine executable to the one on PATH", ({ expect }) => {
+		expect.assertions(1);
+
+		const settings = resolveBackendSettings({
+			cli: {},
+			config: makeConfig({ backend: "r-engine" }),
+			isStudioInstalled: () => false,
+		});
+
+		expect(settings).toStrictEqual({
+			kind: "r-engine",
+			rEnginePath: "r-engine",
+			workers: { isolate: false, max: "auto" },
+		});
+	});
+
+	it("should select the configured r-engine executable", ({ expect }) => {
+		expect.assertions(1);
+
+		const settings = resolveBackendSettings({
+			cli: {},
+			config: makeConfig({ backend: "r-engine", rEnginePath: "tools/r-engine" }),
+			isStudioInstalled: () => false,
+		});
+
+		expect(settings).toStrictEqual({
+			kind: "r-engine",
+			rEnginePath: "tools/r-engine",
+			workers: { isolate: false, max: "auto" },
 		});
 	});
 

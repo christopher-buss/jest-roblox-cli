@@ -334,7 +334,7 @@ describe(parseArgs, () => {
 			'Invalid backend "not-a-backend"',
 		);
 		expect(() => parseArgs(["--backend", "invalid"])).toThrow(
-			"Must be one of: auto, open-cloud, studio, studio-cli",
+			"Must be one of: auto, open-cloud, r-engine, studio, studio-cli",
 		);
 	});
 

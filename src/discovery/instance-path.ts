@@ -41,6 +41,10 @@ export function createInstancePathResolver(options: InstancePathOptions): Instan
 	});
 }
 
+export function createDataModelPathResolver(options: InstancePathOptions): InstancePathResolver {
+	return createMountPathResolver(options, (dataModelPath) => dataModelPath);
+}
+
 function toOutputCandidates(
 	absoluteFile: string,
 	mappings: ReadonlyArray<TsconfigMapping>,

@@ -3,6 +3,7 @@ import type { BackendName, CoverageReporter } from "./config-types.ts";
 const BACKEND_NAMES = {
 	"auto": true,
 	"open-cloud": true,
+	"r-engine": true,
 	"studio": true,
 	"studio-cli": true,
 } satisfies Record<BackendName, true>;

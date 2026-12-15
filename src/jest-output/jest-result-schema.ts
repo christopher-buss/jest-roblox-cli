@@ -28,6 +28,7 @@ export const testFileResultSchema: Type<TestFileResult> = type.declare<TestFileR
 	"numFailingTests": "number",
 	"numPassingTests": "number",
 	"numPendingTests": "number",
+	"perfStats?": type({ runtime: "number" }).or("undefined"),
 	"testFilePath": "string",
 	"testResults": testCaseResultSchema.array(),
 	"timedOut?": "boolean | undefined",

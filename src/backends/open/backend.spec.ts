@@ -339,6 +339,46 @@ describe(openBackend, () => {
 		);
 	});
 
+	it("should check the r-engine version at dispatch and report a missing r-engine", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const config = makeConfig({ backend: "r-engine", rEnginePath: "missing/r-engine" });
+		const execFileSync = vi.fn<() => string>(() => {
+			throw new Error("r-engine unavailable");
+		});
+		const backend = openBackend({
+			childProcess: fromAny<ChildProcessRunner, unknown>({ execFileSync }),
+			cli: makeCli(),
+			config,
+			fileSystem: createMemoryFileSystem().fileSystem,
+			workspace: false,
+		});
+
+		expect(backend.kind).toBe("r-engine");
+		expect(execFileSync).not.toHaveBeenCalled();
+		await expect(backend.runTestsAsync(oneJobRequest(config))).rejects.toThrowWithMessage(
+			Error,
+			'The r-engine backend could not run "missing/r-engine --version": r-engine unavailable. ' +
+				"Install r-engine (https://github.com/Anime-Vanguards/r-engine) or set rEnginePath.",
+		);
+	});
+
+	it("should reject --experimental-vm-parallel on the r-engine backend", async ({ expect }) => {
+		expect.assertions(1);
+
+		await expect(
+			resolveBackendAsync({
+				cli: makeCli(),
+				config: makeConfig({ backend: "r-engine", experimentalVmParallel: 2 }),
+			}),
+		).rejects.toThrowWithMessage(
+			Error,
+			"--experimental-vm-parallel is Studio-only: use --workers to size the r-engine batch.",
+		);
+	});
+
 	it("should accept any --parallel for studio-cli, which runs one session", async ({
 		expect,
 	}) => {
@@ -439,6 +479,19 @@ describe(openBackend, () => {
 			).rejects.toThrow(/Missing:/);
 		},
 	);
+
+	it("should reject the r-engine backend in a workspace run", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			openBackend({
+				cli: makeCli(),
+				config: makeConfig({ backend: "r-engine" }),
+				fileSystem: createMemoryFileSystem().fileSystem,
+				workspace: true,
+			});
+		}).toThrowWithMessage(Error, "The r-engine backend does not support workspace runs");
+	});
 
 	it("should open a studio backend for a workspace run", ({ expect }) => {
 		expect.assertions(1);

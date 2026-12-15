@@ -1,3 +1,4 @@
+export { createFakeChild, type FakeChild, type FakeChildOptions } from "./fake-child.ts";
 export {
 	createMemoryFileSystem,
 	type MemoryFileSystem,

@@ -1,0 +1,153 @@
+import type { GapRecord } from "../../gaps/gaps.ts";
+import { LuauScriptError } from "../../jest-output/luau-script-error.ts";
+import { extractLuauTimingFromOutput, parseJestOutput } from "../../jest-output/parser.ts";
+import type { EnvelopeEntry } from "../../protocol/envelope.ts";
+import { mergeJestResults } from "../../types/jest-result-merge.ts";
+import type { JestResult, TestFileResult } from "../../types/jest-result-types.ts";
+import type { RawBackendEntry } from "../interface.ts";
+import type { JobProgress } from "./job-progress.ts";
+
+type FinalResult = ReturnType<typeof parseJestOutput>;
+
+export function timedOutJob({
+	entry,
+	paths,
+	progress,
+	reason = "Timed out",
+}: {
+	entry: EnvelopeEntry | undefined;
+	paths: ReadonlyArray<string>;
+	progress: JobProgress;
+	reason?: string;
+}): Pick<RawBackendEntry, "entry" | "gaps"> {
+	const parsed = readFinalResult(entry);
+	const result = parsed?.result ?? mergeJestResults(progress.files.map(suiteResult));
+	const finished = new Set(result.testResults.map(({ testFilePath }) => testFilePath));
+	const unfinished = new Set(paths.filter((path) => !finished.has(path)));
+	const running = progress.fileWindows.find(({ ended }) => ended === undefined)?.file;
+	const lastTest = progress.windows.findLast(({ file }) => file === running);
+	const timeouts = Array.from(unfinished, (file) => {
+		return timeoutFile(file, { lastTest, reason, running });
+	});
+	return {
+		entry: {
+			...entry,
+			jestOutput: JSON.stringify({
+				runner: runnerFields({ entry, files: progress.files, result: parsed }),
+				success: true,
+				value: {
+					...result,
+					startTime: parsed?.result.startTime ?? 0,
+					success: false,
+					testResults: [...result.testResults, ...timeouts],
+				},
+			}),
+		},
+		gaps: timeoutGaps(progress.gaps, unfinished),
+	};
+}
+
+function timeoutFile(
+	file: string,
+	{
+		lastTest,
+		reason,
+		running,
+	}: {
+		lastTest: JobProgress["windows"][number] | undefined;
+		reason: string;
+		running: string | undefined;
+	},
+): TestFileResult {
+	let message = `${reason} before ${file} started`;
+	if (file === running) {
+		if (lastTest === undefined) {
+			message = `${reason} in file load or a hook: ${file}`;
+		} else {
+			const where = lastTest.ended === undefined ? " > " : " after ";
+			message = `${reason}. Last seen: ${file}${where}${lastTest.test}`;
+		}
+	}
+
+	return {
+		failureMessage: message,
+		numFailingTests: 0,
+		numPassingTests: 0,
+		numPendingTests: 0,
+		testFilePath: file,
+		testResults: [],
+		timedOut: true,
+	};
+}
+
+function readFinalResult(entry: EnvelopeEntry | undefined): FinalResult | undefined {
+	if (entry === undefined) {
+		return undefined;
+	}
+
+	try {
+		return parseJestOutput(entry.jestOutput);
+	} catch (err) {
+		if (err instanceof LuauScriptError) {
+			return undefined;
+		}
+
+		throw err;
+	}
+}
+
+function runnerFields({
+	entry,
+	files,
+	result,
+}: {
+	entry: EnvelopeEntry | undefined;
+	files: JobProgress["files"];
+	result: FinalResult | undefined;
+}): Record<string, unknown> {
+	if (entry === undefined || result === undefined) {
+		return { snapshotWrites: Object.assign({}, ...files.map((file) => file.snapshotWrites)) };
+	}
+
+	return {
+		coverage: result.coverageData,
+		perTestCoverage: result.perTestCoverage,
+		setup: result.setupSeconds,
+		snapshotWrites: result.snapshotWrites,
+		timing: extractLuauTimingFromOutput(entry.jestOutput),
+	};
+}
+
+function suiteResult({
+	snapshotWrites: _snapshotWrites,
+	...file
+}: JobProgress["files"][number]): JestResult {
+	const { numFailingTests, numPassingTests, numPendingTests, numTodoTests: todos = 0 } = file;
+	return {
+		numFailedTests: numFailingTests,
+		numPassedTests: numPassingTests,
+		numPendingTests,
+		numTodoTests: todos,
+		numTotalTests: numFailingTests + numPassingTests + numPendingTests + todos,
+		startTime: 0,
+		// Stryker disable next-line BooleanLiteral: The timeout result always overrides the merged success.
+		success: true,
+		testResults: [file],
+	};
+}
+
+function timeoutGaps(
+	gaps: GapRecord | undefined,
+	unfinished: ReadonlySet<string>,
+): GapRecord | undefined {
+	if (gaps === undefined) {
+		return undefined;
+	}
+
+	return {
+		...gaps,
+		attributed: gaps.attributed.map((entry) => {
+			return unfinished.has(entry.file) ? { file: entry.file, gaps: entry.gaps } : entry;
+		}),
+	};
+}

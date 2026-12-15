@@ -16,6 +16,8 @@ export interface ConfiguredJob extends ProjectJob {
 export interface ExecuteResult {
 	/** Per-test coverage attribution, when per-test coverage was collected. */
 	attribution?: AttributionResult | undefined;
+	/** Line the run writes after the Blocked summary. */
+	blockedNotice?: string | undefined;
 	/** Raw coverage hits, when coverage was collected. */
 	coverageData?: RawCoverageData | undefined;
 	/** Process exit code for this project. */

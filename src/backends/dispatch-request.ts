@@ -15,6 +15,7 @@ import type { StudioDispatch } from "./plugin-payload.ts";
 /** A backend of any kind, each taking its own dispatch request. */
 export type Backend =
 	| BackendOf<"open-cloud", OpenCloudDispatch>
+	| BackendOf<"r-engine", DispatchBase>
 	| BackendOf<"studio", StudioDispatch>
 	| BackendOf<"studio-cli", StudioDispatch>;
 
@@ -57,6 +58,10 @@ export async function dispatchAsync(backend: Backend, plan: DispatchPlan): Promi
 	} satisfies DispatchBase;
 	if (backend.kind === "open-cloud") {
 		return backend.runTestsAsync({ ...base, sharding: openCloudSharding(plan) });
+	}
+
+	if (backend.kind === "r-engine") {
+		return backend.runTestsAsync(base);
 	}
 
 	return backend.runTestsAsync({

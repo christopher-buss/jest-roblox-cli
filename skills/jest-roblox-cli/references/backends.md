@@ -5,6 +5,7 @@
 | Auto       | `--backend auto`       | (default) see below                                                  | -        |
 | studio-cli | `--backend studio-cli` | Roblox Studio installed and logged in, `rojo` on PATH                | yes      |
 | Open Cloud | `--backend open-cloud` | `ROBLOX_OPEN_CLOUD_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID` | yes      |
+| r-engine   | `--backend r-engine`   | r-engine 0.27.0 or later and `rojo` on PATH                          | yes      |
 | Studio     | `--backend studio`     | Studio open with the jest-roblox plugin installed                    | no       |
 
 ## Auto
@@ -20,8 +21,8 @@ is set.
 are an error.
 
 The pick is made once, before the run. A failed `studio-cli` run fails the run,
-and a wrong `studioPath` fails at launch: neither moves to Open Cloud. `auto`
-never picks the attached `studio` backend.
+and a wrong `studioPath` fails at launch. In either case, the CLI does not try
+Open Cloud. `auto` never picks `studio` or `r-engine`.
 
 ## studio-cli
 
@@ -83,6 +84,27 @@ limit locks every key and place the account owns.
 A task that reaches its deadline with no result, or a create refused with a 429,
 exits with code 3 and prints a `Roblox Infrastructure Error` banner. The banner
 holds the evidence to report to Roblox, without the API key.
+
+## r-engine
+
+Runs a built place locally with
+[r-engine](https://github.com/Anime-Vanguards/r-engine). Set `rEnginePath` when
+the executable is outside `PATH`. The backend runs server tests and supports
+coverage and snapshots. For workspace runs, select `open-cloud` or `studio-cli`.
+
+By default the worker count uses the available physical cores. Set `workers.max`
+or pass `--workers` to choose a count or a percentage. Test files run in groups
+within each project. Each group shares one engine and one Jest call. Set
+`workers.isolate` or pass `--isolate` to give each test file its own group.
+
+Each group has a wall-clock cap of `test.projectTimeout`, or 60 seconds when no
+positive timeout is set. A group can also stop at the first script timeout or at
+the simulated time limit. The run keeps results and snapshot writes from
+completed files. Coverage requires the group's final result.
+
+A test that reaches a member r-engine cannot emulate is Blocked, and the run
+exits 1. If the test passes on `open-cloud` and fails on `r-engine`, use the
+[parity report form](https://github.com/Anime-Vanguards/r-engine/issues/new/choose).
 
 ## Studio
 

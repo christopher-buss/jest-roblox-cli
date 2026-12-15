@@ -23,8 +23,10 @@ export function mergeProjectResults(results: Array<ExecuteResult>): ExecuteResul
 		.map((entry) => entry.sourceMapper)
 		.filter((sourceMapper) => sourceMapper !== undefined);
 	const merged = mergeJestResults(results.map((entry) => entry.result));
+	const blockedNotice = results.find((entry) => entry.blockedNotice !== undefined)?.blockedNotice;
 
 	return {
+		blockedNotice,
 		coverageData: extras.coverageData,
 		exitCode: merged.success && extras.snapshotWriteFailures === 0 ? 0 : 1,
 		result: merged,

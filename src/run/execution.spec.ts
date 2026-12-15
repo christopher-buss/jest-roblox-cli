@@ -164,6 +164,7 @@ function setup({
 		jobs: [makeJob("client")],
 		matchedRuntimeFiles: [],
 		projects: [],
+		runtimeTestPaths: [[]],
 		tsconfigCache: new Map(),
 		typeTestEntries: [],
 	};

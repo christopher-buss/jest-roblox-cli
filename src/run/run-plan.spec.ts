@@ -96,6 +96,7 @@ describe(buildTestPlan, () => {
 			jobs: [],
 			matchedRuntimeFiles: [],
 			projects: [],
+			runtimeTestPaths: [],
 			tsconfigCache: undefined,
 			typeTestEntries: [],
 		});

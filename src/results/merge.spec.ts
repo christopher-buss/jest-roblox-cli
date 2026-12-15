@@ -18,6 +18,18 @@ describe(mergeProjectResults, () => {
 		);
 	});
 
+	it("should keep the blocked notice a project carries", ({ expect }) => {
+		expect.assertions(2);
+
+		const merged = mergeProjectResults([
+			makeExecuteResult(),
+			makeExecuteResult({ blockedNotice: "notice" }),
+		]);
+
+		expect(merged.blockedNotice).toBe("notice");
+		expect(mergeProjectResults([makeExecuteResult()]).blockedNotice).toBeUndefined();
+	});
+
 	it("should fail otherwise successful projects when snapshot writes failed", ({ expect }) => {
 		expect.assertions(2);
 
@@ -90,6 +102,7 @@ describe(mergeProjectResults, () => {
 		});
 
 		expect(mergeProjectResults([first, second])).toStrictEqual({
+			blockedNotice: undefined,
 			coverageData: undefined,
 			exitCode: 1,
 			result: {

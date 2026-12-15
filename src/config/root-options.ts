@@ -13,6 +13,7 @@ import type { ConfigRow, OptionRow } from "./option-row.ts";
 import { rowsOf } from "./option-row.ts";
 import { absolutePathSchema, workspaceConfigSchema } from "./option-schemas.ts";
 import { BACKENDS } from "./option-values.ts";
+import { workersConfigSchema } from "./workers-option.ts";
 
 type RootKey = Exclude<keyof Config, "test">;
 
@@ -136,6 +137,7 @@ const ROOT_OPTIONS = {
 		schema: type("number"),
 		workspace: "defaulted",
 	},
+	rEnginePath: { schema: isString },
 	rojoProject: {
 		cli: {
 			name: "rojoProject",
@@ -208,6 +210,7 @@ const ROOT_OPTIONS = {
 		schema: isBoolean,
 		workspace: "defaulted",
 	},
+	workers: { schema: workersConfigSchema },
 	workspace: { schema: workspaceConfigSchema, workspace: "custom" },
 } satisfies { readonly [K in RootKey]-?: ConfigRow<K, Config[K]> };
 

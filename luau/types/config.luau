@@ -7,12 +7,12 @@
 ]=]
 
 --[=[
-	@type Backend "auto" | "open-cloud" | "studio" | "studio-cli"
+	@type Backend "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli"
 	@within JestRobloxConfig
 
 	Execution backend that runs the tests.
 ]=]
-export type Backend = "auto" | "open-cloud" | "studio" | "studio-cli"
+export type Backend = "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli"
 
 --[=[
 	@type CoverageReporter "clover" | "cobertura" | "html" | "html-spa" | "json" | "json-summary" | "lcov" | "lcovonly" | "none" | "teamcity" | "text" | "text-lcov" | "text-summary"
@@ -393,6 +393,7 @@ export type WorkspaceConfig = {
 	.placeId string? -- Open Cloud place id to publish/run against.
 	.pluginsDirectory string? -- Absolute Studio plugins folder path; also `JEST_ROBLOX_PLUGINS_DIR`.
 	.port number? -- WebSocket port for the Studio backend. Default `3001`.
+	.rEnginePath string? -- The r-engine executable. Default `"r-engine"` on `PATH`.
 	.rojoProject string? -- Path to the Rojo project file. Auto-detected when unset.
 	.rootDir string? -- Base directory for relative paths, relative to the config file.
 	.showLuau boolean? -- Include the translated Luau line in error output. Default `true`.
@@ -402,6 +403,7 @@ export type WorkspaceConfig = {
 	.timeout number? -- Deadline in ms Roblox is given to run the script. Default `300000`.
 	.universeId string? -- Open Cloud universe id that owns the place.
 	.uploadCache boolean? -- Skip the upload when the place is already uploaded. Default `true`.
+	.workers { isolate: boolean?, max: (number | string | "auto")?, [string]: never }? -- Worker count and file isolation for local emulator backends.
 	.workspace WorkspaceConfig? -- Workspace-mode knobs. Ignored outside `--workspace`.
 
 	Root-level config: runner keys plus the `test:` block.
@@ -424,6 +426,7 @@ export type Config = {
 	placeId: string?,
 	pluginsDirectory: string?,
 	port: number?,
+	rEnginePath: string?,
 	rojoProject: string?,
 	rootDir: string?,
 	showLuau: boolean?,
@@ -433,6 +436,11 @@ export type Config = {
 	timeout: number?,
 	universeId: string?,
 	uploadCache: boolean?,
+	workers: {
+		isolate: boolean?,
+		max: (number | string | "auto")?,
+		[string]: never,
+	}?,
 	workspace: WorkspaceConfig?,
 	[string]: never,
 }

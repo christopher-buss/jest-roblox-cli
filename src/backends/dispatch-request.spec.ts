@@ -145,6 +145,30 @@ describe(dispatchAsync, () => {
 		});
 	});
 
+	it.for<[Backend["kind"]]>([["r-engine"]])(
+		"should hand %s only the jobs, progress and run settings",
+		async ([kind], { expect }) => {
+			expect.assertions(1);
+
+			const { backend, runTestsAsync } = capture(kind);
+			const jobs = [job("alpha")];
+
+			await dispatchAsync(backend, {
+				bail: true,
+				jobs,
+				parallel: 2,
+				runSettings: SETTINGS,
+				vmParallel: 2,
+			});
+
+			expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith({
+				jobs,
+				progress: undefined,
+				runSettings: SETTINGS,
+			});
+		},
+	);
+
 	it.for<[Backend["kind"]]>([["studio"], ["studio-cli"]])(
 		"should hand %s the bail flag, the VM count and the run shape",
 		async ([kind], { expect }) => {

@@ -25,6 +25,8 @@ type AttributedGaps =
 			file: string;
 			/** Gaps raised inside the attribution. */
 			gaps: GapTally;
+			/** Host time the attribution spent, in milliseconds. */
+			hostMs?: number;
 			/** 1-based position of the test in its file. */
 			position: number;
 			/** Full name of the test. */
@@ -35,6 +37,8 @@ type AttributedGaps =
 			file: string;
 			/** Gaps raised inside the attribution. */
 			gaps: GapTally;
+			/** Host time the attribution spent, in milliseconds. */
+			hostMs?: number;
 			/** Absent: the gaps belong to the file. */
 			position?: undefined;
 			/** Absent: the gaps belong to the file. */

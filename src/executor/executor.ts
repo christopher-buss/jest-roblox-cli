@@ -8,6 +8,7 @@ import type {
 	RawBackendEntry,
 } from "../backends/interface.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
+import { mergeFileGroupResults } from "../results/merge-group-results.ts";
 import { buildJestArgv } from "../runner-payload/jest-argv.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TsconfigMappingCache, TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
@@ -103,6 +104,10 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 	const results = timing.profile("processResults", () => {
 		return ran.map(({ job, jobIndex, raws }) => {
 			const entries = raws.map((raw) => processOrRecoverEntry({ context, job, raw }));
+			if (entries.length > 1) {
+				return { ...mergeFileGroupResults(entries), jobIndex };
+			}
+
 			const [first] = entries;
 			return { ...first, jobIndex };
 		});
@@ -152,6 +157,11 @@ function indexRawResults(
 
 		const existing = byIndex.get(raw.jobIndex);
 		if (existing !== undefined) {
+			if (raw.fileGroup !== undefined && existing[0].fileGroup !== undefined) {
+				existing.push(raw);
+				continue;
+			}
+
 			throw new Error(
 				`Backend returned two results for job ${raw.jobIndex.toString()} (${job.displayName})`,
 			);

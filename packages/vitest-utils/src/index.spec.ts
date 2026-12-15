@@ -7,6 +7,7 @@ describe("package interface", () => {
 		expect.assertions(1);
 
 		expect(Object.keys(utilities).sort()).toStrictEqual([
+			"createFakeChild",
 			"createMemoryFileSystem",
 			"withoutWhitespace",
 		]);

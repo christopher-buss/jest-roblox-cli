@@ -29,6 +29,10 @@ export interface ProjectJob {
 	pkg?: string | undefined;
 	/** Studio-only DataModel paths that get a runtime `jest.config` stub. */
 	runtimeInjectionPaths?: Array<string> | undefined;
+	/**
+	 * Paths of the selected test files in the DataModel, in source file order.
+	 */
+	runtimeTestPaths?: Array<string> | undefined;
 	/** Test files to run for the project. */
 	testFiles: Array<string>;
 }
@@ -52,6 +56,7 @@ export interface BackendTiming {
 }
 
 export interface ProjectBackendResult {
+	blockedNotice?: string | undefined;
 	coverageData?: RawCoverageData | undefined;
 	gameOutput?: string | undefined;
 	gameOutputScope?: "batch" | undefined;
@@ -63,10 +68,21 @@ export interface ProjectBackendResult {
 
 /** One envelope entry as the backend received it, before parsing. */
 export interface RawBackendEntry {
+	/** Line the run writes after the Blocked summary. */
+	blockedNotice?: string | undefined;
 	/** Envelope entry as the task returned it. */
 	entry: EnvelopeEntry;
 	/** Game output to use when the entry carries none. */
 	fallbackGameOutput?: string | undefined;
+	/**
+	 * Present when the entry answers one File Group of a project.
+	 */
+	fileGroup?:
+		| undefined
+		| {
+				/** Number of test files assigned to this group. */
+				testFileCount: number;
+		  };
 	/** Carried from the envelope; see {@link ProjectBackendResult}. */
 	gameOutputScope?: "batch" | undefined;
 	/** Emulation gaps the entry raised. */
@@ -89,7 +105,7 @@ export interface BackendResult {
 }
 
 /** Backend that runs the tests. */
-export type BackendKind = "open-cloud" | "studio" | "studio-cli";
+export type BackendKind = "open-cloud" | "r-engine" | "studio" | "studio-cli";
 
 /**
  * Runs test jobs in one execution environment, from its own request type.

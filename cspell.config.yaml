@@ -26,6 +26,7 @@ words:
   - IMAGENAME
   - NSURL
   - NSUTF
+  - Rengine
   - absolutize
   - absolutized
   - absolutizes
@@ -132,6 +133,7 @@ words:
   - pathglob
   - pcall
   - pesde
+  - physicalcpu
   - pipefail
   - pncat
   - pnpmfile
@@ -184,6 +186,7 @@ words:
   - unbash
   - uncompiled
   - undefinedtype
+  - unemulated
   - uninvoked
   - unmappable
   - unparseable

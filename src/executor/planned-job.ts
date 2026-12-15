@@ -39,6 +39,7 @@ export function buildPlannedJob({
 	return {
 		job: {
 			...job,
+			runtimeTestPaths: planned.runtimeTestPaths,
 		},
 		project: {
 			...project,

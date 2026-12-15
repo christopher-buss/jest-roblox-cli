@@ -11,6 +11,10 @@ const PhaseTiming = require("./phase-timing")
 const ProcessCapture = require("./process-capture")
 const PromiseError = require("./promise-error")
 const Protocol = require("./protocol")
+
+const RengineProtocol = require("./r-engine-protocol")
+
+const RengineTestProgress = require("./r-engine-test-progress")
 const RunnerError = require("./runner-error")
 const RunnerResult = require("./runner-result")
 const SetupTiming = require("./setup-timing")
@@ -54,6 +58,8 @@ type Jest = {
 export type Progress = {
 	captureInstalled: boolean?,
 	phase: string,
+
+	testProgress: string?,
 }
 
 export type Outcome = {
@@ -112,6 +118,8 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	const t0 = os.clock()
 	const timingEnabled = config.runnerTiming == true
 	const budgetMs = config.runnerTimeoutMs
+
+	const testProgress = progress.testProgress
 	const runnerCoverage = config.runnerCoverage
 	const runnerPerTestCoverage = config.runnerPerTestCoverage
 
@@ -135,13 +143,17 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		config[key] = nil
 	end
 
+	config[RengineProtocol.ConfigKey] = nil
 
 	-- Before `require(Jest)`, so Jest captures the mock; all later steps sit in
 	-- the guard so the unpatches run, or the next run saves this mock as original.
 	const snapshotWrites: { [string]: string } = {}
+	const fileSnapshotWrites: { [string]: string }? = if testProgress then {} else nil
 	const t_patchSnapshot0 = os.clock()
 	const patchState = SnapshotPatch.patch(jestModule, {
 		writes = snapshotWrites,
+
+		fileWrites = fileSnapshotWrites,
 	})
 	CircusStateRelease.patch(jestModule)
 	const t_patchSnapshot = os.clock()
@@ -152,6 +164,8 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 
 	local pending: JestRun? = nil
 	local lastSeen: LastSeen.Watch? = nil
+
+	local stopTestProgress: (() -> string?)? = nil
 	local stopScheduling: (() -> string?)? = nil
 	local setupTimingState: SetupTiming.PatchState? = nil
 
@@ -191,6 +205,9 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 			perTest = runnerPerTestCoverage,
 		})
 
+		stopTestProgress = if testProgress
+			then RengineTestProgress.arm(jestModule, testProgress, fileSnapshotWrites)
+			else nil
 
 		const t_jestRunCLI0 = os.clock()
 		const runOk, result = pcall(function()
@@ -200,6 +217,11 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		end)
 		const t_jestRunCLI = os.clock()
 
+		const progressFailure = if stopTestProgress then stopTestProgress() else nil
+		stopTestProgress = nil
+		if progressFailure ~= nil then
+			error(`Test progress hook failed: {progressFailure}`, 0)
+		end
 
 		if not runOk then
 			error(result, 0)
@@ -268,7 +290,10 @@ function module.runEntry(
 ): EntryOutcome
 	const t0 = os.clock()
 	const progress: Progress = { phase = Protocol.phases.Staging }
-	const stopCapture = if hooks.capture then GameOutputCapture.start() else nil
+	const testProgress = config[RengineProtocol.ConfigKey]
+	const progressPrefix = if typeof(testProgress) == "string" then testProgress else nil
+	progress.testProgress = progressPrefix
+	const stopCapture = if hooks.capture then GameOutputCapture.start(progressPrefix) else nil
 
 	local ok: boolean, value: unknown = true, nil
 	if hooks.stage then

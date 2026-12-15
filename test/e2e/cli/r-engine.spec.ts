@@ -1,0 +1,252 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import * as path from "node:path";
+import { assert, describe, it } from "vitest";
+
+import { createFixtureSandbox, rojoOnPath, runCliAsync } from "#test/helpers/e2e/helpers.ts";
+import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
+
+const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");
+const CONFIG = "jest.r-engine.config.ts";
+const CI_CONFIG = "jest.r-engine-ci.config.ts";
+
+function resolveRenginePath(timeout: number): string {
+	return execFileSync("mise", ["which", "r-engine"], {
+		cwd: path.resolve(__dirname, "../../.."),
+		encoding: "utf-8",
+		timeout,
+		windowsHide: true,
+	}).trim();
+}
+
+function createSandbox(timeout: number): string {
+	const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
+	writeRbxtsJsProject(sandbox);
+	const configPath = path.join(sandbox, CONFIG);
+	const source = readFileSync(configPath, "utf-8");
+	writeFileSync(
+		configPath,
+		source.replace('backend: "r-engine",', () => {
+			return `backend: "r-engine",\n\trEnginePath: ${JSON.stringify(resolveRenginePath(timeout))},`;
+		}),
+	);
+	return sandbox;
+}
+
+async function runProjectAsync(project: string, timeoutMs: number) {
+	const cwd = createSandbox(timeoutMs);
+	const result = await runCliAsync(
+		[
+			"--backend",
+			"r-engine",
+			"--config",
+			CONFIG,
+			"--project",
+			project,
+			"--gameOutput",
+			"game-logs.txt",
+		],
+		{
+			cwd,
+			timeoutMs,
+		},
+	);
+	return { ...result, cwd, output: `stderr: ${result.stderr}\nstdout: ${result.stdout}` };
+}
+
+describe("r-engine backend", () => {
+	it.skipIf(!rojoOnPath()).for([
+		{ env: {}, projectTimeout: "projectTimeout: 2000,", stop: "wall-clock cap" },
+		{ env: { R_ENGINE_SCRIPT_TIMEOUT: "0.5" }, projectTimeout: "", stop: "script timeout" },
+	])(
+		"should report a non-yielding test stopped by the $stop beside a passing file",
+		async ({ env, projectTimeout }, { expect, task }) => {
+			expect.assertions(3);
+
+			const cwd = createSandbox(task.timeout);
+			const configPath = path.join(cwd, CONFIG);
+			const source = readFileSync(configPath, "utf8");
+			writeFileSync(
+				configPath,
+				source
+					.replace('"src/r-engine/gap.spec.ts"', '"src/r-engine/*.spec.ts"')
+					.replace(
+						'displayName: "live-place-r-engine",',
+						() => `displayName: "live-place-r-engine",\n${projectTimeout}`,
+					),
+			);
+			const fixturePath = path.join(cwd, "out/r-engine/gap.spec.luau");
+			const fixture = readFileSync(fixturePath, "utf8");
+			const imports = fixture.slice(0, fixture.indexOf('describe("r-engine gap"'));
+			writeFileSync(path.join(cwd, "src/r-engine/passing.spec.ts"), "");
+			writeFileSync(
+				path.join(cwd, "out/r-engine/passing.spec.luau"),
+				`${imports}
+it("passes beside the timeout", function()
+	expect(true).toBe(true)
+end)
+`,
+			);
+			writeFileSync(
+				fixturePath,
+				`${imports}
+it("spins forever", function()
+	while true do end
+end)
+`,
+			);
+			const result = await runCliAsync(
+				[
+					"--backend",
+					"r-engine",
+					"--config",
+					CONFIG,
+					"--project",
+					"live-place-r-engine",
+					"--isolate",
+				],
+				{ cwd, env, timeoutMs: task.timeout },
+			);
+			const output = result.stderr + result.stdout;
+
+			expect(result.exitCode, output).toBe(1);
+			expect(output).toContain(
+				"Last seen: ServerScriptService/PkgREngine/gap.spec > spins forever",
+			);
+			expect(output).toMatch(/Tests[^\n]*1 passed/);
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should match a stored snapshot, reject a new snapshot in CI, and write snapshots with -u",
+		async ({ expect, task }) => {
+			expect.assertions(14);
+
+			const cwd = createSandbox(task.timeout);
+			const args = [
+				"--backend",
+				"r-engine",
+				"--project",
+				"live-place-snapshots",
+				"--isolate",
+			];
+			const options = { cwd, timeoutMs: task.timeout };
+			const sourceSnapshots = path.join(cwd, "src/r-engine/snapshots/__snapshots__");
+			const outputSnapshots = path.join(cwd, "out/r-engine/snapshots/__snapshots__");
+			const sourceExisting = path.join(sourceSnapshots, "existing.spec.snap.luau");
+			const outputExisting = path.join(outputSnapshots, "existing.spec.snap.luau");
+			const sourceNew = path.join(sourceSnapshots, "new.spec.snap.luau");
+			const outputNew = path.join(outputSnapshots, "new.spec.snap.luau");
+			const original = readFileSync(sourceExisting, "utf8");
+
+			const initial = await runCliAsync(
+				[...args, "--config", CONFIG, "-t", "matches its stored snapshot"],
+				options,
+			);
+
+			expect(initial.exitCode, initial.stderr + initial.stdout).toBe(0);
+			expect(initial.stdout).toMatch(/Snapshots[^\n]*1 passed/);
+			expect(readFileSync(outputExisting, "utf8")).toBe(original);
+
+			const ci = await runCliAsync(
+				[...args, "--config", CI_CONFIG, "--formatters", "json"],
+				options,
+			);
+			const ciOutput = ci.stderr + ci.stdout;
+
+			expect(ci.exitCode, ciOutput).toBe(1);
+			expect(ciOutput).toContain("New snapshot was not written");
+			expect(existsSync(sourceNew)).toBe(false);
+			expect(existsSync(outputNew)).toBe(false);
+
+			writeFileSync(sourceExisting, original.replace("stored value", "old value"));
+			writeFileSync(outputExisting, original.replace("stored value", "old value"));
+			const updated = await runCliAsync([...args, "--config", CONFIG, "-u"], options);
+
+			expect(updated.exitCode, updated.stderr + updated.stdout).toBe(0);
+			expect(readFileSync(sourceExisting, "utf8")).toContain('"stored value"');
+			expect(readFileSync(sourceExisting, "utf8")).toContain("local exports = {}");
+			expect(readFileSync(outputExisting, "utf8")).toBe(readFileSync(sourceExisting, "utf8"));
+			expect(readFileSync(sourceNew, "utf8")).toContain('"new value"');
+			expect(readFileSync(outputNew, "utf8")).toBe(readFileSync(sourceNew, "utf8"));
+
+			expect(existsSync(path.join(cwd, ".jest-roblox/r-engine-host-timings.json"))).toBe(
+				false,
+			);
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should pass a project whose tests r-engine emulates",
+		async ({ expect, task }) => {
+			expect.assertions(2);
+
+			const result = await runProjectAsync("live-place-shared", task.timeout);
+
+			expect(result.exitCode, result.output).toBe(0);
+			expect(result.stdout, result.output).toMatch(/Tests {2}\d+ passed/);
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should write an lcov report mapped to the TypeScript source",
+		async ({ expect, task }) => {
+			expect.assertions(2);
+
+			const sandbox = createSandbox(task.timeout);
+			const result = await runCliAsync(
+				[
+					"--backend",
+					"r-engine",
+					"--config",
+					CONFIG,
+					"--project",
+					"live-place-shared",
+					"--coverage",
+				],
+				{ cwd: sandbox, timeoutMs: task.timeout },
+			);
+
+			expect(result.exitCode, `${result.stderr}\n${result.stdout}`).toBe(0);
+
+			const lcov = readFileSync(path.join(sandbox, "coverage/lcov.info"), "utf-8");
+			const example = lcov.split("end_of_record").find((record) => {
+				return /SF:[^\n]*src[/\\]shared[/\\]example\.ts\n/.test(record);
+			});
+
+			assert(example !== undefined, lcov);
+
+			expect(example).toContain("\nDA:2,1\n");
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should block tests that reach an unemulated member even when they catch the error",
+		async ({ expect, task }) => {
+			expect.assertions(7);
+
+			const result = await runProjectAsync("live-place-r-engine", task.timeout);
+
+			expect(result.exitCode, result.output).toBe(1);
+			expect(result.stderr, result.output).toContain(
+				[
+					"Blocked (2):",
+					"  src/r-engine/gap.spec.ts > r-engine gap reads a member r-engine does not emulate",
+					"    Stats.GetTotalMemoryUsageMb  1 raise",
+					"  src/r-engine/gap.spec.ts > r-engine gap catches the error from an unemulated member",
+					"    Stats.GetTotalMemoryUsageMb  1 raise",
+				].join("\n"),
+			);
+			expect(result.stderr).not.toContain("runs beside the gap");
+			expect(result.output).not.toContain("@@jest-roblox-test-progress@@");
+
+			const gameOutput = readFileSync(path.join(result.cwd, "game-logs.txt"), "utf-8");
+
+			expect(gameOutput).toContain("r-engine game log probe");
+			expect(gameOutput).not.toContain("@@jest-roblox-test-progress@@");
+			expect(result.stderr, result.output).toMatch(
+				/raise\nr-engine \d+\.\d+\.\d+ does not emulate these members\. Update r-engine, or report them at https:\/\/github\.com\/Anime-Vanguards\/r-engine\/issues\/new\/choose\.\n/,
+			);
+		},
+	);
+});
