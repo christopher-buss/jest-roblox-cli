@@ -352,6 +352,23 @@ describe("runInner orchestration", () => {
 		expect(cli.loadConfig).not.toHaveBeenCalled();
 	});
 
+	it.for([[], ["--workspace"]])(
+		"should run every test for --changed when the root config sets all %j",
+		async (mode, { expect }) => {
+			expect.assertions(2);
+
+			setupOutputSpies();
+			const cli = setupDefaults({ all: true });
+
+			await runAsync([...mode, "--changed"], cli.dependencies);
+
+			const [{ cli: runCli, config }] = cli.runJestRoblox.mock.calls[0]!;
+
+			expect(runCli.changed).toBeUndefined();
+			expect(config.passWithNoTests).toBeFalse();
+		},
+	);
+
 	it("should load config for --typecheck in SEA mode", async ({ expect }) => {
 		expect.assertions(1);
 

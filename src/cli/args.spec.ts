@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { parseArgs } from "./args.ts";
+import { applyRunSelection, parseArgs } from "./args.ts";
 
 describe(parseArgs, () => {
 	it("should return help when --help is passed", ({ expect }) => {
@@ -110,21 +110,13 @@ describe(parseArgs, () => {
 		expect(() => parseArgs(["related"])).toThrow("related needs at least one source file.");
 	});
 
-	it("should pass a related run that selects no tests", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(parseArgs(["related", "src/a.luau"]).passWithNoTests).toBeTrue();
-		expect(parseArgs(["src/a.spec.luau"]).passWithNoTests).toBeUndefined();
-	});
-
 	it("should read a bare --changed as the uncommitted changes against HEAD", ({ expect }) => {
-		expect.assertions(3);
+		expect.assertions(2);
 
 		const result = parseArgs(["--changed", "--verbose"]);
 
 		expect(result.changed).toBe("HEAD");
 		expect(result.verbose).toBeTrue();
-		expect(result.passWithNoTests).toBeTrue();
 	});
 
 	it("should read the ref after --changed", ({ expect }) => {
@@ -708,5 +700,29 @@ describe(parseArgs, () => {
 		expect.assertions(1);
 
 		expect(parseArgs(["--sourceMap"]).sourceMap).toBeTrue();
+	});
+});
+
+describe(applyRunSelection, () => {
+	it.for([
+		{ all: undefined, args: ["related", "src/a.luau"], expected: true },
+		{ all: undefined, args: ["--changed"], expected: true },
+		{ all: undefined, args: ["src/a.spec.luau"], expected: undefined },
+		{ all: true, args: ["--changed"], expected: undefined },
+		{ all: true, args: ["--changed", "--passWithNoTests"], expected: true },
+	])(
+		"should give $args with all $all a passWithNoTests of $expected",
+		({ all, args, expected }, { expect }) => {
+			expect.assertions(1);
+
+			expect(applyRunSelection(parseArgs(args), { all }).passWithNoTests).toBe(expected);
+		},
+	);
+
+	it("should drop --changed when all is set", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(applyRunSelection(parseArgs(["--changed"]), { all: true }).changed).toBeUndefined();
+		expect(applyRunSelection(parseArgs(["--changed"]), { all: false }).changed).toBe("HEAD");
 	});
 });

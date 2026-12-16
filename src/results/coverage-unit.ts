@@ -2,6 +2,7 @@ import type { CoverageReporter } from "../config/config-types.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import {
 	filterCoverageUniverse,
+	hasCoverageIncludeList,
 	narrowCoverageToFiles,
 } from "../coverage-data/coverage-universe.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
@@ -48,11 +49,7 @@ export function toCoverageUnit({
 		return { notice: `${NO_MANIFEST_NOTICE}${suffix}`, units: [] };
 	}
 
-	const universe = filterCoverageUniverse(mapCoverage({ coverageData, manifest }), {
-		ignore: settings.coveragePathIgnorePatterns,
-		include: settings.collectCoverageFrom,
-		rootDir: settings.rootDir,
-	});
+	const universe = mapUniverse({ coverageData, manifest, mapCoverage, settings });
 	return {
 		units: [
 			{
@@ -67,4 +64,44 @@ export function toCoverageUnit({
 			},
 		],
 	};
+}
+
+function reportedManifest({
+	coverageData,
+	include,
+	manifest,
+}: {
+	coverageData: RawCoverageData;
+	include: Array<string> | undefined;
+	manifest: CoverageManifest;
+}): CoverageManifest {
+	if (hasCoverageIncludeList(include)) {
+		return manifest;
+	}
+
+	return {
+		...manifest,
+		files: Object.fromEntries(
+			Object.entries(manifest.files).filter(([fileKey]) => fileKey in coverageData),
+		),
+	};
+}
+
+function mapUniverse({
+	coverageData,
+	manifest,
+	mapCoverage,
+	settings,
+}: Pick<CoverageUnitInput, "mapCoverage" | "settings"> & {
+	coverageData: RawCoverageData;
+	manifest: CoverageManifest;
+}): ReturnType<CoverageMapper> {
+	const include = settings.collectCoverageFrom;
+	return filterCoverageUniverse(
+		mapCoverage({
+			coverageData,
+			manifest: reportedManifest({ coverageData, include, manifest }),
+		}),
+		{ ignore: settings.coveragePathIgnorePatterns, include, rootDir: settings.rootDir },
+	);
 }

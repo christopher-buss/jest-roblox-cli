@@ -9,6 +9,7 @@ const Protocol = require("./protocol")
 
 export type CoverageState = {
 	hits: PerTestCoverage.HitTable?,
+	inherited: { [string]: true }?,
 	perTest: PerTestCoverage.Installation?,
 }
 
@@ -167,6 +168,46 @@ function module.noteAbandon(watch: LastSeen.Watch?): string
 	return note
 end
 
+const function hasHits(counts: { [number]: unknown }): boolean
+	for _, count in counts do
+		if
+			if type(count) == "table" then hasHits(count :: { [number]: unknown }) else count ~= 0
+		then
+			return true
+		end
+	end
+
+	return false
+end
+
+const function reportedHits(
+	hits: PerTestCoverage.HitTable,
+	inherited: { [string]: true }?
+): PerTestCoverage.HitTable
+	if inherited == nil then
+		return hits
+	end
+
+	const reported: PerTestCoverage.HitTable = {}
+	for fileKey, file in hits do
+		if not inherited[fileKey] or hasHits(file :: { [number]: unknown }) then
+			reported[fileKey] = file
+		end
+	end
+
+	return reported
+end
+
+const function zeroCounts(counts: { [number]: unknown })
+	for index, count in counts do
+		if type(count) == "table" then
+			zeroCounts(count :: { [number]: unknown })
+		else
+			counts[index] = 0
+		end
+	end
+end
+
 -- Call immediately before `Jest.runCLI`: it resets the global probe sink.
 function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions): CoverageState
 	-- Before the early return: the hook patch outlives the run that armed it.
@@ -176,11 +217,21 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 		return {}
 	end
 
-	const hits: PerTestCoverage.HitTable = {}
+	const existing = _G[Protocol.coverage.global]
+	const hits: PerTestCoverage.HitTable = if type(existing) == "table" then existing else {}
+	const inherited: { [string]: true } = {}
+	for fileKey, file in hits :: { [string]: { [string]: { [number]: unknown } } } do
+		inherited[fileKey] = true
+		for _, bucket in file do
+			zeroCounts(bucket)
+		end
+	end
+
 	_G[Protocol.coverage.global] = hits
 
 	return {
 		hits = hits,
+		inherited = inherited,
 		perTest = if options.perTest then armPerTestCoverage(jestModule, hits) else nil,
 	}
 end
@@ -191,7 +242,7 @@ function module.build(value: unknown, dimensions: Dimensions): Payload
 	const coverage = dimensions.coverage
 	const hits = if coverage then coverage.hits else nil
 	if hits ~= nil then
-		runner.coverage = hits
+		runner.coverage = reportedHits(hits, (coverage :: CoverageState).inherited)
 
 		-- Raised here: a throw inside jest's per-file setup fails one file only.
 		const perTest = (coverage :: CoverageState).perTest

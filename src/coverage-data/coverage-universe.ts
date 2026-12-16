@@ -19,6 +19,14 @@ export interface CoverageUniverseFilter {
 	rootDir?: string | undefined;
 }
 
+const ENTRY_SCRIPT_EXCLUDES = ["!**/*.client.*", "!**/*.server.*"];
+
+export function hasCoverageIncludeList(
+	include: ReadonlyArray<string> | undefined,
+): include is Array<string> {
+	return include !== undefined && include.length > 0;
+}
+
 export function resolveUniverseAnchor(rootDirectory?: string): PosixRoot {
 	// The instrument-time digest must call this; do not copy it. Not
 	// `path.resolve`: off Linux it reads `D:/...` as relative.
@@ -37,7 +45,7 @@ export function coverageKeyOf(filePath: string, base: string): string {
 export function createCoverageUniverseMatcher(
 	filter: CoverageUniverseFilter,
 ): (filePath: string) => boolean {
-	const include = filter.include ?? ["!**/*.client.*", "!**/*.server.*"];
+	const include = hasCoverageIncludeList(filter.include) ? filter.include : ENTRY_SCRIPT_EXCLUDES;
 
 	const includePatterns = include.filter((pattern) => !pattern.startsWith("!"));
 	const excludePatterns = include
@@ -69,10 +77,6 @@ export function filterCoverageUniverse<T>(
 	mapped: { files: Record<string, T> },
 	filter: CoverageUniverseFilter,
 ): { files: Record<string, T> } {
-	if (filter.include?.length === 0 && (filter.ignore ?? []).length === 0) {
-		return mapped;
-	}
-
 	const isInUniverse = createCoverageUniverseMatcher(filter);
 	const filtered = Object.fromEntries(
 		Object.entries(mapped.files).filter(([filePath]) => isInUniverse(filePath)),

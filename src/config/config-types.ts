@@ -139,7 +139,7 @@ export type ProjectEntry = InlineProjectConfig | string;
 
 /** Jest-passthrough keys valid only at root `test:` (not per-project). */
 export interface GlobalTestConfig extends SharedTestConfig {
-	/** Report coverage for untested files too. Default `false`. */
+	/** Run every test: turns off `--changed`. Default `false`. */
 	all?: boolean;
 	/** Stop the run after `n` failing test suites. Default `0`. */
 	bail?: boolean | number;
@@ -151,7 +151,11 @@ export interface GlobalTestConfig extends SharedTestConfig {
 	clearCache?: boolean;
 	/** Collect code coverage during the run. Default `false`. */
 	collectCoverage?: boolean;
-	/** Globs selecting which source files coverage is collected from. */
+	/**
+	 * Globs of the source files the coverage report holds, used as written. A
+	 * matching file no test loads reports 0%. Unset or empty: the files the run
+	 * loaded, minus `.client` and `.server` scripts.
+	 */
 	collectCoverageFrom?: Array<string>;
 	/** Alias for `collectCoverage`. */
 	coverage?: boolean;

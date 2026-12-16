@@ -338,7 +338,7 @@ const Jest = {
 					fail("the abandoned package was resumed")
 				end
 
-				_G.__jest_roblox_cov[`Packages/{pkg}`] = { 1 }
+				_G.__jest_roblox_cov[`Packages/{pkg}`] = { s = { 1 } }
 				if liveRecords ~= nil then
 					table.insert(liveRecords, {
 						delta = { [`Packages/{pkg}`] = { 1 } },
@@ -760,6 +760,10 @@ const function testPerTestCoverageIsPerPackage()
 
 	check(#first == 1 and first[1].testCaseId == "covers a", "T11: a records only its own test")
 	check(#second == 1 and second[1].testCaseId == "covers b", "T11: b records only its own test")
+	check(
+		runnerFieldsOf(results[2]).coverage["Packages/a"] == nil,
+		"T11: b's coverage omits the files only a loaded"
+	)
 end
 
 const function testRunnerFlagsAreStripped()

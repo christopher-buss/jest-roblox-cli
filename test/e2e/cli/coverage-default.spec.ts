@@ -19,10 +19,11 @@ const reportSchema = type({ "[string]": { s: "Record<string, number>" } });
 
 describe.skipIf(!rojoOnPath())("single-mode coverage default", () => {
 	it.for<{ collectCoverageFrom: Array<string> | undefined; expected: Array<string> }>([
-		{ collectCoverageFrom: undefined, expected: ["selected.luau", "untested.luau"] },
+		{ collectCoverageFrom: undefined, expected: ["selected.luau"] },
+		{ collectCoverageFrom: ["src/*.luau"], expected: ["selected.luau", "untested.luau"] },
 		{ collectCoverageFrom: ["src/selected.luau"], expected: ["selected.luau"] },
 	])(
-		"should report zero-hit sources within $collectCoverageFrom",
+		"should report the loaded sources, plus unloaded ones within $collectCoverageFrom",
 		{ timeout: RUN_TIMEOUT_MS },
 		async ({ collectCoverageFrom, expected }, { expect }) => {
 			expect.assertions(3);

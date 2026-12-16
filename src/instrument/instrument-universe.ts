@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { CoverageUniverseFilter } from "../coverage-data/coverage-universe.ts";
 import {
 	createCoverageUniverseMatcher,
+	hasCoverageIncludeList,
 	resolveUniverseAnchor,
 } from "../coverage-data/coverage-universe.ts";
 import { resolveSourcePath } from "../coverage-data/source-path.ts";
@@ -23,11 +24,11 @@ export function createInstrumentUniverse(
 	filter: CoverageUniverseFilter,
 	fileSystem: FileSystem,
 ): InstrumentUniverse | undefined {
-	if (filter.include?.length === 0) {
+	const { include } = filter;
+	if (!hasCoverageIncludeList(include)) {
 		return undefined;
 	}
 
-	const { include } = filter;
 	const ignore = filter.ignore ?? [];
 	const anchor = resolveUniverseAnchor(filter.rootDir);
 	const isInUniverse = createCoverageUniverseMatcher(filter);
@@ -35,7 +36,7 @@ export function createInstrumentUniverse(
 
 	return {
 		digest: hashString(
-			JSON.stringify({ anchor, ignore: ignore.toSorted(), include: include?.toSorted() }),
+			JSON.stringify({ anchor, ignore: ignore.toSorted(), include: include.toSorted() }),
 		),
 		includes: (luauPath) => {
 			const wasDecided = decided.get(luauPath);

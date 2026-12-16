@@ -8,7 +8,7 @@ import { toCoverageUnit } from "./coverage-unit.ts";
 
 type CoverageUnitSettings = Parameters<typeof toCoverageUnit>[0]["settings"];
 
-const MANIFEST = fromAny<CoverageManifest, unknown>({});
+const MANIFEST = fromPartial<CoverageManifest>({ files: {} });
 
 const SETTINGS = {
 	coverageDirectory: "/pkg/coverage",
@@ -70,6 +70,54 @@ describe(toCoverageUnit, () => {
 		});
 
 		expect(Object.keys(coverage.units[0]!.universe.files)).toStrictEqual(["/pkg/src/a.ts"]);
+	});
+
+	it.for([
+		{ collectCoverageFrom: undefined, expected: ["src/loaded.luau"] },
+		{ collectCoverageFrom: [], expected: ["src/loaded.luau"] },
+		{ collectCoverageFrom: ["src/**"], expected: ["src/loaded.luau", "src/unloaded.luau"] },
+	])(
+		"should map the right files when collectCoverageFrom is $collectCoverageFrom",
+		({ collectCoverageFrom, expected }, { expect }) => {
+			expect.assertions(1);
+
+			const mapCoverage = mapperOver([]);
+			toCoverageUnit({
+				coverageData: { "src/loaded.luau": { s: { 1: 1 } } },
+				manifest: fromPartial<CoverageManifest>({
+					files: {
+						"src/loaded.luau": fromAny({ key: "loaded" }),
+						"src/unloaded.luau": fromAny({ key: "unloaded" }),
+					},
+				}),
+				mapCoverage,
+				settings: { ...SETTINGS, collectCoverageFrom },
+			});
+
+			expect(Object.keys(mapCoverage.mock.calls[0]![0].manifest.files)).toStrictEqual(
+				expected,
+			);
+		},
+	);
+
+	it("should give the same report for an unset and an empty collectCoverageFrom", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		function reportWith(collectCoverageFrom: Array<string> | undefined) {
+			return toCoverageUnit({
+				coverageData: fromAny({}),
+				manifest: MANIFEST,
+				mapCoverage: mapperOver(["/pkg/src/a.luau", "/pkg/src/start.client.luau"]),
+				settings: { ...SETTINGS, collectCoverageFrom },
+			});
+		}
+
+		const unset = reportWith(undefined);
+
+		expect(reportWith([])).toStrictEqual(unset);
+		expect(Object.keys(unset.units[0]!.universe.files)).toStrictEqual(["/pkg/src/a.luau"]);
 	});
 
 	it("should drop files matching an ignore pattern", ({ expect }) => {

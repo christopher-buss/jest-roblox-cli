@@ -439,9 +439,9 @@ function readCoverageManifestFile(volume: MemoryVolume, filePath: string): Writt
 
 describe(prepareCoverageAsync, () => {
 	it.for([
-		{ collectCoverageFrom: undefined, expected: ["init.luau"] },
+		{ collectCoverageFrom: ["!**/*.client.*", "!**/*.server.*"], expected: ["init.luau"] },
 		{
-			collectCoverageFrom: ["**/*"],
+			collectCoverageFrom: undefined,
 			expected: ["init.luau", "start.client.luau", "start.server.lua"],
 		},
 	])(

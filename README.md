@@ -297,10 +297,12 @@ Turn on coverage with `--coverage` or `test.collectCoverage`. The CLI adds
 probes to a copy of your compiled Luau, builds a separate place from it, and
 maps the hit counts back to your source files.
 
-Every file that `collectCoverageFrom` selects (by default, every file under your
-compiled Luau folders) is in the report. A source file with no test shows 0% and
-fails `coverageThreshold`. To leave out part of a file, put `-- cov ignore next`
-(`// cov ignore next` in TypeScript) above a statement.
+With no `collectCoverageFrom` (or an empty list), the report holds only the
+files your tests loaded, minus `.client` and `.server` scripts. Set
+`collectCoverageFrom` to report every matching file, with no implicit exclusion:
+a matching file that no test loads shows 0% and fails `coverageThreshold`. To
+leave out part of a file, put `-- cov ignore next` (`// cov ignore next` in
+TypeScript) above a statement.
 
 For `OUTPUT_SIZE_LIMIT_EXCEEDED` on Open Cloud and other details, see
 [coverage](skills/jest-roblox-cli/references/coverage.md).

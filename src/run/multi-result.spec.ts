@@ -1,4 +1,4 @@
-import { fromAny } from "@total-typescript/shoehorn";
+import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
 import { describe, it, vi } from "vitest";
@@ -122,7 +122,7 @@ describe(buildMultiRunResult, () => {
 	});
 });
 
-const MANIFEST = fromAny<CoverageManifest, unknown>({});
+const MANIFEST = fromPartial<CoverageManifest>({ files: {} });
 const UNIVERSE = fromAny<MappedCoverageResult, unknown>({ files: {} });
 
 function coverageConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {

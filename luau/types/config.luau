@@ -226,7 +226,7 @@ export type InlineProjectConfig = {
 --[=[
 	@interface GlobalTestConfig
 	@within JestRobloxConfig
-	.all boolean? -- Report coverage for untested files too. Default `false`.
+	.all boolean? -- Run every test: turns off `--changed`. Default `false`.
 	.automock boolean? -- Automatically mock every required module. Default `false`.
 	.bail (number | boolean)? -- Stop the run after `n` failing test suites. Default `0`.
 	.changedSince string? -- Run only tests affected by files changed since the given git ref.
@@ -234,7 +234,7 @@ export type InlineProjectConfig = {
 	.clearCache boolean? -- Clear Jest's transform cache before running, then exit.
 	.clearMocks boolean? -- Clear every mock before each test. Default `false`.
 	.collectCoverage boolean? -- Collect code coverage during the run. Default `false`.
-	.collectCoverageFrom ({ string } | ((below: { string }) -> { string }))? -- Globs selecting which source files coverage is collected from.
+	.collectCoverageFrom ({ string } | ((below: { string }) -> { string }))? -- Globs of the source files the coverage report holds, used as written. A matching file no test loads reports 0%. Unset or empty: the files the run loaded, minus `.client` and `.server` scripts.
 	.coverage boolean? -- Alias for `collectCoverage`.
 	.coverageCopyIgnorePatterns ({ string } | ((below: { string }) -> { string }))? -- Globs for files a coverage run does not copy into the place. Joins the default list. Use a function to remove a default item.
 	.coverageDirectory string? -- Directory coverage reports are written to. Default `"coverage"`.

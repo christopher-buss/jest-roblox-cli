@@ -1,7 +1,7 @@
 import * as os from "node:os";
 import process from "node:process";
 
-import { parseArgs } from "./cli/args.ts";
+import { applyRunSelection, parseArgs } from "./cli/args.ts";
 import { printError } from "./cli/errors.ts";
 import { renderHelp } from "./cli/help.ts";
 import { ConfigError } from "./config/errors.ts";
@@ -175,19 +175,19 @@ async function runInnerAsync(
 	args: Array<string>,
 	dependencies: ResolvedCliDependencies,
 ): Promise<number> {
-	const cli = parseArgs(args);
+	const parsed = parseArgs(args);
 
-	if (cli.help === true) {
+	if (parsed.help === true) {
 		console.log(renderHelp());
 		return 0;
 	}
 
-	if (cli.version === true) {
+	if (parsed.version === true) {
 		console.log(VERSION);
 		return 0;
 	}
 
-	if (cli.files?.[0] === SETUP_COMMAND) {
+	if (parsed.files?.[0] === SETUP_COMMAND) {
 		return runSetupCommand(dependencies);
 	}
 
@@ -195,10 +195,11 @@ async function runInnerAsync(
 	printAliasVersionWarning(fileSystem);
 
 	const loadedConfig = await dependencies.loadConfig({
-		configPath: cli.config,
-		cwd: cli.workspaceRoot,
+		configPath: parsed.config,
+		cwd: parsed.workspaceRoot,
 		fileSystem,
 	});
+	const cli = applyRunSelection(parsed, loadedConfig);
 	const config = mergeCliWithConfig(cli, loadedConfig);
 
 	return runLoggedAsync({ cli, config, dependencies });

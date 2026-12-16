@@ -114,7 +114,7 @@ const GLOBAL_ONLY_OPTIONS = {
 	collectCoverageFrom: {
 		cli: {
 			name: "collectCoverageFrom",
-			help: "Globs for files to include in coverage",
+			help: "Globs of files to report, loaded or not (default: loaded files)",
 			multiple: true,
 			section: "Coverage",
 			value: "<glob>",

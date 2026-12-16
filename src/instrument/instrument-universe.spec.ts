@@ -51,33 +51,14 @@ function writeCompiled(
 }
 
 describe(createInstrumentUniverse, () => {
-	it("should leave an explicitly empty include unrestricted", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(
-			createInstrumentUniverse({ include: [] }, createMemoryFileSystem().fileSystem),
-		).toBeUndefined();
-	});
-
-	it.for([{}, { ignore: [] }, { ignore: ["**/generated/**"] }])(
-		"should exclude scripts from the default instrumentation universe %j",
+	it.for([{}, { include: [] }, { ignore: ["**/generated/**"] }])(
+		"should leave instrumentation unrestricted without an include list %j",
 		(filter, { expect }) => {
 			expect.assertions(1);
 
-			const { fileSystem, volume } = createMemoryFileSystem();
-			const files = ["out/main.luau", "out/start.client.luau", "out/init.server.lua"].map(
-				(luauRelative) => writeCompiled(volume, { luauRelative }),
-			);
-			files.push(
-				writeCompiled(volume, {
-					luauRelative: "out/mapped.luau",
-					sources: [under("src/start.client.ts")],
-				}),
-			);
-
-			expect(files.filter(universeFor(fileSystem, filter).includes)).toStrictEqual([
-				files[0]!,
-			]);
+			expect(
+				createInstrumentUniverse(filter, createMemoryFileSystem().fileSystem),
+			).toBeUndefined();
 		},
 	);
 

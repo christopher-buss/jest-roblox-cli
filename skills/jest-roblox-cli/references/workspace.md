@@ -76,8 +76,8 @@ warns.
 
 A package's `collectCoverageFrom` resolves against the package directory: write
 `src/**/*.ts`, not `packages/foo/src/**/*.ts` (that matches nothing and passes
-the threshold vacuously). A package with no `collectCoverageFrom` reports on,
-and probes, everything under its `luauRoots`.
+the threshold vacuously). A package with no `collectCoverageFrom` reports on the
+files its tests loaded, and probes everything under its `luauRoots`.
 
 ## Output files
 

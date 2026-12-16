@@ -66,10 +66,17 @@ const config = {
 The universe is the set of files that the report lists and the threshold judges.
 `collectCoverageFrom` and `coveragePathIgnorePatterns` narrow it.
 
-With no `collectCoverageFrom`, the universe is every file under the Luau roots,
-minus `coveragePathIgnorePatterns` and `*.client.*` / `*.server.*` scripts.
-Roblox cannot require those scripts. An explicit `collectCoverageFrom` drops
-that exclusion.
+With no `collectCoverageFrom` (or an empty list), the universe is the files the
+run loaded, minus `*.client.*` / `*.server.*` scripts and
+`coveragePathIgnorePatterns`. A file that no test loads is not in the report and
+does not count against `coverageThreshold`. This matches Jest and Vitest.
+
+With a non-empty `collectCoverageFrom`, the universe is every file that matches
+it, minus `coveragePathIgnorePatterns`. A matching file that no test loads shows
+0% and counts against `coverageThreshold`. The globs apply as given, with no
+implicit exclusion: to leave out `*.client.*` / `*.server.*` scripts, which
+Roblox cannot require, add `"!**/*.client.*"` and `"!**/*.server.*"`. A list of
+only `!` patterns selects every file except those.
 
 `coveragePathIgnorePatterns` matches the **TypeScript source path** with
 substring semantics (Jest-style), so a file-level glob like `**/index.ts`
@@ -84,9 +91,8 @@ tree can spend most of that budget on files no report asks about. Narrowing
 `collectCoverageFrom` is the lever; `luauRoots` and `coveragePathIgnorePatterns`
 cut whole roots the same way.
 
-A multi-project run with no `collectCoverageFrom` derives the universe from each
-project's `include` globs. Paths anchor on the invocation directory. Workspace
-mode differs; see [workspace](workspace.md#coverage).
+Paths anchor on `rootDir`. Workspace mode applies the same rule per package; see
+[workspace](workspace.md#coverage).
 
 <!-- prettier-ignore -->
 > [!WARNING]

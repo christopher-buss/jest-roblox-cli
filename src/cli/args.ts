@@ -35,6 +35,18 @@ const PARSE_OPTIONS: Record<string, ParseArgsOptionDescriptor> = Object.fromEntr
 	}),
 );
 
+export function applyRunSelection(
+	cli: CliOptions,
+	{ all }: { all?: boolean | undefined },
+): CliOptions {
+	const selected = all === true ? { ...cli, changed: undefined } : cli;
+	if (selected.related === undefined && selected.changed === undefined) {
+		return selected;
+	}
+
+	return { ...selected, passWithNoTests: selected.passWithNoTests ?? true };
+}
+
 export function parseArgs(args: Array<string>): CliOptions {
 	const { positionals, values } = nodeParseArgs({
 		allowPositionals: true,
@@ -116,9 +128,5 @@ function applySelectionOptions(options: CliOptions, positionals: Array<string>):
 
 	if (options.changed?.startsWith("-") === true) {
 		throw new Error(`Invalid --changed ref "${options.changed}".`);
-	}
-
-	if (options.related !== undefined || options.changed !== undefined) {
-		options.passWithNoTests ??= true;
 	}
 }

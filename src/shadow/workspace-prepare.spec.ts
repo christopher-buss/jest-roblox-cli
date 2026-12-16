@@ -288,9 +288,9 @@ const it = baseIt.extend(
 
 describe(prepareWorkspaceCoverage, () => {
 	it.for([
-		{ collectCoverageFrom: undefined, expected: ["init.luau"] },
+		{ collectCoverageFrom: ["!**/*.client.*", "!**/*.server.*"], expected: ["init.luau"] },
 		{
-			collectCoverageFrom: ["**/*"],
+			collectCoverageFrom: undefined,
 			expected: ["init.luau", "start.client.luau", "start.server.lua"],
 		},
 	])(

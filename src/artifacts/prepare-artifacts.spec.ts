@@ -223,7 +223,7 @@ function seed(manifest: CoverageManifest | undefined, options: SeedOptions = {})
 				coveragePlace: COVERAGE_PLACE,
 				files: { "out/init.luau": { sourceHash: "h" } },
 				instrumentMs: 0,
-				manifest: { generatedAt: "2026-06-07T00:00:00.000Z" },
+				manifest: { files: {}, generatedAt: "2026-06-07T00:00:00.000Z" },
 				placeFile: COVERAGE_PLACE.path,
 				rebuilt: true,
 				stagingMs: 0,

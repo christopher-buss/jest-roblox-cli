@@ -38,6 +38,14 @@ const CONFIG_WITH_THRESHOLD = [
 	"",
 ].join("\n");
 
+const CONFIG_WITH_UNIVERSE = [
+	"return {",
+	'\tplaceFile = "game.rbxl",',
+	'\ttest = { collectCoverageFrom = { "src/**" }, coverageThreshold = { statements = 100 } },',
+	"}",
+	"",
+].join("\n");
+
 interface ChangedRun {
 	exitCode: number;
 	patterns: Array<string>;
@@ -191,11 +199,11 @@ describe.skipIf(!rojoOnPath())("--changed", () => {
 	);
 
 	it(
-		"should gate every source file on a full run",
+		"should gate every collectCoverageFrom file on a full run",
 		async ({ expect }) => {
 			expect.assertions(2);
 
-			const repository = createChangedRepository(CONFIG_WITH_THRESHOLD);
+			const repository = createChangedRepository(CONFIG_WITH_UNIVERSE);
 
 			const run = await runWithLeafHitsAsync(repository.sandbox, { args: [], leafHits: 1 });
 

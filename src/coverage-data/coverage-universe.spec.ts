@@ -65,15 +65,15 @@ describe(coverageIgnoreMatcher, () => {
 });
 
 describe(filterCoverageUniverse, () => {
-	it("should apply ignores with an explicitly unrestricted include", ({ expect }) => {
+	it("should apply ignores with an empty include", ({ expect }) => {
 		expect.assertions(1);
 
-		const filtered = filterCoverageUniverse(resultFor("src/a.client.ts", "src/ignored.ts"), {
-			ignore: ["**/ignored.ts"],
-			include: [],
-		});
+		const filtered = filterCoverageUniverse(
+			resultFor("src/a.ts", "src/a.client.ts", "src/ignored.ts"),
+			{ ignore: ["**/ignored.ts"], include: [] },
+		);
 
-		expect(keys(filtered)).toStrictEqual(["src/a.client.ts"]);
+		expect(keys(filtered)).toStrictEqual(["src/a.ts"]);
 	});
 
 	it("should drop a file matching an ignore pattern", ({ expect }) => {
@@ -164,13 +164,19 @@ describe(filterCoverageUniverse, () => {
 		expect(keys(filtered)).toStrictEqual([]);
 	});
 
-	it("should hand back the same result when the filter selects nothing", ({ expect }) => {
-		expect.assertions(1);
+	it.for([undefined, []])(
+		"should drop only entry scripts when the include list is %j",
+		(include, { expect }) => {
+			expect.assertions(1);
 
-		const result = resultFor("src/a.ts", "lib/b.ts");
+			const filtered = filterCoverageUniverse(
+				resultFor("src/a.ts", "src/a.client.ts", "src/b.server.luau"),
+				{ include },
+			);
 
-		expect(filterCoverageUniverse(result, { include: [] })).toBe(result);
-	});
+			expect(keys(filtered)).toStrictEqual(["src/a.ts"]);
+		},
+	);
 
 	it("should drop files matching a negated include glob", ({ expect }) => {
 		expect.assertions(1);
@@ -339,7 +345,7 @@ describe(createCoverageUniverseMatcher, () => {
 		},
 	);
 
-	it.for([[], ["**/*"], ["!**/generated/**"]])(
+	it.for([["**/*"], ["!**/generated/**"]])(
 		"should let explicit include globs select scripts %j",
 		(include, { expect }) => {
 			expect.assertions(2);

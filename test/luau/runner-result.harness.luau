@@ -232,7 +232,8 @@ const function testCoverageAttachesTheSink()
 	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(payload.runner ~= nil, "T2: coverage populates the runner key")
-	check(payload.runner.coverage == armed, "T2: the sink this run armed is attached")
+	check(armed ~= nil, "T2: the run arms a sink")
+	check(payload.runner.coverage["Foo/later"] == nil, "T2: the sink this run armed is attached")
 	check(next(payload.runner.coverage) == nil, "T2: an untouched sink stays empty")
 end
 
@@ -249,10 +250,44 @@ end
 
 const function testBeginCoverageResetsTheSink()
 	reset()
-	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
 	RunnerResult.beginCoverage(JestModule, { coverage = true })
 
-	check(next(_G.__jest_roblox_cov) == nil, "T4: the sink starts empty")
+	check(next(_G.__jest_roblox_cov) == nil, "T4: a fresh sink starts empty")
+end
+
+const function testBeginCoverageZeroesLoadedFiles()
+	reset()
+	const statements = { 3, 0 }
+	const branches = { { 1, 4 } }
+	_G.__jest_roblox_cov = { ["Foo/bar"] = { b = branches, f = { 2 }, s = statements } }
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
+	const hits = state.hits :: { [string]: { b: { { number } }, f: { number }, s: { number } } }
+	const entry = hits["Foo/bar"]
+
+	check(entry ~= nil, "T4b: a file loaded before the run stays in the sink")
+	check(entry.s == statements, "T4b: its cached module still writes into the sink")
+	check(statements[1] == 0 and statements[2] == 0, "T4b: statement hits reset")
+	check(entry.f[1] == 0, "T4b: function hits reset")
+	check(branches[1][1] == 0 and branches[1][2] == 0, "T4b: branch hits reset")
+end
+
+const function testBuildOmitsFilesThisRunDidNotHit()
+	reset()
+	_G.__jest_roblox_cov = {
+		["Foo/stale"] = { b = { { 2, 0 } }, f = { 1 }, s = { 5 } },
+		["Foo/cached"] = { b = {}, f = { 1 }, s = { 3, 1 } },
+	}
+	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
+	const hits = state.hits :: { [string]: { s: { number } } }
+	hits["Foo/cached"].s[2] = 1
+	hits["Foo/new"] = { s = { 0 } }
+	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
+	const coverage = payload.runner.coverage
+
+	check(coverage["Foo/stale"] == nil, "T4c: a file loaded before the run and not hit is omitted")
+	check(coverage["Foo/cached"] ~= nil, "T4c: a file loaded before the run and hit is kept")
+	check(coverage["Foo/new"] ~= nil, "T4c: a file loaded during the run is kept")
+	check(hits["Foo/stale"] ~= nil, "T4c: the sink keeps the omitted file for later runs")
 end
 
 const function testPerTestCoverageAttaches()
@@ -449,6 +484,8 @@ testAbandonNoteIsFiledAndReturned()
 testCoverageAttachesTheSink()
 testCoverageOffAttachesNothing()
 testBeginCoverageResetsTheSink()
+testBeginCoverageZeroesLoadedFiles()
+testBuildOmitsFilesThisRunDidNotHit()
 testPerTestCoverageAttaches()
 testPerTestCoverageResolvesCircusState()
 testPerTestCoverageAbsentCases()

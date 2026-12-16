@@ -51,7 +51,7 @@ a project. A field marked "project only" is valid only inside a project.
 
 | Field                    | Purpose                                                                        | Default                              |
 | ------------------------ | ------------------------------------------------------------------------------ | ------------------------------------ |
-| `all`                    | Report coverage for files with no test too (root only)                         | `false`                              |
+| `all`                    | Run every test; turns off `--changed` (root only)                              | `false`                              |
 | `automock`               | Mock every required module                                                     | `false`                              |
 | `bail`                   | Stop after `n` failed test files (root only)                                   | `0`                                  |
 | `changedSince`           | Run only the tests that files changed since this git ref affect (root only)    | -                                    |
@@ -125,16 +125,16 @@ out, and the run exits with code 1.
 
 Put these under `test: { ... }`. They are valid only at the root `test:`.
 
-| Field                        | Purpose                                                                                 | Default                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `collectCoverage`            | Turn on coverage                                                                        | `false`                                       |
-| `collectCoverageFrom`        | Globs of the files to include in coverage                                               | -                                             |
-| `coverage`                   | Same as `collectCoverage`                                                               | -                                             |
-| `coverageCopyIgnorePatterns` | Globs of files that a coverage run does not copy into the place. Joins the default list | `**/*.d.ts`, `**/*.d.ts.map`, `**/*.luau.map` |
-| `coverageDirectory`          | Output folder                                                                           | `"coverage"`                                  |
-| `coveragePathIgnorePatterns` | Globs to exclude from coverage. Joins the default list                                  | test files, node_modules, rbxts_include       |
-| `coverageReporters`          | Istanbul reporter list                                                                  | `["text", "lcov"]`                            |
-| `coverageThreshold`          | Min percentages (branches, functions, lines, statements). The run fails below one       | -                                             |
+| Field                        | Purpose                                                                                                             | Default                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `collectCoverage`            | Turn on coverage                                                                                                    | `false`                                       |
+| `collectCoverageFrom`        | Globs of the files to report on, loaded or not. Unset or empty: the loaded files, minus `.client`/`.server` scripts | -                                             |
+| `coverage`                   | Same as `collectCoverage`                                                                                           | -                                             |
+| `coverageCopyIgnorePatterns` | Globs of files that a coverage run does not copy into the place. Joins the default list                             | `**/*.d.ts`, `**/*.d.ts.map`, `**/*.luau.map` |
+| `coverageDirectory`          | Output folder                                                                                                       | `"coverage"`                                  |
+| `coveragePathIgnorePatterns` | Globs to exclude from coverage. Joins the default list                                                              | test files, node_modules, rbxts_include       |
+| `coverageReporters`          | Istanbul reporter list                                                                                              | `["text", "lcov"]`                            |
+| `coverageThreshold`          | Min percentages (branches, functions, lines, statements). The run fails below one                                   | -                                             |
 
 ## Extending Defaults
 
