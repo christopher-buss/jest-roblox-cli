@@ -147,7 +147,7 @@ describe(dispatchJobsAsync, () => {
 	it("should give each static bucket's entries their job index and task game output", async ({
 		expect,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const stub = createExecuteStub(
 			stepExecute([
@@ -156,7 +156,7 @@ describe(dispatchJobsAsync, () => {
 			]),
 		);
 
-		const { rawResults } = await dispatchAsync(stub, {
+		const { rawResults, slots, taskJobs } = await dispatchAsync(stub, {
 			jobs: [job("alpha"), job("beta"), job("gamma")],
 			parallel: 2,
 		});
@@ -168,6 +168,7 @@ describe(dispatchJobsAsync, () => {
 			[2, "first"],
 			[1, "second"],
 		]);
+		expect({ slots, taskJobs }).toStrictEqual({ slots: 2, taskJobs: [[0, 2], [1]] });
 		expect(
 			stub.executeCalls.map(({ script }) => script.match(/"runnerJobIndex":\d+/g)),
 		).toStrictEqual([['"runnerJobIndex":0', '"runnerJobIndex":2'], ['"runnerJobIndex":1']]);
@@ -195,6 +196,25 @@ describe(dispatchJobsAsync, () => {
 
 		expect(stub.executeCalls.map((call) => call.script)).toStrictEqual(["stealing-script"]);
 		expect(rawResults).toHaveLength(1);
+	});
+
+	it("should count a stealing relaunch as another task in the same pool", async ({ expect }) => {
+		expect.assertions(1);
+
+		const stub = createExecuteStub(
+			stepExecute([
+				() => scriptResult(envelope([packageEntry("alpha")], { deferred: true })),
+				() => scriptResult(envelope([packageEntry("beta")])),
+				() => scriptResult(envelope([packageEntry("gamma")])),
+			]),
+		);
+		const result = await dispatchAsync(stub, {
+			jobs: [workspaceJob("alpha"), workspaceJob("beta"), workspaceJob("gamma")],
+			parallel: 2,
+			script: "stealing-script",
+		});
+
+		expect(result).toMatchObject({ slots: 2, taskJobs: [[0], [1], [2]] });
 	});
 
 	it("should fall back to a deferrable run when the queue cannot be set up", async ({
@@ -262,7 +282,7 @@ describe(dispatchJobsAsync, () => {
 			workspace: true,
 		});
 
-		expect(results.rawResults).toHaveLength(4);
+		expect(results).toMatchObject({ slots: 2, taskJobs: [[0], [2], [1, 3]] });
 		expect(stub.executeCalls.map(requestedNames)).toStrictEqual([
 			["alpha", "gamma"],
 			["beta", "delta"],
@@ -307,7 +327,7 @@ describe(dispatchJobsAsync, () => {
 			workspace: true,
 		});
 
-		expect(results.rawResults).toHaveLength(3);
+		expect(results).toMatchObject({ slots: 1, taskJobs: [[0], [1, 2]] });
 		expect(stub.executeCalls).toHaveLength(2);
 		expect(requestedNames(stub.executeCalls[1]!)).toStrictEqual(["beta", "gamma"]);
 	});

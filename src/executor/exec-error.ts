@@ -166,6 +166,7 @@ function buildExecErrorJestResult({
 function buildErrorTiming(backendTiming: BackendTiming, startTime: number): TimingResult {
 	return {
 		executionMs: backendTiming.executionMs,
+		...(backendTiming.slots === undefined ? {} : { slots: backendTiming.slots }),
 		startTime,
 		testsMs: 0,
 		totalMs: Date.now() - startTime,

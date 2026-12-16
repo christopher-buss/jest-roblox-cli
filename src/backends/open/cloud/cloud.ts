@@ -70,7 +70,7 @@ export class OpenCloudBackend implements BackendOf<"open-cloud", OpenCloudDispat
 			target,
 		});
 		const executionStart = Date.now();
-		const outcome = await this.placeVersion.executeWithCachedUploadAsync(
+		const { slots, ...outcome } = await this.placeVersion.executeWithCachedUploadAsync(
 			{ rootDirectory: runSettings.rootDir, target, upload },
 			async (attempt) => {
 				return this.bootAndDispatchAsync({
@@ -86,6 +86,7 @@ export class OpenCloudBackend implements BackendOf<"open-cloud", OpenCloudDispat
 			...outcome,
 			timing: {
 				executionMs: Date.now() - executionStart,
+				slots,
 				uploadMs: upload.uploadMs,
 			},
 		};

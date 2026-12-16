@@ -14,7 +14,7 @@ import {
 } from "../../../protocol/studio.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 import { decodeEnvelope } from "../../envelope.ts";
-import type { BackendResult, ProjectJob } from "../../interface.ts";
+import type { BackendResult, BackendTiming, ProjectJob } from "../../interface.ts";
 import { readPluginEntries } from "../../plugin-payload.ts";
 import { watchStudioInterrupt } from "../interrupt.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
@@ -96,10 +96,10 @@ export async function waitForResultAsync({
 export function buildBackendResult(
 	message: ResultsFrame,
 	{
-		executionMs,
 		jobs,
 		manualPlugins,
-	}: { executionMs: number; jobs: Array<ProjectJob>; manualPlugins: ReadonlyArray<string> },
+		timing,
+	}: { jobs: Array<ProjectJob>; manualPlugins: ReadonlyArray<string>; timing: BackendTiming },
 ): BackendResult {
 	// Decode first: a bootstrap failure envelope carries no protocolVersion.
 	const decoded = decodeEnvelope(message.jestOutput);
@@ -111,7 +111,7 @@ export function buildBackendResult(
 			gameOutput: message.gameOutput,
 			jobCount: jobs.length,
 		}),
-		timing: { executionMs },
+		timing,
 	};
 }
 

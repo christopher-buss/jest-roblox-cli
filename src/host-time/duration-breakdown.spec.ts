@@ -15,16 +15,136 @@ const TIMING = {
 } satisfies TimingResult;
 
 describe(buildDurationBreakdown, () => {
-	it("should name the window's phases and take every outside phase from cli", ({ expect }) => {
+	it("should account for queued work and share a capped execution window proportionally", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const timing = {
+			...TIMING,
+			items: [
+				{ setupMs: 500, testsMs: 100 },
+				{ setupMs: 0, testsMs: 400 },
+				{ setupMs: 0, testsMs: 600 },
+			],
+			slots: 2,
+		};
+
+		expect(buildDurationBreakdown(timing, { residual: "wait", work: "tests" })).toStrictEqual([
+			"upload 40ms",
+			"wait 0ms",
+			"setup 156ms",
+			"tests 344ms",
+			"cli 120ms",
+			"staging 10ms",
+			"coverage 30ms",
+		]);
+	});
+
+	it.for([
+		{ expected: ["environment 350ms", "setup 38ms", "tests 112ms"], slots: 2 },
+		{ expected: ["environment 400ms", "setup 25ms", "tests 75ms"], slots: 3 },
+		{ expected: ["environment 400ms", "setup 25ms", "tests 75ms"], slots: 8 },
+	])("should account for three items across $slots slots", ({ expected, slots }, { expect }) => {
+		expect.assertions(1);
+
+		const parts = buildDurationBreakdown(
+			{
+				...TIMING,
+				items: [{ setupMs: 75, testsMs: 25 }, { testsMs: 100 }, { testsMs: 100 }],
+				slots,
+			},
+			{ residual: "environment", work: "tests" },
+		);
+
+		expect(parts.slice(1, 4)).toStrictEqual(expected);
+	});
+
+	it("should reconcile uneven fractional phases to whole milliseconds", ({ expect }) => {
+		expect.assertions(1);
+		expect(
+			buildDurationBreakdown(
+				{
+					...TIMING,
+					coverageMs: 29.75,
+					executionMs: 500.25,
+					items: [
+						{ setupMs: 22.4, testsMs: 55.25 },
+						{ setupMs: 5.1, testsMs: 15 },
+					],
+					slots: 2,
+					stagingMs: 10.3,
+					uploadMs: 40.1,
+				},
+				{ residual: "environment", work: "tests" },
+			),
+		).toStrictEqual([
+			"upload 40ms",
+			"environment 422ms",
+			"setup 22ms",
+			"tests 56ms",
+			"cli 120ms",
+			"staging 10ms",
+			"coverage 30ms",
+		]);
+	});
+
+	it("should print zero work when the items have no measured time", ({ expect }) => {
+		expect.assertions(1);
+		expect(
+			buildDurationBreakdown(
+				{ ...TIMING, items: [{ testsMs: 0 }, { testsMs: 0 }], slots: 2 },
+				{ residual: "wait", work: "tests" },
+			).slice(1, 3),
+		).toStrictEqual(["wait 500ms", "tests 0ms"]);
+	});
+
+	it("should count setup for parallel files without a host measurement", ({ expect }) => {
+		expect.assertions(1);
+
+		const parts = buildDurationBreakdown(
+			{
+				...TIMING,
+				filesMs: 75,
+				items: [
+					{ filesMs: 75, setupMs: 25, testsMs: 1 },
+					{ setupMs: 10, testsMs: 900 },
+				],
+				slots: 2,
+			},
+			{ residual: "startup", work: "files" },
+		);
+
+		expect(parts.slice(1, 4)).toStrictEqual(["startup 400ms", "setup 32ms", "files 68ms"]);
+	});
+
+	it("should report zero file work when a serial sample has no host measurement", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const parts = buildDurationBreakdown(TIMING, { residual: "startup", work: "files" });
+
+		expect(parts.slice(1, 4)).toStrictEqual(["startup 480ms", "setup 20ms", "files 0ms"]);
+	});
+
+	it.for([
+		{ items: [{ setupMs: 40, testsMs: 200 }], slots: 3 },
+		{ items: [{ setupMs: 40, testsMs: 200 }, { testsMs: 400 }], slots: 1 },
+		{ items: [], slots: 3 },
+	])("should preserve serial formatting", ({ items, slots }, { expect }) => {
 		expect.assertions(1);
 
 		expect(
-			buildDurationBreakdown(TIMING, { residual: "wait", work: "work", workMs: 100 }),
+			buildDurationBreakdown(
+				{ ...TIMING, items, slots, testsMs: 100 },
+				{ residual: "wait", work: "tests" },
+			),
 		).toStrictEqual([
 			"upload 40ms",
 			"wait 380ms",
 			"setup 20ms",
-			"work 100ms",
+			"tests 100ms",
 			"cli 120ms",
 			"staging 10ms",
 			"coverage 30ms",

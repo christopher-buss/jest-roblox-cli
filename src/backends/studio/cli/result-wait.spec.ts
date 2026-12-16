@@ -34,7 +34,7 @@ function readResult(
 	message: Parameters<typeof buildBackendResult>[0],
 	manualPlugins: Array<string> = [],
 ) {
-	return buildBackendResult(message, { executionMs: 5, jobs: [JOB], manualPlugins });
+	return buildBackendResult(message, { jobs: [JOB], manualPlugins, timing: { executionMs: 5 } });
 }
 
 function pendingServer(boundPort: number | undefined): WebSocketServer {

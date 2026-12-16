@@ -12,7 +12,11 @@ import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../../../utils/work-directory.ts";
 import type { BackendOf, BackendResult, RunSettings } from "../../interface.ts";
-import type { RunPayloadRequest, StudioDispatch } from "../../plugin-payload.ts";
+import {
+	resolveVmHostCount,
+	type RunPayloadRequest,
+	type StudioDispatch,
+} from "../../plugin-payload.ts";
 import type { ManagedPluginInstall, RunnerPluginInstallOptions } from "../../runner-plugin.ts";
 import { installRunnerPluginAsync } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
@@ -157,7 +161,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		session: StudioCliSession,
 		dispatch: StudioCliDispatch,
 	): Promise<BackendResult> {
-		const { jobs, place, plugin, progress, server, studioPath } = dispatch;
+		const { jobs, place, plugin, progress, runRequest, server, studioPath } = dispatch;
 		const { args, deadline, requestId } = await this.prepareLaunchAsync(session, dispatch);
 		const done = progress.begin("tests", describeProjectCount(jobs.length));
 		const executionStart = Date.now();
@@ -171,9 +175,12 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		session.wasGracefulTeardownStarted = true;
 
 		return buildBackendResult(message, {
-			executionMs: Date.now() - executionStart,
 			jobs,
 			manualPlugins: plugin?.manualPlugins ?? [],
+			timing: {
+				executionMs: Date.now() - executionStart,
+				slots: resolveVmHostCount(runRequest.vmParallel, jobs.length) ?? 1,
+			},
 		});
 	}
 

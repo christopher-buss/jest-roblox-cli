@@ -52,7 +52,7 @@ function failureMessageOf(result: ExecuteResult): string {
 
 describe(processOrRecoverEntry, () => {
 	it("should put a parsed entry's gaps on its tests", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const file = "src/test.spec.ts";
 		const result = processEntry({
@@ -72,10 +72,11 @@ describe(processOrRecoverEntry, () => {
 			{},
 		]);
 		expect(result.exitCode).toBe(1);
+		expect(result.timing).not.toHaveProperty("items");
 	});
 
 	it("should put a parsed entry's host time on its file and tests", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		const file = "src/test.spec.ts";
 		const result = processEntry({
@@ -95,6 +96,32 @@ describe(processOrRecoverEntry, () => {
 			fileResult.hostMs,
 			fileResult.testResults.map((test) => test.hostMs),
 		]).toStrictEqual([9, [4, 5]]);
+		expect(result.timing.testsMs).toBe(15);
+	});
+
+	it("should retain file samples from a pool", ({ expect }) => {
+		expect.assertions(1);
+
+		const workItems = [
+			{ filesMs: 14, setupMs: 4.5, testsMs: 3 },
+			{ filesMs: 15, setupMs: 2, testsMs: 2 },
+		];
+		const result = processEntry({
+			entry: { jestOutput: JSON.stringify(createPassingResult()) },
+			workItems,
+		});
+
+		expect(result.timing.items).toStrictEqual(workItems);
+	});
+
+	it("should keep the slot count when an entry fails", ({ expect }) => {
+		expect.assertions(1);
+
+		const context = createContext();
+		context.backendTiming.slots = 2;
+		const result = processEntry({ entry: { jestOutput: FAILURE_ENVELOPE } }, { context });
+
+		expect(result.timing).toMatchObject({ slots: 2, testsMs: 0 });
 	});
 
 	it("should locate each test of a file under a relative Rojo mount", ({ expect }) => {

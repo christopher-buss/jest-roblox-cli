@@ -10,7 +10,7 @@ import {
 	type MaterializerInput,
 } from "../../../runner-payload/materializer-script.ts";
 import { isEnvelopeDeferred } from "../../envelope.ts";
-import type { CollectedEntries } from "./entries.ts";
+import type { CollectedEntries, CollectedTasks } from "./entries.ts";
 import { addEntriesToMap, parseStealingEnvelope } from "./entries.ts";
 import { describeError } from "./failures.ts";
 
@@ -41,19 +41,22 @@ export async function drainDeferralsAsync({
 	readonly bail: boolean;
 	readonly entries: Array<MaterializerInput>;
 	readonly runScript: (script: string) => Promise<ScriptResult>;
-}): Promise<{ bailed: boolean; collected: CollectedEntries }> {
+}): Promise<CollectedTasks> {
 	const collected: CollectedEntries = new Map();
+	const taskJobs: Array<Array<number>> = [];
 	let remaining = entries;
 	let hasBailed = false;
 
 	while (remaining.length > 0) {
 		const script = generateMaterializerScript(remaining, { bail });
 		const envelope = parseStealingEnvelope(await runScript(script));
-		addEntriesToMap({
-			collected,
-			entries: envelope.entries,
-			gameOutput: envelope.gameOutput,
-		});
+		taskJobs.push(
+			addEntriesToMap({
+				collected,
+				entries: envelope.entries,
+				gameOutput: envelope.gameOutput,
+			}),
+		);
 		hasBailed ||= envelope.bailed;
 		if (!envelope.deferred) {
 			break;
@@ -63,7 +66,7 @@ export async function drainDeferralsAsync({
 		remaining = outstanding.length === remaining.length ? [] : outstanding;
 	}
 
-	return { bailed: hasBailed, collected };
+	return { bailed: hasBailed, collected, taskJobs };
 }
 
 export async function drainStealingPoolAsync({

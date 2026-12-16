@@ -110,10 +110,7 @@ const vmRequestSchema = type({
 	"vmParallel?": "number",
 });
 
-async function captureVmRequestAsync(
-	jobCount: number,
-	vmParallel: "auto" | number | undefined,
-): Promise<typeof vmRequestSchema.infer> {
+async function captureVmRequestAsync(jobCount: number, vmParallel: "auto" | number | undefined) {
 	const backend = new StudioBackend({
 		port: 0,
 		webSocketServerFactory,
@@ -147,9 +144,9 @@ async function captureVmRequestAsync(
 	});
 
 	connectPlugin({ socket, wss });
-	await promise;
+	const result = await promise;
 
-	return captured!;
+	return { ...captured!, result };
 }
 
 const runRequestSchema = type({ action: "string", requestId: "string" });
@@ -477,13 +474,17 @@ describe(StudioBackend, () => {
 			{ expected: undefined, jobCount: 2, requested: undefined },
 			{ expected: 4, jobCount: 6, requested: "auto" as const },
 		])(
-			"should send vmParallel $expected for $requested over $jobCount jobs",
+			"should send and report the number of VM hosts for $requested over $jobCount jobs",
 			async ({ expected, jobCount, requested }, { expect }) => {
-				expect.assertions(1);
+				expect.assertions(3);
 
 				const captured = await captureVmRequestAsync(jobCount, requested);
 
 				expect(captured.vmParallel).toBe(expected);
+				expect(captured.result.timing.slots).toBe(expected ?? 1);
+				expect(captured.result.rawResults.map(({ jobIndex }) => jobIndex)).toStrictEqual(
+					Array.from({ length: jobCount }, (_unused, index) => index),
+				);
 			},
 		);
 	});

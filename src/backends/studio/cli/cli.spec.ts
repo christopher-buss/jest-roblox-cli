@@ -371,7 +371,7 @@ describe(StudioCliBackend, () => {
 
 		expect(rawResults).toHaveLength(1);
 		expect(rawResults[0]!.entry.jestOutput).toContain('"numPassedTests":2');
-		expect(timing).toStrictEqual({ executionMs: 45 });
+		expect(timing).toStrictEqual({ executionMs: 45, slots: 1 });
 	});
 
 	it("should close the tests progress stage after the result arrives", async ({ expect }) => {
@@ -530,7 +530,7 @@ describe(StudioCliBackend, () => {
 	});
 
 	it("should tell the plugin the run budget it must finish inside", async ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		const { fileSystem } = createMemoryFileSystem();
 
@@ -538,11 +538,12 @@ describe(StudioCliBackend, () => {
 			entries: [{ jestOutput: successResult() }, { jestOutput: successResult() }],
 		});
 
-		await makeBackend({ fileSystem, launch }).runTestsAsync(
+		const result = await makeBackend({ fileSystem, launch }).runTestsAsync(
 			timed(studioRequest({ jobs: [job("alpha"), job("beta")], vmParallel: 2 }), 120_000),
 		);
 
 		expect(bootstrap()).toContain('"runBudgetMs":120000');
+		expect(result.timing.slots).toBe(2);
 	});
 
 	it("should write a bootstrap that drives ExecuteRunModeAsync over a result socket", async ({

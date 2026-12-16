@@ -8,6 +8,7 @@ import type { EnvelopeEntry } from "../protocol/envelope.ts";
 import type { SnapshotWrites } from "../protocol/runner-fields.ts";
 import type { JestArgv } from "../runner-payload/jest-argv.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
+import type { WorkItemTiming } from "../types/timing-types.ts";
 
 /** A shard request: a session count, `"auto"`, or unset for one session. */
 export type ParallelOption = "auto" | number | undefined;
@@ -52,6 +53,8 @@ export interface DispatchBase {
 export interface BackendTiming {
 	/** Time spent in execution, in milliseconds. */
 	executionMs: number;
+	/** Maximum number of work items the backend could run concurrently. */
+	slots?: number | undefined;
 	/** Time spent uploading the place, in milliseconds. */
 	uploadMs?: number | undefined;
 }
@@ -92,6 +95,8 @@ export interface RawBackendEntry {
 	hostTime?: HostTimeRecord | undefined;
 	/** Index of the job the entry answers. */
 	jobIndex: number;
+	/** Timing samples when one entry combines several work items. */
+	workItems?: ReadonlyArray<WorkItemTiming> | undefined;
 }
 
 /** Raw output of one backend run. */
@@ -103,6 +108,8 @@ export interface BackendResult {
 	bailed?: boolean | undefined;
 	/** Raw entries for the jobs that ran, in any order. */
 	rawResults: Array<RawBackendEntry>;
+	/** Job indexes of the accepted entries from each Open Cloud task. */
+	taskJobs?: ReadonlyArray<ReadonlyArray<number>> | undefined;
 	/** Time the backend spent on the run. */
 	timing: BackendTiming;
 }

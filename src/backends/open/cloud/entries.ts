@@ -9,7 +9,13 @@ import type { BackendResult } from "../../interface.ts";
 
 export type CollectedEntries = Map<number, CollectedEntry>;
 
-export type DispatchOutcome = Except<BackendResult, "timing">;
+export type DispatchOutcome = Except<BackendResult, "timing"> & { slots: number };
+
+export interface CollectedTasks {
+	bailed: boolean;
+	collected: CollectedEntries;
+	taskJobs: Array<Array<number>>;
+}
 
 interface CollectedEntry {
 	entry: WireEnvelopeEntry;
@@ -20,14 +26,17 @@ interface StealingEnvelope extends DecodedEnvelope {
 	gameOutput: string | undefined;
 }
 
-export function toDispatchOutcome(bailed: boolean, collected: CollectedEntries): DispatchOutcome {
+export function toDispatchOutcome(
+	{ bailed, collected, taskJobs }: CollectedTasks,
+	slots: number,
+): DispatchOutcome {
 	const rawResults = Array.from(
 		collected.values(),
 		({ entry: { jobIndex, ...entry }, gameOutput }) => {
 			return { entry, fallbackGameOutput: gameOutput, jobIndex };
 		},
 	);
-	return { bailed, rawResults };
+	return { bailed, rawResults, slots, taskJobs };
 }
 
 export function parseStealingEnvelope(result: ScriptResult): StealingEnvelope {
@@ -42,26 +51,28 @@ export function addEntriesToMap({
 	readonly collected: CollectedEntries;
 	readonly entries: Array<WireEnvelopeEntry>;
 	readonly gameOutput: string | undefined;
-}): void {
+}): Array<number> {
+	const jobs: Array<number> = [];
 	for (const entry of entries) {
-		if (!collected.has(entry.jobIndex)) {
-			collected.set(entry.jobIndex, { entry, gameOutput });
+		if (collected.has(entry.jobIndex)) {
+			continue;
 		}
+
+		collected.set(entry.jobIndex, { entry, gameOutput });
+		jobs.push(entry.jobIndex);
 	}
+
+	return jobs;
 }
 
 export function aggregateEntriesByJob(
-	taskEnvelopes: ReadonlyArray<{
-		entries: Array<WireEnvelopeEntry>;
-		gameOutput: string | undefined;
-	}>,
-): CollectedEntries {
+	taskEnvelopes: ReadonlyArray<StealingEnvelope>,
+): CollectedTasks {
 	const collected: CollectedEntries = new Map();
-	for (const { entries, gameOutput } of taskEnvelopes) {
-		addEntriesToMap({ collected, entries, gameOutput });
-	}
-
-	return collected;
+	const taskJobs = taskEnvelopes.map(({ entries, gameOutput }) => {
+		return addEntriesToMap({ collected, entries, gameOutput });
+	});
+	return { bailed: taskEnvelopes.some(({ bailed }) => bailed), collected, taskJobs };
 }
 
 function requireJestOutput(result: ScriptResult): string {

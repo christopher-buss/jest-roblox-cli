@@ -102,11 +102,24 @@ describe(RengineBackend, () => {
 
 	it.for([
 		{
+			cores: 1,
+			isolate: true,
+			max: "auto" as const,
+			patterns: [
+				String.raw`^(a/slow\\.spec)$`,
+				String.raw`^(a/new\\.spec)$`,
+				String.raw`^(a/zero\\.spec)$`,
+			],
+			sizes: [1, 1, 1],
+			slots: 1,
+		},
+		{
 			cores: 2,
 			isolate: false,
 			max: "auto" as const,
 			patterns: sharedPatterns,
 			sizes: [2, 1],
+			slots: 2,
 		},
 		{
 			cores: 4,
@@ -114,6 +127,7 @@ describe(RengineBackend, () => {
 			max: "50%" as const,
 			patterns: sharedPatterns,
 			sizes: [2, 1],
+			slots: 2,
 		},
 		{
 			cores: 2,
@@ -125,11 +139,12 @@ describe(RengineBackend, () => {
 				String.raw`^(a/zero\\.spec)$`,
 			],
 			sizes: [1, 1, 1],
+			slots: 2,
 		},
 	])(
 		"should return File Groups to their project (isolate: $isolate, max: $max)",
-		async ({ cores, isolate, max, patterns, sizes }, { expect }) => {
-			expect.assertions(4);
+		async ({ cores, isolate, max, patterns, sizes, slots }, { expect }) => {
+			expect.assertions(5);
 
 			const countPhysicalCores = vi.fn<() => number>(() => cores);
 
@@ -171,6 +186,7 @@ describe(RengineBackend, () => {
 					return [fileGroup!.testFileCount, jobIndex];
 				}),
 			).toStrictEqual(sizes.map((size) => [size, 0]));
+			expect(result.timing.slots).toBe(slots);
 		},
 	);
 
@@ -393,7 +409,7 @@ describe(RengineBackend, () => {
 		});
 
 		expect(done).toHaveBeenCalledOnce();
-		expect(result.timing).toStrictEqual({ executionMs: 250 });
+		expect(result.timing).toStrictEqual({ executionMs: 250, slots: 1 });
 	});
 
 	it("should run nothing when r-engine is too old", async ({ expect }) => {

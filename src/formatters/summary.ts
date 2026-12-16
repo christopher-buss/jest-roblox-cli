@@ -281,7 +281,6 @@ function formatDurationLine(timing: TimingResult, styles: Styles): string {
 	const parts = buildDurationBreakdown(timing, {
 		residual: "environment",
 		work: "tests",
-		workMs: timing.testsMs,
 	});
 	const breakdown = styles.dim(`(${parts.join(", ")})`);
 	return `${styles.dim("   Duration")}  ${timing.totalMs}ms ${breakdown}`;

@@ -1,11 +1,25 @@
+/** Measurements of one work item, in milliseconds. */
+export interface WorkItemTiming {
+	/** Time spent running files, measured on the host. */
+	filesMs?: number | undefined;
+	/** Time Jest spent in setup. */
+	setupMs?: number | undefined;
+	/** Time Jest spent running tests. */
+	testsMs: number;
+}
+
 /** Phase durations of one run, in milliseconds. */
 export interface TimingResult {
 	/** Time spent processing coverage. */
 	coverageMs?: number | undefined;
 	/** Time the backend spent in execution. */
 	executionMs: number;
+	/** Work items measured separately before their results were merged. */
+	items?: ReadonlyArray<WorkItemTiming> | undefined;
 	/** Time Jest spent in setup before the tests ran. */
 	setupMs?: number | undefined;
+	/** Maximum number of work items the backend could run concurrently. */
+	slots?: number | undefined;
 	/**
 	 * The run's `PreDispatchTiming.stagingMs`, already folded into `totalMs`.
 	 */

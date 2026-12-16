@@ -468,7 +468,7 @@ describe(OpenCloudBackend, () => {
 				jobsOptions([job({ displayName: "alpha" })]),
 			);
 
-			expect(timing).toStrictEqual({ executionMs: 45, uploadMs: 12 });
+			expect(timing).toStrictEqual({ executionMs: 45, slots: 1, uploadMs: 12 });
 		});
 
 		it("should fan --parallel 3 out to three executeScript calls, one bucket each", async ({
@@ -1008,7 +1008,7 @@ describe("upload cache", () => {
 		const backend = createBackend({ fileSystem, runner: stub.runner });
 		const result = await backend.runTestsAsync(jobsOptions([cacheJob(rootDirectory)]));
 
-		expect(result.timing).toStrictEqual({ executionMs: 22, uploadMs: 1 });
+		expect(result.timing).toStrictEqual({ executionMs: 22, slots: 1, uploadMs: 1 });
 	});
 });
 

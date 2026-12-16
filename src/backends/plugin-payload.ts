@@ -43,6 +43,19 @@ interface WorkspaceRunPayload {
 		Required<Pick<EmbeddedPayload<IndexedJestArgv>, "resultBudgetBytes">>;
 }
 
+export function resolveVmHostCount(
+	vmParallel: ParallelOption,
+	configCount: number,
+): number | undefined {
+	if (vmParallel === undefined) {
+		return undefined;
+	}
+
+	const requested = vmParallel === "auto" ? configCount : Math.floor(vmParallel);
+	const hostCount = Math.min(requested, configCount, VM_HOST_POOL_SIZE);
+	return hostCount > 1 ? hostCount : undefined;
+}
+
 export function buildRunPayload({
 	bail,
 	jobs,
@@ -95,14 +108,4 @@ export function readPluginEntries(
 	});
 
 	return { bailed, rawResults };
-}
-
-function resolveVmHostCount(vmParallel: ParallelOption, configCount: number): number | undefined {
-	if (vmParallel === undefined) {
-		return undefined;
-	}
-
-	const requested = vmParallel === "auto" ? configCount : Math.floor(vmParallel);
-	const hostCount = Math.min(requested, configCount, VM_HOST_POOL_SIZE);
-	return hostCount > 1 ? hostCount : undefined;
 }

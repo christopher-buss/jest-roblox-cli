@@ -32,11 +32,14 @@ function backendAnswering(jobIndices: Array<number>): Backend {
 	});
 }
 
-async function executeAsync(backend: Backend): ReturnType<typeof executeJobsAsync> {
+async function executeAsync(
+	backend: Backend,
+	jobs = [makeJob("alpha")],
+): ReturnType<typeof executeJobsAsync> {
 	return executeJobsAsync({
 		backend,
 		fileSystem: createMemoryFileSystem().fileSystem,
-		jobs: [makeJob("alpha")],
+		jobs,
 		runSettings: createResolvedConfig(),
 		startTime: 0,
 		timing: { ...fakeTimingCollector(), enabled: false },
@@ -72,6 +75,40 @@ function groupedBackend(rawResults: Array<RawBackendEntry>): Backend {
 }
 
 describe(executeJobsAsync, () => {
+	it("should combine the results of each Open Cloud task into one timing item", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const backend = {
+			kind: "open-cloud",
+			runTestsAsync: async () => {
+				return {
+					rawResults: [undefined, 0.025, 0.04].map((setup, jobIndex) => {
+						return {
+							entry: {
+								jestOutput: JSON.stringify({
+									...createPassingResult(),
+									runner: { setup },
+								}),
+							},
+							jobIndex,
+						};
+					}),
+					taskJobs: [[2, 0], [], [1]],
+					timing: { executionMs: 100, slots: 2 },
+				};
+			},
+		} satisfies Backend;
+		const { results } = await executeAsync(backend, [makeJob("a"), makeJob("b"), makeJob("c")]);
+
+		expect(results.map(({ timing }) => timing.items)).toStrictEqual([
+			[],
+			[{ setupMs: 25, testsMs: 15 }],
+			[{ setupMs: 40, testsMs: 30 }],
+		]);
+	});
+
 	it("should refuse a backend result that names a job twice", async ({ expect }) => {
 		expect.assertions(1);
 

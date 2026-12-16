@@ -1,23 +1,28 @@
-import type { TimingResult } from "../types/timing-types.ts";
+import type { TimingResult, WorkItemTiming } from "../types/timing-types.ts";
 
 export interface WindowPhases {
 	residual: string;
-	work: string;
-	workMs: number;
+	work: "files" | "tests";
 }
 
-export function buildDurationBreakdown(timing: TimingResult, window: WindowPhases): Array<string> {
-	const setupMs = timing.setupMs ?? 0;
-	const residualMs = Math.max(0, timing.executionMs - window.workMs - setupMs);
-	const uploadMs = timing.uploadMs ?? 0;
-	const coverageMs = timing.coverageMs ?? 0;
-	const stagingMs = timing.stagingMs ?? 0;
+type DurationTiming = Pick<WorkItemTiming, "filesMs"> & TimingResult;
+
+export function buildDurationBreakdown(
+	timing: DurationTiming,
+	window: WindowPhases,
+): Array<string> {
+	const { setupMs, workMs } = splitExecution(timing, window);
+	const executionMs = Math.round(timing.executionMs);
+	const residualMs = Math.max(0, executionMs - workMs - setupMs);
+	const uploadMs = Math.round(timing.uploadMs ?? 0);
+	const coverageMs = Math.round(timing.coverageMs ?? 0);
+	const stagingMs = Math.round(timing.stagingMs ?? 0);
 	const outsideExecutionMs = uploadMs + coverageMs + stagingMs;
-	const cliMs = Math.max(0, timing.totalMs - timing.executionMs - outsideExecutionMs);
+	const cliMs = Math.max(0, Math.round(timing.totalMs) - executionMs - outsideExecutionMs);
 	const parts: Array<string> = [];
 
 	if (timing.uploadMs !== undefined) {
-		parts.push(`upload ${timing.uploadMs}ms`);
+		parts.push(`upload ${uploadMs}ms`);
 	}
 
 	parts.push(`${window.residual} ${residualMs}ms`);
@@ -26,7 +31,7 @@ export function buildDurationBreakdown(timing: TimingResult, window: WindowPhase
 		parts.push(`setup ${setupMs}ms`);
 	}
 
-	parts.push(`${window.work} ${window.workMs}ms`, `cli ${cliMs}ms`);
+	parts.push(`${window.work} ${workMs}ms`, `cli ${cliMs}ms`);
 
 	if (stagingMs > 0) {
 		parts.push(`staging ${stagingMs}ms`);
@@ -37,4 +42,30 @@ export function buildDurationBreakdown(timing: TimingResult, window: WindowPhase
 	}
 
 	return parts;
+}
+
+function splitExecution(
+	timing: DurationTiming,
+	{ work }: WindowPhases,
+): { setupMs: number; workMs: number } {
+	const { items = [], slots = 1 } = timing;
+	const phase: "filesMs" | "testsMs" = `${work}Ms`;
+	if (slots === 1 || items.length <= 1) {
+		return { setupMs: Math.round(timing.setupMs ?? 0), workMs: Math.round(timing[phase] ?? 0) };
+	}
+
+	let largestMs = 0;
+	let summedMs = 0;
+	let summedSetupMs = 0;
+	for (const item of items) {
+		const setupMs = item.setupMs ?? 0;
+		const itemMs = setupMs + (item[phase] ?? 0);
+		summedMs += itemMs;
+		summedSetupMs += setupMs;
+		largestMs = Math.max(largestMs, itemMs);
+	}
+
+	const busyMs = Math.min(timing.executionMs, Math.max(largestMs, summedMs / slots));
+	const setupMs = Math.round((busyMs * summedSetupMs) / (summedMs || 1));
+	return { setupMs, workMs: Math.round(busyMs) - setupMs };
 }

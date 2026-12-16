@@ -24,6 +24,7 @@ import {
 import {
 	buildRunPayload,
 	readPluginEntries,
+	resolveVmHostCount,
 	type RunPayload,
 	type RunPayloadRequest,
 	type StudioDispatch,
@@ -99,6 +100,7 @@ export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 		const done = progress.begin("tests", describeProjectCount(options.jobs.length));
 		const result = await this.executeViaPluginAsync(this.wss, options);
 		done();
+		result.timing.slots = resolveVmHostCount(options.vmParallel, options.jobs.length) ?? 1;
 		return result;
 	}
 

@@ -86,20 +86,22 @@ export class RengineBackend implements BackendOf<"r-engine", DispatchBase> {
 		const cache = { cacheKey: this.kind, fileSystem, rootDirectory: runSettings.rootDir };
 		const timings = this.workers.isolate ? {} : readHostTimings(cache);
 		const groups = planFileGroups({ isolate: this.workers.isolate, jobs, timings, workers });
+		const slots = Math.min(workers, groups.length);
 		const groupJobs = groups.map(({ job }) => job);
 		const start = Date.now();
 		const done = progress.begin("tests", describeProjectCount(jobs.length));
 		const { input, preparedJobs } = buildBatchRequest({
 			jobs: groupJobs,
 			placeFile: resolvePlaceFilePath(runSettings),
-			workers: Math.min(workers, groups.length),
+			workers: slots,
 		});
 		const output = await this.launcher.runBatchAsync({ input, rEnginePath });
 		done();
 		const executionMs = Date.now() - start;
 		const raws = readBatchResults({ output, preparedJobs, version });
 		recordHostTimings({ ...cache, includeMissingSamples: false, jobs: groupJobs, raws });
-		return { rawResults: matchGroupResults(groups, raws), timing: { executionMs } };
+		const rawResults = matchGroupResults(groups, raws);
+		return { rawResults, timing: { executionMs, slots } };
 	}
 }
 

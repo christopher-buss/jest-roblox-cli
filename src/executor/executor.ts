@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import type { Except } from "type-fest";
 
 import { type Backend, dispatchAsync, type DispatchPlan } from "../backends/dispatch-request.ts";
@@ -102,7 +103,7 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 	} satisfies EntryContext;
 
 	const results = timing.profile("processResults", () => {
-		return ran.map(({ job, jobIndex, raws }) => {
+		const processed = ran.map(({ job, jobIndex, raws }) => {
 			const entries = raws.map((raw) => processOrRecoverEntry({ context, job, raw }));
 			if (entries.length > 1) {
 				return { ...mergeFileGroupResults(entries), jobIndex };
@@ -111,6 +112,11 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 			const [first] = entries;
 			return { ...first, jobIndex };
 		});
+		if (backendResult.taskJobs !== undefined) {
+			measureTaskResults(processed, backendResult.taskJobs);
+		}
+
+		return processed;
 	});
 
 	return { backendTiming: backendResult.timing, results };
@@ -140,6 +146,30 @@ export function buildProjectJob({
 		runtimeInjectionPaths: project.runtimeInjectionPaths,
 		testFiles: project.testFiles,
 	};
+}
+
+function measureTaskResults(
+	results: ReadonlyArray<JobResult>,
+	taskJobs: ReadonlyArray<ReadonlyArray<number>>,
+): void {
+	const byIndex = new Map(results.map((result) => [result.jobIndex, result.timing]));
+	for (const jobIndexes of taskJobs) {
+		const timings = jobIndexes.map((index) => {
+			const timing = byIndex.get(index);
+			assert(timing !== undefined, "a task measures only jobs with results");
+			timing.items = [];
+			return timing;
+		});
+		const [first] = timings;
+		if (first !== undefined) {
+			first.items = [
+				{
+					setupMs: timings.reduce((sum, timing) => sum + (timing.setupMs ?? 0), 0),
+					testsMs: timings.reduce((sum, timing) => sum + timing.testsMs, 0),
+				},
+			];
+		}
+	}
 }
 
 function indexRawResults(

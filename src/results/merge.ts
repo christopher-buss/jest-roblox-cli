@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
 import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
+import { measureWorkItem } from "../host-time/work-item.ts";
 import { combineSourceMappers } from "../source-mapper/index.ts";
 import { mergeJestResults } from "../types/jest-result-merge.ts";
 import type { TimingResult } from "../types/timing-types.ts";
@@ -63,6 +64,13 @@ function mergeProjectTiming({
 	firstResult: ExecuteResult;
 	results: Array<ExecuteResult>;
 }): TimingResult {
+	const { slots } = firstResult.timing;
+	const items =
+		slots === undefined
+			? undefined
+			: results.flatMap(({ result, timing }) => {
+					return timing.items ?? [measureWorkItem(result.testResults, timing)];
+				});
 	return {
 		coverageMs: firstResult.timing.coverageMs,
 		executionMs: firstResult.timing.executionMs,
@@ -71,5 +79,6 @@ function mergeProjectTiming({
 		testsMs: extras.testsMs,
 		totalMs: Math.max(...results.map((entry) => entry.timing.totalMs)),
 		uploadMs: firstResult.timing.uploadMs,
+		...(items === undefined ? {} : { items, slots }),
 	};
 }

@@ -7,9 +7,54 @@ import {
 	makeExecuteResult,
 	makeJestResult,
 } from "#test/helpers/unit/spec-results.ts";
+import type { WorkItemTiming } from "../types/timing-types.ts";
 import { mergeProjectResults } from "./merge.ts";
 
+function openCloudResult(sample: WorkItemTiming) {
+	return makeExecuteResult({
+		timing: {
+			executionMs: 100,
+			items: [sample],
+			setupMs: sample.setupMs,
+			slots: 2,
+			startTime: 0,
+			testsMs: sample.testsMs,
+			totalMs: 150,
+		},
+	});
+}
+
 describe(mergeProjectResults, () => {
+	it("should preserve work items across nested Open Cloud shard merges", ({ expect }) => {
+		expect.assertions(1);
+
+		const shard = mergeProjectResults([
+			openCloudResult({ setupMs: 5, testsMs: 15 }),
+			openCloudResult({ setupMs: 10, testsMs: 40.25 }),
+		]);
+		const merged = mergeProjectResults([shard, openCloudResult({ setupMs: 20, testsMs: 25 })]);
+
+		expect(merged.timing.items).toStrictEqual([
+			{ setupMs: 5, testsMs: 15 },
+			{ setupMs: 10, testsMs: 40.25 },
+			{ setupMs: 20, testsMs: 25 },
+		]);
+	});
+
+	it("should retain work items when another entry has no samples of its own", ({ expect }) => {
+		expect.assertions(1);
+
+		const merged = mergeProjectResults([
+			openCloudResult({ filesMs: 21, setupMs: 2, testsMs: 4 }),
+			makeExecuteResult(),
+		]);
+
+		expect(merged.timing.items).toStrictEqual([
+			{ filesMs: 21, setupMs: 2, testsMs: 4 },
+			{ filesMs: undefined, setupMs: undefined, testsMs: 50 },
+		]);
+	});
+
 	it("should reject an empty project result set", ({ expect }) => {
 		expect.assertions(1);
 

@@ -30,12 +30,13 @@ import { buildProjectSourceMap, resolveTestFilePaths } from "./project-source-ma
 import { writeSnapshots } from "./snapshot-writer.ts";
 import { calculateTestsMs } from "./timing-spans.ts";
 
-export type EntryContext = Except<ProcessProjectOptions, "config">;
+export type EntryContext = Except<ProcessProjectOptions, "config" | "raw">;
 
 interface ProcessProjectOptions {
 	backendTiming: BackendTiming;
 	config: ResolvedConfig;
 	fileSystem: FileSystem;
+	raw: RawBackendEntry;
 	startTime: number;
 	timing: TimingCollector;
 	tsconfigCache: TsconfigMappingCache;
@@ -73,7 +74,7 @@ export function processOrRecoverEntry({
 		}
 
 		projectResult.blockedNotice = raw.blockedNotice;
-		return processProjectResult(projectResult, { ...context, config: job.config });
+		return processProjectResult(projectResult, { ...context, config: job.config, raw });
 	} catch (err) {
 		if (!(err instanceof LuauScriptError)) {
 			throw err;
@@ -151,15 +152,15 @@ function collectProjectArtifacts({
 
 function buildResultTiming(
 	{ result, setupMs }: ProjectBackendResult,
-	{ backendTiming, startTime }: ProcessProjectOptions,
+	{ backendTiming, raw, startTime }: ProcessProjectOptions,
 ): TimingResult {
 	return {
-		executionMs: backendTiming.executionMs,
+		...backendTiming,
 		setupMs,
 		startTime,
 		testsMs: calculateTestsMs(result.testResults),
 		totalMs: Date.now() - startTime,
-		uploadMs: backendTiming.uploadMs,
+		...(raw.workItems === undefined ? {} : { items: raw.workItems }),
 	};
 }
 

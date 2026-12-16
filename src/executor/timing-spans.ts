@@ -31,7 +31,7 @@ export function recordLuauTimingSpans(
 	}
 }
 
-export function calculateTestsMs(testResults: Array<TestFileResult>): number {
+export function calculateTestsMs(testResults: ReadonlyArray<TestFileResult>): number {
 	let total = 0;
 	for (const file of testResults) {
 		for (const test of file.testResults) {

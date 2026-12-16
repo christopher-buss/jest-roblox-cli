@@ -60,6 +60,30 @@ describe(formatHostDurationLine, () => {
 		).toBe("<dim>   Duration</dim>  700ms <dim>(startup 0ms, files 900ms, cli 200ms)</dim>");
 	});
 
+	it("should estimate busy time from the longest file in the parallel breakdown", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			formatHostDurationLine({
+				result: makeResult([100, 350, 150]),
+				styles,
+				timing: {
+					...TIMING,
+					items: [
+						{ filesMs: 100, testsMs: 0 },
+						{ filesMs: 349.6, setupMs: 19.6, testsMs: 0 },
+						{ filesMs: 150, testsMs: 0 },
+					],
+					slots: 2,
+				},
+			}),
+		).toBe(
+			"<dim>   Duration</dim>  700ms <dim>(startup 131ms, setup 12ms, files 357ms, cli 200ms)</dim>",
+		);
+	});
+
 	it("should render the Duration row only when files carry host time", ({ expect }) => {
 		expect.assertions(1);
 

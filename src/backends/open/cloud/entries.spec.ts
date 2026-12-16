@@ -13,14 +13,22 @@ function entry(
 }
 
 function task(entries: Array<WireEnvelopeEntry>, gameOutput = "[]") {
-	return { entries, gameOutput };
+	return { bailed: false, deferred: false, entries, gameOutput };
 }
 
 describe(aggregateEntriesByJob, () => {
+	it("should group accepted job indexes by the task that ran them", ({ expect }) => {
+		expect.assertions(1);
+
+		const { taskJobs } = aggregateEntriesByJob([task([entry(0), entry(1)]), task([entry(2)])]);
+
+		expect(taskJobs).toStrictEqual([[0, 1], [2]]);
+	});
+
 	it("should keep the first entry of a job that fault recovery ran twice", ({ expect }) => {
 		expect.assertions(1);
 
-		const collected = aggregateEntriesByJob([
+		const { collected } = aggregateEntriesByJob([
 			task([entry(0, { jestOutput: "1" }), entry(1, { jestOutput: "2" })]),
 			task([entry(0, { jestOutput: "99" })]),
 		]);
@@ -33,7 +41,7 @@ describe(aggregateEntriesByJob, () => {
 	it("should key every entry by the job index it names", ({ expect }) => {
 		expect.assertions(1);
 
-		const collected = aggregateEntriesByJob([task([entry(3), entry(1)])]);
+		const { collected } = aggregateEntriesByJob([task([entry(3), entry(1)])]);
 
 		expect([...collected.keys()]).toStrictEqual([3, 1]);
 	});
@@ -45,7 +53,10 @@ describe(toDispatchOutcome, () => {
 	}) => {
 		expect.assertions(1);
 
-		const outcome = toDispatchOutcome(true, aggregateEntriesByJob([task([entry(2)], "game")]));
+		const outcome = toDispatchOutcome(
+			aggregateEntriesByJob([{ ...task([entry(2)], "game"), bailed: true }]),
+			1,
+		);
 
 		expect(outcome).toStrictEqual({
 			bailed: true,
@@ -56,6 +67,8 @@ describe(toDispatchOutcome, () => {
 					jobIndex: 2,
 				},
 			],
+			slots: 1,
+			taskJobs: [[2]],
 		});
 	});
 });

@@ -109,8 +109,12 @@ async function runDeferrableAsync(
 	}
 
 	return toDispatchOutcome(
-		drained.some((bucket) => bucket.bailed),
-		collected,
+		{
+			bailed: drained.some((bucket) => bucket.bailed),
+			collected,
+			taskJobs: drained.flatMap((bucket) => bucket.taskJobs),
+		},
+		drained.length,
 	);
 }
 
@@ -133,7 +137,11 @@ async function runStaticBucketsAsync(
 		bucketJobs(request.jobs, parallel).map(async (bucket) => runBucketAsync(bucket, runScript)),
 	);
 
-	return { rawResults: bucketResults.flat() };
+	return {
+		rawResults: bucketResults.flat(),
+		slots: bucketResults.length,
+		taskJobs: bucketResults.map((entries) => entries.map(({ jobIndex }) => jobIndex)),
+	};
 }
 
 async function runWorkStealingAsync(
@@ -153,17 +161,15 @@ async function runWorkStealingAsync(
 
 	const { script, streaming } = prepared;
 	const runScript = runScriptWith(request);
+	const taskCount = resolveBucketCount(parallel, jobs.length);
 	const taskResults = await drainStealingPoolAsync({
 		requiredKeyCount: jobs.length,
 		runTask: async () => runScript(script),
 		streaming,
-		taskCount: resolveBucketCount(parallel, jobs.length),
+		taskCount,
 	});
 
 	// Parse only after the pool settles: the pool swallows per-task throws.
 	const taskEnvelopes = taskResults.map(parseStealingEnvelope);
-	return toDispatchOutcome(
-		taskEnvelopes.some((envelope) => envelope.bailed),
-		aggregateEntriesByJob(taskEnvelopes),
-	);
+	return toDispatchOutcome(aggregateEntriesByJob(taskEnvelopes), taskCount);
 }
