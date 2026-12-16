@@ -122,6 +122,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	const budgetMs = config.runnerTimeoutMs
 
 	const testProgress = progress.testProgress
+	const rEngineWithoutHostClock = testProgress ~= nil and progress.hostElapsedSeconds == nil
 	const runnerCoverage = config.runnerCoverage
 	const runnerPerTestCoverage = config.runnerPerTestCoverage
 
@@ -255,16 +256,21 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		abandonNote = function()
 			return RunnerResult.noteAbandon(lastSeen)
 		end,
+		hostElapsedSeconds = progress.hostElapsedSeconds,
 		onAbandon = function()
 			if pending ~= nil then
 				pending:cancel()
 			end
 		end,
-		timeoutMs = budgetMs,
+		timeoutMs = if rEngineWithoutHostClock then nil else budgetMs,
 	})
 	const timedOut = abandonCode == Protocol.errorCodes.Timeout
 	RunnerResult.finishScheduling(stopScheduling)
 
+
+	if stopTestProgress then
+		stopTestProgress()
+	end
 
 	if restoreCapture then
 		restoreCapture()

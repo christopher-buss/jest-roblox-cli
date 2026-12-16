@@ -103,7 +103,10 @@ or pass `--workers` to choose a count or a percentage. Test files run in groups
 within each project. Each group shares one engine and one Jest call. Set
 `workers.isolate` or pass `--isolate` to give each test file its own group.
 
-Each group has a wall-clock cap of `test.projectTimeout`, or 60 seconds when no
+When r-engine can measure elapsed time on the host, all groups count
+`test.projectTimeout` from the same starting point near the start of the
+r-engine process. Time spent waiting for a worker counts toward the limit. Each
+group also has a wall-clock cap of `test.projectTimeout`, or 60 seconds when no
 positive timeout is set. A group can also stop at the first script timeout or at
 the simulated time limit. The run keeps results and snapshot writes from
 completed files. Coverage requires the group's final result.

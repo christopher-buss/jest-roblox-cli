@@ -10,25 +10,29 @@ import type { JobProgress } from "./job-progress.ts";
 
 type FinalResult = ReturnType<typeof parseJestOutput>;
 
+export function defaultTimeoutReason(): string {
+	return "Timed out";
+}
+
 export function timedOutJob({
 	entry,
 	paths,
 	progress,
-	reason = "Timed out",
+	reason = defaultTimeoutReason(),
 }: {
 	entry: EnvelopeEntry | undefined;
 	paths: ReadonlyArray<string>;
 	progress: JobProgress;
-	reason?: string;
+	reason?: string | undefined;
 }): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
-	const parsed = readFinalResult(entry);
+	const { parsed, runnerMessage } = readFinalResult(entry);
 	const result = parsed?.result ?? mergeJestResults(progress.files.map(suiteResult));
 	const finished = new Set(result.testResults.map(({ testFilePath }) => testFilePath));
 	const unfinished = new Set(paths.filter((path) => !finished.has(path)));
 	const running = progress.fileWindows.find(({ ended }) => ended === undefined)?.file;
 	const lastTest = progress.windows.findLast(({ file }) => file === running);
 	const timeouts = Array.from(unfinished, (file) => {
-		return timeoutFile(file, { lastTest, reason, running });
+		return timeoutFile(file, { lastTest, reason, runnerMessage, running });
 	});
 	return {
 		entry: {
@@ -66,10 +70,12 @@ function timeoutFile(
 	{
 		lastTest,
 		reason,
+		runnerMessage,
 		running,
 	}: {
 		lastTest: JobProgress["windows"][number] | undefined;
 		reason: string;
+		runnerMessage: string | undefined;
 		running: string | undefined;
 	},
 ): TestFileResult {
@@ -84,7 +90,7 @@ function timeoutFile(
 	}
 
 	return {
-		failureMessage: message,
+		failureMessage: runnerMessage === undefined ? message : `${message}\n${runnerMessage}`,
 		numFailingTests: 0,
 		numPassingTests: 0,
 		numPendingTests: 0,
@@ -94,16 +100,19 @@ function timeoutFile(
 	};
 }
 
-function readFinalResult(entry: EnvelopeEntry | undefined): FinalResult | undefined {
+function readFinalResult(entry: EnvelopeEntry | undefined): {
+	parsed?: FinalResult;
+	runnerMessage?: string | undefined;
+} {
 	if (entry === undefined) {
-		return undefined;
+		return {};
 	}
 
 	try {
-		return parseJestOutput(entry.jestOutput);
+		return { parsed: parseJestOutput(entry.jestOutput) };
 	} catch (err) {
 		if (err instanceof LuauScriptError) {
-			return undefined;
+			return { runnerMessage: err.timedOut === true ? err.message : undefined };
 		}
 
 		throw err;

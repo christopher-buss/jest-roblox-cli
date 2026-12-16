@@ -15,7 +15,7 @@ import { decodeEnvelope } from "../envelope.ts";
 import type { ProjectJob, RawBackendEntry } from "../interface.ts";
 import { readJobProgress } from "./job-progress.ts";
 import type { RengineBatchOutput } from "./process.ts";
-import { timedOutJob } from "./timeout.ts";
+import { defaultTimeoutReason, timedOutJob } from "./timeout.ts";
 
 const summarySchema = type({
 	"+": "ignore",
@@ -47,6 +47,7 @@ interface PreparedBatchJob {
 }
 
 type Summary = typeof summarySchema.infer;
+type BatchResult = (typeof batchSchema.infer.results)[number] | undefined;
 
 const WALL_TIMEOUT_EXIT_CODE = 124;
 const SCRIPT_TIMEOUT_EXIT_CODE = 126;
@@ -65,9 +66,8 @@ export function buildBatchRequest({
 		return { job, progressPrefix: `${testProgressPrefix()}${randomUUID()}:` };
 	});
 	const batchJobs = preparedJobs.map(({ job, progressPrefix }, index) => {
-		const { runnerTimeoutMs, ...jestArgv } = job.argv;
-		const wallSeconds = (runnerTimeoutMs ?? DEFAULT_CONFIG.projectTimeout) / 1000;
-		const argv = { ...indexArgv(jestArgv, index), [TestProgress.ConfigKey]: progressPrefix };
+		const wallSeconds = (job.argv.runnerTimeoutMs ?? DEFAULT_CONFIG.projectTimeout) / 1000;
+		const argv = { ...indexArgv(job.argv, index), [TestProgress.ConfigKey]: progressPrefix };
 		return {
 			id: index.toString(),
 			args: [
@@ -176,13 +176,21 @@ function checkGapCounts(
 	}
 }
 
-function decodeEntry(id: string, envelope: string): EnvelopeEntry {
+function decodeEntry(
+	id: string,
+	line: Summary["output"][number] | undefined,
+): undefined | { entry: EnvelopeEntry; runnerTimedOut: boolean } {
+	if (line === undefined) {
+		return undefined;
+	}
+
+	const envelope = line.message.slice(envelopeMark().length);
 	let entries;
 	try {
 		({ entries } = decodeEnvelope(envelope));
 	} catch (err) {
 		if (err instanceof LuauScriptError) {
-			return { jestOutput: envelope };
+			return { entry: { jestOutput: envelope }, runnerTimedOut: false };
 		}
 
 		throw new MissingGapRecordError(
@@ -195,47 +203,14 @@ function decodeEntry(id: string, envelope: string): EnvelopeEntry {
 		throw new MissingGapRecordError(`r-engine job ${id} returned an envelope with no entry`);
 	}
 
-	const { jobIndex: _jobIndex, ...entry } = first;
-	return entry;
+	const { jobIndex: _jobIndex, timedOut: isTimedOut, ...entry } = first;
+	return { entry, runnerTimedOut: isTimedOut === true };
 }
 
 function findEnvelope(output: Summary["output"]): Summary["output"][number] | undefined {
 	return output.find(
 		({ kind, message }) => kind === "print" && message.startsWith(envelopeMark()),
 	);
-}
-
-function readTimedOut(
-	id: string,
-	{
-		job,
-		prefix,
-		reason,
-		resultLine,
-		summary,
-	}: {
-		job: ProjectJob;
-		prefix: string;
-		reason: string;
-		resultLine: Summary["output"][number] | undefined;
-		summary: Summary | undefined;
-	},
-): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
-	assert(job.runtimeTestPaths !== undefined, "the batch job has runtime test paths");
-	const progress = readJobProgress(prefix, summary?.output ?? []);
-	if (summary !== undefined) {
-		checkGapCounts(progress.gaps, { id, unemulated: summary.unemulated ?? [] });
-	}
-
-	return timedOutJob({
-		entry:
-			resultLine === undefined
-				? undefined
-				: decodeEntry(id, resultLine.message.slice(envelopeMark().length)),
-		paths: job.runtimeTestPaths,
-		progress,
-		reason,
-	});
 }
 
 function missingEnvelope(id: string, summary: Summary): MissingGapRecordError {
@@ -250,7 +225,7 @@ function missingEnvelope(id: string, summary: Summary): MissingGapRecordError {
 }
 
 function stopReason(
-	result: (typeof batchSchema.infer.results)[number] | undefined,
+	result: BatchResult,
 	resultLine: Summary["output"][number] | undefined,
 ): string | undefined {
 	if (
@@ -258,7 +233,7 @@ function stopReason(
 		result?.code === SCRIPT_TIMEOUT_EXIT_CODE ||
 		(resultLine === undefined && (result?.summary?.script_timeouts ?? 0) > 0)
 	) {
-		return "Timed out";
+		return defaultTimeoutReason();
 	}
 
 	return resultLine === undefined && result?.summary?.status === "yielded"
@@ -266,32 +241,40 @@ function stopReason(
 		: undefined;
 }
 
+function missingSummary(id: string, result: BatchResult): MissingGapRecordError {
+	const reason =
+		result === undefined ? "" : ` (exit ${result.code.toString()}): ${result.error ?? ""}`;
+	return new MissingGapRecordError(`r-engine gave job ${id} no summary${reason}`);
+}
+
 function readJobResult(
-	result: (typeof batchSchema.infer.results)[number] | undefined,
+	result: BatchResult,
 	{ job, jobIndex, prefix }: { job: ProjectJob; jobIndex: number; prefix: string },
 ): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
 	const id = jobIndex.toString();
 	const summary = result?.summary;
 	const resultLine = findEnvelope(summary?.output ?? []);
 	const stop = stopReason(result, resultLine);
-	if (stop !== undefined) {
-		return readTimedOut(id, { job, prefix, reason: stop, resultLine, summary });
+	const progress = readJobProgress(prefix, summary?.output ?? []);
+	checkGapCounts(progress.gaps, { id, unemulated: summary?.unemulated ?? [] });
+	const decoded = decodeEntry(id, resultLine);
+	if (stop !== undefined || decoded?.runnerTimedOut === true) {
+		assert(job.runtimeTestPaths !== undefined, "the batch job has runtime test paths");
+		return timedOutJob({
+			entry: decoded?.entry,
+			paths: job.runtimeTestPaths,
+			progress,
+			reason: stop,
+		});
 	}
 
-	if (summary === undefined) {
-		const reason =
-			result === undefined ? "" : ` (exit ${result.code.toString()}): ${result.error ?? ""}`;
-		throw new MissingGapRecordError(`r-engine gave job ${id} no summary${reason}`);
+	if (decoded === undefined) {
+		throw summary === undefined ? missingSummary(id, result) : missingEnvelope(id, summary);
 	}
 
-	const { gaps, hostTime } = readJobProgress(prefix, summary.output);
-	checkGapCounts(gaps, { id, unemulated: summary.unemulated ?? [] });
-	if (resultLine === undefined) {
-		throw missingEnvelope(id, summary);
-	}
-
+	const { gaps, hostTime } = progress;
 	return {
-		entry: decodeEntry(id, resultLine.message.slice(envelopeMark().length)),
+		entry: decoded.entry,
 		gaps,
 		...(hostTime === undefined ? {} : { hostTime }),
 	};

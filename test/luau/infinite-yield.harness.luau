@@ -74,6 +74,10 @@ const task = {
 
 		fail("task.cancel: thread is not armed")
 	end,
+	wait = function()
+		table.insert(armed, { thread = coroutine.running() })
+		coroutine.yield()
+	end,
 }
 
 const function elapse()
@@ -415,6 +419,47 @@ const function testLateSecondWakeResumesNothing()
 	check(not cleanupResumed, "T20: a late second wake resumes nothing")
 end
 
+const function testHostBudgetIncludesTimeBeforeTheGuard()
+	local now = 3
+	const outcome = guardInThread(parkForever, {
+		hostElapsedSeconds = function()
+			return now
+		end,
+		timeoutMs = 5_000,
+	})
+
+	elapse()
+	check(not outcome.done, "the guard still waits while host time is within budget")
+	now = 5
+	elapse()
+	check(outcome.abandon == "timeout", "host time before the guard counts toward the timeout")
+	check(coroutine.status(parkedThread) == "dead", "the host deadline closes the worker")
+end
+
+const function testHostClockFailureLeavesTheEngineCapInCharge()
+	for _, failAtStart in { true, false } do
+		local failRead = failAtStart
+		const outcome = guardInThread(parkForever, {
+			hostElapsedSeconds = function()
+				if failRead then
+					error("clock unavailable")
+				end
+
+				return 1
+			end,
+			timeoutMs = 5_000,
+		})
+		failRead = true
+		elapse()
+		check(not outcome.done and #armed == 0, "a failed host clock arms no simulated timeout")
+		emit(YIELD_WARNING, WARNING)
+		check(
+			outcome.abandon == "infinite-yield",
+			"clock failure leaves the normal yield guard active"
+		)
+	end
+end
+
 testReturnedValueIsPassedThrough()
 testThrownErrorIsPassedThrough()
 testWarningWhileParkedAbortsTheRun()
@@ -435,5 +480,7 @@ testBudgetCoversWorkBeforeTheFirstYield()
 testAbandonNoteIsAppended()
 testUselessNoteLeavesTheAbortAlone()
 testLateSecondWakeResumesNothing()
+testHostBudgetIncludesTimeBeforeTheGuard()
+testHostClockFailureLeavesTheEngineCapInCharge()
 
 print("ALL OK")

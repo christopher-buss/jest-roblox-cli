@@ -16,6 +16,7 @@ export interface EnvelopeEntry {
 
 export interface WireEnvelopeEntry extends EnvelopeEntry {
 	jobIndex: number;
+	timedOut?: boolean | undefined;
 }
 
 export interface TaskEnvelope {
@@ -33,6 +34,7 @@ export const taskEnvelopeSchema: Type<TaskEnvelope> = type({
 		"gameOutput?": "string",
 		"jestOutput": "string",
 		"jobIndex": "number.integer >= 0",
+		"timedOut?": "boolean",
 	}).array(),
 	"gameOutputScope?": "'batch'",
 });

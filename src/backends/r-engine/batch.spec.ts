@@ -116,10 +116,10 @@ describe(buildBatchRequest, () => {
 	});
 
 	it("should give each harness the argv of its job", ({ expect }) => {
-		expect.assertions(4);
+		expect.assertions(5);
 
 		const { input, preparedJobs } = buildBatchRequest({
-			jobs: [job(), job()],
+			jobs: [job(), { ...job(), argv: { runnerTimeoutMs: 5_000, testMatch: [] } }],
 			placeFile: "game.rbxl",
 			workers: 2,
 		});
@@ -131,10 +131,43 @@ describe(buildBatchRequest, () => {
 		expect(second!.progressPrefix).not.toBe(first!.progressPrefix);
 		expect(harness).toContain(`"runnerTestProgress":"${second!.progressPrefix}"`);
 		expect(harness).toContain('"runnerJobIndex":1');
+		expect(harness).toContain('"runnerTimeoutMs":5000');
 	});
 });
 
 describe(readBatchResults, () => {
+	it("should mark unfinished files when the runner exhausts its budget", ({ expect }) => {
+		expect.assertions(1);
+
+		const stdout = batch({
+			output: [
+				envelopeLine([
+					{
+						jestOutput:
+							'{"success":false,"err":"Timed out after 5s. No test was seen: the run was abandoned before Jest started","runner":{"abandon":"timeout","code":"timeout"}}',
+						jobIndex: 0,
+						timedOut: true,
+					},
+				]),
+			],
+			status: "ok",
+		});
+
+		expect(JSON.parse(read(stdout)[0]!.entry.jestOutput)).toMatchObject({
+			value: {
+				testResults: [
+					{
+						failureMessage:
+							"Timed out before folder/file.spec started\n" +
+							"Timed out after 5s. No test was seen: the run was abandoned before Jest started",
+						testFilePath: "folder/file.spec",
+						timedOut: true,
+					},
+				],
+			},
+		});
+	});
+
 	it("should return host times from a completed job without gaps", ({ expect }) => {
 		expect.assertions(1);
 

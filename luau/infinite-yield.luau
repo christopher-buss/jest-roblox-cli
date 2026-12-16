@@ -24,6 +24,7 @@ const module = {}
 
 export type Options = {
 	abandonNote: (() -> string)?,
+	hostElapsedSeconds: (() -> number)?,
 	onAbandon: (() -> ())?,
 	timeoutMs: number?,
 }
@@ -62,19 +63,53 @@ function module.guard(fn: () -> unknown, options: Options?): (boolean, unknown, 
 	-- Arm before the worker: `task.spawn` runs `fn` to its first yield.
 	const budgetMs = settings.timeoutMs
 	const budgetSeconds = if budgetMs ~= nil then budgetMs / 1000 else nil
+	const hostElapsedSeconds = settings.hostElapsedSeconds
 	local deadline: thread? = nil
 	if budgetSeconds ~= nil and budgetSeconds > 0 then
-		deadline = task.delay(budgetSeconds, function()
+		const function expire()
 			expiredSeconds = budgetSeconds
 			wake()
-		end)
+		end
+
+		if hostElapsedSeconds == nil then
+			deadline = task.delay(budgetSeconds, expire)
+		else
+			const function readDeadline(): boolean?
+				const ok, elapsed = pcall(hostElapsedSeconds)
+				return if ok then elapsed >= budgetSeconds else nil
+			end
+
+			const expired = readDeadline()
+			if expired then
+				expire()
+			elseif expired == false then
+				deadline = task.delay(0, function()
+					while true do
+						const expired = readDeadline()
+						if expired == nil then
+							deadline = nil
+							return
+						end
+
+						if expired then
+							expire()
+							return
+						end
+
+						task.wait()
+					end
+				end)
+			end
+		end
 	end
 
-	const worker = task.spawn(function()
-		ok, value = pcall(fn)
-		finished = true
-		wake()
-	end)
+	const worker = if expiredSeconds == nil
+		then task.spawn(function()
+			ok, value = pcall(fn)
+			finished = true
+			wake()
+		end)
+		else nil
 
 	if not finished and warning == nil and expiredSeconds == nil then
 		waiting = coroutine.running()
@@ -96,7 +131,9 @@ function module.guard(fn: () -> unknown, options: Options?): (boolean, unknown, 
 			pcall(onAbandon)
 		end
 
-		coroutine.close(worker)
+		if worker ~= nil then
+			coroutine.close(worker)
+		end
 
 		const note = settings.abandonNote
 		if expiredSeconds ~= nil then

@@ -11,6 +11,7 @@ type ProjectEntry = {
 	gameOutput: string,
 	jestOutput: string,
 	jobIndex: number?,
+	timedOut: boolean?,
 }
 
 type RunHooks = {
@@ -49,6 +50,7 @@ function module.runProjects(
 			bannerOutput = outcome.bannerOutput or "[]",
 			elapsedMs = outcome.elapsedMs,
 			jobIndex = cfg.runnerJobIndex,
+			timedOut = if outcome.timedOut then true else nil,
 		}
 	end
 

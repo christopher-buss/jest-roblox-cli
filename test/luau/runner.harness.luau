@@ -372,6 +372,13 @@ const stubs = {
 		end,
 		disarm = function() end,
 	},
+	["./r-engine-test-progress"] = {
+		arm = function()
+			return function()
+				return nil
+			end
+		end,
+	},
 }
 
 const function require(target)
@@ -589,6 +596,24 @@ const function testElapsedBudgetAbandonsOnlyItsConfig()
 		`T4: and the test it was in, got {tostring(abandoned.err)}`
 	)
 	check(outputOf(entries[2]).success == true, "T4: the next config still runs")
+end
+
+const function testRengineWithoutHostClockLeavesDeadlineToEngine()
+	reset()
+	jestParks.alpha = true
+	const config = configFor("alpha", 5000)
+	config.runnerTestProgress = "progress:"
+
+	const outcome = runInThread(function()
+		return Runner.runProjects({}, { config })
+	end)
+
+	check(not outcome.done, "the r-engine test runs and parks")
+	elapse()
+	check(not outcome.done, "an r-engine run without a host clock ignores the simulated deadline")
+
+	deliverMessage(YIELD_WARNING, WARNING)
+	check(outcome.done, "the infinite-yield warning still abandons the run")
 end
 
 const function testInfiniteYieldNamesTheTest()
@@ -860,6 +885,7 @@ testJestRejectionIsAFailureEnvelope()
 testMissingJestFailsBeforeTheRun()
 testJestStdoutReachesBannerOutput()
 testElapsedBudgetAbandonsOnlyItsConfig()
+testRengineWithoutHostClockLeavesDeadlineToEngine()
 testInfiniteYieldNamesTheTest()
 testTheRecordLandsInTheAbandonedConfigsOutput()
 testNoteWithNoCaptureOpenDropsNothingLater()
