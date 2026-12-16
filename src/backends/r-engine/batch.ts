@@ -250,7 +250,7 @@ function missingSummary(id: string, result: BatchResult): MissingGapRecordError 
 function readJobResult(
 	result: BatchResult,
 	{ job, jobIndex, prefix }: { job: ProjectJob; jobIndex: number; prefix: string },
-): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
+): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime" | "timing"> {
 	const id = jobIndex.toString();
 	const summary = result?.summary;
 	const resultLine = findEnvelope(summary?.output ?? []);
@@ -272,11 +272,12 @@ function readJobResult(
 		throw summary === undefined ? missingSummary(id, result) : missingEnvelope(id, summary);
 	}
 
-	const { gaps, hostTime } = progress;
+	const { fileIntervals, gaps, hostTime } = progress;
 	return {
 		entry: decoded.entry,
 		gaps,
 		...(hostTime === undefined ? {} : { hostTime }),
+		...(fileIntervals === undefined ? {} : { timing: { fileIntervals, kind: "file-group" } }),
 	};
 }
 

@@ -8,7 +8,7 @@ import type { EnvelopeEntry } from "../protocol/envelope.ts";
 import type { SnapshotWrites } from "../protocol/runner-fields.ts";
 import type { JestArgv } from "../runner-payload/jest-argv.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
-import type { WorkItemTiming } from "../types/timing-types.ts";
+import type { FileInterval, WorkItemTiming } from "../types/timing-types.ts";
 
 /** A shard request: a session count, `"auto"`, or unset for one session. */
 export type ParallelOption = "auto" | number | undefined;
@@ -95,8 +95,21 @@ export interface RawBackendEntry {
 	hostTime?: HostTimeRecord | undefined;
 	/** Index of the job the entry answers. */
 	jobIndex: number;
-	/** Timing samples when one entry combines several work items. */
-	workItems?: ReadonlyArray<WorkItemTiming> | undefined;
+	/** Timing data supplied by the backend, when available. */
+	timing?:
+		| undefined
+		| {
+				/** Complete file intervals on the shared batch clock. */
+				fileIntervals: ReadonlyArray<FileInterval>;
+				/** The entry represents one File Group. */
+				kind: "file-group";
+		  }
+		| {
+				/** Timing samples collected for the individual work items. */
+				items: ReadonlyArray<WorkItemTiming>;
+				/** The entry combines several work items. */
+				kind: "work-items";
+		  };
 }
 
 /** Raw output of one backend run. */

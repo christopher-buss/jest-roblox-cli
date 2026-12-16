@@ -6,9 +6,11 @@ import { testFileResultSchema } from "../../jest-output/jest-result-schema.ts";
 import type { SnapshotWrites } from "../../protocol/runner-fields.ts";
 import { TestProgress, testProgressSchema } from "../../protocol/test-progress.ts";
 import type { TestFileResult } from "../../types/jest-result-types.ts";
+import type { FileInterval } from "../../types/timing-types.ts";
 import { MissingGapRecordError } from "../../utils/infrastructure-failure.ts";
 
 export interface JobProgress {
+	fileIntervals?: ReadonlyArray<FileInterval>;
 	files: Array<FinishedFile>;
 	fileWindows: Array<FileWindow>;
 	gaps: GapRecord | undefined;
@@ -43,6 +45,7 @@ interface ProgressState {
 	active?: ActiveWindow<TestWindow> | undefined;
 	attributed: GapRecord["attributed"];
 	file?: ActiveWindow<FileWindow> | undefined;
+	fileIntervals: Array<FileInterval>;
 	files: Array<FinishedFile>;
 	fileWindows: Array<FileWindow>;
 	hostTime: Array<Attribution> | undefined;
@@ -58,6 +61,7 @@ export function readJobProgress(
 	const unattributed: GapTally = {};
 	const state: ProgressState = {
 		attributed: [],
+		fileIntervals: [],
 		files: [],
 		fileWindows: [],
 		hostTime: [],
@@ -85,16 +89,21 @@ export function readJobProgress(
 
 function readHostTime({
 	file,
+	fileIntervals,
 	hostTime,
 	lastHostSeconds,
-}: ProgressState): Pick<JobProgress, "hostTime" | "unfinishedFileHostTime"> {
+}: ProgressState): Pick<JobProgress, "fileIntervals" | "hostTime" | "unfinishedFileHostTime"> {
 	if (hostTime === undefined) {
 		return {};
 	}
 
-	const timing: Pick<JobProgress, "hostTime" | "unfinishedFileHostTime"> = {};
+	const timing: Pick<JobProgress, "fileIntervals" | "hostTime" | "unfinishedFileHostTime"> = {};
 	if (hostTime.length > 0) {
 		timing.hostTime = { attributed: hostTime };
+	}
+
+	if (file === undefined && fileIntervals.length > 0) {
+		timing.fileIntervals = fileIntervals;
 	}
 
 	if (lastHostSeconds !== undefined && file?.hostSeconds !== undefined) {
@@ -199,6 +208,24 @@ function endWindow(
 	state.hostTime?.push({ ...active.entry, hostMs: (hostSeconds - active.hostSeconds) * 1000 });
 }
 
+function finishFile(
+	state: ProgressState,
+	{ hostSeconds, index }: { hostSeconds: number | undefined; index: number },
+): void {
+	const { file } = state;
+	if (file === undefined) {
+		throw new MissingGapRecordError("r-engine ended a file that was not running");
+	}
+
+	endWindow(state, { active: file, hostSeconds, index });
+	if (hostSeconds !== undefined && file.hostSeconds !== undefined) {
+		state.fileIntervals.push({ endMs: hostSeconds * 1000, startMs: file.hostSeconds * 1000 });
+	}
+
+	state.file = undefined;
+	state.active = undefined;
+}
+
 function moveBoundary(
 	state: ProgressState,
 	{
@@ -211,13 +238,7 @@ function moveBoundary(
 ): void {
 	switch (marker[0]) {
 		case TestProgress.FileEnd: {
-			if (state.file === undefined) {
-				throw new MissingGapRecordError("r-engine ended a file that was not running");
-			}
-
-			endWindow(state, { active: state.file, hostSeconds: marker[1], index });
-			state.file = undefined;
-			state.active = undefined;
+			finishFile(state, { hostSeconds: marker[1], index });
 			return;
 		}
 		case TestProgress.FileStart: {

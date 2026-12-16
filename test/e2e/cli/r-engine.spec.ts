@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { assert, describe, it } from "vitest";
 
+import { formatResult, loadConfig, runJestRobloxAsync } from "#src/api.ts";
 import { createFixtureSandbox, rojoOnPath, runCliAsync } from "#test/helpers/e2e/helpers.ts";
 import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
 
@@ -40,6 +41,17 @@ function createSandbox(timeout: number): string {
 	return sandbox;
 }
 
+function includeAllRengineSpecs(cwd: string): string {
+	const configPath = path.join(cwd, CONFIG);
+	const config = readFileSync(configPath, "utf8");
+	writeFileSync(
+		configPath,
+		config.replace('"src/r-engine/gap.spec.ts"', '"src/r-engine/*.spec.ts"'),
+	);
+	const fixture = readFileSync(path.join(cwd, "out/r-engine/gap.spec.luau"), "utf8");
+	return fixture.slice(0, fixture.indexOf('describe("r-engine gap"'));
+}
+
 async function runProjectAsync(project: string, timeoutMs: number) {
 	const cwd = createSandbox(timeoutMs);
 	const result = await runCliAsync(
@@ -68,17 +80,9 @@ describe("r-engine backend", () => {
 			expect.assertions(5);
 
 			const cwd = createSandbox(task.timeout);
-			const configPath = path.join(cwd, CONFIG);
-			const config = readFileSync(configPath, "utf8");
+			const imports = includeAllRengineSpecs(cwd);
 			writeFileSync(
-				configPath,
-				config.replace('"src/r-engine/gap.spec.ts"', '"src/r-engine/*.spec.ts"'),
-			);
-			const fixturePath = path.join(cwd, "out/r-engine/gap.spec.luau");
-			const fixture = readFileSync(fixturePath, "utf8");
-			const imports = fixture.slice(0, fixture.indexOf('describe("r-engine gap"'));
-			writeFileSync(
-				fixturePath,
+				path.join(cwd, "out/r-engine/gap.spec.luau"),
 				`${imports}
 it("computes without yielding", function()
 	local sum = 0
@@ -129,6 +133,92 @@ end, 10000)
 			expect(computing.testResults[0]!.hostMs).toBeLessThanOrEqual(computing.hostMs);
 			expect(waiting.hostMs).toBeLessThan(2500);
 			expect(waiting.testResults[0]!.hostMs).toBeLessThanOrEqual(waiting.hostMs);
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should report measured file work on a shared clock across two workers",
+		async ({ expect, task }) => {
+			expect.assertions(11);
+
+			const cwd = createSandbox(task.timeout);
+			const imports = includeAllRengineSpecs(cwd);
+			for (const file of ["gap", "second", "third"]) {
+				writeFileSync(path.join(cwd, `src/r-engine/${file}.spec.ts`), "");
+				writeFileSync(
+					path.join(cwd, `out/r-engine/${file}.spec.luau`),
+					`${imports}
+it("computes in a file group", function()
+	local sum = 0
+	for index = 1, 20000000 do
+		sum += math.sin(index)
+	end
+	expect(sum).toBeLessThan(2)
+end)
+`,
+				);
+			}
+
+			const run = await runJestRobloxAsync({
+				cli: { fileWorkers: 2, isolate: true, project: ["live-place-r-engine"] },
+				config: await loadConfig({ configPath: CONFIG, cwd }),
+				timingReport: false,
+			});
+			const [project] = run.projectResults;
+			assert(project !== undefined, run.validationMessage);
+			const { exitCode, result, timing } = project.result;
+			const { items } = timing;
+
+			expect(exitCode).toBe(0);
+			expect(timing.slots).toBe(2);
+			expect(items).toHaveLength(3);
+
+			assert(items !== undefined);
+			const groups = items.map(({ fileIntervals }) => {
+				assert(fileIntervals !== undefined, "Every File Group must report its intervals");
+				return fileIntervals;
+			});
+
+			expect(groups.map((group) => group.length)).toStrictEqual([1, 1, 1]);
+
+			const intervals = groups.flat().sort((left, right) => left.startMs - right.startMs);
+			const [first, second, third] = intervals;
+			assert(first !== undefined && second !== undefined && third !== undefined);
+
+			expect(intervals.every(({ endMs, startMs }) => endMs > startMs)).toBe(true);
+			expect(second.startMs).toBeLessThan(first.endMs);
+			expect(third.startMs).toBeGreaterThanOrEqual(Math.min(first.endMs, second.endMs));
+
+			const output = formatResult({
+				options: { color: false, rootDir: cwd, verbose: false, version: "" },
+				result,
+				timing,
+			});
+
+			expect(output).toMatch(/Test Files\s+3 passed/);
+
+			const duration = /Duration\s+(\d+)ms \(([^\n]+)\)/.exec(output);
+			assert(duration !== null, output);
+			const parts = Object.fromEntries(
+				duration[2]!.matchAll(/(\w+) (\d+)ms/g).map(([, name, ms]) => {
+					return [name!, Number(ms)] as const;
+				}),
+			);
+			const { files: filesMs, setup: setupMs = 0, startup: startupMs } = parts;
+			assert(filesMs !== undefined && startupMs !== undefined, output);
+
+			const firstPairOverlap = Math.min(first.endMs, second.endMs) - second.startMs;
+			const secondPairOverlap = Math.max(
+				0,
+				Math.min(Math.max(first.endMs, second.endMs), third.endMs) - third.startMs,
+			);
+			const totalFileMs = intervals.reduce((sum, { endMs, startMs }) => {
+				return sum + endMs - startMs;
+			}, 0);
+
+			expect(filesMs).toBe(Math.round(totalFileMs - firstPairOverlap - secondPairOverlap));
+			expect(startupMs + setupMs + filesMs).toBe(Math.round(timing.executionMs));
+			expect(Object.values(parts).reduce((sum, ms) => sum + ms, 0)).toBe(Number(duration[1]));
 		},
 	);
 

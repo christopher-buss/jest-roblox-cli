@@ -1,4 +1,4 @@
-import type { TimingResult, WorkItemTiming } from "../types/timing-types.ts";
+import type { FileInterval, TimingResult, WorkItemTiming } from "../types/timing-types.ts";
 
 export interface WindowPhases {
 	residual: string;
@@ -44,6 +44,30 @@ export function buildDurationBreakdown(
 	return parts;
 }
 
+function measureFileWork(items: ReadonlyArray<WorkItemTiming>): number | undefined {
+	const intervals: Array<FileInterval> = [];
+	for (const { fileIntervals } of items) {
+		if (fileIntervals === undefined) {
+			return undefined;
+		}
+
+		for (const interval of fileIntervals) {
+			intervals.push(interval);
+		}
+	}
+
+	intervals.sort((left, right) => left.startMs - right.startMs);
+	let workMs = 0;
+	let endMs = 0;
+	for (const interval of intervals) {
+		const nextEndMs = Math.max(endMs, interval.endMs);
+		workMs += nextEndMs - Math.max(endMs, interval.startMs);
+		endMs = nextEndMs;
+	}
+
+	return workMs;
+}
+
 function splitExecution(
 	timing: DurationTiming,
 	{ work }: WindowPhases,
@@ -67,5 +91,12 @@ function splitExecution(
 
 	const busyMs = Math.min(timing.executionMs, Math.max(largestMs, summedMs / slots));
 	const setupMs = Math.round((busyMs * summedSetupMs) / (summedMs || 1));
-	return { setupMs, workMs: Math.round(busyMs) - setupMs };
+	const measuredWorkMs = work === "files" ? measureFileWork(items) : undefined;
+	if (measuredWorkMs === undefined) {
+		return { setupMs, workMs: Math.round(busyMs) - setupMs };
+	}
+
+	const executionMs = Math.round(timing.executionMs);
+	const workMs = Math.min(executionMs, Math.round(measuredWorkMs));
+	return { setupMs: Math.min(setupMs, executionMs - workMs), workMs };
 }

@@ -13,8 +13,14 @@ function mark(...fields: ReadonlyArray<unknown>) {
 }
 
 describe(readJobProgress, () => {
-	it("should measure file and test windows on the host clock", ({ expect }) => {
+	it("should omit file intervals when no file ran", ({ expect }) => {
 		expect.assertions(1);
+
+		expect(readJobProgress(PREFIX, []).fileIntervals).toBeUndefined();
+	});
+
+	it("should measure file and test windows on the host clock", ({ expect }) => {
+		expect.assertions(2);
 
 		const progress = readJobProgress(PREFIX, [
 			mark("file-start", "file.spec", 12),
@@ -25,6 +31,7 @@ describe(readJobProgress, () => {
 			mark("file-end", 13),
 		]);
 
+		expect(progress.fileIntervals).toStrictEqual([{ endMs: 13000, startMs: 12000 }]);
 		expect(progress.hostTime).toStrictEqual({
 			attributed: [
 				{ file: "file.spec", gaps: {}, hostMs: 250, position: 1, test: "same name" },
@@ -32,6 +39,22 @@ describe(readJobProgress, () => {
 				{ file: "file.spec", gaps: {}, hostMs: 1000 },
 			],
 		});
+	});
+
+	it.for([
+		[mark("file-start", "second.spec", 3)],
+		[mark("file-start", "second.spec", 3), mark("file-end")],
+		[mark("file-start", "second.spec"), mark("file-end", 4)],
+	])("should withhold intervals when a file window cannot be measured", (output, { expect }) => {
+		expect.assertions(1);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "first.spec", 1),
+			mark("file-end", 2),
+			...output,
+		]);
+
+		expect(progress.fileIntervals).toBeUndefined();
 	});
 
 	it("should report a lower bound from the last test start in an unfinished file", ({

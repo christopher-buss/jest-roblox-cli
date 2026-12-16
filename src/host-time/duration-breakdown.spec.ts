@@ -118,6 +118,110 @@ describe(buildDurationBreakdown, () => {
 		expect(parts.slice(1, 4)).toStrictEqual(["startup 400ms", "setup 32ms", "files 68ms"]);
 	});
 
+	it.for([
+		{
+			executionMs: 500,
+			expected: ["startup 147ms", "setup 28ms", "files 325ms", "cli 200ms"],
+			scenario: "room for the measured span and setup",
+			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
+			work: "files" as const,
+		},
+		{
+			executionMs: 330,
+			expected: ["startup 0ms", "setup 5ms", "files 325ms", "cli 370ms"],
+			scenario: "limited room for setup",
+			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
+			work: "files" as const,
+		},
+		{
+			executionMs: 300,
+			expected: ["startup 0ms", "files 300ms", "cli 400ms"],
+			scenario: "file work longer than execution",
+			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
+			work: "files" as const,
+		},
+		{
+			executionMs: 500,
+			expected: ["startup 297ms", "setup 28ms", "files 175ms", "cli 200ms"],
+			scenario: "missing intervals",
+			thirdItemIntervals: undefined,
+			work: "files" as const,
+		},
+		{
+			executionMs: 500,
+			expected: ["startup 471ms", "setup 28ms", "tests 1ms", "cli 200ms"],
+			scenario: "test work",
+			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
+			work: "tests" as const,
+		},
+	])(
+		"should reconcile parallel file intervals with $scenario",
+		({ executionMs, expected, thirdItemIntervals, work }, { expect }) => {
+			expect.assertions(1);
+
+			const parts = buildDurationBreakdown(
+				{
+					executionMs,
+					items: [
+						{
+							fileIntervals: [{ endMs: 225, startMs: 75 }],
+							filesMs: 150,
+							setupMs: 15,
+							testsMs: 1,
+						},
+						{
+							fileIntervals: [{ endMs: 100, startMs: 0 }],
+							filesMs: 100,
+							setupMs: 15,
+							testsMs: 1,
+						},
+						{
+							fileIntervals: thirdItemIntervals,
+							filesMs: 100,
+							setupMs: 25,
+							testsMs: 1,
+						},
+					],
+					slots: 2,
+					startTime: 0,
+					testsMs: 3,
+					totalMs: 700,
+				},
+				{ residual: "startup", work },
+			);
+
+			expect(parts).toStrictEqual(expected);
+		},
+	);
+
+	it.for([
+		{ itemCount: 2, slots: 1 },
+		{ itemCount: 1, slots: 2 },
+	])(
+		"should preserve serial file timing for $itemCount items and $slots slots",
+		({ itemCount, slots }, { expect }) => {
+			expect.assertions(1);
+
+			const item = {
+				fileIntervals: [{ endMs: 90, startMs: 40 }],
+				filesMs: 50,
+				setupMs: 40,
+				testsMs: 10,
+			};
+			const parts = buildDurationBreakdown(
+				{
+					...TIMING,
+					filesMs: 75,
+					items: [item, item].slice(0, itemCount),
+					slots,
+				},
+				{ residual: "startup", work: "files" },
+			);
+
+			expect(parts.slice(1, 4)).toStrictEqual(["startup 405ms", "setup 20ms", "files 75ms"]);
+		},
+	);
+
 	it("should report zero file work when a serial sample has no host measurement", ({
 		expect,
 	}) => {

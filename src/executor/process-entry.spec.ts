@@ -108,10 +108,32 @@ describe(processOrRecoverEntry, () => {
 		];
 		const result = processEntry({
 			entry: { jestOutput: JSON.stringify(createPassingResult()) },
-			workItems,
+			timing: { items: workItems, kind: "work-items" },
 		});
 
 		expect(result.timing.items).toStrictEqual(workItems);
+	});
+
+	it("should keep file intervals together with their File Group's duration samples", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const result = processEntry({
+			entry: {
+				jestOutput: JSON.stringify({
+					runner: { setup: 0.005 },
+					success: true,
+					value: createPassingResult(),
+				}),
+			},
+			hostTime: { attributed: [{ file: "src/test.spec.ts", gaps: {}, hostMs: 20 }] },
+			timing: { fileIntervals: [{ endMs: 30, startMs: 10 }], kind: "file-group" },
+		});
+
+		expect(result.timing.items).toStrictEqual([
+			{ fileIntervals: [{ endMs: 30, startMs: 10 }], filesMs: 20, setupMs: 5, testsMs: 15 },
+		]);
 	});
 
 	it("should keep the slot count when an entry fails", ({ expect }) => {

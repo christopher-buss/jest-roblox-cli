@@ -12,6 +12,7 @@ import type {
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { applyFailureGaps, applyGapRecord } from "../gaps/gaps.ts";
 import { applyHostTime } from "../host-time/apply.ts";
+import { measureWorkItem } from "../host-time/work-item.ts";
 import { LuauScriptError } from "../jest-output/luau-script-error.ts";
 import type { SnapshotWrites } from "../protocol/runner-fields.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
@@ -154,13 +155,25 @@ function buildResultTiming(
 	{ result, setupMs }: ProjectBackendResult,
 	{ backendTiming, raw, startTime }: ProcessProjectOptions,
 ): TimingResult {
+	const testsMs = calculateTestsMs(result.testResults);
+	const { timing } = raw;
+	const items =
+		timing?.kind === "file-group"
+			? [
+					measureWorkItem(result.testResults, {
+						fileIntervals: timing.fileIntervals,
+						setupMs,
+						testsMs,
+					}),
+				]
+			: timing?.items;
 	return {
 		...backendTiming,
 		setupMs,
 		startTime,
-		testsMs: calculateTestsMs(result.testResults),
+		testsMs,
 		totalMs: Date.now() - startTime,
-		...(raw.workItems === undefined ? {} : { items: raw.workItems }),
+		...(items === undefined ? {} : { items }),
 	};
 }
 

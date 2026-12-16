@@ -155,6 +155,49 @@ function suiteTimes(
 }
 
 describe("r-engine backend", () => {
+	it("should report active file time across more File Groups than workers", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		let now = 0;
+		vi.spyOn(Date, "now").mockImplementation(() => {
+			now += 1000;
+			return now;
+		});
+		const intervals = [
+			{ end: 0.125, file: "alpha", start: 0 },
+			{ end: 0.1875, file: "beta", start: 0.0625 },
+			{ end: 0.375, file: "gamma", start: 0.25 },
+		];
+		const { fake, fileSystem, run } = startRun(
+			intervals.map(({ end, file, start }) => {
+				return {
+					jestOutput: suiteTimes([{ file, runtime: 125 }]),
+					output: [
+						mark("file-start", `ReplicatedStorage/client/${file}.spec`, start),
+						mark("file-end", end),
+					],
+				};
+			}),
+			{
+				cli: { formatters: ["default"] },
+				testNames: intervals.map(({ file }) => file),
+				workers: { isolate: true, max: 2 },
+			},
+		);
+		const result = await run;
+		const stdout = vi.spyOn(console, "log").mockImplementation(() => {});
+
+		await outputRunAsync({ dependencies: { fileSystem }, result });
+
+		const request = requestSchema.assert(fake.requests[0]);
+
+		expect(request.workers).toBe(2);
+		expect(request.jobs).toHaveLength(3);
+		expect(stdout.mock.calls.flat().join("\n")).toContain("files 313ms");
+	});
+
 	it("should merge coverage and snapshot writes from isolated File Groups", async ({
 		expect,
 	}) => {

@@ -136,6 +136,24 @@ describe(buildBatchRequest, () => {
 });
 
 describe(readBatchResults, () => {
+	it("should carry a completed job's file intervals through to its raw result", ({ expect }) => {
+		expect.assertions(1);
+
+		const stdout = batch({
+			output: [
+				print(PREFIX + JSON.stringify(["file-start", "folder/file.spec", 10])),
+				print(PREFIX + JSON.stringify(["file-end", 10.25])),
+				envelopeLine([{ jestOutput: JEST_OUTPUT, jobIndex: 0 }]),
+			],
+			status: "ok",
+		});
+
+		expect(read(stdout)[0]!.timing).toStrictEqual({
+			fileIntervals: [{ endMs: 10250, startMs: 10000 }],
+			kind: "file-group",
+		});
+	});
+
 	it("should mark unfinished files when the runner exhausts its budget", ({ expect }) => {
 		expect.assertions(1);
 

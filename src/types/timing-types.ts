@@ -1,5 +1,18 @@
+/** A file's boundaries on the shared batch host clock. */
+export interface FileInterval {
+	/** Clock reading when the file finished, in milliseconds. */
+	endMs: number;
+	/** Clock reading when the file started, in milliseconds. */
+	startMs: number;
+}
+
 /** Measurements of one work item, in milliseconds. */
 export interface WorkItemTiming {
+	/**
+	 * Complete file intervals for this work item, when the shared clock was
+	 * available.
+	 */
+	fileIntervals?: ReadonlyArray<FileInterval> | undefined;
 	/** Time spent running files, measured on the host. */
 	filesMs?: number | undefined;
 	/** Time Jest spent in setup. */

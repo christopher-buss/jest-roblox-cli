@@ -8,7 +8,16 @@ export function sumFileHostMs(files: ReadonlyArray<TestFileResult>): number | un
 
 export function measureWorkItem(
 	files: ReadonlyArray<TestFileResult>,
-	{ setupMs, testsMs }: Pick<WorkItemTiming, "setupMs" | "testsMs">,
+	{
+		fileIntervals,
+		setupMs,
+		testsMs,
+	}: Pick<WorkItemTiming, "fileIntervals" | "setupMs" | "testsMs">,
 ): WorkItemTiming {
-	return { filesMs: sumFileHostMs(files), setupMs, testsMs };
+	return {
+		...(fileIntervals === undefined ? {} : { fileIntervals }),
+		filesMs: sumFileHostMs(files),
+		setupMs,
+		testsMs,
+	};
 }
