@@ -22,7 +22,12 @@ import { installRunnerPluginAsync } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
-import { buildStudioArgs, type RunPlace, studioOutputFile } from "./bootstrap.ts";
+import {
+	buildStudioArgs,
+	type RunPlace,
+	studioBootstrapFile,
+	studioOutputFile,
+} from "./bootstrap.ts";
 import type { StudioCliLauncher, StudioCliProcess } from "./cli-types.ts";
 import { BOOT_TIMEOUT_ENV, DEFAULT_BOOT_WATCH_MS, type ResultDeadline } from "./deadlines.ts";
 import {
@@ -33,6 +38,7 @@ import {
 } from "./process.ts";
 import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./result-wait.ts";
 import { acquireSignInGateAsync, type ReleaseSignInGate } from "./sign-in-gate.ts";
+import { studioLogDirectory, type StudioLogSearch } from "./studio-log.ts";
 
 const GRACEFUL_SHUTDOWN_CAP_MS = 15_000;
 const WORK_DIR = path.join(WORK_DIRECTORY, "studio-cli");
@@ -168,7 +174,12 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		const child = this.launchStudio({ args, placeFile: place.placeFile, studioPath });
 		session.child = child;
 		const channel = { child, fileSystem: this.fileSystem, pluginKey: plugin?.key, server };
-		const message = await waitForResultAsync({ ...channel, deadline, requestId });
+		const studioLog = this.studioLogOf(place.workDirectory, executionStart);
+		const message = await waitForResultAsync({
+			...channel,
+			deadline: { ...deadline, studioLog },
+			requestId,
+		});
 
 		done();
 		startGracefulTeardown({ child, graceCapMs: this.gracefulShutdownTimeout, server });
@@ -209,11 +220,15 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	private async prepareLaunchAsync(
 		session: StudioCliSession,
 		{ jobs, place, plugin, runRequest, server }: StudioCliDispatch,
-	): Promise<{ args: Array<string>; deadline: ResultDeadline; requestId: string }> {
+	): Promise<{
+		args: Array<string>;
+		deadline: Except<ResultDeadline, "studioLog">;
+		requestId: string;
+	}> {
 		const requestId = randomUUID();
 		const port = await serverPortAsync(server);
 		const release = await this.acquireSignInGateAsync({
-			maxWaitMs: this.bootTimeout + this.gracefulShutdownTimeout,
+			maxWaitMs: 2 * this.bootTimeout + this.gracefulShutdownTimeout,
 		});
 		if (release instanceof Error) {
 			throw release;
@@ -234,7 +249,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 			onStarted: release,
 			outputFile: studioOutputFile(place.workDirectory),
 			timeout: runRequest.runBudgetMs,
-		} satisfies ResultDeadline;
+		} satisfies Except<ResultDeadline, "studioLog">;
 		return { args, deadline, requestId };
 	}
 
@@ -242,6 +257,17 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		const workDirectory = path.join(path.resolve(runSettings.rootDir), WORK_DIR);
 		this.fileSystem.mkdirSync(workDirectory, { recursive: true });
 		return { placeFile: resolvePlaceFilePath(runSettings), workDirectory };
+	}
+
+	private studioLogOf(workDirectory: string, launchedAtMs: number): StudioLogSearch {
+		return {
+			directory: studioLogDirectory({
+				environment: this.environment,
+				platform: this.platform,
+			}),
+			launchedAtMs,
+			runScriptFile: studioBootstrapFile(workDirectory),
+		};
 	}
 }
 

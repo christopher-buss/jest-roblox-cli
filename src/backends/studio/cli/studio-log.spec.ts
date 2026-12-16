@@ -1,0 +1,166 @@
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
+
+import * as path from "node:path";
+import { describe, it, vi } from "vitest";
+
+import { findStudioLog, readUpdateExit, studioLogDirectory } from "./studio-log.ts";
+
+const LOGS = path.resolve("/logs");
+const BOOTSTRAP = "C:/repo/.jest-roblox/studio-cli/bootstrap.luau";
+const LAUNCHED_AT_MS = 1_000_000;
+
+function writeLog(
+	volume: ReturnType<typeof createMemoryFileSystem>["volume"],
+	{ name, mtimeMs, text }: { mtimeMs: number; name: string; text: string },
+): string {
+	const logPath = path.join(LOGS, name);
+	volume.mkdirSync(LOGS, { recursive: true });
+	volume.writeFileSync(logPath, text);
+	volume.utimesSync(logPath, mtimeMs / 1000, mtimeMs / 1000);
+	return logPath;
+}
+
+function search() {
+	return { directory: LOGS, launchedAtMs: LAUNCHED_AT_MS, runScriptFile: BOOTSTRAP };
+}
+
+describe(findStudioLog, () => {
+	it("should pick the newest Studio log since the launch that names the bootstrap", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		const commandLine = `RobloxStudioBeta.exe --runScriptFile ${BOOTSTRAP}`;
+		writeLog(volume, { name: "0.1_Studio_old_last.log", mtimeMs: 999_000, text: commandLine });
+		writeLog(volume, {
+			name: "0.1_Studio_other_last.log",
+			mtimeMs: 1_002_000,
+			text: "other run",
+		});
+		writeLog(volume, {
+			name: "0.1_Studio_a_last.log.bak",
+			mtimeMs: 1_003_000,
+			text: commandLine,
+		});
+		writeLog(volume, { name: "0.1_Studio_b_last.log", mtimeMs: 1_001_000, text: commandLine });
+		const newest = writeLog(volume, {
+			name: "0.1_Studio_c_last.log",
+			mtimeMs: 1_002_000,
+			text: `${commandLine}\nlater`,
+		});
+
+		expect(findStudioLog(fileSystem, search())).toStrictEqual({
+			path: newest,
+			text: `${commandLine}\nlater`,
+		});
+	});
+
+	it("should find a log written in the launch's own millisecond", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		const text = `RobloxStudioBeta.exe --runScriptFile ${BOOTSTRAP}`;
+		const logPath = writeLog(volume, {
+			name: "0.1_Studio_a_last.log",
+			mtimeMs: LAUNCHED_AT_MS,
+			text,
+		});
+
+		expect(findStudioLog(fileSystem, search())).toStrictEqual({ path: logPath, text });
+	});
+
+	it("should skip a matching name it cannot read", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		volume.mkdirSync(path.join(LOGS, "0.1_Studio_folder_last.log"), { recursive: true });
+		volume.symlinkSync(
+			path.join(LOGS, "gone"),
+			path.join(LOGS, "0.1_Studio_dangling_last.log"),
+		);
+
+		expect(findStudioLog(fileSystem, { ...search(), launchedAtMs: 0 })).toBeUndefined();
+	});
+
+	it("should read only the logs written since the launch, however many old logs exist", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		function textReads(oldLogs: number): number {
+			const { fileSystem, volume } = createMemoryFileSystem();
+			for (let index = 0; index < oldLogs; index++) {
+				writeLog(volume, {
+					name: `0.1_Studio_old${index.toString()}_last.log`,
+					mtimeMs: 900_000,
+					text: BOOTSTRAP,
+				});
+			}
+
+			writeLog(volume, { name: "0.1_Studio_a_last.log", mtimeMs: 1_001_000, text: "other" });
+			writeLog(volume, { name: "0.1_Studio_b_last.log", mtimeMs: 1_002_000, text: "other" });
+			const reads = vi.spyOn(fileSystem, "readFileSync");
+			findStudioLog(fileSystem, search());
+			return reads.mock.calls.length;
+		}
+
+		expect(textReads(3)).toBe(2);
+		expect(textReads(300)).toBe(2);
+	});
+
+	it("should find nothing when the log folder is missing or unknown", ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem } = createMemoryFileSystem();
+
+		expect(findStudioLog(fileSystem, search())).toBeUndefined();
+		expect(findStudioLog(fileSystem, { ...search(), directory: undefined })).toBeUndefined();
+	});
+});
+
+describe(studioLogDirectory, () => {
+	it("should use LOCALAPPDATA on Windows", ({ expect }) => {
+		expect.assertions(3);
+
+		expect(
+			studioLogDirectory({ environment: { LOCALAPPDATA: "/local" }, platform: "win32" }),
+		).toBe(path.join("/local", "Roblox", "logs"));
+		expect(studioLogDirectory({ environment: {}, platform: "win32" })).toBeUndefined();
+		expect(
+			studioLogDirectory({ environment: { LOCALAPPDATA: "" }, platform: "win32" }),
+		).toBeUndefined();
+	});
+
+	it("should use the Studio home on macOS", ({ expect }) => {
+		expect.assertions(3);
+
+		expect(
+			studioLogDirectory({ environment: {}, homeDirectory: "/Users/a", platform: "darwin" }),
+		).toBe("/Users/a/Library/Logs/Roblox");
+		expect(
+			studioLogDirectory({
+				environment: { JEST_ROBLOX_STUDIO_HOME: "/studio-home" },
+				homeDirectory: "/Users/a",
+				platform: "darwin",
+			}),
+		).toBe("/studio-home/Library/Logs/Roblox");
+		expect(studioLogDirectory({ environment: {}, platform: "linux" })).toBeUndefined();
+	});
+});
+
+describe(readUpdateExit, () => {
+	it("should read the version Studio exits to install", ({ expect }) => {
+		expect.assertions(3);
+
+		const update = "[FLog::Output] About to exit application due to update.";
+		const check =
+			"[FLog::StartupUpdateUtils] interruptWithApplicationUpdateIfAvailable - Application is currently at version 0.750.0.7502041 and channel production. Latest version 0.751.0.7511587 with guid version-9b2d1d8c74404035";
+
+		expect(readUpdateExit({ path: "a", text: `${check}\n${update}` })).toStrictEqual({
+			version: "0.751.0.7511587",
+		});
+		expect(readUpdateExit({ path: "a", text: update })).toStrictEqual({ version: undefined });
+		expect(readUpdateExit({ path: "a", text: check })).toBeUndefined();
+	});
+});

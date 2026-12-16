@@ -6,6 +6,7 @@ export interface StudioCliProcess {
 	killOnLockRelease: (graceCapMs: number) => void;
 	onError: (listener: (error: Error) => void) => void;
 	onExit: (listener: () => void) => void;
+	onStudioExit?: ((listener: () => void) => void) | undefined;
 }
 
 export interface StudioCliLaunchRequest {

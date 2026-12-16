@@ -137,6 +137,14 @@ describe(launchHiddenOnMacos, () => {
 		);
 	});
 
+	it("should not report Studio's exit apart from the helper's", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const { studio } = makeLaunch(onTestFinished);
+
+		expect(studio.onStudioExit).toBeUndefined();
+	});
+
 	it("should hand osascript a script that parses as JavaScript", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 

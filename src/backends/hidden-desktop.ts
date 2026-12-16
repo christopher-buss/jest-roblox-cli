@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import type { ChildProcess } from "node:child_process";
 
 import type { HiddenLaunchRequest } from "./hidden-helper.ts";
-import { launchThroughHelper } from "./hidden-helper.ts";
+import { launchThroughHelper, STUDIO_EXITED_MARKER } from "./hidden-helper.ts";
 import type { StudioCliProcess } from "./studio/cli/cli-types.ts";
 import { killWindowsStudio } from "./studio/cli/process-tree.ts";
 
@@ -23,6 +23,7 @@ using System.Text;
 public static class JestRobloxHiddenDesktop {
 	const uint CreateSuspended = 0x4;
 	const uint JobObjectLimitKillOnJobClose = 0x2000;
+	const int JobObjectBasicAccountingInformationClass = 1;
 	const int JobObjectExtendedLimitInformationClass = 9;
 	const uint ResumeThreadFailed = 0xFFFFFFFF;
 
@@ -60,11 +61,20 @@ public static class JestRobloxHiddenDesktop {
 		public UIntPtr processMemoryLimit, jobMemoryLimit, peakProcessMemoryUsed, peakJobMemoryUsed;
 	}
 
+	[StructLayout(LayoutKind.Sequential)]
+	struct BasicAccountingInformation {
+		public long totalUserTime, totalKernelTime, thisPeriodTotalUserTime, thisPeriodTotalKernelTime;
+		public uint totalPageFaultCount, totalProcesses, activeProcesses, totalTerminatedProcesses;
+	}
+
 	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 	static extern IntPtr CreateJobObjectW(IntPtr attributes, string name);
 
 	[DllImport("kernel32.dll", SetLastError = true)]
 	static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimitInformation info, int length);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	static extern bool QueryInformationJobObject(IntPtr job, int infoClass, out BasicAccountingInformation info, int length, IntPtr returnLength);
 
 	[DllImport("kernel32.dll", SetLastError = true)]
 	static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
@@ -130,6 +140,12 @@ public static class JestRobloxHiddenDesktop {
 		WaitForSingleObject(information.process, 0xFFFFFFFF);
 		CloseHandle(information.thread);
 		CloseHandle(information.process);
+		Console.Out.WriteLine("${STUDIO_EXITED_MARKER}");
+		Console.Out.Flush();
+		BasicAccountingInformation accounting;
+		while (QueryInformationJobObject(job, JobObjectBasicAccountingInformationClass, out accounting, Marshal.SizeOf(typeof(BasicAccountingInformation)), IntPtr.Zero) && accounting.activeProcesses > 0) {
+			System.Threading.Thread.Sleep(250);
+		}
 	}
 }
 '@
@@ -150,6 +166,7 @@ export function launchOnHiddenDesktop(request: HiddenLaunchRequest): StudioCliPr
 		},
 		label: "hidden desktop",
 		placeFile: request.placeFile,
+		reportsStudioExit: true,
 		spawnHelper: () => spawnHelper(request),
 	});
 }

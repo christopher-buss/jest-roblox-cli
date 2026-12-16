@@ -65,6 +65,7 @@ export function launchHiddenOnMacos(
 		},
 		label: "macOS hidden",
 		placeFile: request.placeFile,
+		reportsStudioExit: false,
 		spawnHelper: () => spawnHelper(request, bundle),
 	});
 }

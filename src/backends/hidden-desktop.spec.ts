@@ -2,7 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { Buffer } from "node:buffer";
-import { describe, it, type TestContext, vi } from "vitest";
+import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper, type FakeHelperSpawnCall } from "#test/helpers/unit/spec-fake-helper.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
@@ -126,6 +126,33 @@ describe(launchOnHiddenDesktop, () => {
 		expect(Buffer.from(calls[0]!.args[3]!, "base64").toString("utf16le")).toContain(
 			"WaitForSingleObject(information.process, 0xFFFFFFFF);",
 		);
+	});
+
+	it("should report Studio's exit before the helper closes", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const { helper, studio } = makeLaunch(onTestFinished);
+		const onStudioExit = vi.fn<() => void>();
+		assert(studio.onStudioExit !== undefined);
+		studio.onStudioExit(onStudioExit);
+		helper.stdout.emit("data", "4321\r\nstudio-exited\r\n");
+
+		expect(onStudioExit).toHaveBeenCalledOnce();
+	});
+
+	it("should report Studio's exit, then live until its job is empty", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { calls } = makeLaunch(onTestFinished);
+		const script = Buffer.from(calls[0]!.args[3]!, "base64").toString("utf16le");
+		const wait = script.indexOf("WaitForSingleObject(information.process, 0xFFFFFFFF);");
+		const marker = script.indexOf('Console.Out.WriteLine("studio-exited");');
+
+		expect(marker).toBeGreaterThan(wait);
+		expect(script.indexOf("accounting.activeProcesses > 0")).toBeGreaterThan(marker);
 	});
 
 	it("should hold Studio in a kill-on-close job before printing its PID", ({

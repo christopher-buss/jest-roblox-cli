@@ -132,6 +132,10 @@ interface StudioArgsOptions extends Except<RunPayloadRequest, "runtimeStubs">, R
 	requestId: string;
 }
 
+export function studioBootstrapFile(workDirectory: string): string {
+	return normalizeWindowsPath(path.join(workDirectory, BOOTSTRAP_FILE));
+}
+
 export function studioOutputFile(workDirectory: string): string {
 	return path.join(workDirectory, OUTPUT_FILE);
 }
@@ -149,7 +153,7 @@ export function buildStudioArgs({
 	workDirectory,
 	workspace,
 }: StudioArgsOptions): Array<string> {
-	const bootstrapFile = path.join(workDirectory, BOOTSTRAP_FILE);
+	const bootstrapFile = studioBootstrapFile(workDirectory);
 	const outputFile = studioOutputFile(workDirectory);
 	fileSystem.writeFileSync(
 		bootstrapFile,
@@ -169,7 +173,7 @@ export function buildStudioArgs({
 		"--localPlaceFile",
 		normalizeWindowsPath(placeFile),
 		"--runScriptFile",
-		normalizeWindowsPath(bootstrapFile),
+		bootstrapFile,
 		"--outputFile",
 		normalizeWindowsPath(outputFile),
 		"--quitAfterExecution",

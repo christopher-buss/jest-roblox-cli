@@ -1,6 +1,7 @@
 import { type } from "arktype";
 import type buffer from "node:buffer";
 import { once } from "node:events";
+import process from "node:process";
 import type { Except } from "type-fest";
 import type { WebSocket, WebSocketServer } from "ws";
 
@@ -22,9 +23,9 @@ import {
 	type NilReturnRelay,
 	type ResultDeadline,
 	startNilReturnRelay,
-	startProcessWatch,
 	startRunDeadlines,
 } from "./deadlines.ts";
+import { startProcessWatch } from "./process-watch.ts";
 
 const runFrameSchema = startedFrameSchema
 	.or(resultsFrameSchema)
@@ -182,6 +183,41 @@ function listenForRunFrames({
 	});
 }
 
+function startWatches({
+	child,
+	onExpired,
+	requestId,
+	...deadlineOptions
+}: Except<StudioCliResultWait, "reject" | "resolve" | "server"> & {
+	onExpired: (error: Error) => void;
+}): Pick<RunFrameRoute, "deadlines" | "nilRelay"> & { settle: () => void } {
+	const deadlines = startRunDeadlines({ ...deadlineOptions, onExpired });
+	const nilRelay = startNilReturnRelay({ ...deadlineOptions, onExpired, requestId });
+	const processWatch = startProcessWatch({
+		...deadlineOptions,
+		child,
+		onExpired,
+		onUpdateExit: deadlines.restartBoot,
+		warn: (line) => {
+			process.stderr.write(line);
+		},
+	});
+	const stopWatchingInterrupt = watchStudioInterrupt((signal) => {
+		onExpired(new Error(`studio-cli: Studio run was interrupted (${signal}).`));
+	});
+
+	return {
+		deadlines,
+		nilRelay,
+		settle: () => {
+			stopWatchingInterrupt();
+			processWatch.clear();
+			deadlines.clear();
+			nilRelay.clear();
+		},
+	};
+}
+
 function awaitStudioCliResult({
 	child,
 	reject,
@@ -190,21 +226,12 @@ function awaitStudioCliResult({
 	server,
 	...deadlineOptions
 }: StudioCliResultWait): void {
-	const deadlines = startRunDeadlines({ ...deadlineOptions, onExpired: bail });
-	const nilRelay = startNilReturnRelay({ ...deadlineOptions, onExpired: bail, requestId });
-
-	const processWatch = startProcessWatch({ ...deadlineOptions, child, onExpired: bail });
-
-	const stopWatchingInterrupt = watchStudioInterrupt((signal) => {
-		bail(new Error(`studio-cli: Studio run was interrupted (${signal}).`));
+	const { deadlines, nilRelay, settle } = startWatches({
+		...deadlineOptions,
+		child,
+		onExpired: bail,
+		requestId,
 	});
-
-	function settle(): void {
-		stopWatchingInterrupt();
-		processWatch.clear();
-		deadlines.clear();
-		nilRelay.clear();
-	}
 
 	function bail(error: Error): void {
 		settle();

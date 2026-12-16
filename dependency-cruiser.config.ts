@@ -35,6 +35,10 @@ const ERROR_CLASS_MODULES = [
 const PROTOCOL_MODULES = `^${SOURCE_ROOT}/protocol/(?!.*[.]spec[.]ts$)`;
 
 const RUN_PIPELINE_TYPES = `^${SOURCE_ROOT}/run/(?:pipeline|seams)[.]ts$`;
+const LAZY_BACKEND_MODULES = ["src/backends/r-engine/r-engine.ts"].map(
+	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
+);
+
 const RUN_SEAM_MODULES = ["src/run/pipeline.ts", "src/run/seams.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
@@ -212,9 +216,10 @@ export default createDependencyCruiserConfig({
 		},
 		"unit-spec-imports-only-sibling": {
 			comment:
-				"Error classes are value-imported by unit specs: instanceof dispatch needs a real instance, and the modules hold no behavior. The help spec reads the option registry the help lists. Layout and stage specs drive the real pipeline over the real seams record. Protocol modules hold wire names and constants, so a fake speaks the real wire.",
+				"Error classes are value-imported by unit specs: instanceof dispatch needs a real instance, and the modules hold no behavior. The help spec reads the option registry the help lists. Layout and stage specs drive the real pipeline over the real seams record. Protocol modules hold wire names and constants, so a fake speaks the real wire. The local-backend spec imports the lazily loaded backends so they load at collection and no test's time holds a module load.",
 			targets: [
 				ERROR_CLASS_MODULES,
+				LAZY_BACKEND_MODULES,
 				OPTION_REGISTRY_MODULES,
 				PROTOCOL_MODULES,
 				RUN_SEAM_MODULES,

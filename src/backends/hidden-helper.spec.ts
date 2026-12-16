@@ -4,11 +4,11 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper } from "#test/helpers/unit/spec-fake-helper.ts";
-import { launchThroughHelper } from "./hidden-helper.ts";
+import { launchThroughHelper, STUDIO_EXITED_MARKER } from "./hidden-helper.ts";
 
 const PLACE_FILE = "C:/work/place.rbxl";
 
-function makeLaunch() {
+function makeLaunch({ reportsStudioExit = true } = {}) {
 	const { fileSystem, volume } = createMemoryFileSystem({ [`${PLACE_FILE}.lock`]: "" });
 	const helper = new FakeHelper();
 	const killProcess = vi.fn<(pid: number) => void>();
@@ -17,6 +17,7 @@ function makeLaunch() {
 		killStudio: killProcess,
 		label: "test helper",
 		placeFile: PLACE_FILE,
+		reportsStudioExit,
 		spawnHelper: () => fromAny(helper),
 	});
 	const errors: Array<Error> = [];
@@ -25,7 +26,9 @@ function makeLaunch() {
 	});
 	const onExit = vi.fn<() => void>();
 	studio.onExit(onExit);
-	return { errors, fileSystem, helper, killProcess, onExit, studio, volume };
+	const onStudioExit = vi.fn<() => void>();
+	studio.onStudioExit?.(onStudioExit);
+	return { errors, fileSystem, helper, killProcess, onExit, onStudioExit, studio, volume };
 }
 
 function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
@@ -116,6 +119,65 @@ describe(launchThroughHelper, () => {
 		expect(onExit).toHaveBeenCalledOnce();
 	});
 
+	it("should report Studio's exit apart from the helper's", ({ expect }) => {
+		expect.assertions(4);
+
+		const { helper, onExit, onStudioExit } = makeLaunch();
+		helper.stdout.emit("data", `5\r\n${STUDIO_EXITED_MARKER}\r\n`);
+
+		expect(onStudioExit).toHaveBeenCalledOnce();
+		expect(onExit).not.toHaveBeenCalled();
+
+		helper.finish({ code: 0 });
+
+		expect(onStudioExit).toHaveBeenCalledOnce();
+		expect(onExit).toHaveBeenCalledOnce();
+	});
+
+	it("should not offer Studio's exit apart from a helper that cannot report it", ({ expect }) => {
+		expect.assertions(1);
+
+		const { studio } = makeLaunch({ reportsStudioExit: false });
+
+		expect(studio.onStudioExit).toBeUndefined();
+	});
+
+	it("should report Studio's exit when the helper closes without the marker", ({ expect }) => {
+		expect.assertions(1);
+
+		const { helper, onStudioExit } = makeLaunch();
+		helper.stdout.emit("data", "5\n");
+		helper.finish({ code: 0 });
+
+		expect(onStudioExit).toHaveBeenCalledOnce();
+	});
+
+	it("should stop the helper at once on a kill after Studio exited", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { helper, killProcess, studio } = makeLaunch();
+		helper.stdout.emit("data", `5\n${STUDIO_EXITED_MARKER}\n`);
+		const cleanup = studio.kill();
+
+		expect(helper.kill).toHaveBeenCalledOnce();
+
+		helper.emit("close", 1);
+		await cleanup;
+
+		expect(killProcess).not.toHaveBeenCalled();
+	});
+
+	it("should stop the helper once Studio exits after a kill", ({ expect }) => {
+		expect.assertions(1);
+
+		const { helper, studio } = makeLaunch();
+		helper.stdout.emit("data", "5\n");
+		void studio.kill();
+		helper.stdout.emit("data", `${STUDIO_EXITED_MARKER}\n`);
+
+		expect(helper.kill).toHaveBeenCalledOnce();
+	});
+
 	it("should report only a launch failure when the helper closes before the PID", ({
 		expect,
 	}) => {
@@ -193,6 +255,21 @@ describe(launchThroughHelper, () => {
 		vi.advanceTimersByTime(1);
 
 		expect(helper.kill).toHaveBeenCalledOnce();
+	});
+
+	it("should end a kill after Studio exited by the exit cap when the helper never closes", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		const { helper, studio } = makeLaunch();
+		helper.stdout.emit("data", `5\n${STUDIO_EXITED_MARKER}\n`);
+		const cleanup = studio.kill();
+		vi.advanceTimersByTime(5000);
+
+		await expect(cleanup).resolves.toBeUndefined();
 	});
 
 	it("should leave a helper that exited within the exit cap", ({ expect, onTestFinished }) => {

@@ -2,6 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import { Buffer } from "node:buffer";
+import process from "node:process";
 import { describe, it, type TestContext, vi } from "vitest";
 import type { WebSocketServer } from "ws";
 
@@ -61,16 +62,24 @@ function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
 	});
 }
 
-function startWait() {
-	const { fileSystem } = createMemoryFileSystem();
+function startWait({ studioLog }: { studioLog?: string } = {}) {
+	const { fileSystem } = createMemoryFileSystem(
+		studioLog === undefined
+			? {}
+			: { "/logs/0.1_Studio_A_last.log": `/repo/bootstrap.luau\n${studioLog}` },
+	);
 	const server = new MockWebSocketServer({ port: 0 });
 	const exits: Array<() => void> = [];
+	const studioExits: Array<() => void> = [];
 	const child = {
 		kill: vi.fn<() => void>(),
 		killOnLockRelease: vi.fn<(graceCapMs: number) => void>(),
 		onError: vi.fn<StudioCliProcess["onError"]>(),
 		onExit: (listener) => {
 			exits.push(listener);
+		},
+		onStudioExit: (listener) => {
+			studioExits.push(listener);
 		},
 	} satisfies StudioCliProcess;
 	const waiting = waitForResultAsync({
@@ -79,6 +88,11 @@ function startWait() {
 			bootTimeout: 60_000,
 			onStarted: vi.fn<() => void>(),
 			outputFile: "/repo/output.log",
+			studioLog: {
+				directory: "/logs",
+				launchedAtMs: 0,
+				runScriptFile: "/repo/bootstrap.luau",
+			},
 			timeout: 60_000,
 		},
 		fileSystem,
@@ -90,7 +104,12 @@ function startWait() {
 	server.emit("connection", socket);
 	return {
 		exit: () => {
-			for (const listener of exits) {
+			for (const listener of [...studioExits, ...exits]) {
+				listener();
+			}
+		},
+		exitStudio: () => {
+			for (const listener of studioExits) {
 				listener();
 			}
 		},
@@ -204,6 +223,11 @@ describe(waitForResultAsync, () => {
 				bootTimeout: 0,
 				onStarted: vi.fn<() => void>(),
 				outputFile: "/repo/output.log",
+				studioLog: {
+					directory: undefined,
+					launchedAtMs: 0,
+					runScriptFile: "/repo/bootstrap.luau",
+				},
 				timeout: 0,
 			},
 			fileSystem,
@@ -251,6 +275,30 @@ describe(waitForResultAsync, () => {
 
 		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 12 }));
 		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("should keep waiting through an exit to install an update", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		onTestFinished(() => {
+			stderr.mockRestore();
+		});
+		const { exitStudio, reply, waiting } = startWait({
+			studioLog: "About to exit application due to update.",
+		});
+		exitStudio();
+		vi.advanceTimersByTime(30_000);
+		reply();
+
+		await expect(waiting).resolves.toMatchObject({ type: "results" });
+		expect(stderr).toHaveBeenCalledExactlyOnceWith(
+			"studio-cli: Studio exited to install an update; waiting for the updated Studio to run the tests.\n",
+		);
 	});
 
 	it("should ignore an exit after the result", async ({ expect, onTestFinished }) => {

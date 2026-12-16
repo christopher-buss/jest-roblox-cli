@@ -19,6 +19,7 @@ import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
 import { openBackend, type OpenBackendRequest } from "./backend.ts";
+import type { LocalBackendLoader } from "./local-backend.ts";
 
 type SingleRequest = Except<OpenBackendRequest, "fileSystem" | "workspace"> &
 	Partial<Pick<OpenBackendRequest, "fileSystem">>;
@@ -71,6 +72,8 @@ function stubCredentials(): void {
 	vi.stubEnv("ROBLOX_UNIVERSE_ID", "123");
 	vi.stubEnv("ROBLOX_PLACE_ID", "456");
 }
+
+const LOCAL_KINDS = ["r-engine"] as const;
 
 function oneJobRequest(config: ResolvedConfig): never {
 	return fromAny({
@@ -339,29 +342,59 @@ describe(openBackend, () => {
 		);
 	});
 
-	it("should check the r-engine version at dispatch and report a missing r-engine", async ({
-		expect,
-	}) => {
-		expect.assertions(3);
+	it.for(LOCAL_KINDS)(
+		"should load the %s backend at its first dispatch and delegate the run to it",
+		async (kind, { expect }) => {
+			expect.assertions(4);
 
-		const config = makeConfig({ backend: "r-engine", rEnginePath: "missing/r-engine" });
-		const execFileSync = vi.fn<() => string>(() => {
-			throw new Error("r-engine unavailable");
-		});
-		const backend = openBackend({
-			childProcess: fromAny<ChildProcessRunner, unknown>({ execFileSync }),
+			const config = makeConfig({ backend: kind });
+			const childProcess = fromAny<ChildProcessRunner, unknown>({});
+			const countPhysicalCores = vi.fn<() => number>();
+			const { fileSystem } = createMemoryFileSystem();
+			const result = fromAny<Awaited<ReturnType<Backend["runTestsAsync"]>>, unknown>({
+				kind: "result",
+			});
+			const runTestsAsync = vi.fn<Backend["runTestsAsync"]>(async () => result);
+			const loadLocalBackendAsync = vi.fn<(...args: Array<unknown>) => Promise<Backend>>(
+				async () => fromAny<Backend, unknown>({ kind, runTestsAsync }),
+			);
+			const backend = openBackend({
+				childProcess,
+				cli: makeCli(),
+				config,
+				countPhysicalCores,
+				fileSystem,
+				loadLocalBackendAsync: fromAny<LocalBackendLoader, unknown>(loadLocalBackendAsync),
+				workspace: false,
+			});
+
+			expect(loadLocalBackendAsync).not.toHaveBeenCalled();
+
+			const request = oneJobRequest(config);
+
+			await expect(backend.runTestsAsync(request)).resolves.toBe(result);
+			expect(loadLocalBackendAsync).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ kind }),
+				{ childProcess, countPhysicalCores, fileSystem },
+			);
+			expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith(request);
+		},
+	);
+
+	it("should reject the run when the local backend fails to load", async ({ expect }) => {
+		expect.assertions(1);
+
+		const backend = await resolveBackendAsync({
 			cli: makeCli(),
-			config,
-			fileSystem: createMemoryFileSystem().fileSystem,
-			workspace: false,
+			config: makeConfig({ backend: "r-engine" }),
+			loadLocalBackendAsync: fromAny<LocalBackendLoader, unknown>(async () => {
+				throw new Error("r-engine unavailable");
+			}),
 		});
 
-		expect(backend.kind).toBe("r-engine");
-		expect(execFileSync).not.toHaveBeenCalled();
-		await expect(backend.runTestsAsync(oneJobRequest(config))).rejects.toThrowWithMessage(
+		await expect(backend.runTestsAsync(oneJobRequest(makeConfig()))).rejects.toThrowWithMessage(
 			Error,
-			'The r-engine backend could not run "missing/r-engine --version": r-engine unavailable. ' +
-				"Install r-engine (https://github.com/Anime-Vanguards/r-engine) or set rEnginePath.",
+			"r-engine unavailable",
 		);
 	});
 

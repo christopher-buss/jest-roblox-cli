@@ -115,7 +115,7 @@ describe(startGracefulTeardown, () => {
 
 describe(launchStudioProcess, () => {
 	it("should report when the spawned Studio exits", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		const { fileSystem } = createMemoryFileSystem();
 		const child = new EventEmitter();
@@ -135,6 +135,7 @@ describe(launchStudioProcess, () => {
 		child.emit("exit", 0, null);
 
 		expect(onExit).toHaveBeenCalledOnce();
+		expect(studio.onStudioExit).toBeUndefined();
 	});
 
 	it("should spawn Studio directly when it is not hidden", ({ expect }) => {

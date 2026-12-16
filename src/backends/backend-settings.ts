@@ -17,6 +17,7 @@ const ENV_PREFIX = "JEST_";
 /** Reports whether Roblox Studio is installed on this machine. */
 export type StudioInstalledCheck = () => boolean;
 
+/** The resolved settings of one backend kind. */
 export type BackendSettings =
 	| OpenCloudBackendSettings
 	| RengineBackendSettings
@@ -33,27 +34,43 @@ export interface BackendSettingsRequest {
 	readonly isStudioInstalled: StudioInstalledCheck;
 }
 
+/** What a run that uploads the place to Roblox needs. */
 interface OpenCloudBackendSettings {
+	/** The Open Cloud credentials the run uploads with. */
 	readonly credentials: RunnerCredentials;
+	/** The backend kind. */
 	readonly kind: "open-cloud";
 }
 
+/** What a run on the local r-engine runtime needs. */
 interface RengineBackendSettings {
+	/** The backend kind. */
 	readonly kind: "r-engine";
+	/** Path of the r-engine executable. */
 	readonly rEnginePath: string;
+	/** The size and isolation of the worker pool. */
 	readonly workers: Required<WorkersConfig>;
 }
 
+/** What a run through an open Studio plugin needs. */
 interface StudioBackendSettings {
+	/** The backend kind. */
 	readonly kind: "studio";
+	/** Port the result server listens on. */
 	readonly port: number;
 }
 
+/** What a run that launches Studio from the command line needs. */
 interface StudioCliBackendSettings {
+	/** Whether Studio shows its window. */
 	readonly headed: boolean | undefined;
+	/** Whether Studio runs on a hidden desktop. */
 	readonly hiddenDesktop: boolean | undefined;
+	/** The backend kind. */
 	readonly kind: "studio-cli";
+	/** The Studio plugins directory, if not the default. */
 	readonly pluginsDirectory: string | undefined;
+	/** Path of the Studio executable, if not discovered. */
 	readonly studioPath: string | undefined;
 }
 

@@ -2,21 +2,18 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
-import { describe, it, type TestContext, vi } from "vitest";
+import { describe, it, vi } from "vitest";
 import type { WebSocket } from "ws";
 
 import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
+import {
+	OUTPUT_FILE,
+	STUDIO_LOG,
+	STUDIO_LOGS,
+	useFakeTimeouts,
+} from "#test/helpers/unit/studio-cli-logs.ts";
 import { GAME_OUTPUT_FLUSH_PREFIX } from "../../../protocol/game-output.ts";
-import { startNilReturnRelay, startProcessWatch, startRunDeadlines } from "./deadlines.ts";
-
-const OUTPUT_FILE = path.resolve("/repo/.jest-roblox/studio-cli/output.log");
-
-function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
-	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
-}
+import { startNilReturnRelay, startRunDeadlines } from "./deadlines.ts";
 
 function deadlines({ bootTimeout = 100 } = {}) {
 	const { fileSystem, volume } = createMemoryFileSystem();
@@ -28,6 +25,7 @@ function deadlines({ bootTimeout = 100 } = {}) {
 		onExpired,
 		onStarted,
 		outputFile: OUTPUT_FILE,
+		studioLog: STUDIO_LOG,
 		timeout: 40,
 	});
 	return { onExpired, onStarted, started, volume };
@@ -41,7 +39,7 @@ describe(startRunDeadlines, () => {
 	it("should quote Studio's own log when the run never starts", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { onExpired, volume } = deadlines({ bootTimeout: 40 });
 		volume.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
 		volume.writeFileSync(
@@ -74,10 +72,36 @@ describe(startRunDeadlines, () => {
 		);
 	});
 
+	it("should quote the log Studio wrote for this launch", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, started, volume } = deadlines();
+		const ownLog = path.join(STUDIO_LOGS, "0.750_Studio_A1_last.log");
+		volume.mkdirSync(STUDIO_LOGS, { recursive: true });
+		volume.writeFileSync(
+			ownLog,
+			`--runScriptFile ${STUDIO_LOG.runScriptFile}\n[FLog::Output] About to exit application due to update.\n`,
+		);
+		started.markStarted();
+		vi.advanceTimersByTime(40);
+
+		expect(expiredMessage(onExpired)).toBe(
+			[
+				"studio-cli: Studio run timed out after 40ms.",
+				`  Studio log: ${OUTPUT_FILE}`,
+				`  Studio's own log: ${ownLog}`,
+				"  Last lines in Studio's own log:",
+				`    --runScriptFile ${STUDIO_LOG.runScriptFile}`,
+				"    [FLog::Output] About to exit application due to update.",
+			].join("\n"),
+		);
+	});
+
 	it("should not restart the run timeout on a repeated start", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { onExpired, onStarted, started } = deadlines();
 		started.markStarted();
 		vi.advanceTimersByTime(30);
@@ -90,10 +114,45 @@ describe(startRunDeadlines, () => {
 		);
 	});
 
+	it("should restart the boot deadline while Studio boots", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, started } = deadlines({ bootTimeout: 100 });
+		vi.advanceTimersByTime(90);
+		started.restartBoot("0.751.0.7511587");
+		vi.advanceTimersByTime(99);
+
+		expect(onExpired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(expiredMessage(onExpired)).toBe(
+			`studio-cli: Studio exited to install version 0.751.0.7511587, and the updated Studio did not start the run within 100ms.\n  Studio log: ${OUTPUT_FILE}`,
+		);
+	});
+
+	it("should not restart the boot deadline after the run started", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, started } = deadlines();
+		started.markStarted();
+		started.restartBoot(undefined);
+		vi.advanceTimersByTime(40);
+
+		expect(expiredMessage(onExpired)).toStartWith(
+			"studio-cli: Studio run timed out after 40ms.",
+		);
+	});
+
 	it("should arm nothing after it is cleared", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { onExpired, started } = deadlines();
 		started.clear();
 		started.markStarted();
@@ -112,6 +171,7 @@ function relay(pluginKey?: string) {
 		outputFile: OUTPUT_FILE,
 		pluginKey,
 		requestId: "request-1",
+		studioLog: STUDIO_LOG,
 	});
 	return { nilRelay, onExpired };
 }
@@ -127,7 +187,7 @@ describe(startNilReturnRelay, () => {
 	}) => {
 		expect.assertions(1);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { nilRelay } = relay();
 		const socket = pluginSocket();
 		nilRelay.onPluginReady(socket);
@@ -144,7 +204,7 @@ describe(startNilReturnRelay, () => {
 	}) => {
 		expect.assertions(1);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { nilRelay } = relay();
 		nilRelay.onNilReturn();
 		nilRelay.onNilReturn();
@@ -155,7 +215,7 @@ describe(startNilReturnRelay, () => {
 	it("should name the plugin key no copy answered for", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { nilRelay, onExpired } = relay("1.2.3-abcdef01");
 		nilRelay.onNilReturn();
 		vi.runAllTimers();
@@ -168,55 +228,13 @@ describe(startNilReturnRelay, () => {
 	it("should name a play server that never ran as a cause", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
-		useFakeTimers(onTestFinished);
+		useFakeTimeouts(onTestFinished);
 		const { nilRelay, onExpired } = relay("1.2.3-abcdef01");
 		nilRelay.onNilReturn();
 		vi.runAllTimers();
 
 		expect(onExpired.mock.calls[0]![0].message).toContain(
 			"the play server never started running",
-		);
-	});
-});
-
-describe(startProcessWatch, () => {
-	it("should quote Studio's log when Studio exits and no result follows", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(2);
-
-		useFakeTimers(onTestFinished);
-		const { fileSystem, volume } = createMemoryFileSystem();
-		volume.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
-		volume.writeFileSync(OUTPUT_FILE, "studio-cli: failed to open result socket: full\n");
-		const onExpired = vi.fn<(error: Error) => void>();
-		const exits: Array<() => void> = [];
-		startProcessWatch({
-			child: fromPartial({
-				onError: vi.fn<(listener: (error: Error) => void) => void>(),
-				onExit: (listener: () => void) => {
-					exits.push(listener);
-				},
-			}),
-			fileSystem,
-			onExpired,
-			outputFile: OUTPUT_FILE,
-		});
-		exits[0]!();
-		vi.advanceTimersByTime(1999);
-
-		expect(onExpired).not.toHaveBeenCalled();
-
-		vi.advanceTimersByTime(1);
-
-		expect(expiredMessage(onExpired)).toBe(
-			[
-				"studio-cli: Studio exited before it sent a result.",
-				`  Studio log: ${OUTPUT_FILE}`,
-				"  Last lines Studio logged:",
-				"    studio-cli: failed to open result socket: full",
-			].join("\n"),
 		);
 	});
 });

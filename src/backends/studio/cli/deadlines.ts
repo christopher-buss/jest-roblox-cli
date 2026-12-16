@@ -4,7 +4,7 @@ import type { WebSocket } from "ws";
 import { isGameOutputFlushMarker } from "../../../protocol/game-output.ts";
 import { encodeNilRelayFrame, NIL_RETURN_PLUGIN_WAIT_MS } from "../../../protocol/studio.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
-import type { StudioCliProcess } from "./cli-types.ts";
+import { findStudioLog, type StudioLogSearch } from "./studio-log.ts";
 
 export const BOOT_TIMEOUT_ENV = "JEST_ROBLOX_STUDIO_BOOT_TIMEOUT";
 
@@ -16,8 +16,6 @@ const STUDIO_LOG_TAIL = 15;
 
 const STUDIO_LOG_LINE_LIMIT = 300;
 
-const STUDIO_EXIT_GRACE_MS = 2000;
-
 const NIL_RETURN_HEADLINE =
 	"studio-cli: ExecuteRunModeAsync ended the test session early (it returned nil), " +
 	`and no run-mode plugin took the run over within ${NIL_RETURN_PLUGIN_WAIT_MS.toString()}ms.`;
@@ -26,6 +24,7 @@ export interface ResultDeadline {
 	bootTimeout: number;
 	onStarted: () => void;
 	outputFile: string;
+	studioLog: StudioLogSearch;
 	timeout: number;
 }
 
@@ -35,11 +34,32 @@ export interface NilReturnRelay {
 	onPluginReady: (socket: WebSocket) => void;
 }
 
-interface NilReturnRelayOptions extends Pick<ResultDeadline, "outputFile"> {
+export type UnansweredLogs = Pick<ResultDeadline, "outputFile" | "studioLog">;
+
+interface NilReturnRelayOptions extends UnansweredLogs {
 	fileSystem: FileSystem;
 	onExpired: (error: Error) => void;
 	pluginKey: string | undefined;
 	requestId: string;
+}
+
+export function expiryTimer({
+	fileSystem,
+	onExpired,
+	...logs
+}: UnansweredLogs & {
+	fileSystem: FileSystem;
+	onExpired: (error: Error) => void;
+}): (ms: number, headline: string) => NodeJS.Timeout {
+	return (ms, headline) => {
+		return setTimeout(() => {
+			onExpired(unansweredError({ ...logs, fileSystem, headline }));
+		}, ms);
+	};
+}
+
+export function updateTarget(version: string | undefined): string {
+	return version === undefined ? "an update" : `version ${version}`;
 }
 
 export function startRunDeadlines({
@@ -47,23 +67,20 @@ export function startRunDeadlines({
 	fileSystem,
 	onExpired,
 	onStarted,
-	outputFile,
 	timeout,
+	...logs
 }: ResultDeadline & {
 	fileSystem: FileSystem;
 	onExpired: (error: Error) => void;
 }): {
 	clear: () => void;
 	markStarted: () => void;
+	restartBoot: (version: string | undefined) => void;
 } {
-	function arm(ms: number, headline: string): NodeJS.Timeout {
-		return setTimeout(() => {
-			onExpired(unansweredError({ fileSystem, headline, outputFile }));
-		}, ms);
-	}
-
+	const arm = expiryTimer({ ...logs, fileSystem, onExpired });
+	const bootHeadline = bootTimeoutHeadline(bootTimeout);
 	let isBooting = true;
-	let timer = arm(bootTimeout, bootTimeoutHeadline(bootTimeout));
+	let timer = arm(bootTimeout, bootHeadline);
 
 	return {
 		clear: () => {
@@ -79,6 +96,14 @@ export function startRunDeadlines({
 			clearTimeout(timer);
 			onStarted();
 			timer = arm(timeout, `studio-cli: Studio run timed out after ${timeout.toString()}ms.`);
+		},
+		restartBoot: (version) => {
+			if (!isBooting) {
+				return;
+			}
+
+			clearTimeout(timer);
+			timer = arm(bootTimeout, updateBootHeadline(version, bootTimeout));
 		},
 	};
 }
@@ -123,50 +148,15 @@ export function startNilReturnRelay({
 	};
 }
 
-export function startProcessWatch({
-	child,
-	fileSystem,
-	onExpired,
-	outputFile,
-}: Pick<ResultDeadline, "outputFile"> & {
-	child: StudioCliProcess;
-	fileSystem: FileSystem;
-	onExpired: (error: Error) => void;
-}): {
-	clear: () => void;
-} {
-	let isCleared = false;
-	let timer: NodeJS.Timeout | undefined;
-	child.onError((error) => {
-		onExpired(new Error(error.message, { cause: error }));
-	});
-	child.onExit(() => {
-		if (isCleared) {
-			return;
-		}
-
-		timer = setTimeout(() => {
-			const headline = "studio-cli: Studio exited before it sent a result.";
-			onExpired(unansweredError({ fileSystem, headline, outputFile }));
-		}, STUDIO_EXIT_GRACE_MS);
-	});
-
-	return {
-		clear: () => {
-			isCleared = true;
-			clearTimeout(timer);
-		},
-	};
+function readOutputLog(fileSystem: FileSystem, outputFile: string): string {
+	try {
+		return fileSystem.readFileSync(outputFile, "utf-8");
+	} catch {
+		return "";
+	}
 }
 
-function readStudioLogTail(fileSystem: FileSystem, outputFile: string): Array<string> {
-	let contents;
-	try {
-		contents = fileSystem.readFileSync(outputFile, "utf-8");
-	} catch {
-		return [];
-	}
-
+function logTail(contents: string): Array<string> {
 	return contents
 		.split(LOG_LINE_SPLIT_PATTERN)
 		.map((line) => line.trim())
@@ -179,22 +169,36 @@ function readStudioLogTail(fileSystem: FileSystem, outputFile: string): Array<st
 		});
 }
 
+function pushTail(lines: Array<string>, { label, text }: { label: string; text: string }): void {
+	const tail = logTail(text);
+	if (tail.length === 0) {
+		return;
+	}
+
+	lines.push(label);
+	for (const line of tail) {
+		lines.push(`    ${line}`);
+	}
+}
+
 function unansweredError({
 	fileSystem,
 	headline,
 	outputFile,
-}: {
+	studioLog,
+}: UnansweredLogs & {
 	fileSystem: FileSystem;
 	headline: string;
-	outputFile: string;
 }): Error {
 	const lines = [headline, `  Studio log: ${outputFile}`];
-	const tail = readStudioLogTail(fileSystem, outputFile);
-	if (tail.length > 0) {
-		lines.push("  Last lines Studio logged:");
-		for (const line of tail) {
-			lines.push(`    ${line}`);
-		}
+	pushTail(lines, {
+		label: "  Last lines Studio logged:",
+		text: readOutputLog(fileSystem, outputFile),
+	});
+	const ownLog = findStudioLog(fileSystem, studioLog);
+	if (ownLog !== undefined) {
+		lines.push(`  Studio's own log: ${ownLog.path}`);
+		pushTail(lines, { label: "  Last lines in Studio's own log:", text: ownLog.text });
 	}
 
 	return new Error(lines.join("\n"));
@@ -206,6 +210,10 @@ function bootTimeoutHeadline(bootTimeout: number): string {
 		"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
 		`  On a slow machine, set ${BOOT_TIMEOUT_ENV} to allow a slower boot.`,
 	].join("\n");
+}
+
+function updateBootHeadline(version: string | undefined, bootTimeout: number): string {
+	return `studio-cli: Studio exited to install ${updateTarget(version)}, and the updated Studio did not start the run within ${bootTimeout.toString()}ms.`;
 }
 
 function nilReturnError({

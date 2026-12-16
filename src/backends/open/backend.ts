@@ -10,7 +10,7 @@ import type {
 } from "../backend-settings.ts";
 import { isStudioDiscoverable, resolveBackendSettings } from "../backend-settings.ts";
 import type { Backend } from "../dispatch-request.ts";
-import type { BackendKind } from "../interface.ts";
+import type { BackendKind, BackendOf, DispatchBase } from "../interface.ts";
 import { physicalCoreCount } from "../r-engine/physical-cores.ts";
 import { StudioBackend } from "../studio.ts";
 import { StudioCliBackend } from "../studio/cli/cli.ts";
@@ -19,6 +19,11 @@ import {
 	type WebSocketServerFactory,
 } from "../web-socket-server-factory.ts";
 import { OpenCloudBackend } from "./cloud/cloud.ts";
+import {
+	importLocalBackendAsync,
+	type LocalBackendDependencies,
+	type LocalBackendLoader,
+} from "./local-backend.ts";
 
 export interface BackendCapabilities {
 	readonly opensPlaceFile: boolean;
@@ -43,6 +48,11 @@ export interface OpenBackendRequest {
 	readonly fileSystem: FileSystem;
 	/** Reports whether Studio is installed, for the `auto` backend. */
 	readonly isStudioInstalled?: StudioInstalledCheck;
+	/**
+	 * Builds the lute or r-engine backend on its first dispatch. Defaults to
+	 * {@link importLocalBackendAsync}.
+	 */
+	readonly loadLocalBackendAsync?: LocalBackendLoader;
 	/** Opens the result server of the Studio backends. */
 	readonly webSocketServerFactory?: WebSocketServerFactory;
 	/** Whether the run is a workspace run. */
@@ -67,11 +77,9 @@ export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilit
 	"studio-cli": { opensPlaceFile: true },
 };
 
-interface BackendDependencies {
-	childProcess: ChildProcessRunner;
-	countPhysicalCores: () => number;
-	fileSystem: FileSystem;
-	webSocketServerFactory: WebSocketServerFactory;
+interface BackendDependencies extends LocalBackendDependencies {
+	readonly loadLocalBackendAsync: LocalBackendLoader;
+	readonly webSocketServerFactory: WebSocketServerFactory;
 }
 
 /**
@@ -89,6 +97,7 @@ export function openBackend({
 	countPhysicalCores = physicalCoreCount,
 	fileSystem,
 	isStudioInstalled = isStudioDiscoverable,
+	loadLocalBackendAsync = importLocalBackendAsync,
 	webSocketServerFactory = nodeWebSocketServerFactory,
 	workspace,
 }: OpenBackendRequest): Backend {
@@ -103,29 +112,19 @@ export function openBackend({
 		childProcess,
 		countPhysicalCores,
 		fileSystem,
+		loadLocalBackendAsync,
 		webSocketServerFactory,
 	});
 }
 
-function lazyRengineBackend(
-	{ kind, ...options }: Extract<BackendSettings, { kind: "r-engine" }>,
-	{
-		childProcess,
-		countPhysicalCores,
-		fileSystem,
-	}: Pick<BackendDependencies, "childProcess" | "countPhysicalCores" | "fileSystem">,
-): Backend {
+function lazyBackend<Kind extends BackendKind, Request extends DispatchBase>(
+	kind: Kind,
+	loadAsync: () => Promise<BackendOf<Kind, Request>>,
+): BackendOf<Kind, Request> {
 	return {
 		kind,
 		runTestsAsync: async (request) => {
-			const { RengineBackend } = await import("../r-engine/r-engine.ts");
-			const { createRengineLauncher } = await import("../r-engine/process.ts");
-			const backend = new RengineBackend({
-				...options,
-				countPhysicalCores,
-				fileSystem,
-				launcher: createRengineLauncher(childProcess),
-			});
+			const backend = await loadAsync();
 			return backend.runTestsAsync(request);
 		},
 	};
@@ -133,8 +132,9 @@ function lazyRengineBackend(
 
 function createBackend(
 	settings: BackendSettings,
-	{ childProcess, countPhysicalCores, fileSystem, webSocketServerFactory }: BackendDependencies,
+	{ loadLocalBackendAsync, webSocketServerFactory, ...local }: BackendDependencies,
 ): Backend {
+	const { childProcess, fileSystem } = local;
 	if (settings.kind === "studio") {
 		return new StudioBackend({
 			port: settings.port,
@@ -153,7 +153,7 @@ function createBackend(
 	}
 
 	if (settings.kind === "r-engine") {
-		return lazyRengineBackend(settings, { childProcess, countPhysicalCores, fileSystem });
+		return lazyBackend(settings.kind, async () => loadLocalBackendAsync(settings, local));
 	}
 
 	return new OpenCloudBackend(settings.credentials, { fileSystem });
