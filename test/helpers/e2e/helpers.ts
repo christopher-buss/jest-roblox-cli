@@ -1,7 +1,7 @@
 import type { JestResult } from "@isentinel/jest-roblox/api";
 
 import { type } from "arktype";
-import { execFile, execFileSync } from "node:child_process";
+import { type ChildProcess, execFile, execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
@@ -26,6 +26,11 @@ interface ExecResult {
 	exitCode: number;
 	stderr: string;
 	stdout: string;
+}
+
+interface RunningCli {
+	child: ChildProcess;
+	result: Promise<ExecResult>;
 }
 
 interface RunCliOptions {
@@ -72,26 +77,30 @@ export function runCli(args: Array<string>, cwdOrOptions?: RunCliOptions | strin
 	}
 }
 
+export function startCli(args: Array<string>, cwdOrOptions?: RunCliOptions | string): RunningCli {
+	return startExec({
+		args: [BIN, ...withIsolatedBackend(args)],
+		command: nodeProcess.execPath,
+		cwdOrOptions,
+	});
+}
+
 export async function runCliAsync(
 	args: Array<string>,
 	cwdOrOptions?: RunCliOptions | string,
 ): Promise<ExecResult> {
-	return execCliAsync({
-		args: [BIN, ...withIsolatedBackend(args)],
-		command: "node",
-		cwdOrOptions,
-	});
+	return startCli(args, cwdOrOptions).result;
 }
 
 export async function runSeaBundleAsync(
 	args: Array<string>,
 	cwdOrOptions?: RunCliOptions | string,
 ): Promise<ExecResult> {
-	return execCliAsync({
+	return startExec({
 		args: [SEA_BUNDLE, ...withIsolatedBackend(args)],
 		command: "node",
 		cwdOrOptions,
-	});
+	}).result;
 }
 
 export async function runSeaExecutableAsync(
@@ -100,7 +109,7 @@ export async function runSeaExecutableAsync(
 ): Promise<ExecResult> {
 	const extension = nodeProcess.platform === "win32" ? ".exe" : "";
 	const command = path.resolve(__dirname, `../../../dist/sea/jest-roblox${extension}`);
-	return execCliAsync({ args: withIsolatedBackend(args), command, cwdOrOptions });
+	return startExec({ args: withIsolatedBackend(args), command, cwdOrOptions }).result;
 }
 
 export function readJsonSync(filePath: string): JSONValue {
@@ -124,7 +133,7 @@ function signalExitCode(signal: NodeJS.Signals | null | undefined): number {
 	return signal === null || signal === undefined ? 1 : 128 + os.constants.signals[signal];
 }
 
-async function execCliAsync({
+function startExec({
 	args,
 	command,
 	cwdOrOptions,
@@ -132,37 +141,32 @@ async function execCliAsync({
 	args: Array<string>;
 	command: string;
 	cwdOrOptions: RunCliOptions | string | undefined;
-}): Promise<ExecResult> {
+}): RunningCli {
 	const options = normalizeRunOptions(cwdOrOptions);
+	const { promise: result, resolve } = Promise.withResolvers<ExecResult>();
+	const child = execFile(
+		command,
+		args,
+		{
+			cwd: options.cwd,
+			encoding: "utf-8",
+			env: buildCliEnvironment(options.env),
+			maxBuffer: 16 * 1024 * 1024,
+			timeout: options.timeoutMs ?? 30_000,
+			windowsHide: true,
+		},
+		(error, stdout, stderr) => {
+			if (error === null) {
+				resolve({ exitCode: 0, stderr, stdout });
+				return;
+			}
 
-	return new Promise((resolve) => {
-		execFile(
-			command,
-			args,
-			{
-				cwd: options.cwd,
-				encoding: "utf-8",
-				env: buildCliEnvironment(options.env),
-				maxBuffer: 16 * 1024 * 1024,
-				timeout: options.timeoutMs ?? 30_000,
-				windowsHide: true,
-			},
-			(error, stdout, stderr) => {
-				if (error === null) {
-					resolve({ exitCode: 0, stderr, stdout });
-					return;
-				}
-
-				const status = "code" in error ? error.code : undefined;
-
-				resolve({
-					exitCode: typeof status === "number" ? status : signalExitCode(error.signal),
-					stderr,
-					stdout,
-				});
-			},
-		);
-	});
+			const { code } = error;
+			const exitCode = typeof code === "number" ? code : signalExitCode(error.signal);
+			resolve({ exitCode, stderr, stdout });
+		},
+	);
+	return { child, result };
 }
 
 const FIXTURE_RUN_ARTIFACTS = new Set([".jest-roblox", "coverage"]);
