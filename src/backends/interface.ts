@@ -1,6 +1,7 @@
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import type { GapRecord } from "../gaps/gaps.ts";
+import type { HostTimeRecord } from "../host-time/host-timing.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { EnvelopeEntry } from "../protocol/envelope.ts";
@@ -87,6 +88,8 @@ export interface RawBackendEntry {
 	gameOutputScope?: "batch" | undefined;
 	/** Emulation gaps the entry raised. */
 	gaps?: GapRecord | undefined;
+	/** Host time measured at file and test boundaries. */
+	hostTime?: HostTimeRecord | undefined;
 	/** Index of the job the entry answers. */
 	jobIndex: number;
 }

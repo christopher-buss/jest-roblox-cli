@@ -59,6 +59,7 @@ function record(fileSystem: FileSystem, ran: Record<string, Record<string, FileR
 	recordHostTimings({
 		...CACHE,
 		fileSystem,
+		includeMissingSamples: true,
 		jobs: Object.keys(ran).map((displayName) => ({ displayName })),
 		raws: Object.values(ran).map(projectRun),
 	});
@@ -136,6 +137,7 @@ describe(recordHostTimings, () => {
 		const otherCache = { ...CACHE, cacheKey: "other", fileSystem };
 		recordHostTimings({
 			...otherCache,
+			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }],
 			raws: [projectRun({ "S/a.spec": { hostMs: 15 } })],
 		});
@@ -163,6 +165,7 @@ describe(recordHostTimings, () => {
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
+			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }],
 			raws: [run],
 		});
@@ -179,6 +182,7 @@ describe(recordHostTimings, () => {
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
+			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }],
 			raws: [{ entry: projectRun({ "S/a.spec": { failed: true } }).entry }],
 		});
@@ -188,6 +192,50 @@ describe(recordHostTimings, () => {
 		});
 	});
 
+	it("should retain older measurements when recording only timed files", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		record(fileSystem, { server: { "prior.spec": { hostMs: 40 } } });
+		const { entry, gaps } = projectRun({
+			"new.spec": {},
+			"prior.spec": {},
+			"timed.spec": { hostMs: 0 },
+		});
+		recordHostTimings({
+			...CACHE,
+			fileSystem,
+			includeMissingSamples: false,
+			jobs: [{ displayName: "client" }, { displayName: "server" }],
+			raws: [projectRun({ "no-clock.spec": {} }), { entry, hostTime: gaps }],
+		});
+
+		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
+			client: {},
+			server: {
+				"prior.spec": { durationMs: 40, failed: false },
+				"timed.spec": { durationMs: 0, failed: false },
+			},
+		});
+	});
+
+	it("should leave the cache absent when recording only timed files and none have samples", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		recordHostTimings({
+			...CACHE,
+			fileSystem,
+			includeMissingSamples: false,
+			jobs: [{ displayName: "server" }],
+			raws: [projectRun({ "no-clock.spec": {} })],
+		});
+
+		expect(fileSystem.existsSync(CACHE_PATH)).toBe(false);
+	});
+
 	it("should store nothing for a project with no Jest result or no reply", ({ expect }) => {
 		expect.assertions(1);
 
@@ -195,6 +243,7 @@ describe(recordHostTimings, () => {
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
+			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }, { displayName: "client" }],
 			raws: [{ entry: { jestOutput: "The host never ran project 0" } }, undefined],
 		});

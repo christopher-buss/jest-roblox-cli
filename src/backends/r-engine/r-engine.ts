@@ -3,8 +3,14 @@ import assert from "node:assert/strict";
 import { resolvePlaceFilePath } from "../../config/resolved-config.ts";
 import { resolveWorkerLimit, type WorkersConfig } from "../../config/workers-option.ts";
 import { exactTestPathPattern } from "../../discovery/narrow-by-files.ts";
+import {
+	type HostTimings,
+	readHostTimings,
+	recordHostTimings,
+} from "../../host-time/host-timing.ts";
 import { NOOP_RUN_PROGRESS } from "../../progress/run-progress.ts";
 import { describeProjectCount } from "../../progress/stages.ts";
+import type { FileSystem } from "../../utils/file-system.ts";
 import type {
 	BackendOf,
 	BackendResult,
@@ -13,11 +19,12 @@ import type {
 	RawBackendEntry,
 } from "../interface.ts";
 import { buildBatchRequest, readBatchResults } from "./batch.ts";
-import type { RengineBatchOutput, RengineLauncher } from "./process.ts";
+import type { RengineLauncher } from "./process.ts";
 import { readRengineVersion } from "./version.ts";
 
 export interface RengineBackendOptions {
 	countPhysicalCores: () => number;
+	fileSystem: FileSystem;
 	launcher: RengineLauncher;
 	rEnginePath: string;
 	workers: Required<WorkersConfig>;
@@ -33,16 +40,30 @@ interface ProjectAllocation extends FileGroup {
 	paths: ReadonlyMap<string, string>;
 }
 
+interface GroupAllocation {
+	durationMs: number;
+	testFiles: Array<string>;
+	testPaths: Array<string>;
+}
+
 export class RengineBackend implements BackendOf<"r-engine", DispatchBase> {
 	private readonly countPhysicalCores: () => number;
+	private readonly fileSystem: FileSystem;
 	private readonly launcher: RengineLauncher;
 	private readonly rEnginePath: string;
 	private readonly workers: Required<WorkersConfig>;
 
 	public readonly kind = "r-engine";
 
-	constructor({ countPhysicalCores, launcher, rEnginePath, workers }: RengineBackendOptions) {
+	constructor({
+		countPhysicalCores,
+		fileSystem,
+		launcher,
+		rEnginePath,
+		workers,
+	}: RengineBackendOptions) {
 		this.countPhysicalCores = countPhysicalCores;
+		this.fileSystem = fileSystem;
 		this.launcher = launcher;
 		this.rEnginePath = rEnginePath;
 		this.workers = workers;
@@ -53,44 +74,39 @@ export class RengineBackend implements BackendOf<"r-engine", DispatchBase> {
 		progress = NOOP_RUN_PROGRESS,
 		runSettings,
 	}: DispatchBase): Promise<BackendResult> {
+		const { fileSystem, rEnginePath } = this;
 		const version = readRengineVersion({
-			printed: this.launcher.readVersion(this.rEnginePath),
-			rEnginePath: this.rEnginePath,
+			printed: this.launcher.readVersion(rEnginePath),
+			rEnginePath,
 		});
 		const workers = resolveWorkerLimit({
 			cpus: this.countPhysicalCores,
 			max: this.workers.max,
 		});
-		const groups = planFileGroups({ isolate: this.workers.isolate, jobs, workers });
+		const cache = { cacheKey: this.kind, fileSystem, rootDirectory: runSettings.rootDir };
+		const timings = this.workers.isolate ? {} : readHostTimings(cache);
+		const groups = planFileGroups({ isolate: this.workers.isolate, jobs, timings, workers });
+		const groupJobs = groups.map(({ job }) => job);
 		const start = Date.now();
 		const done = progress.begin("tests", describeProjectCount(jobs.length));
 		const { input, preparedJobs } = buildBatchRequest({
-			jobs: groups.map(({ job }) => job),
+			jobs: groupJobs,
 			placeFile: resolvePlaceFilePath(runSettings),
 			workers: Math.min(workers, groups.length),
 		});
-		const output = await this.launcher.runBatchAsync({ input, rEnginePath: this.rEnginePath });
+		const output = await this.launcher.runBatchAsync({ input, rEnginePath });
 		done();
 		const executionMs = Date.now() - start;
-		return {
-			rawResults: readGroupResults({ groups, output, preparedJobs, version }),
-			timing: { executionMs },
-		};
+		const raws = readBatchResults({ output, preparedJobs, version });
+		recordHostTimings({ ...cache, includeMissingSamples: false, jobs: groupJobs, raws });
+		return { rawResults: matchGroupResults(groups, raws), timing: { executionMs } };
 	}
 }
 
-function readGroupResults({
-	groups,
-	output,
-	preparedJobs,
-	version,
-}: {
-	groups: ReadonlyArray<FileGroup>;
-	output: RengineBatchOutput;
-	preparedJobs: ReturnType<typeof buildBatchRequest>["preparedJobs"];
-	version: string;
-}): Array<RawBackendEntry> {
-	const raws = readBatchResults({ output, preparedJobs, version });
+function matchGroupResults(
+	groups: ReadonlyArray<FileGroup>,
+	raws: ReadonlyArray<RawBackendEntry>,
+): Array<RawBackendEntry> {
 	return raws.map((raw) => {
 		const group = groups[raw.jobIndex];
 		assert(group !== undefined, "the batch result answers a File Group");
@@ -102,36 +118,70 @@ function readGroupResults({
 	});
 }
 
-function groupProject({ count, job, paths, projectIndex }: ProjectAllocation): Array<FileGroup> {
+function narrowGroup(
+	{ job, projectIndex }: FileGroup,
+	{ testFiles, testPaths }: Pick<GroupAllocation, "testFiles" | "testPaths">,
+): FileGroup {
+	return {
+		job: {
+			...job,
+			argv: { ...job.argv, testPathPattern: exactTestPathPattern(testPaths) },
+			runtimeTestPaths: testPaths,
+			testFiles,
+		},
+		projectIndex,
+	};
+}
+
+function leastLoadedGroup(
+	groups: ReadonlyArray<GroupAllocation>,
+	balanceByTime: boolean,
+): GroupAllocation {
+	return groups.reduce((least, candidate) => {
+		const timeDifference = balanceByTime ? candidate.durationMs - least.durationMs : 0;
+		const loadDifference =
+			timeDifference || candidate.testPaths.length - least.testPaths.length;
+		return loadDifference < 0 ? candidate : least;
+	});
+}
+
+function assignFiles({
+	count,
+	paths,
+	timings,
+}: {
+	count: number;
+	paths: ProjectAllocation["paths"];
+	timings: HostTimings[string];
+}): Array<GroupAllocation> {
+	const groups = Array.from({ length: count }, (): GroupAllocation => {
+		return { durationMs: 0, testFiles: [], testPaths: [] };
+	});
+	const files = Array.from(paths, ([file, source]) => {
+		return { durationMs: timings[file]?.durationMs, file, source };
+	});
+	files.sort((left, right) => (right.durationMs ?? -1) - (left.durationMs ?? -1));
+
+	for (const { durationMs, file, source } of files) {
+		const group = leastLoadedGroup(groups, durationMs !== undefined);
+		group.testPaths.push(file);
+		group.testFiles.push(source);
+		group.durationMs += durationMs ?? 0;
+	}
+
+	return groups;
+}
+
+function groupProject(
+	{ count, job, paths, projectIndex }: ProjectAllocation,
+	timings: HostTimings[string],
+): Array<FileGroup> {
 	if (count < 2) {
 		return [{ job, projectIndex }];
 	}
 
-	const groups = Array.from({ length: count }, () => {
-		return {
-			testFiles: new Array<string>(),
-			testPaths: new Array<string>(),
-		};
-	});
-	let index = 0;
-	for (const [file, source] of paths) {
-		const group = groups[index % count];
-		assert(group !== undefined);
-		group.testPaths.push(file);
-		group.testFiles.push(source);
-		index += 1;
-	}
-
-	return groups.map(({ testFiles, testPaths }) => {
-		return {
-			job: {
-				...job,
-				argv: { ...job.argv, testPathPattern: exactTestPathPattern(testPaths) },
-				runtimeTestPaths: testPaths,
-				testFiles,
-			},
-			projectIndex,
-		};
+	return assignFiles({ count, paths, timings }).map((selection) => {
+		return narrowGroup({ job, projectIndex }, selection);
 	});
 }
 
@@ -156,10 +206,12 @@ function shareGroupSlots(projects: ReadonlyArray<ProjectAllocation>, workers: nu
 function planFileGroups({
 	isolate,
 	jobs,
+	timings,
 	workers,
 }: {
 	isolate: boolean;
 	jobs: ReadonlyArray<ProjectJob>;
+	timings: HostTimings;
 	workers: number;
 }): Array<FileGroup> {
 	const projects = jobs.map((job, projectIndex): ProjectAllocation => {
@@ -173,12 +225,20 @@ function planFileGroups({
 		return { count: 1, job, paths, projectIndex };
 	});
 	if (isolate) {
-		for (const project of projects) {
-			project.count = project.paths.size;
-		}
-	} else {
-		shareGroupSlots(projects, workers);
+		return projects.flatMap(({ job, paths, projectIndex }) => {
+			const group = { job, projectIndex };
+			if (paths.size < 2) {
+				return [group];
+			}
+
+			return Array.from(paths, ([file, source]) => {
+				return narrowGroup(group, { testFiles: [source], testPaths: [file] });
+			});
+		});
 	}
 
-	return projects.flatMap(groupProject);
+	shareGroupSlots(projects, workers);
+	return projects.flatMap((project) => {
+		return groupProject(project, timings[project.job.displayName] ?? {});
+	});
 }

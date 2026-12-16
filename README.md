@@ -51,7 +51,7 @@ npm install -D @isentinel/jest-roblox
 A run also needs these tools:
 
 - **Backend**: install Roblox Studio and log in, get Open Cloud credentials, or
-  install r-engine 0.27.0 or later (see [Backends](#backends)).
+  install r-engine 0.30.0 or later (see [Backends](#backends)).
 - **[rojo](https://rojo.space)** on your `PATH`: `studio-cli`, `open-cloud`, and
   `r-engine` use it to build the place. Coverage uses it on every backend.
 - **Jest Roblox** in your place: install `@rbxts/jest` (roblox-ts) or
@@ -254,7 +254,7 @@ while the first runs its tests.
 | ------------ | ----------------------------------------------------------- | -------- |
 | `studio-cli` | Starts a hidden Studio, runs the tests, and closes it       | yes      |
 | `open-cloud` | Uploads the place to Roblox and runs it as a Luau task      | yes      |
-| `r-engine`   | Runs the built place locally with r-engine 0.27.0 or later  | yes      |
+| `r-engine`   | Runs the built place locally with r-engine 0.30.0 or later  | yes      |
 | `studio`     | Connects to a Studio you have open, through a Studio plugin | no       |
 
 `open-cloud` reads these environment variables:

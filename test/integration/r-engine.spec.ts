@@ -62,7 +62,7 @@ function startRun(
 		projectTimeout = DEFAULT_CONFIG.projectTimeout,
 		testNames = ["math"],
 		updateSnapshot = false,
-		version = "r-engine 0.27.0",
+		version = "r-engine 0.30.0",
 		workers,
 	}: {
 		cli?: RunOptions["cli"];
@@ -314,6 +314,52 @@ describe("r-engine backend", () => {
 		expect(
 			request.jobs.map(({ harness }) => harness.includes("ReplicatedStorage/client/")),
 		).toStrictEqual([true, true, false, false]);
+	});
+
+	it("should balance the next run by recorded host time and fill unmeasured files by count", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const testNames = ["fast", "medium", "slow", "slowest"];
+		const first = startRun(
+			[
+				{
+					jestOutput: suiteTimes(testNames.map((file) => ({ file, runtime: 5 }))),
+					output: [
+						mark("file-start", "ReplicatedStorage/client/fast.spec", 0),
+						mark("file-end", 10),
+						mark("file-start", "ReplicatedStorage/client/medium.spec", 10),
+						mark("file-end", 40),
+						mark("file-start", "ReplicatedStorage/client/slow.spec", 40),
+						mark("file-end", 100),
+						mark("file-start", "ReplicatedStorage/client/slowest.spec", 100),
+						mark("file-end", 210),
+					],
+				},
+			],
+			{ testNames, workers: { max: 1 } },
+		);
+		await first.run;
+
+		first.fileSystem.writeFileSync(`${ROOT}/out/client/new.spec.luau`, "");
+		const second = startRun(
+			[
+				["slowest", "new"],
+				["slow", "medium", "fast"],
+			].map((group) => {
+				return { jestOutput: suiteTimes(group.map((file) => ({ file, runtime: 5 }))) };
+			}),
+			{ existingFileSystem: first.fileSystem, workers: { max: 2 } },
+		);
+		await second.run;
+
+		const request = requestSchema.assert(second.fake.requests[0]);
+
+		expect(request.jobs.map(({ harness }) => harness)).toStrictEqual([
+			expect.stringMatching(/slowest.*new/),
+			expect.stringMatching(/slow.*medium.*fast/),
+		]);
 	});
 
 	it("should write snapshot changes returned in a batch job's results", async ({ expect }) => {
@@ -659,7 +705,7 @@ describe("r-engine backend", () => {
 					output: [missing("BasePart.GetTouchingParts"), ...fileProgress("server")],
 				},
 			],
-			{ projectNames: ["client", "server"], version: "r-engine 0.28.1" },
+			{ projectNames: ["client", "server"], version: "r-engine 0.30.1" },
 		);
 		const result = await run;
 		const printed: Array<string> = [];
@@ -670,7 +716,7 @@ describe("r-engine backend", () => {
 
 		const exitCode = await outputRunAsync({ dependencies: { fileSystem }, result });
 		const notice =
-			"r-engine 0.28.1 does not emulate these members. Update r-engine, or report them at https://github.com/Anime-Vanguards/r-engine/issues/new/choose.";
+			"r-engine 0.30.1 does not emulate these members. Update r-engine, or report them at https://github.com/Anime-Vanguards/r-engine/issues/new/choose.";
 
 		expect(exitCode).toBe(1);
 		expect(printed.slice(-2)).toStrictEqual([
@@ -709,7 +755,7 @@ describe("r-engine backend", () => {
 		});
 
 		await expect(run).rejects.toThrow(
-			'The r-engine backend needs r-engine 0.27.0 or newer, but "r-engine --version" printed "r-engine 0.26.0".',
+			'The r-engine backend needs r-engine 0.30.0 or newer, but "r-engine --version" printed "r-engine 0.26.0".',
 		);
 		expect(fake.requests).toHaveLength(0);
 	});

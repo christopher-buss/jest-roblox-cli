@@ -10,6 +10,11 @@ const dataModelPath = require("./data-model-path")
 type FileResult = { [string]: unknown }
 type OnFileResult = (unknown, { script: Instance }, FileResult, unknown) -> unknown
 type Dispatcher = { onTestFileResult: OnFileResult }
+type Options = {
+	fileSnapshotWrites: { [string]: string }?,
+	hostElapsedSeconds: (() -> number)?,
+	prefix: string,
+}
 
 const module = {}
 
@@ -77,23 +82,33 @@ const function armResults(
 	end
 end
 
-function module.arm(
-	jestModule: ModuleScript,
-	prefix: string,
-	fileSnapshotWrites: { [string]: string }?
-): () -> string?
+function module.arm(jestModule: ModuleScript, options: Options): () -> string?
+	local readClock = options.hostElapsedSeconds
 	const function emit(fields: { unknown })
-		print(prefix .. HttpService:JSONEncode(fields))
+		print(options.prefix .. HttpService:JSONEncode(fields))
+	end
+
+	const function emitBoundary(fields: { unknown })
+		if readClock ~= nil then
+			const ok, seconds = pcall(readClock)
+			if ok then
+				table.insert(fields, seconds)
+			else
+				readClock = nil
+			end
+		end
+
+		emit(fields)
 	end
 
 	const stopRunner = CircusFileRunner.arm(jestModule, function(addEventHandler)
-		install(addEventHandler, emit)
+		install(addEventHandler, emitBoundary)
 	end, function(file)
-		emit({ Progress.FileStart, file })
+		emitBoundary({ Progress.FileStart, file })
 	end, function()
-		emit({ Progress.FileEnd })
+		emitBoundary({ Progress.FileEnd })
 	end)
-	const ok, stopResults = pcall(armResults, jestModule, emit, fileSnapshotWrites)
+	const ok, stopResults = pcall(armResults, jestModule, emit, options.fileSnapshotWrites)
 	if not ok then
 		stopRunner()
 		error(stopResults, 0)

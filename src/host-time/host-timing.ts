@@ -10,6 +10,9 @@ import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 
 export type HostTimings = Record<string, ProjectTimings>;
 
+/** File and test measurements taken on a backend's host clock. */
+export type HostTimeRecord = Pick<GapRecord, "attributed">;
+
 export interface RankedProject<Job> {
 	fileOrder: Array<string>;
 	index: number;
@@ -32,9 +35,8 @@ type ProjectTimings = Record<string, FileTiming>;
 interface RanProject {
 	entry: { jestOutput: string };
 	gaps?: GapRecord | undefined;
+	hostTime?: HostTimeRecord | undefined;
 }
-
-type FileDuration = (file: TestFileResult) => number | undefined;
 
 interface HostTimingCache {
 	readonly cacheKey: string;
@@ -86,17 +88,24 @@ export function isFailedFile(file: TestFileResult): boolean {
 }
 
 export function recordHostTimings({
-	fileDuration,
+	includeMissingSamples,
 	jobs,
 	raws,
 	...cache
 }: HostTimingCache & {
-	readonly fileDuration?: FileDuration;
+	readonly includeMissingSamples: boolean;
 	readonly jobs: ReadonlyArray<{ displayName: string }>;
 	readonly raws: ReadonlyArray<RanProject | undefined>;
 }): void {
+	const ran = timingsOfRun({ includeMissingSamples, jobs, raws });
+	if (
+		!includeMissingSamples &&
+		Object.values(ran).every((files) => Object.keys(files).length === 0)
+	) {
+		return;
+	}
+
 	const projects = readHostTimings(cache);
-	const ran = timingsOfRun({ fileDuration, jobs, raws });
 	for (const [project, files] of Object.entries(ran)) {
 		projects[project] = { ...projects[project], ...files };
 	}
@@ -146,8 +155,8 @@ function cachePath({ cacheKey, rootDirectory }: HostTimingCache): string {
 }
 
 function fileTimingsOf(
-	{ entry, gaps }: RanProject,
-	fileDuration: FileDuration | undefined,
+	{ entry, gaps, hostTime }: RanProject,
+	includeMissingSamples: boolean,
 ): ProjectTimings {
 	let files: ReadonlyArray<TestFileResult>;
 	try {
@@ -157,7 +166,7 @@ function fileTimingsOf(
 	}
 
 	const hostMs = new Map<string, number>();
-	const attributed = gaps?.attributed ?? [];
+	const attributed = hostTime?.attributed ?? gaps?.attributed ?? [];
 	for (const attribution of attributed) {
 		if (attribution.position === undefined && attribution.hostMs !== undefined) {
 			hostMs.set(attribution.file, attribution.hostMs);
@@ -166,21 +175,24 @@ function fileTimingsOf(
 
 	const timings: ProjectTimings = {};
 	for (const file of files) {
-		timings[file.testFilePath] = {
-			durationMs: hostMs.get(file.testFilePath) ?? fileDuration?.(file) ?? 0,
-			failed: isFailedFile(file),
-		};
+		const durationMs = hostMs.get(file.testFilePath);
+		if (durationMs !== undefined || includeMissingSamples) {
+			timings[file.testFilePath] = {
+				durationMs: durationMs ?? 0,
+				failed: isFailedFile(file),
+			};
+		}
 	}
 
 	return timings;
 }
 
 function timingsOfRun({
-	fileDuration,
+	includeMissingSamples,
 	jobs,
 	raws,
 }: {
-	fileDuration: FileDuration | undefined;
+	includeMissingSamples: boolean;
 	jobs: ReadonlyArray<{ displayName: string }>;
 	raws: ReadonlyArray<RanProject | undefined>;
 }): HostTimings {
@@ -192,7 +204,7 @@ function timingsOfRun({
 		}
 
 		const files = ran.getOrInsert(job.displayName, {});
-		Object.assign(files, fileTimingsOf(raw, fileDuration));
+		Object.assign(files, fileTimingsOf(raw, includeMissingSamples));
 	}
 
 	return Object.fromEntries(ran);

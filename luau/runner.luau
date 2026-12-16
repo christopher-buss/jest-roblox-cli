@@ -16,6 +16,7 @@ type ProjectEntry = {
 type RunHooks = {
 	afterConfig: ((cfg: Config, index: number) -> ())?,
 	beforeConfig: ((cfg: Config, index: number) -> ())?,
+	hostElapsedSeconds: (() -> number)?,
 }
 
 function module.runProjects(
@@ -30,6 +31,7 @@ function module.runProjects(
 	for index, cfg in configs do
 		const outcome = RunOnce.runEntry(callingScript, cfg, {
 			capture = cfg.runnerCaptureGameOutput ~= false,
+			hostElapsedSeconds = if hooks then hooks.hostElapsedSeconds else nil,
 			cleanUp = if afterConfig
 				then function()
 					afterConfig(cfg, index)

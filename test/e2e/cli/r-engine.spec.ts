@@ -1,3 +1,4 @@
+import { type } from "arktype";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
@@ -9,6 +10,12 @@ import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
 const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");
 const CONFIG = "jest.r-engine.config.ts";
 const CI_CONFIG = "jest.r-engine-ci.config.ts";
+const hostTimeResult = type({
+	testResults: type({
+		hostMs: "number",
+		testResults: type({ hostMs: "number" }).array(),
+	}).array(),
+});
 
 function resolveRenginePath(timeout: number): string {
 	return execFileSync("mise", ["which", "r-engine"], {
@@ -55,6 +62,76 @@ async function runProjectAsync(project: string, timeoutMs: number) {
 }
 
 describe("r-engine backend", () => {
+	it.skipIf(!rojoOnPath())(
+		"should report host time for a non-yielding computation and a simulated wait",
+		async ({ expect, task }) => {
+			expect.assertions(5);
+
+			const cwd = createSandbox(task.timeout);
+			const configPath = path.join(cwd, CONFIG);
+			const config = readFileSync(configPath, "utf8");
+			writeFileSync(
+				configPath,
+				config.replace('"src/r-engine/gap.spec.ts"', '"src/r-engine/*.spec.ts"'),
+			);
+			const fixturePath = path.join(cwd, "out/r-engine/gap.spec.luau");
+			const fixture = readFileSync(fixturePath, "utf8");
+			const imports = fixture.slice(0, fixture.indexOf('describe("r-engine gap"'));
+			writeFileSync(
+				fixturePath,
+				`${imports}
+it("computes without yielding", function()
+	local sum = 0
+	for index = 1, 20000000 do
+		sum += math.sin(index)
+	end
+	expect(sum).toBeLessThan(2)
+end)
+`,
+			);
+			writeFileSync(path.join(cwd, "src/r-engine/waiting.spec.ts"), "");
+			writeFileSync(
+				path.join(cwd, "out/r-engine/waiting.spec.luau"),
+				`${imports}
+it("waits five simulated seconds", function()
+	task.wait(5)
+end, 10000)
+`,
+			);
+			const result = await runCliAsync(
+				[
+					"--backend",
+					"r-engine",
+					"--config",
+					CONFIG,
+					"--project",
+					"live-place-r-engine",
+					"--workers",
+					"1",
+					"--testPathPattern",
+					"(gap|waiting)\\.spec",
+					"--outputFile",
+					"results.json",
+				],
+				{ cwd, timeoutMs: task.timeout },
+			);
+			const output = result.stderr + result.stdout;
+
+			expect(result.exitCode, output).toBe(0);
+
+			const { testResults } = hostTimeResult.assert(
+				JSON.parse(readFileSync(path.join(cwd, "results.json"), "utf8")),
+			);
+			const [computing, waiting] = testResults;
+			assert(computing !== undefined && waiting !== undefined);
+
+			expect(computing.hostMs).toBeGreaterThan(waiting.hostMs);
+			expect(computing.testResults[0]!.hostMs).toBeLessThanOrEqual(computing.hostMs);
+			expect(waiting.hostMs).toBeLessThan(2500);
+			expect(waiting.testResults[0]!.hostMs).toBeLessThanOrEqual(waiting.hostMs);
+		},
+	);
+
 	it.skipIf(!rojoOnPath()).for([
 		{ env: {}, projectTimeout: "projectTimeout: 2000,", stop: "wall-clock cap" },
 		{ env: { R_ENGINE_SCRIPT_TIMEOUT: "0.5" }, projectTimeout: "", stop: "script timeout" },
@@ -171,7 +248,7 @@ end)
 			expect(readFileSync(outputNew, "utf8")).toBe(readFileSync(sourceNew, "utf8"));
 
 			expect(existsSync(path.join(cwd, ".jest-roblox/r-engine-host-timings.json"))).toBe(
-				false,
+				true,
 			);
 		},
 	);

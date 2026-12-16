@@ -74,6 +74,29 @@ describe(processOrRecoverEntry, () => {
 		expect(result.exitCode).toBe(1);
 	});
 
+	it("should put a parsed entry's host time on its file and tests", ({ expect }) => {
+		expect.assertions(1);
+
+		const file = "src/test.spec.ts";
+		const result = processEntry({
+			entry: { jestOutput: JSON.stringify({ ...createPassingResult(), runner: {} }) },
+			gaps: {
+				attributed: [
+					{ file, gaps: {}, hostMs: 9 },
+					{ file, gaps: {}, hostMs: 4, position: 1, test: "Test passes" },
+					{ file, gaps: {}, hostMs: 5, position: 2, test: "Test also passes" },
+				],
+				unattributed: {},
+			},
+		});
+		const fileResult = result.result.testResults[0]!;
+
+		expect([
+			fileResult.hostMs,
+			fileResult.testResults.map((test) => test.hostMs),
+		]).toStrictEqual([9, [4, 5]]);
+	});
+
 	it("should locate each test of a file under a relative Rojo mount", ({ expect }) => {
 		expect.assertions(1);
 

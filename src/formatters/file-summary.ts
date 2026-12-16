@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { formatHostSuffix, hostDisplayMs } from "../host-time/render.ts";
 import { formatDuration, type Styles } from "../terminal/palette.ts";
 import { hasExecError } from "../types/exec-error-file.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
@@ -102,7 +103,7 @@ function countsTowardDuration(test: TestCaseResult): boolean {
 function formatGroupDuration(tests: Array<TestCaseResult>, styles: Styles): string {
 	const durations = tests
 		.filter((testCase) => countsTowardDuration(testCase))
-		.map((testCase) => testCase.duration)
+		.map((testCase) => hostDisplayMs(testCase) ?? testCase.duration)
 		.filter((duration) => duration !== undefined);
 	if (durations.length === 0) {
 		return "";
@@ -119,7 +120,7 @@ function formatTestDuration(duration: number | undefined, styles: Styles): strin
 }
 
 function formatTestInGroup(testCase: TestCaseResult, styles: Styles): string {
-	const duration = formatTestDuration(testCase.duration, styles);
+	const duration = formatTestDuration(hostDisplayMs(testCase) ?? testCase.duration, styles);
 	if (testCase.status === "passed") {
 		const marker = styles.status.pass("     ✓");
 		const title = styles.status.fail(` ${testCase.title}`);
@@ -176,7 +177,7 @@ function formatFailedFileSummary({
 	const failedMeta = styles.summary.failed(`${file.numFailingTests} failed`);
 	const metaPrefix = styles.dim(`(${testCount} tests | `);
 	const metaSuffix = styles.dim(")");
-	const meta = `${metaPrefix}${failedMeta}${metaSuffix}`;
+	const meta = `${metaPrefix}${failedMeta}${formatHostSuffix(file, styles)}${metaSuffix}`;
 	const header = styles.status.fail(` ❯ ${displayPath}`);
 
 	const lines = [`${header} ${meta}`];
@@ -214,11 +215,11 @@ function sumFileDuration(file: TestFileResult): number {
 }
 
 function fileDurationMs(file: TestFileResult): number {
-	return sumFileDuration(file);
+	return hostDisplayMs(file) ?? sumFileDuration(file);
 }
 
 function formatPass(test: TestCaseResult, styles: Styles): string {
-	const duration = formatTestDuration(test.duration, styles);
+	const duration = formatTestDuration(hostDisplayMs(test) ?? test.duration, styles);
 	return styles.status.pass(`  ✓ ${test.fullName}`) + duration;
 }
 

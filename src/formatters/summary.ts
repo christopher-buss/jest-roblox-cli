@@ -1,4 +1,5 @@
 import { buildDurationBreakdown } from "../host-time/duration-breakdown.ts";
+import { formatHostDurationLine } from "../host-time/render.ts";
 import type { ColorFunc, Styles } from "../terminal/palette.ts";
 import { plural } from "../terminal/plural.ts";
 import type { BailSummary } from "../types/bail-summary-types.ts";
@@ -81,7 +82,8 @@ export function formatTestSummary({
 		lines.push(formatBailLine(bail, st));
 	}
 
-	lines.push(formatStartAtLine(timing.startTime, st), formatDurationLine(timing, st));
+	const hostRow = formatHostDurationLine({ result, styles: st, timing });
+	lines.push(formatStartAtLine(timing.startTime, st), hostRow ?? formatDurationLine(timing, st));
 
 	return lines.join("\n");
 }

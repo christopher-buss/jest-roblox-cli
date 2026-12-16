@@ -13,6 +13,90 @@ function mark(...fields: ReadonlyArray<unknown>) {
 }
 
 describe(readJobProgress, () => {
+	it("should measure file and test windows on the host clock", ({ expect }) => {
+		expect.assertions(1);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "file.spec", 12),
+			mark("test-start", "same name", 1, 12.125),
+			mark("test-end", 1, 12.375),
+			mark("test-start", "same name", 2, 12.5),
+			mark("test-end", 2, 12.5),
+			mark("file-end", 13),
+		]);
+
+		expect(progress.hostTime).toStrictEqual({
+			attributed: [
+				{ file: "file.spec", gaps: {}, hostMs: 250, position: 1, test: "same name" },
+				{ file: "file.spec", gaps: {}, hostMs: 0, position: 2, test: "same name" },
+				{ file: "file.spec", gaps: {}, hostMs: 1000 },
+			],
+		});
+	});
+
+	it("should report a lower bound from the last test start in an unfinished file", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "file.spec", 12),
+			mark("test-start", "stalled", 1, 12.25),
+		]);
+
+		expect(progress.hostTime).toBeUndefined();
+		expect(progress.unfinishedFileHostTime).toStrictEqual({
+			file: "file.spec",
+			gaps: {},
+			hostMs: 250,
+		});
+	});
+
+	it("should report a zero lower bound when a file times out during load", ({ expect }) => {
+		expect.assertions(1);
+
+		const progress = readJobProgress(PREFIX, [mark("file-start", "file.spec", 12)]);
+
+		expect(progress.unfinishedFileHostTime).toStrictEqual({
+			file: "file.spec",
+			gaps: {},
+			hostMs: 0,
+		});
+	});
+
+	it("should include time through the last test end when a file times out", ({ expect }) => {
+		expect.assertions(1);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "file.spec", 12),
+			mark("test-start", "finished", 1, 12.25),
+			mark("test-end", 1, 12.5),
+		]);
+
+		expect(progress.unfinishedFileHostTime).toStrictEqual({
+			file: "file.spec",
+			gaps: {},
+			hostMs: 500,
+		});
+	});
+
+	it("should discard host times when a later clock read fails and retain gaps", ({ expect }) => {
+		expect.assertions(2);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "file.spec", 12),
+			mark("file-end", 13),
+			mark("file-start", "another.spec"),
+			{ kind: "missing", message: "Stats.GetTotalMemoryUsageMb is not emulated" },
+			mark("file-end"),
+		]);
+
+		expect(progress.hostTime).toBeUndefined();
+		expect(progress.gaps!.attributed[1]!.gaps).toStrictEqual({
+			"Stats.GetTotalMemoryUsageMb": 1,
+		});
+	});
+
 	it.for([
 		{ field: "numTodoTests", value: "three" },
 		{ field: "snapshotWrites", value: { "file.snap": 3 } },

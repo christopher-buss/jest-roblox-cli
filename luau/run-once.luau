@@ -57,6 +57,7 @@ type Jest = {
 
 export type Progress = {
 	captureInstalled: boolean?,
+	hostElapsedSeconds: (() -> number)?,
 	phase: string,
 
 	testProgress: string?,
@@ -71,6 +72,7 @@ export type Outcome = {
 export type EntryHooks = {
 	capture: boolean,
 	cleanUp: ((outcome: Outcome?) -> ())?,
+	hostElapsedSeconds: (() -> number)?,
 	stage: (() -> ())?,
 }
 
@@ -206,7 +208,11 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		})
 
 		stopTestProgress = if testProgress
-			then RengineTestProgress.arm(jestModule, testProgress, fileSnapshotWrites)
+			then RengineTestProgress.arm(jestModule, {
+				fileSnapshotWrites = fileSnapshotWrites,
+				hostElapsedSeconds = progress.hostElapsedSeconds,
+				prefix = testProgress,
+			})
 			else nil
 
 		const t_jestRunCLI0 = os.clock()
@@ -289,7 +295,10 @@ function module.runEntry(
 	hooks: EntryHooks
 ): EntryOutcome
 	const t0 = os.clock()
-	const progress: Progress = { phase = Protocol.phases.Staging }
+	const progress: Progress = {
+		hostElapsedSeconds = hooks.hostElapsedSeconds,
+		phase = Protocol.phases.Staging,
+	}
 	const testProgress = config[RengineProtocol.ConfigKey]
 	const progressPrefix = if typeof(testProgress) == "string" then testProgress else nil
 	progress.testProgress = progressPrefix

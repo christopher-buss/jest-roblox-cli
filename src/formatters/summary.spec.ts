@@ -1024,3 +1024,28 @@ describe("formatResult timeouts", () => {
 		expect(summary).not.toContain("skipped");
 	});
 });
+
+describe("host time", () => {
+	it("should read startup and files in the Duration row when files carry host time", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const result = fromAny<JestResult, unknown>({
+			numTotalTests: 1,
+			testResults: [makeFile({ hostMs: 300.4, numPassingTests: 1 })],
+		});
+		const timing = {
+			executionMs: 500,
+			startTime: 0,
+			testsMs: 0,
+			totalMs: 700,
+		} satisfies TimingResult;
+
+		expect(
+			formatTestSummary({ result, styles: createTaggedStyles(), timing })
+				.split("\n")
+				.find((line) => line.includes("Duration")),
+		).toBe("<dim>   Duration</dim>  700ms <dim>(startup 200ms, files 300ms, cli 200ms)</dim>");
+	});
+});

@@ -230,3 +230,57 @@ describe(computeProjectStats, () => {
 		});
 	});
 });
+
+describe("host time", () => {
+	it("should show the host time of a passed file and each verbose test", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			formatFileSummary({
+				file: makeFile({
+					hostMs: 12.4,
+					numPassingTests: 1,
+					testResults: [makeTest({ duration: 0, hostMs: 7.6 })],
+				}),
+				options: { ...options, verbose: true },
+				styles: createTaggedStyles(),
+			}).split("\n"),
+		).toStrictEqual([
+			" <pass>✓</pass> <dir>src/</dir><file>example.spec.ts</file> <dim>(1 tests</dim><dim> -</dim><fast> 12<dim>ms</dim></fast><dim>)</dim>",
+			"<pass>  ✓ suite test</pass><fast> 8<dim>ms</dim></fast>",
+		]);
+	});
+
+	it("should show the host time of a failed file, its groups and its tests", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			formatFileSummary({
+				file: makeFile({
+					hostMs: 20.2,
+					numFailingTests: 1,
+					numPassingTests: 1,
+					testResults: [
+						makeTest({ duration: 0, hostMs: 3.4, title: "passes" }),
+						makeTest({ duration: 0, hostMs: 5.4, status: "failed", title: "fails" }),
+					],
+				}),
+				options,
+				styles: createTaggedStyles(),
+			}).split("\n"),
+		).toStrictEqual([
+			"<fail> ❯ src/example.spec.ts</fail> <dim>(2 tests | </dim><summaryFailed>1 failed</summaryFailed><dim> -</dim><fast> 20<dim>ms</dim></fast><dim>)</dim>",
+			"<fail>   ❯ suite</fail> <dim>(2 tests | </dim><summaryFailed>1 failed</summaryFailed><dim>)</dim><fast> 8<dim>ms</dim></fast>",
+			"<pass>     ✓</pass><fail> passes</fail><fast> 3<dim>ms</dim></fast>",
+			"<fail>     × fails</fail><fast> 5<dim>ms</dim></fast>",
+		]);
+	});
+
+	it("should total the project's host time", ({ expect }) => {
+		expect.assertions(1);
+
+		const testResults = [makeFile({ hostMs: 12.4 }), makeFile({ hostMs: 30.2 })];
+
+		expect(computeProjectStats(fromAny({ testResults })).durationMs).toBe(42);
+	});
+});

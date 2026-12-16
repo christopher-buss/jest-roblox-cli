@@ -114,6 +114,7 @@ export function readBatchResults({
 
 function fixedRunArgs(): Array<string> {
 	return [
+		"--host-clock",
 		"--run-context",
 		"server",
 		"--mode",
@@ -135,12 +136,12 @@ function envelopeMark(): string {
 
 function buildHarness(source: string): string {
 	return [
-		"local function runTests()",
+		"local function runTests(...)",
 		source,
 		"end",
 		"",
-		"return function()",
-		`\tprint(${JSON.stringify(envelopeMark())} .. (runTests()))`,
+		"return function(Context)",
+		`\tprint(${JSON.stringify(envelopeMark())} .. (runTests(Context.HostElapsedSeconds)))`,
 		'\tprint("@done")',
 		"end",
 		"",
@@ -219,7 +220,7 @@ function readTimedOut(
 		resultLine: Summary["output"][number] | undefined;
 		summary: Summary | undefined;
 	},
-): Pick<RawBackendEntry, "entry" | "gaps"> {
+): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
 	assert(job.runtimeTestPaths !== undefined, "the batch job has runtime test paths");
 	const progress = readJobProgress(prefix, summary?.output ?? []);
 	if (summary !== undefined) {
@@ -268,7 +269,7 @@ function stopReason(
 function readJobResult(
 	result: (typeof batchSchema.infer.results)[number] | undefined,
 	{ job, jobIndex, prefix }: { job: ProjectJob; jobIndex: number; prefix: string },
-): Pick<RawBackendEntry, "entry" | "gaps"> {
+): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
 	const id = jobIndex.toString();
 	const summary = result?.summary;
 	const resultLine = findEnvelope(summary?.output ?? []);
@@ -283,13 +284,17 @@ function readJobResult(
 		throw new MissingGapRecordError(`r-engine gave job ${id} no summary${reason}`);
 	}
 
-	const { gaps } = readJobProgress(prefix, summary.output);
+	const { gaps, hostTime } = readJobProgress(prefix, summary.output);
 	checkGapCounts(gaps, { id, unemulated: summary.unemulated ?? [] });
 	if (resultLine === undefined) {
 		throw missingEnvelope(id, summary);
 	}
 
-	return { entry: decodeEntry(id, resultLine.message.slice(envelopeMark().length)), gaps };
+	return {
+		entry: decodeEntry(id, resultLine.message.slice(envelopeMark().length)),
+		gaps,
+		...(hostTime === undefined ? {} : { hostTime }),
+	};
 }
 
 function noBatchResult(

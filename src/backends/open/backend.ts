@@ -112,7 +112,8 @@ function lazyRengineBackend(
 	{
 		childProcess,
 		countPhysicalCores,
-	}: Pick<BackendDependencies, "childProcess" | "countPhysicalCores">,
+		fileSystem,
+	}: Pick<BackendDependencies, "childProcess" | "countPhysicalCores" | "fileSystem">,
 ): Backend {
 	return {
 		kind,
@@ -122,6 +123,7 @@ function lazyRengineBackend(
 			const backend = new RengineBackend({
 				...options,
 				countPhysicalCores,
+				fileSystem,
 				launcher: createRengineLauncher(childProcess),
 			});
 			return backend.runTestsAsync(request);
@@ -151,7 +153,7 @@ function createBackend(
 	}
 
 	if (settings.kind === "r-engine") {
-		return lazyRengineBackend(settings, { childProcess, countPhysicalCores });
+		return lazyRengineBackend(settings, { childProcess, countPhysicalCores, fileSystem });
 	}
 
 	return new OpenCloudBackend(settings.credentials, { fileSystem });

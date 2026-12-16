@@ -47,7 +47,7 @@ function read(stdout: string, jobCount = 1): ReturnType<typeof readBatchResults>
 		preparedJobs: Array.from({ length: jobCount }, () => {
 			return { job: job(), progressPrefix: PREFIX };
 		}),
-		version: "0.27.0",
+		version: "0.30.0",
 	});
 }
 
@@ -79,6 +79,7 @@ describe(buildBatchRequest, () => {
 						"JestRoblox.luau",
 						"--snapshot",
 						"/p/game.rbxl",
+						"--host-clock",
 						"--run-context",
 						"server",
 						"--mode",
@@ -110,7 +111,7 @@ describe(buildBatchRequest, () => {
 		const { harness } = request.jobs[0]!;
 
 		expect(harness).toMatch(
-			/^local function runTests\(\)\n[\s\S]+\nend\n\nreturn function\(\)\n\tprint\("@@jest-roblox-envelope@@" \.\. \(runTests\(\)\)\)\n\tprint\("@done"\)\nend\n$/,
+			/^local function runTests\(\.\.\.\)\n[\s\S]+\nend\n\nreturn function\(Context\)\n\tprint\("@@jest-roblox-envelope@@" \.\. \(runTests\(Context\.HostElapsedSeconds\)\)\)\n\tprint\("@done"\)\nend\n$/,
 		);
 	});
 
@@ -134,6 +135,23 @@ describe(buildBatchRequest, () => {
 });
 
 describe(readBatchResults, () => {
+	it("should return host times from a completed job without gaps", ({ expect }) => {
+		expect.assertions(1);
+
+		const stdout = batch({
+			output: [
+				print(`${PREFIX}["file-start","math.spec",8]`),
+				print(`${PREFIX}["file-end",8.25]`),
+				envelopeLine([{ jestOutput: JEST_OUTPUT, jobIndex: 0 }]),
+			],
+			status: "ok",
+		});
+
+		expect(read(stdout)[0]!.hostTime).toStrictEqual({
+			attributed: [{ file: "math.spec", gaps: {}, hostMs: 250 }],
+		});
+	});
+
 	it.for([
 		{ script_timeouts: 1, status: "error" },
 		{ script_timeouts: 0, status: "yielded" },
@@ -151,6 +169,23 @@ describe(readBatchResults, () => {
 		},
 	);
 
+	it("should record a timed-out file's host time through the last boundary", ({ expect }) => {
+		expect.assertions(1);
+
+		const stdout = batch({
+			output: [
+				print(PREFIX + JSON.stringify(["file-start", "folder/file.spec", 10])),
+				print(PREFIX + JSON.stringify(["test-start", "stuck", 1, 10.25])),
+			],
+			script_timeouts: 1,
+			status: "error",
+		});
+
+		expect(read(stdout)[0]!.hostTime).toStrictEqual({
+			attributed: [{ file: "folder/file.spec", gaps: {}, hostMs: 250 }],
+		});
+	});
+
 	it.for([124, 126])("should report a timeout after job exit %i", (code, { expect }) => {
 		expect.assertions(1);
 
@@ -158,7 +193,7 @@ describe(readBatchResults, () => {
 		const [raw] = readBatchResults({
 			output: { exitCode: 0, stderr: "", stdout },
 			preparedJobs: [{ job: job(), progressPrefix: PREFIX }],
-			version: "0.27.0",
+			version: "0.30.0",
 		});
 
 		expect(JSON.parse(raw!.entry.jestOutput)).toMatchObject({
@@ -251,7 +286,7 @@ describe(readBatchResults, () => {
 		expect(read(stdout)).toStrictEqual([
 			{
 				blockedNotice:
-					"r-engine 0.27.0 does not emulate these members. Update r-engine, or report them at https://github.com/Anime-Vanguards/r-engine/issues/new/choose.",
+					"r-engine 0.30.0 does not emulate these members. Update r-engine, or report them at https://github.com/Anime-Vanguards/r-engine/issues/new/choose.",
 				entry: { jestOutput: JEST_OUTPUT },
 				gaps: {
 					attributed: [{ file: "math.spec", gaps: { "Stats.GetTotalMemoryUsageMb": 1 } }],
@@ -343,7 +378,7 @@ describe(readBatchResults, () => {
 			readBatchResults({
 				output: { exitCode: 101, stderr: "thread 'main' panicked\n", stdout: "" },
 				preparedJobs: [{ job: job(), progressPrefix: PREFIX }],
-				version: "0.27.0",
+				version: "0.30.0",
 			});
 		}).toThrow(/^r-engine printed no batch result \(exit 101\): .+\nthread 'main' panicked$/);
 	});

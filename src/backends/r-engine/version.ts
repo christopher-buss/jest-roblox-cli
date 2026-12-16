@@ -5,7 +5,7 @@ export function readRengineVersion({
 	printed: string;
 	rEnginePath: string;
 }): string {
-	const minimumVersion = "0.27.0";
+	const minimumVersion = "0.30.0";
 	const prefix = "r-engine ";
 	const line = printed.trim();
 	// Stryker disable next-line StringLiteral: the version pattern refuses any text without the prefix

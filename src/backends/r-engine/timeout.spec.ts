@@ -13,9 +13,9 @@ const FINISHED = {
 
 describe(timedOutJob, () => {
 	it("should retain finished files and count their tests", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
-		const { entry, gaps } = timedOutJob({
+		const { entry, gaps, hostTime } = timedOutJob({
 			entry: undefined,
 			paths: ["finished", "stopped", "queued"],
 			progress: {
@@ -33,6 +33,12 @@ describe(timedOutJob, () => {
 						{ file: "stopped", gaps: { "C.D": 1 }, position: 2, test: "two" },
 					],
 					unattributed: {},
+				},
+				hostTime: {
+					attributed: [
+						{ file: "finished", gaps: {}, hostMs: 11 },
+						{ file: "stopped", gaps: {}, hostMs: 2, position: 2, test: "two" },
+					],
 				},
 				windows: [{ ended: 4, file: "stopped", position: 2, started: 3, test: "two" }],
 			},
@@ -61,6 +67,9 @@ describe(timedOutJob, () => {
 			{ file: "finished", gaps: { "A.B": 1 }, position: 1, test: "one" },
 			{ file: "stopped", gaps: { "C.D": 1 } },
 		]);
+		expect(hostTime).toStrictEqual({
+			attributed: [{ file: "finished", gaps: {}, hostMs: 11 }],
+		});
 	});
 
 	it("should keep the final result and its runner fields if the job wrote it", ({ expect }) => {
@@ -117,9 +126,9 @@ describe(timedOutJob, () => {
 	});
 
 	it("should name the running file when it stops in beforeAll", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
-		const { entry } = timedOutJob({
+		const { entry, hostTime } = timedOutJob({
 			entry: undefined,
 			paths: ["finished", "stuck"],
 			progress: {
@@ -141,6 +150,7 @@ describe(timedOutJob, () => {
 				],
 			},
 		});
+		expect(hostTime).toBeUndefined();
 	});
 
 	it("should reject an invalid final result", ({ expect }) => {

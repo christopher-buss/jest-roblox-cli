@@ -5,7 +5,7 @@
 | Auto       | `--backend auto`       | (default) see below                                                  | -        |
 | studio-cli | `--backend studio-cli` | Roblox Studio installed and logged in, `rojo` on PATH                | yes      |
 | Open Cloud | `--backend open-cloud` | `ROBLOX_OPEN_CLOUD_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID` | yes      |
-| r-engine   | `--backend r-engine`   | r-engine 0.27.0 or later and `rojo` on PATH                          | yes      |
+| r-engine   | `--backend r-engine`   | r-engine 0.30.0 or later and `rojo` on PATH                          | yes      |
 | Studio     | `--backend studio`     | Studio open with the jest-roblox plugin installed                    | no       |
 
 ## Auto

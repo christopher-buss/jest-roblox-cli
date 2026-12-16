@@ -16,6 +16,8 @@ export interface TestCaseResult {
 	 * reports gaps.
 	 */
 	gaps?: Record<string, number> | undefined;
+	/** Real host time the test took, in milliseconds. */
+	hostMs?: number | undefined;
 	/** Where the test is declared in its file. */
 	location?: {
 		/** The declaration's column. */
@@ -42,6 +44,8 @@ export interface TestFileResult {
 	 * blocks every test in the file.
 	 */
 	gaps?: Record<string, number> | undefined;
+	/** Real host time the file and its tests took, in milliseconds. */
+	hostMs?: number | undefined;
 	/** Count of failed tests in the file. */
 	numFailingTests: number;
 	/** Count of passed tests in the file. */

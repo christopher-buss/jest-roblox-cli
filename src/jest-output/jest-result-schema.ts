@@ -15,6 +15,7 @@ const testCaseResultSchema = type.declare<TestCaseResult>().type({
 	"failureMessages": "string[]",
 	"fullName": "string",
 	"gaps?": gapsSchema.or("undefined"),
+	"hostMs?": OPTIONAL_NUMBER,
 	"location?": { column: "number", line: "number" },
 	"numPassingAsserts?": OPTIONAL_NUMBER,
 	"retryReasons?": "string[] | undefined",
@@ -25,6 +26,7 @@ const testCaseResultSchema = type.declare<TestCaseResult>().type({
 export const testFileResultSchema: Type<TestFileResult> = type.declare<TestFileResult>().type({
 	"failureMessage?": "string | undefined",
 	"gaps?": gapsSchema.or("undefined"),
+	"hostMs?": OPTIONAL_NUMBER,
 	"numFailingTests": "number",
 	"numPassingTests": "number",
 	"numPendingTests": "number",

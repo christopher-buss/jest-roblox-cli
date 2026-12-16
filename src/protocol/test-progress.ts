@@ -14,11 +14,11 @@ export const TestProgress = {
 } as const;
 
 type TestProgressMarker =
-	| [typeof TestProgress.FileEnd]
+	| [typeof TestProgress.FileEnd, number?]
 	| [typeof TestProgress.FileResult, unknown]
-	| [typeof TestProgress.FileStart, string]
-	| [typeof TestProgress.TestEnd, number]
-	| [typeof TestProgress.TestStart, string, number];
+	| [typeof TestProgress.FileStart, string, number?]
+	| [typeof TestProgress.TestEnd, number, number?]
+	| [typeof TestProgress.TestStart, string, number, number?];
 
 export function rengineProtocolModulePath(): string {
 	return "luau/r-engine-protocol.luau";
@@ -37,10 +37,12 @@ export function renderRengineProtocol(): string {
 	].join("\n");
 }
 
+const optionalHostSeconds = type("number").optional();
+
 export const testProgressSchema: Type<TestProgressMarker> = type.or(
-	type([type.unit(TestProgress.FileStart), "string"]),
-	type([type.unit(TestProgress.FileEnd)]),
+	type([type.unit(TestProgress.FileStart), "string", optionalHostSeconds]),
+	type([type.unit(TestProgress.FileEnd), optionalHostSeconds]),
 	type([type.unit(TestProgress.FileResult), "unknown"]),
-	type([type.unit(TestProgress.TestStart), "string", "number.integer >= 1"]),
-	type([type.unit(TestProgress.TestEnd), "number.integer >= 1"]),
+	type([type.unit(TestProgress.TestStart), "string", "number.integer >= 1", optionalHostSeconds]),
+	type([type.unit(TestProgress.TestEnd), "number.integer >= 1", optionalHostSeconds]),
 );

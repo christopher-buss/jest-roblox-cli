@@ -11,6 +11,7 @@ import type {
 } from "../backends/interface.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import { applyFailureGaps, applyGapRecord } from "../gaps/gaps.ts";
+import { applyHostTime } from "../host-time/apply.ts";
 import { LuauScriptError } from "../jest-output/luau-script-error.ts";
 import type { SnapshotWrites } from "../protocol/runner-fields.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
@@ -64,6 +65,11 @@ export function processOrRecoverEntry({
 		});
 		if (raw.gaps !== undefined) {
 			applyGapRecord(projectResult.result, raw.gaps);
+		}
+
+		const hostTime = raw.hostTime ?? raw.gaps;
+		if (hostTime !== undefined) {
+			applyHostTime(projectResult.result, hostTime);
 		}
 
 		projectResult.blockedNotice = raw.blockedNotice;

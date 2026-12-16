@@ -1,4 +1,5 @@
 import type { GapRecord } from "../../gaps/gaps.ts";
+import type { HostTimeRecord } from "../../host-time/host-timing.ts";
 import { LuauScriptError } from "../../jest-output/luau-script-error.ts";
 import { extractLuauTimingFromOutput, parseJestOutput } from "../../jest-output/parser.ts";
 import type { EnvelopeEntry } from "../../protocol/envelope.ts";
@@ -19,7 +20,7 @@ export function timedOutJob({
 	paths: ReadonlyArray<string>;
 	progress: JobProgress;
 	reason?: string;
-}): Pick<RawBackendEntry, "entry" | "gaps"> {
+}): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
 	const parsed = readFinalResult(entry);
 	const result = parsed?.result ?? mergeJestResults(progress.files.map(suiteResult));
 	const finished = new Set(result.testResults.map(({ testFilePath }) => testFilePath));
@@ -44,7 +45,20 @@ export function timedOutJob({
 			}),
 		},
 		gaps: timeoutGaps(progress.gaps, unfinished),
+		hostTime: timeoutHostTime(progress, { finished, unfinished }),
 	};
+}
+
+function timeoutHostTime(
+	{ hostTime, unfinishedFileHostTime }: JobProgress,
+	{ finished, unfinished }: { finished: ReadonlySet<string>; unfinished: ReadonlySet<string> },
+): HostTimeRecord | undefined {
+	const attributed = hostTime?.attributed.filter(({ file }) => finished.has(file)) ?? [];
+	if (unfinishedFileHostTime !== undefined && unfinished.has(unfinishedFileHostTime.file)) {
+		attributed.push(unfinishedFileHostTime);
+	}
+
+	return attributed.length === 0 ? undefined : { attributed };
 }
 
 function timeoutFile(

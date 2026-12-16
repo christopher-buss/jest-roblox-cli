@@ -1,3 +1,4 @@
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
@@ -7,16 +8,20 @@ import type { ProjectJob, RunSettings } from "../interface.ts";
 import type { RengineLauncher } from "./process.ts";
 import { RengineBackend } from "./r-engine.ts";
 
-const SETTINGS = {
-	countPhysicalCores: () => 2,
-	rEnginePath: "r-engine",
-	workers: { isolate: false, max: 2 },
-};
 const RUN_SETTINGS = fromPartial<RunSettings>({ placeFile: "game.rbxl", rootDir: "/p" });
 
 const JOB = fromPartial<ProjectJob>({ argv: { testMatch: [] }, displayName: "a", testFiles: [] });
 
 const requestSchema = type({ jobs: type({ harness: "string" }).array(), workers: "number" });
+
+function settings(files: Record<string, string> = {}) {
+	return {
+		countPhysicalCores: () => 2,
+		fileSystem: createMemoryFileSystem(files).fileSystem,
+		rEnginePath: "r-engine",
+		workers: { isolate: false, max: 2 },
+	};
+}
 
 function projectWithFiles(files: number, index: number): ProjectJob {
 	const displayName = `project-${index.toString()}`;
@@ -64,10 +69,10 @@ describe(RengineBackend, () => {
 		expect.assertions(5);
 
 		const countPhysicalCores = vi.fn<() => number>(() => 2);
-		const fake = launcher("r-engine 0.27.0");
+		const fake = launcher("r-engine 0.30.0");
 		const begin = vi.fn<(...args: Array<unknown>) => () => void>().mockReturnValue(() => {});
 		const backend = new RengineBackend({
-			...SETTINGS,
+			...settings(),
 			countPhysicalCores,
 			launcher: fake,
 		});
@@ -130,11 +135,11 @@ describe(RengineBackend, () => {
 
 			const paths = ["a/slow.spec", "a/new.spec", "a/zero.spec"];
 			const fake = launcher(
-				"r-engine 0.27.0",
+				"r-engine 0.30.0",
 				sizes.map(() => "{}"),
 			);
 			const backend = new RengineBackend({
-				...SETTINGS,
+				...settings(),
 				countPhysicalCores,
 				launcher: fake,
 				workers: { isolate, max },
@@ -169,6 +174,139 @@ describe(RengineBackend, () => {
 		},
 	);
 
+	it("should balance measured files by duration even when a shorter file failed", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const fake = launcher("r-engine 0.30.0", ["{}", "{}"]);
+		const backend = new RengineBackend({
+			...settings({
+				"/p/.jest-roblox/r-engine-host-timings.json": JSON.stringify({
+					projects: {
+						"project-0": {
+							"project-0/0": { durationMs: 20, failed: true },
+							"project-0/1": { durationMs: 100, failed: false },
+							"project-0/2": { durationMs: 40, failed: false },
+							"project-0/3": { durationMs: 50, failed: false },
+							"project-0/5": { durationMs: 5, failed: false },
+							"project-0/8": { durationMs: 0, failed: false },
+						},
+					},
+					version: 1,
+				}),
+			}),
+			launcher: fake,
+		});
+		await backend.runTestsAsync({ jobs: [projectWithFiles(9, 0)], runSettings: RUN_SETTINGS });
+
+		const request = requestSchema.assert(JSON.parse(fake.runs[0]!));
+
+		expect(request.jobs.map(({ harness }) => harness)).toStrictEqual([
+			expect.stringContaining(
+				'"testPathPattern":"^(project-0/1|project-0/5|project-0/8|project-0/4|project-0/7)$"',
+			),
+			expect.stringContaining(
+				'"testPathPattern":"^(project-0/3|project-0/2|project-0/0|project-0/6)$"',
+			),
+		]);
+	});
+
+	it("should choose the group with fewer files when measured totals tie", async ({ expect }) => {
+		expect.assertions(1);
+
+		const fake = launcher("r-engine 0.30.0", ["{}", "{}"]);
+		const backend = new RengineBackend({
+			...settings({
+				"/p/.jest-roblox/r-engine-host-timings.json": JSON.stringify({
+					projects: {
+						"project-0": {
+							"project-0/0": { durationMs: 0, failed: false },
+							"project-0/1": { durationMs: 60, failed: false },
+							"project-0/2": { durationMs: 100, failed: false },
+							"project-0/3": { durationMs: 0, failed: false },
+							"project-0/4": { durationMs: 40, failed: false },
+							"project-0/5": { durationMs: 0, failed: false },
+						},
+					},
+					version: 1,
+				}),
+			}),
+			launcher: fake,
+		});
+		await backend.runTestsAsync({ jobs: [projectWithFiles(6, 0)], runSettings: RUN_SETTINGS });
+
+		const request = requestSchema.assert(JSON.parse(fake.runs[0]!));
+
+		expect(request.jobs.map(({ harness }) => harness)).toStrictEqual([
+			expect.stringContaining('"testPathPattern":"^(project-0/2|project-0/0|project-0/3)$"'),
+			expect.stringContaining('"testPathPattern":"^(project-0/1|project-0/4|project-0/5)$"'),
+		]);
+	});
+
+	it("should keep simulated times out of the host cache when the clock is absent", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const options = settings();
+		const output = JSON.stringify({
+			numFailedTests: 0,
+			numPassedTests: 1,
+			numPendingTests: 0,
+			numTotalTests: 1,
+			startTime: 0,
+			success: true,
+			testResults: [
+				{
+					numFailingTests: 0,
+					numPassingTests: 1,
+					numPendingTests: 0,
+					perfStats: { runtime: 25 },
+					testFilePath: "project-0/0",
+					testResults: [],
+				},
+			],
+		});
+		const backend = new RengineBackend({
+			...options,
+			launcher: launcher("r-engine 0.30.0", [output]),
+		});
+
+		await backend.runTestsAsync({ jobs: [projectWithFiles(1, 0)], runSettings: RUN_SETTINGS });
+
+		expect(options.fileSystem.existsSync("/p/.jest-roblox/r-engine-host-timings.json")).toBe(
+			false,
+		);
+	});
+
+	it("should keep whole projects with zero or one selected file when isolating", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const fake = launcher("r-engine 0.30.0", ["{}", "{}", "{}", "{}"]);
+		const backend = new RengineBackend({
+			...settings(),
+			launcher: fake,
+			workers: { isolate: true, max: 2 },
+		});
+		const result = await backend.runTestsAsync({
+			jobs: [projectWithFiles(0, 0), projectWithFiles(1, 1), projectWithFiles(2, 2)],
+			runSettings: RUN_SETTINGS,
+		});
+
+		const request = requestSchema.assert(JSON.parse(fake.runs[0]!));
+
+		expect(request.jobs.map(({ harness }) => harness)).toStrictEqual([
+			expect.not.stringContaining('"testPathPattern":'),
+			expect.not.stringContaining('"testPathPattern":'),
+			expect.stringContaining('"testPathPattern":"^(project-2/0)$"'),
+			expect.stringContaining('"testPathPattern":"^(project-2/1)$"'),
+		]);
+		expect(result.rawResults.map(({ jobIndex }) => jobIndex)).toStrictEqual([0, 1, 2, 2]);
+	});
+
 	it.for([
 		{ fileCounts: [2, 3, 5], groupProjects: [0, 1, 1, 2, 2, 2], max: 6, workers: 6 },
 		{ fileCounts: [1, 2], groupProjects: [0, 1, 1], max: 5, workers: 3 },
@@ -178,11 +316,11 @@ describe(RengineBackend, () => {
 			expect.assertions(2);
 
 			const fake = launcher(
-				"r-engine 0.27.0",
+				"r-engine 0.30.0",
 				Array.from<string>({ length: workers }).fill("{}"),
 			);
 			const backend = new RengineBackend({
-				...SETTINGS,
+				...settings(),
 				launcher: fake,
 				workers: { isolate: false, max },
 			});
@@ -206,8 +344,8 @@ describe(RengineBackend, () => {
 		expect.assertions(1);
 
 		const backend = new RengineBackend({
-			...SETTINGS,
-			launcher: launcher("r-engine 0.27.0", ["{}", "{}", "{}"]),
+			...settings(),
+			launcher: launcher("r-engine 0.30.0", ["{}", "{}", "{}"]),
 			workers: { isolate: false, max: 3 },
 		});
 		const result = await backend.runTestsAsync({
@@ -244,8 +382,8 @@ describe(RengineBackend, () => {
 		const done = vi.fn<() => void>();
 		vi.spyOn(Date, "now").mockReturnValueOnce(1000).mockReturnValueOnce(1250);
 		const backend = new RengineBackend({
-			...SETTINGS,
-			launcher: launcher("r-engine 0.27.0"),
+			...settings(),
+			launcher: launcher("r-engine 0.30.0"),
 		});
 
 		const result = await backend.runTestsAsync({
@@ -263,13 +401,13 @@ describe(RengineBackend, () => {
 
 		const fake = launcher("r-engine 0.26.0");
 		const backend = new RengineBackend({
-			...SETTINGS,
+			...settings(),
 			launcher: fake,
 		});
 
 		await expect(
 			backend.runTestsAsync({ jobs: [JOB], runSettings: RUN_SETTINGS }),
-		).rejects.toThrow("needs r-engine 0.27.0 or newer");
+		).rejects.toThrow("needs r-engine 0.30.0 or newer");
 		expect(fake.runs).toHaveLength(0);
 	});
 });
