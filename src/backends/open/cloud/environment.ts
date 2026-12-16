@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { isGameOutputFlushMarker } from "../../../protocol/game-output.ts";
 import { nodeFileSystem } from "../../../utils/file-system.ts";
 
 const BASE_URL_ENV = "JEST_ROBLOX_OPEN_CLOUD_BASE_URL";
@@ -30,6 +31,7 @@ export function resolveRunnerOptions(): OcaleRunnerOptions {
 	return {
 		baseUrl,
 		maxRetries,
+		omitLogMessage: isGameOutputFlushMarker,
 		quotaLockout: { directory: resolveQuotaStateDirectory(), fileSystem: nodeFileSystem },
 	};
 }

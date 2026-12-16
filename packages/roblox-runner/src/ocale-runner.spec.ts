@@ -168,13 +168,17 @@ function makeLockoutRunner(
 	);
 }
 
-function makeRunner(httpClient: FakeHttpClient) {
+function makeRunner(
+	httpClient: FakeHttpClient,
+	options?: Pick<OcaleRunnerOptions, "omitLogMessage">,
+) {
 	return new OcaleRunner(
 		{ apiKey: "test-key", placeId: "456", universeId: "123" },
 		{
 			httpClient,
 			readFile: () => rbxlBuffer(),
 			sleep: createFakeSleep(),
+			...options,
 		},
 	);
 }
@@ -480,7 +484,7 @@ describe(OcaleRunner, () => {
 		it("should carry the error code, the task, and the log tail when a task FAILS", async ({
 			expect,
 		}) => {
-			expect.assertions(4);
+			expect.assertions(5);
 
 			const observation = new AbortController();
 			const http = createFakeHttpClient();
@@ -495,13 +499,16 @@ describe(OcaleRunner, () => {
 			http.mockResponse({
 				body: logPageBody([
 					{ message: "starting", messageType: "OUTPUT" },
+					{ message: "internal marker", messageType: "OUTPUT" },
 					{ message: "TaskScript:1: boom", messageType: "ERROR" },
 				]),
 				status: 200,
 			});
 
 			const caught = await rejectionOfAsync(
-				makeRunner(http).executeScriptAsync({
+				makeRunner(http, {
+					omitLogMessage: (message) => message === "internal marker",
+				}).executeScriptAsync({
 					observationSignal: observation.signal,
 					script: "return 1",
 					timeout: 30_000,
@@ -516,6 +523,7 @@ describe(OcaleRunner, () => {
 			);
 			expect(caught.message).toContain("[OUTPUT] starting");
 			expect(caught.message).toContain("[ERROR] TaskScript:1: boom");
+			expect(caught.message).not.toContain("internal marker");
 		});
 
 		it("should still report the task failure when the log read fails", async ({ expect }) => {

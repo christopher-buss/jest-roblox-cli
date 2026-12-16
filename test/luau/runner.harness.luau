@@ -30,6 +30,7 @@ const WARNING = { Value = 2 }
 const Enum = { MessageType = { MessageOutput = OUTPUT, MessageWarning = WARNING } }
 
 local armed = {}
+const deferredTasks = {}
 
 const task = {
 	spawn = function(target, ...)
@@ -40,6 +41,9 @@ const task = {
 		end
 
 		return thread
+	end,
+	defer = function(thread)
+		table.insert(deferredTasks, thread)
 	end,
 	delay = function(seconds: number, callback)
 		const thread = coroutine.create(callback)
@@ -70,15 +74,33 @@ const function elapse()
 	end
 end
 
-const function emit(message: string, messageType)
+const function deliverMessage(message: string, messageType)
 	for _, handler in listeners do
 		handler(message, messageType)
 	end
 end
 
+const function resumeDeferredTasks()
+	while #deferredTasks > 0 do
+		const ok, err = coroutine.resume(table.remove(deferredTasks, 1))
+		check(ok, `deferred thread errored: {tostring(err)}`)
+	end
+end
+
+const function emit(message: string, messageType)
+	deliverMessage(message, messageType)
+	resumeDeferredTasks()
+end
+
 const encoded = {}
 local encodeCount = 0
 const HttpService = {}
+local guidCount = 0
+
+function HttpService:GenerateGUID()
+	guidCount += 1
+	return tostring(guidCount)
+end
 
 function HttpService:JSONEncode(value)
 	encodeCount += 1
@@ -103,8 +125,6 @@ function game:GetService(name: string)
 	check(service ~= nil, `GetService: no such service {name}`)
 	return service
 end
-
-const function warn() end
 
 const _G = {}
 
@@ -198,20 +218,34 @@ const RobloxSharedExports = {
 local sharedIsMissing = false
 
 const writeStdout = print
-local deferredPrints = {}
+local deferredMessages = {}
 local flushedPrints = {}
-
-const function print(message: string)
-	table.insert(deferredPrints, message)
-end
+local deferOutputDrain = false
 
 const function flushPrints()
-	const queued = deferredPrints
-	deferredPrints = {}
-	for _, message in queued do
+	const queued = deferredMessages
+	deferredMessages = {}
+	for _, record in queued do
+		const message, messageType = table.unpack(record)
 		table.insert(flushedPrints, message)
-		emit(message, OUTPUT)
+		deliverMessage(message, messageType)
 	end
+
+	resumeDeferredTasks()
+end
+
+const function print(message: string)
+	table.insert(deferredMessages, { message, OUTPUT })
+	if
+		not deferOutputDrain
+		and string.find(message, "__JEST_ROBLOX_GAME_OUTPUT_FLUSH__:", 1, true) == 1
+	then
+		flushPrints()
+	end
+end
+
+const function warn(message: string)
+	table.insert(deferredMessages, { message, WARNING })
 end
 
 const Jest = {
@@ -400,8 +434,9 @@ const function reset()
 	jestBanners = {}
 	jestSawConfig = nil
 	armed = {}
-	deferredPrints = {}
+	deferredMessages = {}
 	flushedPrints = {}
+	deferOutputDrain = false
 end
 
 const function configFor(project: string, budgetMs: number?)
@@ -629,6 +664,99 @@ const function testWithinBudgetNamesNoReason()
 	check(decoded.runner == nil, "T5: a config within budget names no abandon reason")
 end
 
+const function testDeferredOutputAtTheCaptureBoundary()
+	reset()
+	deferOutputDrain = true
+	const outcome = runInThread(function()
+		return Runner.runProjects({}, { configFor("alpha") }, {
+			afterConfig = function()
+				print("boundary print")
+				warn("boundary warn")
+			end,
+		})
+	end)
+
+	check(not outcome.done, "Game Output waits for deferred delivery")
+	print("after the flush marker")
+	flushPrints()
+	check(outcome.done and #armed == 0, "delivery completes the capture and cancels its deadline")
+	const records = HttpService:JSONDecode(outcome.entries[1].gameOutput)
+	check(
+		records[2] and records[2].message == "boundary print" and records[2].messageType == 0,
+		"the final deferred print reaches Game Output"
+	)
+	check(
+		records[3] and records[3].message == "boundary warn" and records[3].messageType == 2,
+		"the final deferred warning reaches Game Output"
+	)
+	check(#records == 3, "Game Output excludes messages delivered after the capture's marker")
+end
+
+const function testConcurrentCapturesIgnoreEveryFlushMarker()
+	reset()
+	deferOutputDrain = true
+	const Capture = stubs["./game-output-capture"]
+	const stopFirst = Capture.start()
+	const stopSecond = Capture.start()
+	print("shared output")
+
+	const first = runInThread(stopFirst)
+	const second = runInThread(stopSecond)
+	const secondMarker = table.remove(deferredMessages)
+	flushPrints()
+	check(first.done and not second.done, "each capture waits for its own marker")
+	emit(table.unpack(secondMarker))
+	check(second.done, "the second marker completes the second capture")
+	check(
+		table.concat(messagesOf({ gameOutput = first.entries }), ",") == "shared output"
+			and table.concat(messagesOf({ gameOutput = second.entries }), ",")
+				== "shared output",
+		"neither capture records its own marker or the other capture's marker"
+	)
+end
+
+const function testMissingMarkerWarnsAndDisconnects()
+	reset()
+	deferOutputDrain = true
+	const Capture = stubs["./game-output-capture"]
+	const result = runInThread(Capture.start())
+
+	check(
+		not result.done and #armed == 1 and armed[1].seconds == 0.5,
+		"the drain has a half-second deadline"
+	)
+	elapse()
+	check(result.done and next(listeners) == nil, "expiry returns and disconnects the capture")
+	const records = HttpService:JSONDecode(result.entries)
+	check(
+		#records == 1
+			and records[1].messageType == 2
+			and string.find(records[1].message, "Game output may be incomplete.", 1, true)
+				~= nil,
+		"expiry records a single warning about incomplete Game Output"
+	)
+end
+
+const function testDisabledCaptureDoesNotDrain()
+	reset()
+	deferOutputDrain = true
+	const config = configFor("alpha")
+	config.runnerCaptureGameOutput = false
+	const outcome = runInThread(function()
+		return Runner.runProjects({}, { config }, {
+			afterConfig = function()
+				print("uncaptured")
+			end,
+		})
+	end)
+
+	check(outcome.done and #armed == 0, "a disabled capture returns without waiting")
+	check(
+		#deferredMessages == 1 and outcome.entries[1].gameOutput == "[]",
+		"no flush marker is printed"
+	)
+end
+
 const function testRunnerFlagsAreStripped()
 	reset()
 	Runner.runProjects({}, { configFor("alpha", 5000) })
@@ -735,6 +863,10 @@ testElapsedBudgetAbandonsOnlyItsConfig()
 testInfiniteYieldNamesTheTest()
 testTheRecordLandsInTheAbandonedConfigsOutput()
 testNoteWithNoCaptureOpenDropsNothingLater()
+testDeferredOutputAtTheCaptureBoundary()
+testConcurrentCapturesIgnoreEveryFlushMarker()
+testMissingMarkerWarnsAndDisconnects()
+testDisabledCaptureDoesNotDrain()
 testWithinBudgetNamesNoReason()
 testRunnerFlagsAreStripped()
 testHooksFireAroundEveryConfig()

@@ -67,7 +67,7 @@ describe(TaskReads, () => {
 			});
 		}
 
-		const reads = new TaskReads(client, () => 7);
+		const reads = new TaskReads(client, { pollDelay: () => 7 });
 		await reads.pollAsync({ ref: REF, timeoutMs: 1000 });
 
 		expect(sleep).toHaveBeenCalledExactlyOnceWith(7, undefined);
@@ -161,8 +161,10 @@ describe(TaskReads, () => {
 });
 
 describe("recovery request shape", () => {
-	it("should omit absent deadlines and signals from SDK recovery options", async ({ expect }) => {
-		expect.assertions(3);
+	it("should omit absent deadlines, poll delays and signals from SDK recovery options", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
 
 		const { client, reads } = makeReads();
 		const refusal = { err: new NetworkError("offline"), success: false } satisfies Awaited<
@@ -172,6 +174,7 @@ describe("recovery request shape", () => {
 
 		await expect(reads.pollAsync({ ref: REF, timeoutMs: 1000 })).resolves.toBe(refusal);
 		expect(poll.mock.calls[0]![1]).not.toHaveProperty("deadlineMs");
+		expect(poll.mock.calls[0]![1]).not.toHaveProperty("pollDelay");
 		expect(poll.mock.calls[0]![1]).not.toHaveProperty("signal");
 	});
 

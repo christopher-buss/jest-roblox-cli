@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, it, vi } from "vitest";
 
+import { GAME_OUTPUT_FLUSH_PREFIX } from "../../../protocol/game-output.ts";
 import { resolveOpenCloudBaseUrl, resolveRunnerOptions } from "./environment.ts";
 
 describe(resolveOpenCloudBaseUrl, () => {
@@ -85,10 +86,19 @@ describe(resolveRunnerOptions, () => {
 		vi.stubEnv("JEST_ROBLOX_OCALE_MAX_RETRIES", "8");
 
 		vi.stubEnv("JEST_ROBLOX_QUOTA_STATE_DIR", "/state/quota");
-		const { quotaLockout, ...options } = resolveRunnerOptions();
+		const { omitLogMessage, quotaLockout, ...options } = resolveRunnerOptions();
 
 		expect(options).toStrictEqual({ baseUrl: "https://apis.example.test", maxRetries: 8 });
 		expect(quotaLockout!.directory).toBe(path.resolve("/state/quota"));
+	});
+
+	it("should omit the drain marker from task failure logs", ({ expect }) => {
+		expect.assertions(2);
+
+		const { omitLogMessage } = resolveRunnerOptions();
+
+		expect(omitLogMessage!(`${GAME_OUTPUT_FLUSH_PREFIX}unique`)).toBe(true);
+		expect(omitLogMessage!("cleanup warning")).toBe(false);
 	});
 });
 

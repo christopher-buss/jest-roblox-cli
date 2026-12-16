@@ -85,6 +85,12 @@ end
 const encoded = {}
 local encodeCount = 0
 const HttpService = {}
+local guidCount = 0
+
+function HttpService:GenerateGUID()
+	guidCount += 1
+	return tostring(guidCount)
+end
 
 function HttpService:JSONEncode(value)
 	encodeCount += 1
@@ -285,16 +291,19 @@ const writeStdout = print
 local deferredPrints = {}
 local flushedPrints = {}
 
-const function print(message: string)
-	table.insert(deferredPrints, message)
-end
-
 const function flushPrints()
 	const queued = deferredPrints
 	deferredPrints = {}
 	for _, message in queued do
 		table.insert(flushedPrints, message)
 		emit(message, OUTPUT)
+	end
+end
+
+const function print(message: string)
+	table.insert(deferredPrints, message)
+	if string.find(message, "__JEST_ROBLOX_GAME_OUTPUT_FLUSH__:", 1, true) == 1 then
+		flushPrints()
 	end
 end
 

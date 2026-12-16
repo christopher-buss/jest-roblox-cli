@@ -6,6 +6,7 @@ import { describe, it, type TestContext, vi } from "vitest";
 import type { WebSocket } from "ws";
 
 import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
+import { GAME_OUTPUT_FLUSH_PREFIX } from "../../../protocol/game-output.ts";
 import { startNilReturnRelay, startProcessWatch, startRunDeadlines } from "./deadlines.ts";
 
 const OUTPUT_FILE = path.resolve("/repo/.jest-roblox/studio-cli/output.log");
@@ -53,6 +54,7 @@ describe(startRunDeadlines, () => {
 				"x".repeat(300),
 				"x".repeat(301),
 				"final line",
+				`2026-12-16T01:00:00Z [FLog::Output] ${GAME_OUTPUT_FLUSH_PREFIX}unique`,
 			].join("\r\n"),
 		);
 		vi.advanceTimersByTime(40);

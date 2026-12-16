@@ -1,5 +1,6 @@
 import { describe, it } from "vitest";
 
+import { GAME_OUTPUT_FLUSH_PREFIX } from "../../protocol/game-output.ts";
 import { readJobProgress } from "./job-progress.ts";
 
 const PREFIX = "@@jest-roblox-test-progress@@nonce:";
@@ -122,6 +123,7 @@ describe(readJobProgress, () => {
 			readJobProgress(PREFIX, [
 				{ kind: "print", message: "@@jest-roblox-test-progress@@ordinary output" },
 				mark("file-start", "loading.spec"),
+				{ kind: "print", message: `${GAME_OUTPUT_FLUSH_PREFIX}unique` },
 			]),
 		).toStrictEqual({
 			files: [],

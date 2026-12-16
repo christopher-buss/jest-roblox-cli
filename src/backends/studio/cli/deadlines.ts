@@ -1,6 +1,7 @@
 import type { Except } from "type-fest";
 import type { WebSocket } from "ws";
 
+import { isGameOutputFlushMarker } from "../../../protocol/game-output.ts";
 import { encodeNilRelayFrame, NIL_RETURN_PLUGIN_WAIT_MS } from "../../../protocol/studio.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
@@ -169,7 +170,7 @@ function readStudioLogTail(fileSystem: FileSystem, outputFile: string): Array<st
 	return contents
 		.split(LOG_LINE_SPLIT_PATTERN)
 		.map((line) => line.trim())
-		.filter((line) => line !== "")
+		.filter((line) => line !== "" && !isGameOutputFlushMarker(line))
 		.slice(-STUDIO_LOG_TAIL)
 		.map((line) => {
 			return line.length > STUDIO_LOG_LINE_LIMIT

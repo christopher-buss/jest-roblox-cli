@@ -19,6 +19,9 @@ return {
 		ServiceNotFound = "service-not-found",
 		Timeout = "timeout",
 	},
+	gameOutput = {
+		flushPrefix = "__JEST_ROBLOX_GAME_OUTPUT_FLUSH__:",
+	},
 	limits = {
 		queueTtlSeconds = 600,
 		resultBudgetBytes = 3400000,

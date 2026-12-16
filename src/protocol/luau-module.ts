@@ -1,5 +1,6 @@
 import { COVERAGE_GLOBAL } from "./coverage.ts";
 import { BATCH_GAME_OUTPUT_SCOPE, ENTRY_KEY_SEPARATOR } from "./envelope.ts";
+import { GAME_OUTPUT_FLUSH_PREFIX } from "./game-output.ts";
 import { QUEUE_TTL_SECONDS, RESULT_BUDGET_BYTES, RUN_TIMEOUT_MS } from "./limits.ts";
 import {
 	RUNNER_TIMEOUT_FORMAT,
@@ -47,6 +48,9 @@ const LUAU_PROTOCOL = {
 		entryKeySeparator: ENTRY_KEY_SEPARATOR,
 	},
 	errorCodes: RunnerErrorCode,
+	gameOutput: {
+		flushPrefix: GAME_OUTPUT_FLUSH_PREFIX,
+	},
 	limits: {
 		queueTtlSeconds: QUEUE_TTL_SECONDS,
 		resultBudgetBytes: RESULT_BUDGET_BYTES,

@@ -22,17 +22,15 @@ import type {
 } from "./runner-types.ts";
 import { refuseRememberedLockout, rememberQuotaRefusal } from "./submit-diagnosis.ts";
 import { completedResult } from "./task-envelope.ts";
-import { TaskReads } from "./task-reads.ts";
+import { type TaskReadOptions, TaskReads } from "./task-reads.ts";
 import { toExecutionError } from "./task-stall-error.ts";
 import { TaskSubmission } from "./task-submission.ts";
 
 /**
  * Injectable adapters and SDK request policy for one runner.
  */
-export interface OcaleRunnerOptions extends Pick<
-	PacedConnection,
-	"baseUrl" | "httpClient" | "sleep"
-> {
+export interface OcaleRunnerOptions
+	extends Pick<PacedConnection, "baseUrl" | "httpClient" | "sleep">, TaskReadOptions {
 	/**
 	 * Inject capacity polling separately from SDK retry sleep.
 	 */
@@ -43,11 +41,6 @@ export interface OcaleRunnerOptions extends Pick<
 	 * transport retries; a 429 with `retry-after` > 0 spends none.
 	 */
 	maxRetries?: number | undefined;
-	/**
-	 * Delay before each task poll, given the time since polling began.
-	 * Defaults to the Open Cloud client's own cadence.
-	 */
-	pollDelay?: (elapsedMs: number) => number;
 	/**
 	 * Where to remember a task-create quota refusal. While a recorded refusal
 	 * is in force, a task create fails with `TaskQuotaError` and sends no
@@ -79,7 +72,7 @@ export class OcaleRunner implements RemoteRunner {
 		const clientOptions = createClientOptions(credentials.apiKey, options);
 		const luau = new LuauExecutionClient(clientOptions);
 
-		this.reads = new TaskReads(luau, options?.pollDelay);
+		this.reads = new TaskReads(luau, options);
 		this.submission = new TaskSubmission({
 			capacityWaitAsync: options?.capacityWaitAsync,
 			clientOptions,
