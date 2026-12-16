@@ -17,11 +17,6 @@ const NO_DISK_WRITE_SETUP = "@isentinel/dev-vitest-utils/setup/no-disk-write";
 
 const NO_SOCKET_CONNECT_SETUP = "@isentinel/dev-vitest-utils/setup/no-socket-connect";
 
-const MACHINE_BUDGET_SOURCE = resolve(
-	import.meta.dirname,
-	"libs/vitest-utils/src/machine-budget.ts",
-);
-
 const GLOB_SPECIAL = /[!()*+?@[\]{|}]/g;
 const DRIVE_LETTER = /^[a-z](?=:)/i;
 
@@ -123,9 +118,6 @@ export const sharedConfig = defineConfig({
 			`${WORKSPACE_GLOB}/libs/vitest-utils/src/setup/**`,
 			`${WORKSPACE_GLOB}/vitest.shared.ts`,
 		],
-		globalSetup: existsSync(MACHINE_BUDGET_SOURCE)
-			? ["@isentinel/dev-vitest-utils/setup/machine-budget"]
-			: [],
 		isolate: false,
 		maxWorkers: 4,
 		pool: "threads",
