@@ -99,14 +99,10 @@ function countsTowardDuration(test: TestCaseResult): boolean {
 	return test.status === "passed" || test.status === "failed";
 }
 
-function testDurationMs(test: TestCaseResult): number | undefined {
-	return test.duration;
-}
-
 function formatGroupDuration(tests: Array<TestCaseResult>, styles: Styles): string {
 	const durations = tests
 		.filter((testCase) => countsTowardDuration(testCase))
-		.map((testCase) => testDurationMs(testCase))
+		.map((testCase) => testCase.duration)
 		.filter((duration) => duration !== undefined);
 	if (durations.length === 0) {
 		return "";
@@ -118,9 +114,12 @@ function formatGroupDuration(tests: Array<TestCaseResult>, styles: Styles): stri
 	);
 }
 
+function formatTestDuration(duration: number | undefined, styles: Styles): string {
+	return duration !== undefined ? formatDuration(duration, styles) : "";
+}
+
 function formatTestInGroup(testCase: TestCaseResult, styles: Styles): string {
-	const durationMs = testDurationMs(testCase);
-	const duration = durationMs !== undefined ? formatDuration(durationMs, styles) : "";
+	const duration = formatTestDuration(testCase.duration, styles);
 	if (testCase.status === "passed") {
 		const marker = styles.status.pass("     ✓");
 		const title = styles.status.fail(` ${testCase.title}`);
@@ -219,8 +218,7 @@ function fileDurationMs(file: TestFileResult): number {
 }
 
 function formatPass(test: TestCaseResult, styles: Styles): string {
-	const durationMs = testDurationMs(test);
-	const duration = durationMs !== undefined ? formatDuration(durationMs, styles) : "";
+	const duration = formatTestDuration(test.duration, styles);
 	return styles.status.pass(`  ✓ ${test.fullName}`) + duration;
 }
 

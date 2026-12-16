@@ -7,7 +7,7 @@ const MODULE_MOCK_MESSAGE =
 export default isentinel(
 	{
 		name: "tools/jest-roblox-cli",
-		antiSlop: false,
+		antiSlop: true,
 		ignores: [
 			"!**/coverage",
 			"coverage/",
@@ -40,8 +40,14 @@ export default isentinel(
 		},
 		roblox: false,
 		rules: {
+			"flawless/no-conditional-empty-object-spread": "off",
+			"flawless/no-known-value-widening": "off",
+			"flawless/no-object-parameters": "off",
 			"flawless/no-redundant-type-annotation": "off",
 			"flawless/no-shared-mocks": "off",
+			"flawless/no-unknown-parameters": "off",
+			"flawless/no-unknown-returns": "off",
+			"flawless/no-unsafe-dictionary-type": "off",
 			"flawless/prefer-mock-throw": "off",
 			"flawless/prefer-vitest-local-context": "off",
 		},

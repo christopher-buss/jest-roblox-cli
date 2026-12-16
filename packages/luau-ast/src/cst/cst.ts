@@ -345,6 +345,7 @@ function isSlotValue(value: unknown): value is CstValue {
 }
 
 function readSlot(node: CstNode, slot: string): CstValue {
+	// eslint-disable-next-line flawless/no-reflect-get -- slot names come from the parsed Lute JSON, not from the node types
 	const value = Reflect.get(node, slot);
 	if (!isSlotValue(value)) {
 		assert.fail(`${node.type}.${slot} holds no node, token, or list`);

@@ -6,7 +6,7 @@ const config: OxlintConfig = {
 	...(await standaloneOxlint(
 		{
 			name: "tools/jest-roblox-cli",
-			antiSlop: false,
+			antiSlop: true,
 			configDirectory: import.meta.dirname,
 			ignores: [
 				"!**/coverage",

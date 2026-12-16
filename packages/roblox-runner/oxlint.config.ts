@@ -2,7 +2,7 @@ import { standaloneOxlint } from "../../oxlint.shared.ts";
 
 export default standaloneOxlint({
 	name: "packages/roblox-runner",
-	antiSlop: false,
+	antiSlop: true,
 	configDirectory: import.meta.dirname,
 	ignores: ["**/out-tsc/**/*"],
 	jsdoc: true,

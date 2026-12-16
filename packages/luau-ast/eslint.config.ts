@@ -5,7 +5,7 @@ const SOURCE_FILES = ["src/**/*.ts"];
 export default isentinel(
 	{
 		name: "packages/luau-ast",
-		antiSlop: false,
+		antiSlop: true,
 		jsdoc: true,
 		namedConfigs: true,
 		naming: true,
@@ -23,8 +23,11 @@ export default isentinel(
 		},
 		roblox: false,
 		rules: {
+			"flawless/no-conditional-empty-object-spread": "off",
 			"flawless/no-redundant-type-annotation": "off",
 			"flawless/no-shared-mocks": "off",
+			"flawless/no-unknown-returns": "off",
+			"flawless/no-unsafe-dictionary-type": "off",
 			"flawless/prefer-mock-throw": "off",
 			"flawless/prefer-vitest-local-context": "off",
 			"package-json/restrict-private-properties": "off",

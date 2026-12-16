@@ -611,6 +611,7 @@ describe("runner error hints", () => {
 		const spies = setupOutputSpies();
 		printError(
 			new LuauScriptError(
+				// eslint-disable-next-line flawless/no-em-dash -- Installed plugins print this text verbatim.
 				"Studio plugin protocol version mismatch — plugin v3, CLI v6. Update the jest-roblox Studio plugin to match the CLI.",
 			),
 		);
