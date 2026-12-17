@@ -98,7 +98,7 @@ describe(skipOnQuotaAsync, () => {
 });
 
 describe(skipWhileQuotaLocked, () => {
-	it("should skip while an earlier refusal of the key is in force", ({ expect }) => {
+	it("should skip as a remembered refusal while one of the key is in force", ({ expect }) => {
 		expect.assertions(1);
 
 		const { context, skip } = fakeContext();
@@ -114,7 +114,7 @@ describe(skipWhileQuotaLocked, () => {
 
 		expect(skip).toHaveBeenCalledWith(
 			true,
-			`open-cloud-quota: Roblox refused the task create until ${unlockTime}`,
+			`open-cloud-quota: a refusal recorded earlier on this machine holds until ${unlockTime}`,
 		);
 	});
 

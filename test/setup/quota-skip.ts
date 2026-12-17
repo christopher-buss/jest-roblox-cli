@@ -41,7 +41,10 @@ export function skipWhileQuotaLocked(
 	{ apiKey, store }: QuotaLockoutScope,
 ): void {
 	const lockout = readQuotaLockout(store, apiKey);
-	context.skip(lockout !== undefined, refusalNote(lockout?.unlockTime ?? ""));
+	context.skip(
+		lockout !== undefined,
+		`${NOTE_PREFIX} a refusal recorded earlier on this machine holds until ${lockout?.unlockTime ?? ""}`,
+	);
 }
 
 function refusalNote(unlockTime: string): string {

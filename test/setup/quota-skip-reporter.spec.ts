@@ -19,8 +19,8 @@ function makeModules(results: Array<FakeResult>): ReadonlyArray<TestModule> {
 	return [fromPartial<TestModule>({ children: { allTests: () => tests.values() } })];
 }
 
-function quotaSkip(): FakeResult {
-	return { note: `${NOTE_PREFIX} Roblox refused the task create`, state: "skipped" };
+function quotaSkip(reason = "Roblox refused the task create"): FakeResult {
+	return { note: `${NOTE_PREFIX} ${reason}`, state: "skipped" };
 }
 
 function setupReporter(onTestFinished: TestContext["onTestFinished"]) {
@@ -28,10 +28,11 @@ function setupReporter(onTestFinished: TestContext["onTestFinished"]) {
 	onTestFinished(() => {
 		process.exitCode = previous;
 	});
-	vi.spyOn(process.stderr, "write").mockReturnValue(true);
+	const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 	const { fileSystem, volume } = createMemoryFileSystem();
 
 	return {
+		printed: () => write.mock.calls.map(([chunk]) => String(chunk)).join(""),
 		reportContents: () => Object.values(volume.toJSON(REPORT_DIRECTORY)),
 		reporter: new QuotaSkipReporter(fileSystem),
 	};
@@ -72,6 +73,34 @@ describe(QuotaSkipReporter, () => {
 
 		expect(process.exitCode).toBe(1);
 		expect(reportContents()).toStrictEqual(["jest-roblox-cli:e2e-live\n"]);
+	});
+
+	it("should print each refusal reason once with its test count", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { printed, reporter } = setupReporter(onTestFinished);
+		const fresh = "Roblox refused the task create until 2026-12-17T10:00:00.000Z";
+		const remembered =
+			"a refusal recorded earlier on this machine holds until 2026-12-17T10:00:00.000Z";
+
+		reporter.onTestRunEnd(
+			makeModules([quotaSkip(remembered), quotaSkip(fresh), quotaSkip(remembered)]),
+			[],
+			"passed",
+		);
+
+		expect(printed()).toBe(
+			[
+				"",
+				"3 live test(s) skipped on the Open Cloud task create quota. Failing the run so the skip is not cached.",
+				`  2 test(s): ${remembered}`,
+				`  1 test(s): ${fresh}`,
+				"",
+			].join("\n"),
+		);
 	});
 
 	it("should report nothing outside an Nx task", ({ expect, onTestFinished }) => {

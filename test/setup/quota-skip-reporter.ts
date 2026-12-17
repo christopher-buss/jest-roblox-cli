@@ -19,14 +19,19 @@ export class QuotaSkipReporter implements Reporter {
 		_unhandledErrors: ReadonlyArray<unknown>,
 		reason: TestRunEndReason,
 	): void {
-		const skippedTests = countQuotaSkips(testModules);
-		if (skippedTests === 0) {
+		const reasons = countQuotaSkipReasons(testModules);
+		if (reasons.size === 0) {
 			return;
 		}
 
-		process.stderr.write(
-			`\n${skippedTests} live test(s) skipped: Roblox refused the task create on its quota. Failing the run so the skip is not cached.\n`,
-		);
+		const skippedTests = reasons.values().reduce((sum, count) => sum + count, 0);
+		const lines = [
+			"",
+			`${skippedTests} live test(s) skipped on the Open Cloud task create quota. Failing the run so the skip is not cached.`,
+			...Array.from(reasons, ([detail, count]) => `  ${count} test(s): ${detail}`),
+			"",
+		];
+		process.stderr.write(lines.join("\n"));
 		if (reason === "passed") {
 			this.writeReport();
 		}
@@ -47,16 +52,19 @@ export class QuotaSkipReporter implements Reporter {
 	}
 }
 
-function countQuotaSkips(testModules: ReadonlyArray<TestModule>): number {
-	let count = 0;
+function countQuotaSkipReasons(testModules: ReadonlyArray<TestModule>): Map<string, number> {
+	const reasons = new Map<string, number>();
 	for (const module of testModules) {
 		for (const test of module.children.allTests()) {
 			const result = test.result();
-			if (result.state === "skipped" && result.note?.startsWith(NOTE_PREFIX) === true) {
-				count += 1;
+			if (result.state !== "skipped" || result.note?.startsWith(NOTE_PREFIX) !== true) {
+				continue;
 			}
+
+			const detail = result.note.slice(NOTE_PREFIX.length).trim();
+			reasons.set(detail, (reasons.get(detail) ?? 0) + 1);
 		}
 	}
 
-	return count;
+	return reasons;
 }
