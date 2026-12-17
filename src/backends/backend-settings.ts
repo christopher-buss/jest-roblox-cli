@@ -13,6 +13,7 @@ import {
 } from "./studio/discovery.ts";
 
 const ENV_PREFIX = "JEST_";
+const STUDIO_CLI = "studio-cli" satisfies BackendKind;
 
 /** Reports whether Roblox Studio is installed on this machine. */
 export type StudioInstalledCheck = () => boolean;
@@ -100,7 +101,7 @@ export function resolveBackendSettings({
 		return { kind, port: config.port };
 	}
 
-	if (kind === "studio-cli") {
+	if (kind === STUDIO_CLI) {
 		return {
 			headed: cli.headed,
 			hiddenDesktop: config.hiddenDesktop,
@@ -128,7 +129,7 @@ function rengineSettings({
 	};
 }
 
-function resolveAutoBackend(
+function resolveBackendKind(
 	{ backend, studioPath }: Pick<BackendConfigSource, "backend" | "studioPath">,
 	isStudioInstalled: StudioInstalledCheck,
 ): BackendKind {
@@ -136,13 +137,22 @@ function resolveAutoBackend(
 		return backend;
 	}
 
-	if (configuredStudioPath(studioPath) !== undefined || isStudioInstalled()) {
-		process.stderr.write("Backend: studio-cli (Studio installed)\n");
-		return "studio-cli";
+	return configuredStudioPath(studioPath) !== undefined || isStudioInstalled()
+		? STUDIO_CLI
+		: "open-cloud";
+}
+
+function resolveAutoBackend(
+	config: Pick<BackendConfigSource, "backend" | "studioPath">,
+	isStudioInstalled: StudioInstalledCheck,
+): BackendKind {
+	const kind = resolveBackendKind(config, isStudioInstalled);
+	if (config.backend === "auto") {
+		const reason = kind === "open-cloud" ? "Studio not found" : "Studio installed";
+		process.stderr.write(`Backend: ${kind} (${reason})\n`);
 	}
 
-	process.stderr.write("Backend: open-cloud (Studio not found)\n");
-	return "open-cloud";
+	return kind;
 }
 
 function resolveOpenCloudCredentials(

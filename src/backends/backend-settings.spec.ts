@@ -142,6 +142,15 @@ describe("auto backend", () => {
 			["Backend: open-cloud (Studio not found)\n"],
 		]);
 	});
+
+	it("should name no backend that the config names", ({ expect }) => {
+		expect.assertions(1);
+
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		resolveKind({ backend: "studio-cli" }, () => true);
+
+		expect(stderr).not.toHaveBeenCalled();
+	});
 });
 
 describe(resolveBackendSettings, () => {
