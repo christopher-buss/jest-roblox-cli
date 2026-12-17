@@ -7,7 +7,12 @@ import type { WebSocket } from "ws";
 
 import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
 import {
+	BOOTING_LINE,
+	growEachPoll,
+	LOGIN_LINES,
 	OUTPUT_FILE,
+	ownLogWriter,
+	SLOW_MACHINE,
 	STUDIO_LOG,
 	STUDIO_LOGS,
 	useFakeTimeouts,
@@ -30,6 +35,9 @@ function deadlines({ bootTimeout = 100 } = {}) {
 	});
 	return { onExpired, onStarted, started, volume };
 }
+
+const NOT_LOGGED_IN =
+	"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.";
 
 function expiredMessage(onExpired: ReturnType<typeof deadlines>["onExpired"]): string {
 	return onExpired.mock.calls[0]![0].message;
@@ -128,7 +136,45 @@ describe(startRunDeadlines, () => {
 		vi.advanceTimersByTime(1);
 
 		expect(expiredMessage(onExpired)).toBe(
-			`studio-cli: Studio exited to install version 0.751.0.7511587, and the updated Studio did not start the run within 100ms.\n  Studio log: ${OUTPUT_FILE}`,
+			[
+				"studio-cli: Studio exited to install version 0.751.0.7511587, and the updated Studio did not start the run within 100ms.",
+				NOT_LOGGED_IN,
+				SLOW_MACHINE,
+				`  Studio log: ${OUTPUT_FILE}`,
+			].join("\n"),
+		);
+	});
+
+	it("should read the updated Studio's own log when its boot fails", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, started, volume } = deadlines({ bootTimeout: 5000 });
+		const first = ownLogWriter(volume, "0.750_Studio_A1_last.log");
+		const later = (Date.now() + 60_000) / 1000;
+		volume.utimesSync(first.logPath, later, later);
+		vi.advanceTimersByTime(1500);
+		started.restartBoot(undefined);
+		const second = ownLogWriter(volume);
+		second.append(LOGIN_LINES);
+		vi.advanceTimersByTime(6000);
+
+		expect(expiredMessage(onExpired)).toBe(
+			[
+				"studio-cli: Studio exited to install an update, and the updated Studio did not start the run, and its own log did not grow for 5000ms.",
+				"  Studio logged in, but did not start the run in time: a slow boot, or Studio stuck after login. Last boot step: open place (identifier = game.rbxl) [start]",
+				SLOW_MACHINE,
+				`  Studio log: ${OUTPUT_FILE}`,
+				`  Studio's own log: ${second.logPath}`,
+				"  Last lines in Studio's own log:",
+				...[
+					`--runScriptFile ${STUDIO_LOG.runScriptFile}`,
+					...LOGIN_LINES.trim().split("\n"),
+				].map((line) => `    ${line}`),
+			].join("\n"),
 		);
 	});
 
@@ -159,6 +205,57 @@ describe(startRunDeadlines, () => {
 
 		expect(vi.getTimerCount()).toBe(0);
 		expect(onExpired).not.toHaveBeenCalled();
+	});
+
+	it("should start the run after a boot that outlasts the boot timeout while Studio logs", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, onStarted, started, volume } = deadlines({ bootTimeout: 5000 });
+		growEachPoll(ownLogWriter(volume), 12_000);
+		started.markStarted();
+		vi.advanceTimersByTime(39);
+
+		expect(onStarted).toHaveBeenCalledOnce();
+		expect(onExpired).not.toHaveBeenCalled();
+	});
+
+	it("should name Studio's login and quote its own log when a boot stalls", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, volume } = deadlines({ bootTimeout: 5000 });
+		const ownLog = ownLogWriter(volume);
+		ownLog.append(LOGIN_LINES);
+		growEachPoll(ownLog, 2000);
+		vi.advanceTimersByTime(4999);
+
+		expect(onExpired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(expiredMessage(onExpired)).toBe(
+			[
+				"studio-cli: Studio did not start the run, and its own log did not grow for 5000ms.",
+				"  Studio logged in, but did not start the run in time: a slow boot, or Studio stuck after login. Last boot step: open place (identifier = game.rbxl) [start]",
+				SLOW_MACHINE,
+				`  Studio log: ${OUTPUT_FILE}`,
+				`  Studio's own log: ${ownLog.logPath}`,
+				"  Last lines in Studio's own log:",
+				...[
+					`--runScriptFile ${STUDIO_LOG.runScriptFile}`,
+					...LOGIN_LINES.trim().split("\n"),
+					BOOTING_LINE,
+					BOOTING_LINE,
+				].map((line) => `    ${line}`),
+			].join("\n"),
+		);
 	});
 });
 

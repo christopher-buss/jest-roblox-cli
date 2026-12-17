@@ -4,11 +4,8 @@ import type { WebSocket } from "ws";
 import { isGameOutputFlushMarker } from "../../../protocol/game-output.ts";
 import { encodeNilRelayFrame, NIL_RETURN_PLUGIN_WAIT_MS } from "../../../protocol/studio.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
+import { type ArmExpiry, type Boot, type Headline, startBoot } from "./boot-watch.ts";
 import { findStudioLog, type StudioLogSearch } from "./studio-log.ts";
-
-export const BOOT_TIMEOUT_ENV = "JEST_ROBLOX_STUDIO_BOOT_TIMEOUT";
-
-export const DEFAULT_BOOT_WATCH_MS = 45_000;
 
 const LOG_LINE_SPLIT_PATTERN = /\r?\n/u;
 
@@ -50,16 +47,12 @@ export function expiryTimer({
 }: UnansweredLogs & {
 	fileSystem: FileSystem;
 	onExpired: (error: Error) => void;
-}): (ms: number, headline: string) => NodeJS.Timeout {
+}): ArmExpiry {
 	return (ms, headline) => {
 		return setTimeout(() => {
 			onExpired(unansweredError({ ...logs, fileSystem, headline }));
 		}, ms);
 	};
-}
-
-export function updateTarget(version: string | undefined): string {
-	return version === undefined ? "an update" : `version ${version}`;
 }
 
 export function startRunDeadlines({
@@ -77,33 +70,33 @@ export function startRunDeadlines({
 	markStarted: () => void;
 	restartBoot: (version: string | undefined) => void;
 } {
+	let boot: Boot | undefined;
+	let runTimer: NodeJS.Timeout | undefined;
+	function clear(): void {
+		boot?.clear();
+		boot = undefined;
+		clearTimeout(runTimer);
+	}
+
 	const arm = expiryTimer({ ...logs, fileSystem, onExpired });
-	const bootHeadline = bootTimeoutHeadline(bootTimeout);
-	let isBooting = true;
-	let timer = arm(bootTimeout, bootHeadline);
+	boot = startBoot({ arm, bootTimeout, fileSystem, search: logs.studioLog });
 
 	return {
-		clear: () => {
-			isBooting = false;
-			clearTimeout(timer);
-		},
+		clear,
 		markStarted: () => {
-			if (!isBooting) {
+			if (boot === undefined) {
 				return;
 			}
 
-			isBooting = false;
-			clearTimeout(timer);
+			clear();
 			onStarted();
-			timer = arm(timeout, `studio-cli: Studio run timed out after ${timeout.toString()}ms.`);
+			runTimer = arm(
+				timeout,
+				`studio-cli: Studio run timed out after ${timeout.toString()}ms.`,
+			);
 		},
 		restartBoot: (version) => {
-			if (!isBooting) {
-				return;
-			}
-
-			clearTimeout(timer);
-			timer = arm(bootTimeout, updateBootHeadline(version, bootTimeout));
+			boot?.restart(version);
 		},
 	};
 }
@@ -188,32 +181,26 @@ function unansweredError({
 	studioLog,
 }: UnansweredLogs & {
 	fileSystem: FileSystem;
-	headline: string;
+	headline: Headline;
 }): Error {
-	const lines = [headline, `  Studio log: ${outputFile}`];
+	const ownLog = findStudioLog(
+		fileSystem,
+		typeof headline === "string" ? studioLog : headline.studioLog,
+	);
+	const lines = [
+		typeof headline === "string" ? headline : headline.describe(ownLog),
+		`  Studio log: ${outputFile}`,
+	];
 	pushTail(lines, {
 		label: "  Last lines Studio logged:",
 		text: readOutputLog(fileSystem, outputFile),
 	});
-	const ownLog = findStudioLog(fileSystem, studioLog);
 	if (ownLog !== undefined) {
 		lines.push(`  Studio's own log: ${ownLog.path}`);
 		pushTail(lines, { label: "  Last lines in Studio's own log:", text: ownLog.text });
 	}
 
 	return new Error(lines.join("\n"));
-}
-
-function bootTimeoutHeadline(bootTimeout: number): string {
-	return [
-		`studio-cli: Studio did not start the run within ${bootTimeout.toString()}ms.`,
-		"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
-		`  On a slow machine, set ${BOOT_TIMEOUT_ENV} to allow a slower boot.`,
-	].join("\n");
-}
-
-function updateBootHeadline(version: string | undefined, bootTimeout: number): string {
-	return `studio-cli: Studio exited to install ${updateTarget(version)}, and the updated Studio did not start the run within ${bootTimeout.toString()}ms.`;
 }
 
 function nilReturnError({

@@ -793,7 +793,7 @@ describe(StudioCliBackend, () => {
 		});
 
 		await expect(backend.runTestsAsync(singleJob)).rejects.toThrow("sign-in gate timeout");
-		expect(acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({ maxWaitMs: 800 });
+		expect(acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({ maxWaitMs: 2000 });
 		expect(launch).not.toHaveBeenCalled();
 		expect(getLastCreatedServer()).not.toBe(previous);
 		expect(getLastCreatedServer()!.close).toHaveBeenCalledOnce();

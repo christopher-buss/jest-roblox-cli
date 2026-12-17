@@ -8,10 +8,14 @@ const STUDIO_LOG_NAME_PATTERN = /_Studio_.*_last\.log$/u;
 const UPDATE_EXIT_LINE = "About to exit application due to update.";
 const LATEST_VERSION_PATTERN =
 	/interruptWithApplicationUpdateIfAvailable\b.*?Latest version (\S+)/u;
+const LOGIN_SUCCESS_STEP = "login [end][success]";
+const BOOT_STEP_PATTERN =
+	/(?<=\[FLog::StudioKeyEvents\] )[^\r\n]+|Setting StudioGameStateType to \w+/gu;
 
 export interface StudioLogSearch {
 	readonly directory: string | undefined;
 	readonly launchedAtMs: number;
+	readonly read?: Set<string> | undefined;
 	readonly runScriptFile: string;
 }
 
@@ -48,28 +52,16 @@ export function findStudioLog(
 	fileSystem: FileSystem,
 	search: StudioLogSearch,
 ): StudioLog | undefined {
-	const { directory } = search;
-	if (directory === undefined) {
-		return undefined;
-	}
-
-	let names: Array<string>;
-	try {
-		names = fileSystem.readdirSync(directory);
-	} catch {
-		return undefined;
-	}
-
-	const recent = names
-		.filter((name) => STUDIO_LOG_NAME_PATTERN.test(name))
-		.map((name) => statLog(fileSystem, path.join(directory, name)))
-		.filter((log): log is { mtimeMs: number; path: string } => {
-			return log !== undefined && log.mtimeMs >= search.launchedAtMs;
-		})
-		.sort((a, b) => b.mtimeMs - a.mtimeMs);
-	for (const { path: logPath } of recent) {
+	const read = search.read ?? new Set<string>();
+	const candidates = unreadLogsSince(fileSystem, { ...search, read });
+	for (const logPath of candidates) {
 		const text = readLogText(fileSystem, logPath);
-		if (text?.includes(search.runScriptFile) === true) {
+		if (text === undefined || text === "") {
+			continue;
+		}
+
+		read.add(logPath);
+		if (text.includes(search.runScriptFile)) {
 			return { path: logPath, text };
 		}
 	}
@@ -85,12 +77,52 @@ export function readUpdateExit(log: StudioLog): undefined | { version: string | 
 	return { version: LATEST_VERSION_PATTERN.exec(log.text)?.[1] };
 }
 
+export function readLoggedInBootStep(log: StudioLog): string | undefined {
+	if (!log.text.includes(LOGIN_SUCCESS_STEP)) {
+		return undefined;
+	}
+
+	let step = LOGIN_SUCCESS_STEP;
+	for (const [later] of log.text.matchAll(BOOT_STEP_PATTERN)) {
+		step = later;
+	}
+
+	return step;
+}
+
 function statLog(
 	fileSystem: FileSystem,
 	logPath: string,
 ): undefined | { mtimeMs: number; path: string } {
 	const stat = fileSystem.statSync(logPath, { throwIfNoEntry: false });
 	return stat === undefined ? undefined : { mtimeMs: stat.mtimeMs, path: logPath };
+}
+
+function unreadLogsSince(
+	fileSystem: FileSystem,
+	{ directory, launchedAtMs, read }: StudioLogSearch & { read: ReadonlySet<string> },
+): Array<string> {
+	if (directory === undefined) {
+		return [];
+	}
+
+	let names: Array<string>;
+	try {
+		names = fileSystem.readdirSync(directory);
+	} catch {
+		return [];
+	}
+
+	return names
+		.filter((name) => STUDIO_LOG_NAME_PATTERN.test(name))
+		.map((name) => path.join(directory, name))
+		.filter((logPath) => !read.has(logPath))
+		.map((logPath) => statLog(fileSystem, logPath))
+		.filter((log): log is { mtimeMs: number; path: string } => {
+			return log !== undefined && log.mtimeMs >= launchedAtMs;
+		})
+		.sort((a, b) => b.mtimeMs - a.mtimeMs)
+		.map((log) => log.path);
 }
 
 function readLogText(fileSystem: FileSystem, logPath: string): string | undefined {

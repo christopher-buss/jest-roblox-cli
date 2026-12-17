@@ -3,7 +3,12 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import * as path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import { findStudioLog, readUpdateExit, studioLogDirectory } from "./studio-log.ts";
+import {
+	findStudioLog,
+	readLoggedInBootStep,
+	readUpdateExit,
+	studioLogDirectory,
+} from "./studio-log.ts";
 
 const LOGS = path.resolve("/logs");
 const BOOTSTRAP = "C:/repo/.jest-roblox/studio-cli/bootstrap.luau";
@@ -109,13 +114,44 @@ describe(findStudioLog, () => {
 		expect(textReads(300)).toBe(2);
 	});
 
-	it("should find nothing when the log folder is missing or unknown", ({ expect }) => {
-		expect.assertions(2);
+	it("should read again a log that was empty or unreadable at an earlier search", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		const logPath = writeLog(volume, {
+			name: "0.1_Studio_a_last.log",
+			mtimeMs: 1_001_000,
+			text: "",
+		});
+		const read = new Set<string>();
+		const reads = vi.spyOn(fileSystem, "readFileSync");
+		reads.mockThrowOnce(new Error("locked"));
+
+		expect(findStudioLog(fileSystem, { ...search(), read })).toBeUndefined();
+		expect(findStudioLog(fileSystem, { ...search(), read })).toBeUndefined();
+
+		const text = `RobloxStudioBeta.exe --runScriptFile ${BOOTSTRAP}`;
+		volume.writeFileSync(logPath, text);
+
+		expect(findStudioLog(fileSystem, { ...search(), read })).toStrictEqual({
+			path: logPath,
+			text,
+		});
+	});
+
+	it("should find nothing and read no file when the log folder is missing or unknown", ({
+		expect,
+	}) => {
+		expect.assertions(3);
 
 		const { fileSystem } = createMemoryFileSystem();
+		const reads = vi.spyOn(fileSystem, "readFileSync");
 
 		expect(findStudioLog(fileSystem, search())).toBeUndefined();
 		expect(findStudioLog(fileSystem, { ...search(), directory: undefined })).toBeUndefined();
+		expect(reads).not.toHaveBeenCalled();
 	});
 });
 
@@ -146,6 +182,51 @@ describe(studioLogDirectory, () => {
 			}),
 		).toBe("/studio-home/Library/Logs/Roblox");
 		expect(studioLogDirectory({ environment: {}, platform: "linux" })).toBeUndefined();
+	});
+});
+
+describe(readLoggedInBootStep, () => {
+	const login =
+		"2026-12-16T18:05:59.368Z,15.368546,1a3b0,6,Info [FLog::StudioKeyEvents] login [end][success]";
+	const openPlace =
+		"2026-12-16T18:06:06.700Z,22.700052,1a3b0,6,Info [FLog::StudioKeyEvents] open place (identifier = game.rbxl) [start]";
+
+	it("should name the last boot step after a successful login", ({ expect }) => {
+		expect.assertions(2);
+
+		const text = [
+			"2026-12-16T18:05:57.244Z,13.244326,1a3b0,6,Info [FLog::StudioKeyEvents] login (automatic) [start]",
+			login,
+			openPlace,
+			"2026-12-16T18:06:11.828Z,27.828596,1a3b0,6,Info [FLog::AssetDataModelManager] Setting StudioGameStateType to StudioGameStateType_Edit",
+			"2026-12-16T18:06:12.000Z,28.000000,1a3b0,6,Info [FLog::Output] other line",
+		].join("\r\n");
+
+		expect(readLoggedInBootStep({ path: "a", text })).toBe(
+			"Setting StudioGameStateType to StudioGameStateType_Edit",
+		);
+		expect(readLoggedInBootStep({ path: "a", text: `${login}\r\n${openPlace}\r\n` })).toBe(
+			"open place (identifier = game.rbxl) [start]",
+		);
+	});
+
+	it("should name the login itself when no step follows it", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(readLoggedInBootStep({ path: "a", text: `${login}\n` })).toBe(
+			"login [end][success]",
+		);
+	});
+
+	it("should find no step when the log shows no successful login", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			readLoggedInBootStep({
+				path: "a",
+				text: "x,1,a,6,Info [FLog::StudioKeyEvents] login (automatic) [start]\n",
+			}),
+		).toBeUndefined();
 	});
 });
 

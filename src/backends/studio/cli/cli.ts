@@ -22,6 +22,7 @@ import { installRunnerPluginAsync } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
+import { BOOT_TIMEOUT_ENV, DEFAULT_BOOT_WATCH_MS, signInGateWaitMs } from "./boot-watch.ts";
 import {
 	buildStudioArgs,
 	type RunPlace,
@@ -29,7 +30,7 @@ import {
 	studioOutputFile,
 } from "./bootstrap.ts";
 import type { StudioCliLauncher, StudioCliProcess } from "./cli-types.ts";
-import { BOOT_TIMEOUT_ENV, DEFAULT_BOOT_WATCH_MS, type ResultDeadline } from "./deadlines.ts";
+import type { ResultDeadline } from "./deadlines.ts";
 import {
 	hardTeardown,
 	launchStudioProcess,
@@ -228,7 +229,10 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		const requestId = randomUUID();
 		const port = await serverPortAsync(server);
 		const release = await this.acquireSignInGateAsync({
-			maxWaitMs: 2 * this.bootTimeout + this.gracefulShutdownTimeout,
+			maxWaitMs: signInGateWaitMs({
+				bootTimeout: this.bootTimeout,
+				gracefulShutdownTimeout: this.gracefulShutdownTimeout,
+			}),
 		});
 		if (release instanceof Error) {
 			throw release;

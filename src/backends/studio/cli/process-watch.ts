@@ -1,6 +1,7 @@
 import type { FileSystem } from "../../../utils/file-system.ts";
+import { updateTarget } from "./boot-watch.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
-import { expiryTimer, type UnansweredLogs, updateTarget } from "./deadlines.ts";
+import { expiryTimer, type UnansweredLogs } from "./deadlines.ts";
 import { findStudioLog, readUpdateExit, type StudioLogSearch } from "./studio-log.ts";
 
 const STUDIO_EXIT_GRACE_MS = 2000;
