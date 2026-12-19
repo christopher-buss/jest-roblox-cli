@@ -159,6 +159,17 @@ describe(planBranches, () => {
 		]);
 	});
 
+	it("should ask for a declaration's initializer before its pattern defaults", ({ expect }) => {
+		expect.assertions(1);
+
+		const planned = plan("const { a = 1 } = b ?? c;");
+
+		expect(describeRequests(planned).map(firstWord)).toStrictEqual([
+			"nullish#1",
+			"default-arg#0",
+		]);
+	});
+
 	it("should give a switch one arm per label and one for a written default", ({ expect }) => {
 		expect.assertions(2);
 

@@ -14,6 +14,8 @@ import robloxTsMixedChainsLuau from "#test/fixtures/authored-coverage/roblox-ts/
 import robloxTsMixedChainsMap from "#test/fixtures/authored-coverage/roblox-ts/mixed-chains.luau.map";
 import robloxTsNullishGetterLuau from "#test/fixtures/authored-coverage/roblox-ts/nullish-getter.luau";
 import robloxTsNullishGetterMap from "#test/fixtures/authored-coverage/roblox-ts/nullish-getter.luau.map";
+import robloxTsNullishOrChainsLuau from "#test/fixtures/authored-coverage/roblox-ts/nullish-or-chains.luau";
+import robloxTsNullishOrChainsMap from "#test/fixtures/authored-coverage/roblox-ts/nullish-or-chains.luau.map";
 import robloxTsRejectedLuau from "#test/fixtures/authored-coverage/roblox-ts/rejected.luau";
 import robloxTsRejectedMap from "#test/fixtures/authored-coverage/roblox-ts/rejected.luau.map";
 import sloptorAuthoredLuau from "#test/fixtures/authored-coverage/sloptor/authored.luau";
@@ -30,6 +32,8 @@ import sloptorMixedChainsLuau from "#test/fixtures/authored-coverage/sloptor/mix
 import sloptorMixedChainsMap from "#test/fixtures/authored-coverage/sloptor/mixed-chains.luau.map";
 import sloptorNullishGetterLuau from "#test/fixtures/authored-coverage/sloptor/nullish-getter.luau";
 import sloptorNullishGetterMap from "#test/fixtures/authored-coverage/sloptor/nullish-getter.luau.map";
+import sloptorNullishOrChainsLuau from "#test/fixtures/authored-coverage/sloptor/nullish-or-chains.luau";
+import sloptorNullishOrChainsMap from "#test/fixtures/authored-coverage/sloptor/nullish-or-chains.luau.map";
 import sloptorRejectedLuau from "#test/fixtures/authored-coverage/sloptor/rejected.luau";
 import sloptorRejectedMap from "#test/fixtures/authored-coverage/sloptor/rejected.luau.map";
 
@@ -54,6 +58,7 @@ export const AUTHORED_FIXTURES = {
 		lowerings: compiled(robloxTsLoweringsLuau, robloxTsLoweringsMap),
 		mixedChains: compiled(robloxTsMixedChainsLuau, robloxTsMixedChainsMap),
 		nullishGetter: compiled(robloxTsNullishGetterLuau, robloxTsNullishGetterMap),
+		nullishOrChains: compiled(robloxTsNullishOrChainsLuau, robloxTsNullishOrChainsMap),
 		rejected: compiled(robloxTsRejectedLuau, robloxTsRejectedMap),
 	},
 	"sloptor": {
@@ -64,6 +69,7 @@ export const AUTHORED_FIXTURES = {
 		lowerings: compiled(sloptorLoweringsLuau, sloptorLoweringsMap),
 		mixedChains: compiled(sloptorMixedChainsLuau, sloptorMixedChainsMap),
 		nullishGetter: compiled(sloptorNullishGetterLuau, sloptorNullishGetterMap),
+		nullishOrChains: compiled(sloptorNullishOrChainsLuau, sloptorNullishOrChainsMap),
 		rejected: compiled(sloptorRejectedLuau, sloptorRejectedMap),
 	},
 } satisfies Record<string, Record<string, CompiledFixture>>;

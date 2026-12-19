@@ -426,6 +426,26 @@ show("nestedCall", M.nestedCall("x", true, true), M.nestedCall(0, true, true), M
 show("ifGuardThenInline", M.ifGuardThenInline("x", 5), M.ifGuardThenInline(0, 5), M.ifGuardThenInline(3, 5), M.ifGuardThenInline(9, 5))
 `;
 
+const NULLISH_OR_CALLS = `${SHOW}
+local function code(failure)
+	return if failure then failure.code else nil
+end
+local function source(value)
+	return { failure = { code = value } }
+end
+show("pair", M.pair().size, M.pair({ size = 2 }).size)
+show("triple", code(M.triple(source(1), {}, {})), code(M.triple({}, source(2), {})), code(M.triple({}, {}, source(3))), code(M.triple({}, {}, {})))
+show("ifTest", M.ifTest({ size = 1 }), M.ifTest(nil, { size = 1 }), M.ifTest())
+local holder = M.Holder.new(source(9))
+show("assign", code(holder:assign(source(1))), code(holder:assign({})), code(M.Holder.new(source(9)):assign({})), code(M.Holder.new({}):assign({})))
+show("iterate", M.iterate({ 1, 2 }), M.iterate())
+show("argument", M.argument(), M.argument({ size = 4 }))
+show("guards", M.guards(false), M.guards())
+show("mixed", M.mixed(nil, false), M.mixed(nil, nil, nil), M.mixed({ size = 5 }))
+show("destructure", M.destructure(), M.destructure({ scale = 5, size = 1 }), M.destructure({ size = 4 }))
+show("destructureOr", M.destructureOr(), M.destructureOr({ scale = 7 }))
+`;
+
 const LOGICAL_GETTER_SOURCE_EVENTS = [
 	"andAssign: reads 1 calls 1 writes 11",
 	"orAssign: reads 1 calls 0 writes",
@@ -1281,6 +1301,61 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 				"LogicalExpression@59 2,1",
 				"IfStatement@67 1,3",
 				"LogicalExpression@67 4,3,2",
+			]);
+		},
+	);
+
+	it.for(COMPILERS)(
+		"should count the operand that gives the result of a ?? chain %s output writes as a plain or",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(3);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, compiler, { names: ["nullish-or-chains"] });
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(AUTHORED_FIXTURES_PATH, compiler, "nullish-or-chains.luau"),
+				"utf-8",
+			);
+			const twin = readTwin(sandbox, "nullish-or-chains.luau");
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, NULLISH_OR_CALLS), lute),
+			);
+			const clean = runModule(source, NULLISH_OR_CALLS, lute);
+
+			expect(clean).toStrictEqual([
+				"pair 2 1 2",
+				"triple 4 1 2 3 nil",
+				"ifTest 3 1 1 0",
+				"assign 4 1 1 9 nil",
+				"iterate 2 3 0",
+				"argument 2 1 4",
+				"guards 2 false true",
+				"mixed 3 false nil table",
+				"destructure 3 2 6 6",
+				"destructureOr 2 3 7",
+			]);
+			expect(output).toStrictEqual(clean);
+			expect(
+				armCountsByDecision(sandbox, snapshots.at(-1)!, "nullish-or-chains"),
+			).toStrictEqual([
+				"LogicalExpression@16 1,1",
+				"LogicalExpression@20 1,1,2",
+				"IfStatement@24 2,1",
+				"LogicalExpression@24 1,2",
+				"AssignmentExpression@37 1,3",
+				"LogicalExpression@37 1,2",
+				"LogicalExpression@44 1,1",
+				"LogicalExpression@52 1,1",
+				"LogicalExpression@56 1,1",
+				"LogicalExpression@60 1,1,1",
+				"AssignmentPattern@69 1,2",
+				"LogicalExpression@69 2,1",
+				"LogicalExpression@70 2,1",
+				"AssignmentPattern@74 1,1",
+				"LogicalExpression@74 2,1",
 			]);
 		},
 	);

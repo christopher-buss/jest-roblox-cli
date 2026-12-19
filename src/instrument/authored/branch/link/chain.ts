@@ -40,7 +40,7 @@ export function linkChain(request: ChainRequest, context: LinkContext): void {
 	}
 
 	const link = { context, request, state };
-	if (request.step === 1 && request.branch.node.operator !== "??") {
+	if (request.step === 1) {
 		linkFirstLogical(link);
 		return;
 	}
@@ -52,8 +52,6 @@ export function linkChain(request: ChainRequest, context: LinkContext): void {
 	});
 	if (found === undefined) {
 		fail(link, NO_DECISION);
-	} else if (request.step === 1) {
-		startLowered(link, found);
 	} else {
 		continueLowered(link, found);
 	}
@@ -91,7 +89,7 @@ function finish(link: ChainLink, found: GuardedIf): void {
 }
 
 function chainOp(link: ChainLink): "And" | "Or" {
-	return link.request.branch.node.operator === "||" ? "Or" : "And";
+	return link.request.branch.node.operator === "&&" ? "And" : "Or";
 }
 
 function inlineRest(link: ChainLink, found: GuardedIf): ReadonlyArray<AstExpr> | undefined {
@@ -135,6 +133,14 @@ function continueLowered(link: ChainLink, found: GuardedIf): void {
 	}
 }
 
+function wantedGuard({ request, state }: ChainLink): Parameters<typeof guardedIf>[1] {
+	const { operator } = request.branch.node;
+	const subject = state.subject === undefined ? {} : { subject: state.subject };
+	return operator === "??"
+		? { ...subject, test: "nil" }
+		: { ...subject, isNegated: operator === "||", test: "truthy" };
+}
+
 function startLowered(link: ChainLink, found: GuardedIf): void {
 	const { context, request, state } = link;
 	const { node } = request.branch;
@@ -169,19 +175,21 @@ function guardPrefix(chain: DirectChain): GuardPrefix | undefined {
 }
 
 function firstPick(
-	branch: ChainRequest["branch"],
+	link: ChainLink,
 ): (candidate: Candidate) => DirectChain | GuardedIf | GuardPrefix | undefined {
-	const isOr = branch.node.operator === "||";
+	const { branch } = link.request;
+	const op = chainOp(link);
+	const guard = wantedGuard(link);
 	return (candidate) => {
 		if (candidate.kind !== "chain") {
-			return guardedIf(candidate, { isNegated: isOr, test: "truthy" });
+			return guardedIf(candidate, guard);
 		}
 
-		if (candidate.op !== (isOr ? "Or" : "And")) {
+		if (candidate.op !== op) {
 			return;
 		}
 
-		if (candidate.operands.length < branch.arms.length) {
+		if (branch.node.operator !== "??" && candidate.operands.length < branch.arms.length) {
 			return guardPrefix(candidate);
 		}
 
@@ -201,7 +209,7 @@ function startPrefix(
 function linkFirstLogical(link: ChainLink): void {
 	const { context, request, state } = link;
 	const { branch, owner } = request;
-	const direct = take(context, { owner, pick: firstPick(branch) });
+	const direct = take(context, { owner, pick: firstPick(link) });
 	if (direct?.kind !== "chain") {
 		if (direct === undefined) {
 			fail(link, NO_DECISION);
@@ -216,16 +224,12 @@ function linkFirstLogical(link: ChainLink): void {
 
 	state.isDirect = true;
 	context.entries.push({ entry: direct.operands[0], node: branch.node });
+	const last = direct.operands.length - 1;
+	const isNullish = branch.node.operator === "??";
 	emitBranch(context.out, {
 		branch,
-		sites: direct.operands.map((expr): ArmSite => ({ expr, kind: "wrap" })),
+		sites: direct.operands.map((expr, index): ArmSite => {
+			return { expr, kind: isNullish && index < last ? "case" : "wrap" };
+		}),
 	});
-}
-
-function wantedGuard({ request, state }: ChainLink): Parameters<typeof guardedIf>[1] {
-	const { operator } = request.branch.node;
-	const subject = state.subject === undefined ? {} : { subject: state.subject };
-	return operator === "??"
-		? { ...subject, test: "nil" }
-		: { ...subject, isNegated: operator === "||", test: "truthy" };
 }

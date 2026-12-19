@@ -279,6 +279,35 @@ describe(linkChain, () => {
 		]);
 	});
 
+	it("should count the operand that gives the result of a ?? chain the Luau writes as one or", ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const streams = streamsOf("local _v = a and b\nlocal _w = a or b or c\n");
+		const context = linkContextOf({ streams });
+
+		link(context, "x = a ?? b ?? c;");
+
+		expect(context.issues).toStrictEqual([]);
+		expect(context.out.caseWraps.map(({ armIndex }) => armIndex)).toStrictEqual([1, 2]);
+		expect(context.out.wrapProbes.map(({ armIndex }) => armIndex)).toStrictEqual([3]);
+		expect(context.entries.map(({ entry }) => entry!.type)).toStrictEqual(["AstExprGlobal"]);
+	});
+
+	it("should refuse a ?? chain whose or holds only its first operands", ({ expect }) => {
+		expect.assertions(2);
+
+		const context = linkContextOf({ streams: streamsOf("local _v = a or b\n") });
+
+		link(context, "x = a ?? b ?? c;");
+
+		expect(context.issues.map(({ reason }) => reason)).toStrictEqual([
+			"no emitted Luau decision evaluates this operand",
+		]);
+		expect(context.cursors.get(OWNER)).toBeUndefined();
+	});
+
 	it("should skip a chain with more operands than the TypeScript chain", ({ expect }) => {
 		expect.assertions(1);
 

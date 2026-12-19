@@ -218,6 +218,35 @@ describe(linkAuthoredSites, () => {
 		},
 	);
 
+	it.for(COMPILERS)(
+		"should link the result operands of a nullish chain %s output writes as a plain or",
+		(compiler, { expect }) => {
+			expect.assertions(2);
+
+			const fixture = AUTHORED_FIXTURES[compiler].nullishOrChains;
+			const linked = link(fixture);
+
+			expect(linked.issues).toStrictEqual([]);
+			expect(describeArms(fixture.luau, linked)).toStrictEqual([
+				"1 nullish case(settings) wrap(DEFAULT_SETTINGS)",
+				"2 nullish case(scene.failure) case(visuals.failure) wrap(effects.failure)",
+				"3 if enter@13 else@14",
+				"4 nullish case(settings) wrap(fallback)",
+				"5 logical-assignment else@35 enter@34",
+				"6 nullish case(scene.failure) wrap(self.fallback.failure)",
+				"7 nullish case(items) wrap({})",
+				"8 nullish case(settings) wrap(DEFAULT_SETTINGS)",
+				"9 nullish else@53 after@52",
+				"10 nullish else@63 else@62 after@61",
+				"11 default-arg else@71 enter@70",
+				"12 nullish case(options) wrap({})",
+				"13 nullish else@76 after@75",
+				"14 default-arg else@84 enter@83",
+				"15 binary-expr wrap(options) wrap({})",
+			]);
+		},
+	);
+
 	it("should reject a member logical assignment the fork reads twice and the case a default hides", ({
 		expect,
 	}) => {

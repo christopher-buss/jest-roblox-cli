@@ -319,6 +319,11 @@ function visitStatement(node: Node, context: BranchContext): boolean {
 		return true;
 	}
 
+	if (node.type === "VariableDeclarator") {
+		visitAll([node.init, node.id], context);
+		return true;
+	}
+
 	if (node.type === "IfStatement") {
 		visitIf(node, context);
 		return true;
