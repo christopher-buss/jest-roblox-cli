@@ -1,7 +1,6 @@
 --!strict
 const HttpService = game:GetService("HttpService")
 
-const CircusStateRelease = require("./circus-state-release")
 const GameOutputCapture = require("./game-output-capture")
 const InfiniteYield = require("./infinite-yield")
 const InstanceResolver = require("./instance-resolver")
@@ -158,7 +157,6 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 
 		fileWrites = fileSnapshotWrites,
 	})
-	CircusStateRelease.patch(jestModule)
 	const t_patchSnapshot = os.clock()
 
 	const capturedMessages: { CapturedMessage } = {}

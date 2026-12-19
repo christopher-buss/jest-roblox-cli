@@ -34,6 +34,7 @@ function module.install(
 	installation: Installation
 )
 	local before: HitTable? = nil
+	const recordIndexByTest: { [unknown]: number } = {}
 
 	-- pcall: circus does not guard handlers; a throw rejects the run.
 	addEventHandler(function(_self: unknown, event: CircusHook.Event)
@@ -49,11 +50,14 @@ function module.install(
 				before = nil
 
 				const state = getMatcherState()
-				table.insert(installation.records, {
+				const records = installation.records
+				const index = recordIndexByTest[event.test] or #records + 1
+				records[index] = {
 					delta = delta,
 					testCaseId = state.currentTestName or "",
 					testFilePath = if state.testPath then dataModelPath(state.testPath) else "",
-				})
+				}
+				recordIndexByTest[event.test] = index
 			end
 		end)
 		if not ok and installation.failure == nil then

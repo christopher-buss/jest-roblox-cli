@@ -21,6 +21,7 @@ describe("package root entry", () => {
 				"parseVersionedManifest",
 				"readBuildManifest",
 				"readCoverageManifest",
+				"withoutJestFeatureProbes",
 			].sort(),
 		);
 	});

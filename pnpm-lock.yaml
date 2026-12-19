@@ -280,8 +280,8 @@ importers:
         specifier: 0.146.0
         version: 0.146.0
       '@rbxts/jest':
-        specifier: 3.16.0-ts.1
-        version: 3.16.0-ts.1
+        specifier: 3.21.0-ts.1
+        version: 3.21.0-ts.1
       '@rbxts/types':
         specifier: latest
         version: 1.0.966
@@ -738,11 +738,11 @@ importers:
         specifier: git+https://github.com/roblox-ts/compiler-types.git#5a6bc3d0664c938d4a94479c67d0b23f991606b2
         version: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2
       '@rbxts/jest':
-        specifier: 3.16.0-ts.1
-        version: 3.16.0-ts.1
+        specifier: 3.21.0-ts.1
+        version: 3.21.0-ts.1
       '@rbxts/jest-globals':
-        specifier: 3.16.0-ts.1
-        version: 3.16.0-ts.1
+        specifier: 3.21.0-ts.1
+        version: 3.21.0-ts.1
       '@rbxts/types':
         specifier: latest
         version: 1.0.966
@@ -2954,180 +2954,174 @@ packages:
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
 
-  '@rbxts-js/boolean@1.2.3-ts.1':
-    resolution: {integrity: sha512-IlYFG9uatXQKXOLR1mdptVeEcxudwBCierO+Vu6VZRRaI+/+JDxUClm+QFZyce/kitwnDTmtNvhqVAUtFvCU0Q==}
+  '@rbxts-js/boolean@1.2.5-ts.1':
+    resolution: {integrity: sha512-KLuswG1tDtZ3eH/hbHA/g1wv7/4xlYEOJSGv6/19kDuzHV0Yld8F2VTm3pZCFNunLnOU9D0jfAsOx3RgrhE9cg==}
 
-  '@rbxts-js/chalk-lua@0.2.2-ts.2':
-    resolution: {integrity: sha512-UCMkX/ufijrQyEt20SJ/Qxe4vLMEwimVYty2l3kkly0InTC0SRFPRUIarZWwyff8z6LoHB479UUX6wfACm/CXA==}
+  '@rbxts-js/chalk-lua@0.3.2-ts.1':
+    resolution: {integrity: sha512-kiq8H2Zn4upbUad7coSgYZQtHyjWpflkhPKHSQzn8D3L+jY77Fe7z65WOJov+7qqU677th581JpGXPpqrANKgQ==}
 
-  '@rbxts-js/collections@1.2.3-ts.1':
-    resolution: {integrity: sha512-RYT73QyEdsV+DCQMtyzT2bZ1P12j2b+JSHVdb1x6xrDq/KdVEkk/QAzW+o22vPrLXbHa6/jA5bmVlgVcOOrIjA==}
+  '@rbxts-js/collections@1.2.5-ts.1':
+    resolution: {integrity: sha512-F07O4PYw/3ghTNhmmCB8W0e1tQqe2hGZRqOmx72QkDi3DnFEJoCDvtJn1wcZZPwEtokKKImR1jMBmJlNAO0jAw==}
 
-  '@rbxts-js/console@1.2.3-ts.1':
-    resolution: {integrity: sha512-qacyJE7bYf4n9448F7mn9e8Y5qljZb7QkSmsmnbQT2HA9Mecvg3gqc9RwCIdVkBV6o1AGVAHbatNQ3a39zPjaw==}
+  '@rbxts-js/console@1.2.5-ts.1':
+    resolution: {integrity: sha512-kB+/axuwMxtEApq8v36Mh7qbrvkrf1/NaP86w/NB9v0tEBgaGddUfqg6TblRoQQiHyU1ZsMenmxcdpnNVdsJYQ==}
 
-  '@rbxts-js/diff-sequences@3.16.0-ts.1':
-    resolution: {integrity: sha512-HodCPVo5ENGQZl1xfWCs6v1KKeq1mP7Cusbif8prssXNxmLbybZ+uzFOI1kCg3LRTtXuhadgErCHbUeS/eo63Q==}
+  '@rbxts-js/diff-sequences@3.21.0-ts.2':
+    resolution: {integrity: sha512-rqfEqNwuITGnPUufauwqrCEDKPu9Iy5srlZB5VkxV7gasCXRglOyIfLbmCQl3uSKTr35f5i/yCVpuAgiOYx62Q==}
 
-  '@rbxts-js/emittery@3.16.0-ts.1':
-    resolution: {integrity: sha512-drNizxly/OennxikLBL6kUH9lHNHEqpXc3F/3JVOS9CRuQALeesyrIBCuCVreYzVo1d4jybYmgfiUI8ShyJDtw==}
+  '@rbxts-js/es7-types@1.2.5-ts.1':
+    resolution: {integrity: sha512-hWSV2T1S+k3rZiM2yigYDYK2eLkvB0LSDptGCh3EehZk+PjohpiJu8hq0vXfLguexEgoJKPBclLhMH2ef9m4UA==}
 
-  '@rbxts-js/es7-types@1.2.3-ts.1':
-    resolution: {integrity: sha512-Z7NitBQp6tyzsr5eKlSX54rmopKXpzGu33lYikjF37llrnGFBpnRcZgCJwHKYciloRmjUtnR/UohUNwbWyG9Zg==}
+  '@rbxts-js/expect@3.21.0-ts.2':
+    resolution: {integrity: sha512-LZn2t3S0JZ1trTDE4TL7pA0xuR4ZgHgmtluSJNQ8LkZV7++qpArzlmMtsu9Qgl7eZvhRimscKsZf6hXim0kACw==}
 
-  '@rbxts-js/expect@3.16.0-ts.1':
-    resolution: {integrity: sha512-U8QMpkGb9Q/F/u0aApMdyOwgj7BsSXxte94bpSDvzR4uoP0giZgFIZxb7r2SkpsfamcgY+QxSGFsWpSWfzIZsg==}
+  '@rbxts-js/instance-of@1.2.5-ts.1':
+    resolution: {integrity: sha512-keLHdBlPpA8L59KcCGZsSqT4NUiuum/3Yz9PUoSOXOVbtTALzraaCXIJa0aOu3qTxTaPoCEEShycu/j0EfP7+g==}
 
-  '@rbxts-js/instance-of@1.2.3-ts.1':
-    resolution: {integrity: sha512-3fKvDPvxHuEZALNBP2XdbXfzjEfbgsXAheCm1Jf5kC2r+HgszW+yqg4zY6TjW0pcsJM2JjH+fM52oomSNu3LLQ==}
+  '@rbxts-js/jest-circus@3.21.0-ts.2':
+    resolution: {integrity: sha512-kddg4iPUU1wRGwnTJGwWdcOeUL2APGDGmsd6ER8Tu73HYD50gn+BJ+Cw0ih38+lCK0Vjpj2Ty/w1c/jV7hHqvA==}
 
-  '@rbxts-js/jest-circus@3.16.0-ts.1':
-    resolution: {integrity: sha512-R7JGfJEyRmUToBQHAgcNK0xNopE1NYTJGPLcjdOZ58ezS9sxW2G5hQ1quux8Tc9unlZW39xqYLDDfO4EVIY3Dg==}
+  '@rbxts-js/jest-config@3.21.0-ts.2':
+    resolution: {integrity: sha512-J7eqgR1xvreJLhYa1/UaRjOTz1uY2J8mGCv+qUjOI5pEVO8KwIZIXHKEuqaFte+d7lhsCBzuho5wpzzZ/92YuQ==}
 
-  '@rbxts-js/jest-config@3.16.0-ts.1':
-    resolution: {integrity: sha512-UN2h7lrPjNr3tMRkAhSyXRRWmSObouLIvcSRG6qJWtJZD0Rzbd1tJljzn5V2OfZVtJ2MD3zH/tQKv0ot1gKPYg==}
+  '@rbxts-js/jest-console@3.21.0-ts.2':
+    resolution: {integrity: sha512-uZg7uhF07ZgPBfrOO1QCvjmUKKvId5knDXnLtywrHaRMqzgKPrvu3LRdaM9fMjIoRAvxjz3ViMZwIqqzmbKzqw==}
 
-  '@rbxts-js/jest-console@3.16.0-ts.1':
-    resolution: {integrity: sha512-dbsizFXLfFYZrOh14uZdb69FX7eX9u51q2T2zWwJET4SFt1+kW8qSIYVVxs0eKhIspWX1VAVSKh9Khyl/4dTqQ==}
+  '@rbxts-js/jest-core@3.21.0-ts.2':
+    resolution: {integrity: sha512-Jg/P/F93G9NfojHKr6zXUZ5wMj/8OB57M1Uj3g+T29Q50tcM2245GhQx00Abyt9pVBigBO9lbME8s5iJV9QurA==}
 
-  '@rbxts-js/jest-core@3.16.0-ts.1':
-    resolution: {integrity: sha512-TJOS9booXAaShSFMKtG3ZajJeZ6+XwHGm86XrmwFqyke8hb+IK5ub1tN486aPYSaar5bosJUTovGihYLl4oOpg==}
+  '@rbxts-js/jest-diff@3.21.0-ts.2':
+    resolution: {integrity: sha512-jaSevJnUvUtp1HKZVlh2feNZl2MU1dOVuNG0APBFMckCYAgmOwg08HQEOlg6LXfp1vHoRSIaGUR/N80ft5sqfA==}
 
-  '@rbxts-js/jest-diff@3.16.0-ts.1':
-    resolution: {integrity: sha512-DmK5cPRu60nNtCTKo9Q3M2eGlnG3rok1lVpu9KR8Hf7x00TzbZ4BRPvFQv5oQozTflVvH8WNxu6O+buVuVWLIA==}
+  '@rbxts-js/jest-each@3.21.0-ts.2':
+    resolution: {integrity: sha512-x4tb11tRpuIF6V1GtqyryRpu9mf0t7mJgvZUMaovoxwqEJDtfbFJB0JvZJo03NvEr13muaSm7befjIEU83M6QQ==}
 
-  '@rbxts-js/jest-each@3.16.0-ts.1':
-    resolution: {integrity: sha512-b9Bj7Y8Ao6OywCRI34ik5dKMkBLQllkbmcKgQDXyFLlG5LR0GncgKOiFrG6X6qLwasWnolYf1X6+akzGNeJUIw==}
+  '@rbxts-js/jest-environment-luau@3.21.0-ts.2':
+    resolution: {integrity: sha512-79l9GNs4pN5b2VkTTYyRMMwSHZI8AQARR5HtuVplW08slWA2ePJXrB4YZPS5eaBdfMNQAjq4yFpIkv/SYLMQtA==}
 
-  '@rbxts-js/jest-environment-luau@3.16.0-ts.1':
-    resolution: {integrity: sha512-EGCFAEEzyJ4Fu4qSD7d+OQLkeW2FdXXC2rq8UL+EAauMxoVvmxb36rC1CjohDHWh3eiio/GxMpg8o0u6OwFNng==}
+  '@rbxts-js/jest-environment@3.21.0-ts.2':
+    resolution: {integrity: sha512-gay3OKwh0nNJEP4YX56reBv14biTYLHY1V8iW18AdXizGdG0uqFZY26l4Bv6x3elkhI35L03cdou/1wPjtDu/Q==}
 
-  '@rbxts-js/jest-environment@3.16.0-ts.1':
-    resolution: {integrity: sha512-mLPDDookGFeG7YCjzStDTXXIhvw8/PKzs0iOFUuseYFmzNlHc4DICVoU+Pqd20TmNjMf0XRcjIFHAS9BYgb+0g==}
+  '@rbxts-js/jest-fake-timers@3.21.0-ts.2':
+    resolution: {integrity: sha512-6ooC6tgQrWgMl+40+eRkBHzVzz7/lT8T9X4LtmfO1hvKIqASDQb8Lc8LN4WxNA5e5m0l1g9saH/O2b+oNXhxVg==}
 
-  '@rbxts-js/jest-fake-timers@3.16.0-ts.1':
-    resolution: {integrity: sha512-nLhrl6JiK6K6sxZ7mwbnGWxlhF2OpLNrHDcxnbgJ6HR7LGzf0nSV/22nP7ciiKLDYQZuNl85KYhaHxTw6ljnFw==}
+  '@rbxts-js/jest-get-type@3.21.0-ts.2':
+    resolution: {integrity: sha512-0GUMIo8Ru6AL7PZe1K1GOlu4nErmuTITr1aNBkwB1DpRAdV+yt4mDqL8JnhLRvKlc8pyBPijxkJrT/xaBWBhCg==}
 
-  '@rbxts-js/jest-get-type@3.16.0-ts.1':
-    resolution: {integrity: sha512-QSKyrlelo+ni6pIheZw9bWcivxy5t3RM3eRIx/CQorPkkpX+qO1VbFDQW7Lq2m5KpWjEfdSK/bFQFJasV5A/dQ==}
+  '@rbxts-js/jest-globals@3.21.0-ts.2':
+    resolution: {integrity: sha512-11j6y/0RcI4EsuPWWu7lY7XGQwv4YALon7LBuoiWA7BCqHxL5lPw2oShD8pT2UkitEsHMlG/yjFGHTay23YxOw==}
 
-  '@rbxts-js/jest-globals@3.16.0-ts.1':
-    resolution: {integrity: sha512-E2sW4JN4DY/lPfySxse7T6RhcPzSqDVqxTap671qy+gKUJlxj4m2xK+aNG/e4f6uecbSDwg9XSt0mdZKRO8+Vg==}
+  '@rbxts-js/jest-matcher-utils@3.21.0-ts.2':
+    resolution: {integrity: sha512-48N6zTNFC+gJf7/X5t2iliONhha6CQZ9r8w65liS/0NYIk94QjJmhAnTDtCXq3pF4xEXZ2qLSgl0Cok6GwXasQ==}
 
-  '@rbxts-js/jest-matcher-utils@3.16.0-ts.1':
-    resolution: {integrity: sha512-QmdxzGITlIP9FiCVkBPo8FXRf85POfmo7aKQ0lob9fzXlkbgpRSLLfQJeeqLrnlxe9nJSy90lwwamLi8drko0A==}
+  '@rbxts-js/jest-message-util@3.21.0-ts.2':
+    resolution: {integrity: sha512-asnD6VVZw7U5hjLEWLmqTzm1SSX6e5BqU79A6B8seNKZQ8iRksE3YOmt7aoEokTDMAe+9eraeFzcK5UU41kGWQ==}
 
-  '@rbxts-js/jest-message-util@3.16.0-ts.1':
-    resolution: {integrity: sha512-cDznh0sVhPh68Q9DUpbBzsQte3fbuvL1BBGIEA/tpsM8UJmVKqNb5CNRC+bip9nBAsj+S5pBpGxOxsW/PpgjlQ==}
+  '@rbxts-js/jest-mock-genv@3.21.0-ts.2':
+    resolution: {integrity: sha512-qCwWa2koF21nvPz1UoT0ut2L7Z2AvC/pWHeeSffjWnz8Xput56YP0J0yXI9hmNgIwnpuoZdLAYle3P98cRJXSw==}
 
-  '@rbxts-js/jest-mock-genv@3.16.0-ts.1':
-    resolution: {integrity: sha512-Butn5hZT4Lgb/NZQ8Oe4rvpNgaV7TTQM4qHmrlrIj58TUyN1TNRG9w3Zds+uPLwJ5flQuKJguZ3w1+OSgfPwrg==}
+  '@rbxts-js/jest-mock-rbx@3.21.0-ts.2':
+    resolution: {integrity: sha512-/PMcqEYGFF/u+VpK+wNPdQaPVr+eOX38jiS8ikIstN2DOj36wf8DFqD1ZMFWrXVWQiAPvYQ1iCVLdCVPq12Ckw==}
 
-  '@rbxts-js/jest-mock-rbx@3.16.0-ts.1':
-    resolution: {integrity: sha512-d7m2y3t0EJQIIGHtEpS7moZs/i0xfd7tLKrpFHYCGZ1GECD94BZ/2J9E/7kJERmNrVJe5J/xDK425kqb5o4sCw==}
+  '@rbxts-js/jest-mock@3.21.0-ts.2':
+    resolution: {integrity: sha512-irTem5aL9DUvCFmIy/eri0xJSK1St6PF30POiUuj17SAAGUvHXF7fLS9qadeH/l9PhFhw4KOCCu4gtDKtyVeHg==}
 
-  '@rbxts-js/jest-mock@3.16.0-ts.1':
-    resolution: {integrity: sha512-k40+FLW94dg7Ag70qgp0T/MKCR67uciNrJA7LjfGBgkBhrKbOSSmrzFTPwdg2l454EitbVCdc4es4Z30u1n1kg==}
+  '@rbxts-js/jest-reporters@3.21.0-ts.2':
+    resolution: {integrity: sha512-6O0Kw3TDD32tK5r4dB9CqVOPM9iYL7GJkjnAaBz/iqAOaJStgg9dqy0Kh8uY3hC3Tl0+BH+ASGWOpkopDyUsAQ==}
 
-  '@rbxts-js/jest-reporters@3.16.0-ts.1':
-    resolution: {integrity: sha512-EhHeSxOzphv7t7FhRzaxbd78HWipT8DZKH+JbvHOpRhRY0G4NXstbxgpMusJhYou57whU3wsLAL2FZ7zHwd/lQ==}
+  '@rbxts-js/jest-runner@3.21.0-ts.2':
+    resolution: {integrity: sha512-WGle/3cuSQoiBe4b9RY7x1u/zw0OphSpAdkIOkf5MRvXrHSUmSQO0NmjcOW2+SKkRdf177iNe8gze2c84jzJqg==}
 
-  '@rbxts-js/jest-runner@3.16.0-ts.1':
-    resolution: {integrity: sha512-wHr4DO/3d0d+ozsDFr68Ivf10flWt/WbO1lCyy0Xsr0LLp4kwBB3RyOHABhBRKN32IY9kdXeFHak5VXZerswtQ==}
+  '@rbxts-js/jest-runtime@3.21.0-ts.2':
+    resolution: {integrity: sha512-35zAvJ75ydgAs6bpghccqnayiNcEVlREpzKeyiqQntqpSRIwg78UbcSyiSQlqZijemdBeKfTW+8oCyfp7+T94A==}
 
-  '@rbxts-js/jest-runtime@3.16.0-ts.1':
-    resolution: {integrity: sha512-DTuRnL+0JB34UD7rBeIL9D5t1Dqzmmx7odujfYaP0ovgUCncuhJTMX181W8dSh9K/jsBK1/iffNc+WQJqD16Iw==}
+  '@rbxts-js/jest-snapshot@3.21.0-ts.2':
+    resolution: {integrity: sha512-dsbBSC7rqHIw/w5XyU0DmZLzwWT5duEa+THo7z0Esa1pinm/iz7qg2XLWZsXSgvcBAjALDv+V7q7R9EDvER4Bg==}
 
-  '@rbxts-js/jest-snapshot@3.16.0-ts.1':
-    resolution: {integrity: sha512-tuDouunTbdAopL19uoQC2HZt3/bYe3L63LxwN4a4CHDImeK8gr7/j3jsWyYjxuXEs6VSD1/U9pDk780HmLAPyw==}
+  '@rbxts-js/jest-test-result@3.21.0-ts.2':
+    resolution: {integrity: sha512-e9RIrJfXhwb3Vw8u9l7b4YIAAaLwvYzSYv7z+APc/2AaPjaLO8lGrKQRdcm2V1unxy4mnw/ZjdKt16152in/MQ==}
 
-  '@rbxts-js/jest-test-result@3.16.0-ts.1':
-    resolution: {integrity: sha512-4g6Cs82BISCODMrSQ2vgzzP5gsKM3hh5wTouJVzwZWdufYD94pqImG3xT0luMBWu/bAFMQb7ltvo6wrzN1xh7w==}
+  '@rbxts-js/jest-types@3.21.0-ts.2':
+    resolution: {integrity: sha512-2evgfknkyRh+T9x4RlhfVDOeAoZALlm9UgUYbblBUSSbrWMWZKeHsb0DRKR3HUavs7R4k6pCwZjiPzVrR+Q25Q==}
 
-  '@rbxts-js/jest-types@3.16.0-ts.1':
-    resolution: {integrity: sha512-WS+yUhGMDiiWC/VvYw5NV/Q/z7rTZiwXb0VAY6e20CzkRQHcs4HP1jSEn/gGkKRjUrrj0/iisjrpRIEgxCTFqQ==}
+  '@rbxts-js/jest-util@3.21.0-ts.2':
+    resolution: {integrity: sha512-3WuonuCgWoJwXjhNpLNDhdGvoXPKxfhA5BPU9iYN/goypusbpPrRTjWm9WqNK46Q/estFvM/upwVbEcpuSMi4w==}
 
-  '@rbxts-js/jest-util@3.16.0-ts.1':
-    resolution: {integrity: sha512-mW84qmP0GGW1IeYhvRYvGSKC31lB36Yw3SBgknptYGNpjwcw4Hhdpi3iQEpkp/Mf8goKvw6Hx76hDSAXhHVS5Q==}
+  '@rbxts-js/jest-validate@3.21.0-ts.2':
+    resolution: {integrity: sha512-SALT246wHPVgYCIDgWbuCHNHVLRJ/21TkCd/lEC/iscK4JdsKjBVSZurOXEUsplPOKeO2r+2/a2/Fo3q59KkNA==}
 
-  '@rbxts-js/jest-validate@3.16.0-ts.1':
-    resolution: {integrity: sha512-EuZ2sPhuuU6Rr8PjdfFB8bdRqZ/26myaSAzJ/kfEiKQhMDeJYSiMcerFCAZDb2+R5U/gR/yuutHvu0dhBcraGw==}
+  '@rbxts-js/jest@3.21.0-ts.2':
+    resolution: {integrity: sha512-oDUTX8hqfWuGIetKgl2sIE0bc7KTpBpRPV4eDImzn5vfQneUbDQlILO1Vr5kUkSg5VImuOhbEEAfpPpmYi1ygA==}
 
-  '@rbxts-js/jest@3.16.0-ts.1':
-    resolution: {integrity: sha512-ftfL2gW1j6lHqvapaGGBGunEiXUg/eHHMdYcmLq/l4qrsdqPa1rr/HJdmvj83fDXn6D1cYYvNyX9hCnyzW6s9A==}
+  '@rbxts-js/luau-polyfill@1.2.5-ts.1':
+    resolution: {integrity: sha512-AM+ohL/onhDVqFgtaT4QkXnCkaqczS/o2S6scuvBg3mokZqbWUehItwWPoC438yErTG9NYIocXGQjPI7FHU2Vw==}
 
-  '@rbxts-js/luau-polyfill@1.2.3-ts.1':
-    resolution: {integrity: sha512-2asgvWrOhf311rNgEM/fxMO3+xOVI63Cz1K1PobyZVtDdd87ZJ6RGiZSFl1EAeU77SZc8280toJDVs9YSwxWnA==}
+  '@rbxts-js/luau-regexp@0.3.0-ts.1':
+    resolution: {integrity: sha512-YuFDH5v16G49T/8QiMF34r4XoKc8HONzz1rNxVL6KSaD42i7IXDCzBNkqvDybS2O0jzJSvYy2rMVLf0R+J3xsA==}
 
-  '@rbxts-js/luau-regexp@0.2.2-ts.1':
-    resolution: {integrity: sha512-tsgz3LS0l5GE2vOb+A+bJj2mIwAQTKr43d2Ua7k142R4WKwG9WocOLHzwLKosqwoqLjKcmrya2TFGSFzmDZz5A==}
+  '@rbxts-js/math@1.2.5-ts.1':
+    resolution: {integrity: sha512-FLcl2mGcw4m9gvDLd41nfc1A7cDHVdfS3CeYHFxmsYuLSd0mm/umNjyI82PrPlI0FwWhnsGVQ1AUVlL7g/rgXA==}
 
-  '@rbxts-js/math@1.2.3-ts.1':
-    resolution: {integrity: sha512-mF7IMJJyxYE02cRNWJ1wsq4pPaAEXKX+CbGlmI0G3QBgWVHj+Oi02IR6pssyUyE6Y2BKvgvP3dcJuTO51OX25A==}
+  '@rbxts-js/number@1.2.5-ts.1':
+    resolution: {integrity: sha512-7n2m0EzPaP6lgmRjK/RL5MHklO5QZKSkgRZTfXmQzQgHJJjtXw7R6Iu3YVD8PJUJm36gf08eiyVCjWqhv8vt5A==}
 
-  '@rbxts-js/number@1.2.3-ts.1':
-    resolution: {integrity: sha512-tPdt2s7fEBSxImVFBUvuSMtBKIvaZUCtlOjBl58Y0+GKB15VPXFIRW/5biVruXPnv9d4sDE3mh986ZxxN4UQ5w==}
+  '@rbxts-js/path@3.21.0-ts.2':
+    resolution: {integrity: sha512-NJbaQiHVgQbpiAbzlU6zIZC1EjYcYfXDPctov1lsBWrkq1dpGRR0XqlEg832AcAAV4Ml+IT+38H6zoeHEB1QlA==}
 
-  '@rbxts-js/path@3.16.0-ts.1':
-    resolution: {integrity: sha512-pV80Q1GSmyYoC0YjIC5B1W2axZoZ9bvxJUkuqV/wMZtJ0V2im+QxhOP7EwvDn4DSKZ01LrAuPjSwJdNP6E4yVQ==}
+  '@rbxts-js/picomatch-lua@0.4.3-ts.1':
+    resolution: {integrity: sha512-ti/3eQqiiy9NyWAO0g5DFFxF/5tLqCR/TILtCuLNiZzG6hAfbsIkop1m1H68EmMwkh0Wf4YdvDNJV8D7mLD04g==}
 
-  '@rbxts-js/picomatch-lua@0.4.0-ts.1':
-    resolution: {integrity: sha512-QqALRJ5FPxQTiJgkpElHtxnQOKgtAXlTLxM4vSt3m6Zw7mGQaHyOUSXfLX+A2TZ6jTPFQVmxH+Gax2cRjBZgAw==}
+  '@rbxts-js/pretty-format@3.21.0-ts.2':
+    resolution: {integrity: sha512-mGR+OckHXwyhiKu+uiua0sBZ75T5fWAvWeSeziHtifXFrK8aLyUQHG4FEOm+gFcFICvw9ICcya9MJ0FhZTD9Qw==}
 
-  '@rbxts-js/pretty-format@3.16.0-ts.1':
-    resolution: {integrity: sha512-/V3PUKzJissbq3A3vZZkdFEMYbtf0cZtPCgL3g23Jhb5GauSbqLK2TylIbi597X5qxjMkhIPKBa/Ih4aV6qEXw==}
+  '@rbxts-js/react-globals@17.3.14-ts.1':
+    resolution: {integrity: sha512-Gds6w8/e3SHNOETz3c389Xey/khKmBSljhw90ooj1dkSFpTXVa4KmEKwFctec5/nLIej/Opqan6l0syDeVOgPA==}
 
-  '@rbxts-js/react-globals@17.3.7-ts.1':
-    resolution: {integrity: sha512-vwMHsc3Oy2MDAw2M212nQJ8A7nEG5O/lyXDyMGzYJp4832awhrf34YCkU4dxBE4sdMDcoWykhmuPjmzwrcS9Eg==}
+  '@rbxts-js/react-is@17.3.14-ts.1':
+    resolution: {integrity: sha512-AlfdyteZzzhXoQUFbMNRorVFlrD1jFd/7fT8wHL5eM7S8AugITFWS5xjmugY0KwjLHDc2BU02r9VQcem60axiQ==}
 
-  '@rbxts-js/react-is@17.3.7-ts.1':
-    resolution: {integrity: sha512-jTGn3lJWCrFhQ2kMogQXb430+JMSZhsD0VgM1HDYDGwmQpNQhnal5/ERa4Fa0B40HrZFvUbDvZsDX2tB6mqO+w==}
+  '@rbxts-js/roblox-lua-promise@3.5.2-ts.1':
+    resolution: {integrity: sha512-SKLppFyOgagRcMKtIkl0YAa0VzBx6mUiqMLVKQT5PAdGgYo8loA79OAGsVjgSxFRTuHeSZw2pq3AXuul6OPnfQ==}
 
-  '@rbxts-js/roblox-lua-promise@3.5.0-ts.2':
-    resolution: {integrity: sha512-H8fxKVJkRnM60yTZ/riO4X43GZD/MViFm+ftCzzAALkAhE4vSaBDNv9E7IUjZZoWi21bG6vZ8mGIiYfavaljvw==}
+  '@rbxts-js/roblox-shared@3.21.0-ts.2':
+    resolution: {integrity: sha512-LGsEVMvU3eFK51EH+0AW/qVEuY/DV7WGncWpqkCLcu3E/7bEr5moOmQZHXsS99Za0Lv8k+8agjUbh6onPSkqqw==}
 
-  '@rbxts-js/roblox-shared@3.16.0-ts.1':
-    resolution: {integrity: sha512-5Z8LngD6hXIWUrGO1xxAdvAlRvHT65lnfYMAfflnOirosXJ7/2RmIa5FHbRYXF7jEvDmU3q+pj3NbgPV/CPmAg==}
+  '@rbxts-js/safe-flags@17.3.14-ts.1':
+    resolution: {integrity: sha512-mk5KzlSwANbfbMgcU1AKUfWjCHoNPSppfvCcIhAb3v+mYZEY3JYU76W1YDBNAW5KmzEolC/z1IcDX7SoAZCUxg==}
 
-  '@rbxts-js/safe-flags@17.3.7-ts.1':
-    resolution: {integrity: sha512-aQ/5aQ/wQO5npifAbTEpR3jQRMeyGsVc91AQEyhBW461lPv6ZEg+Ad2HJFSzg4eeK2mb8Z9WyIMBrb01Jt+GnQ==}
+  '@rbxts-js/shared@17.3.14-ts.1':
+    resolution: {integrity: sha512-OvUVhSjR/YRRTAjdA6Y0ezULttDVAgSEAwYrKdGZdKXkbxDjOP4qwuDRKQVP+QpGMuKP4AaUYN9v4RaaHPN6+Q==}
 
-  '@rbxts-js/shared@17.3.7-ts.1':
-    resolution: {integrity: sha512-B/OCkRmbR6ho1yuf0M0hQIb78coDY//2XdmNBaX2XCN5pKa7dquiX6ufk4dizJ/OMBoy9br/cnxqcI0PLvla3w==}
-
-  '@rbxts-js/string@1.2.3-ts.1':
-    resolution: {integrity: sha512-Je/WKgZbXF/sAHEsQPuns5n4rWzux327zjr0KRf9Gy62ieUzl2FRZZHjVYce3xdMtHif2JstIf/J3p513TUtRg==}
+  '@rbxts-js/string@1.2.5-ts.1':
+    resolution: {integrity: sha512-d+Wv2vFHuh5Icm/Ls/Ku+LXdzpjQ2MpQIHfQD9C7EG3HJRHDg7zQ3Bw7JnqjsLg/cqKVwCcxIZpLqEErC1YD0Q==}
 
   '@rbxts-js/symbol-luau@1.0.0-ts.1':
     resolution: {integrity: sha512-TQS/ImDCK5KPGvbmyScH5EZS0ELSCDvZEFR3W+ItPlsLl+bDRSI/0uaKtJ7rbwXgdGwBDKM1QXFPjqe+KOphIA==}
 
-  '@rbxts-js/test-utils@3.16.0-ts.1':
-    resolution: {integrity: sha512-5mzJLkLwRH4CA+SS5jZy36vRvceiukJO3/IxluFIkS5P5WyYwyN0Eb6JDV9Pqb4uTVsztkHBY4KKKf76PMYwHg==}
+  '@rbxts-js/test-utils@3.21.0-ts.2':
+    resolution: {integrity: sha512-iI5AJlGKd3jFjiK/8Yq5NkjzPnyx/loVupYJd9yDktYhDYqDzgtjsfSE44iqYSH3uNC7DccUyRqwX4p0fW+lQA==}
 
-  '@rbxts-js/throat@3.16.0-ts.1':
-    resolution: {integrity: sha512-mw0wpt5vw2T1rv9Rou+3BX8dHDzjD2IsQK8CD3mgPN6d5XaTTDIgbvrv8xCBtuh5eReyJil/2o3cp1OvJlXv9A==}
+  '@rbxts-js/throat@3.21.0-ts.2':
+    resolution: {integrity: sha512-dGGmahvC5uvE5D8Gzyw7BpD+vUQrbW1TO95kElBGwc5akdMpidZD3/Pl7Sl7VXrbqGlGBiSj96ccztffDurZ6Q==}
 
-  '@rbxts-js/timers@1.2.3-ts.1':
-    resolution: {integrity: sha512-HKP4ymFX3QLWbR/2Gy4LXwvkhjC9OzbwZ5bNunxu+M8Ocbi1cjRduiZK/y5ogLr9cNIfSoxs6e1DQ3soc8/hwA==}
+  '@rbxts-js/timers@1.2.5-ts.1':
+    resolution: {integrity: sha512-WGC2ymZuQ4Sns456iSgIjzZLTBOjS0USBO/gOP0dlpRf1JgvAR7XbP6R6TFXmKEz1In52uG7VtHaCNJuCrWrHw==}
 
   '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2':
     resolution: {gitHosted: true, integrity: sha512-giew1MogSzrM7JsVCWEngekyZVnrnhnfpeya0dED2qh8tM4ydc7TQW8PuqaAsnYOh168TypqQQVrrtcZBW19Jw==, tarball: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2}
     version: 3.0.0-types.0
 
-  '@rbxts/emittery@3.16.0-ts.1':
-    resolution: {integrity: sha512-eqfRdvvN6sdoeboXsN7glTWboZCzMiK+MSd6rz/hnvwZqo73xmrsKyqtT+C1iFg5tpKqwqF0KhNfrrtPml+ZRA==}
+  '@rbxts/jest-globals@3.21.0-ts.1':
+    resolution: {integrity: sha512-Q3q7dl0XgoyOjN6jWeWXUbAcoldLfrZTprr+QFlXvPr/K0sWxQPPpFkL75biKmJbxEqlYzU2HQ6cCCNQ5k+jtw==}
 
-  '@rbxts/jest-globals@3.16.0-ts.1':
-    resolution: {integrity: sha512-DXTgUbSgK7evchCI0sMKam1EzY2aTTlpaSQEMFs4ng5rNYIRCRS90w8t/b01WxGeXipZTMwfqB2PG4yPbmkzcg==}
+  '@rbxts/jest-matcher-utils@3.21.0-ts.1':
+    resolution: {integrity: sha512-QZaYLFhVQGmYuM9WoxnYRaBTNMXfZV3lx6XUQeNGuucWYUje8lu0/Szi2svbaqdYAMilirrUOqjkKBkuoZdLPw==}
 
-  '@rbxts/jest-matcher-utils@3.16.0-ts.1':
-    resolution: {integrity: sha512-NYdDe3v/7jgK2bNNccrmgItQcsmW25FXFbnjGRrvc3G9D/vNVPAwV4+PM23b+eLQyxbqFKWt8TKF+4FS7P7PRA==}
+  '@rbxts/jest@3.21.0-ts.1':
+    resolution: {integrity: sha512-LzgGpPDpNt/FKtvTrM77DmREWL6rvgMLwAbTWVXpar9NCv7T/+KnTxWMoe5DkEkIOiCLfCZc89CC+sNd1v0cZA==}
 
-  '@rbxts/jest@3.16.0-ts.1':
-    resolution: {integrity: sha512-ah5fZE9UlkFedGKNU55jyFlZSpUkfGXFhv3n0avq9e2iggnRvEG5OzblS3IgMCH9VcH+RE5vuAHdCXSxKb20Lg==}
-
-  '@rbxts/pretty-format@3.16.0-ts.1':
-    resolution: {integrity: sha512-zi68DwNLjMB8F7HaeWul4gMeqy4+W3d9PYlkVRCPZBE0+f/qR/G1PKMpzmJoT3SSHSbGpZk9El9gMKDfde4n4w==}
+  '@rbxts/pretty-format@3.21.0-ts.1':
+    resolution: {integrity: sha512-iYXtlOe7Tj+byaQh9mk5vdKc/O1KSFKjEJsrnk+12yo6HzGjk5VTanS1DpW7f7Ze1nUiKh9huVuYRfcrEU1AeQ==}
 
   '@rbxts/types@1.0.966':
     resolution: {integrity: sha512-C3kbPH24sPfDMoLOkmr/Ffah62ymc1Egk/6L39Y7eApKvxqvDkPUnhRmIdiu59EwxL7QEgWX2+c3csE+h0DuMQ==}
@@ -8090,397 +8084,381 @@ snapshots:
     dependencies:
       quansync: 1.0.0
 
-  '@rbxts-js/boolean@1.2.3-ts.1':
+  '@rbxts-js/boolean@1.2.5-ts.1':
     dependencies:
-      '@rbxts-js/collections': 1.2.3-ts.1
+      '@rbxts-js/number': 1.2.5-ts.1
 
-  '@rbxts-js/chalk-lua@0.2.2-ts.2': {}
+  '@rbxts-js/chalk-lua@0.3.2-ts.1': {}
 
-  '@rbxts-js/collections@1.2.3-ts.1':
+  '@rbxts-js/collections@1.2.5-ts.1':
     dependencies:
-      '@rbxts-js/es7-types': 1.2.3-ts.1
-      '@rbxts-js/instance-of': 1.2.3-ts.1
+      '@rbxts-js/es7-types': 1.2.5-ts.1
+      '@rbxts-js/instance-of': 1.2.5-ts.1
 
-  '@rbxts-js/console@1.2.3-ts.1':
+  '@rbxts-js/console@1.2.5-ts.1':
     dependencies:
-      '@rbxts-js/collections': 1.2.3-ts.1
+      '@rbxts-js/collections': 1.2.5-ts.1
 
-  '@rbxts-js/diff-sequences@3.16.0-ts.1':
+  '@rbxts-js/diff-sequences@3.21.0-ts.2': {}
+
+  '@rbxts-js/es7-types@1.2.5-ts.1': {}
+
+  '@rbxts-js/expect@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/emittery@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-
-  '@rbxts-js/es7-types@1.2.3-ts.1': {}
-
-  '@rbxts-js/expect@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-matcher-utils': 3.16.0-ts.1
-      '@rbxts-js/jest-message-util': 3.16.0-ts.1
-      '@rbxts-js/jest-snapshot': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/instance-of@1.2.3-ts.1': {}
-
-  '@rbxts-js/jest-circus@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/expect': 3.16.0-ts.1
-      '@rbxts-js/jest-each': 3.16.0-ts.1
-      '@rbxts-js/jest-environment': 3.16.0-ts.1
-      '@rbxts-js/jest-matcher-utils': 3.16.0-ts.1
-      '@rbxts-js/jest-message-util': 3.16.0-ts.1
-      '@rbxts-js/jest-runtime': 3.16.0-ts.1
-      '@rbxts-js/jest-snapshot': 3.16.0-ts.1
-      '@rbxts-js/jest-test-result': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-      '@rbxts-js/throat': 3.16.0-ts.1
-
-  '@rbxts-js/jest-config@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-environment-luau': 3.16.0-ts.1
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/jest-validate': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/jest-console@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-each': 3.16.0-ts.1
-      '@rbxts-js/jest-message-util': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/jest-core@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/emittery': 3.16.0-ts.1
-      '@rbxts-js/jest-config': 3.16.0-ts.1
-      '@rbxts-js/jest-console': 3.16.0-ts.1
-      '@rbxts-js/jest-message-util': 3.16.0-ts.1
-      '@rbxts-js/jest-reporters': 3.16.0-ts.1
-      '@rbxts-js/jest-runner': 3.16.0-ts.1
-      '@rbxts-js/jest-runtime': 3.16.0-ts.1
-      '@rbxts-js/jest-snapshot': 3.16.0-ts.1
-      '@rbxts-js/jest-test-result': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/jest-diff@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/diff-sequences': 3.16.0-ts.1
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-
-  '@rbxts-js/jest-each@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-
-  '@rbxts-js/jest-environment-luau@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-environment': 3.16.0-ts.1
-      '@rbxts-js/jest-fake-timers': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-
-  '@rbxts-js/jest-environment@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-fake-timers': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/jest-mock-genv': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-fake-timers@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-get-type@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-
-  '@rbxts-js/jest-globals@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/expect': 3.16.0-ts.1
-      '@rbxts-js/jest-environment': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-matcher-utils@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-diff': 3.16.0-ts.1
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-
-  '@rbxts-js/jest-message-util@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/jest-mock-genv@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-mock-rbx@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-mock@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-mock-genv': 3.16.0-ts.1
-      '@rbxts-js/jest-mock-rbx': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-reporters@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-console': 3.16.0-ts.1
-      '@rbxts-js/jest-message-util': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/jest-test-result': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/path': 3.16.0-ts.1
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-      '@rbxts-js/test-utils': 3.16.0-ts.1
-
-  '@rbxts-js/jest-runner@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/emittery': 3.16.0-ts.1
-      '@rbxts-js/jest-circus': 3.16.0-ts.1
-      '@rbxts-js/jest-console': 3.16.0-ts.1
-      '@rbxts-js/jest-environment': 3.16.0-ts.1
-      '@rbxts-js/jest-message-util': 3.16.0-ts.1
-      '@rbxts-js/jest-runtime': 3.16.0-ts.1
-      '@rbxts-js/jest-test-result': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/jest-util': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-      '@rbxts-js/throat': 3.16.0-ts.1
-
-  '@rbxts-js/jest-runtime@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/expect': 3.16.0-ts.1
-      '@rbxts-js/jest-fake-timers': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/jest-mock-genv': 3.16.0-ts.1
-      '@rbxts-js/jest-snapshot': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-
-  '@rbxts-js/jest-snapshot@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-diff': 3.16.0-ts.1
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-matcher-utils': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/jest-test-result@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest-types@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-
-  '@rbxts-js/jest-util@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/picomatch-lua': 0.4.0-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
-
-  '@rbxts-js/jest-validate@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-
-  '@rbxts-js/jest@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/jest-core': 3.16.0-ts.1
-
-  '@rbxts-js/luau-polyfill@1.2.3-ts.1':
-    dependencies:
-      '@rbxts-js/boolean': 1.2.3-ts.1
-      '@rbxts-js/collections': 1.2.3-ts.1
-      '@rbxts-js/console': 1.2.3-ts.1
-      '@rbxts-js/es7-types': 1.2.3-ts.1
-      '@rbxts-js/instance-of': 1.2.3-ts.1
-      '@rbxts-js/math': 1.2.3-ts.1
-      '@rbxts-js/number': 1.2.3-ts.1
-      '@rbxts-js/string': 1.2.3-ts.1
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-matcher-utils': 3.21.0-ts.2
+      '@rbxts-js/jest-message-util': 3.21.0-ts.2
+      '@rbxts-js/jest-snapshot': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
       '@rbxts-js/symbol-luau': 1.0.0-ts.1
-      '@rbxts-js/timers': 1.2.3-ts.1
 
-  '@rbxts-js/luau-regexp@0.2.2-ts.1': {}
+  '@rbxts-js/instance-of@1.2.5-ts.1': {}
 
-  '@rbxts-js/math@1.2.3-ts.1': {}
-
-  '@rbxts-js/number@1.2.3-ts.1': {}
-
-  '@rbxts-js/path@3.16.0-ts.1':
+  '@rbxts-js/jest-circus@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/expect': 3.21.0-ts.2
+      '@rbxts-js/jest-each': 3.21.0-ts.2
+      '@rbxts-js/jest-environment': 3.21.0-ts.2
+      '@rbxts-js/jest-matcher-utils': 3.21.0-ts.2
+      '@rbxts-js/jest-message-util': 3.21.0-ts.2
+      '@rbxts-js/jest-runtime': 3.21.0-ts.2
+      '@rbxts-js/jest-snapshot': 3.21.0-ts.2
+      '@rbxts-js/jest-test-result': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+      '@rbxts-js/throat': 3.21.0-ts.2
 
-  '@rbxts-js/picomatch-lua@0.4.0-ts.1':
+  '@rbxts-js/jest-config@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-environment-luau': 3.21.0-ts.2
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/jest-validate': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
 
-  '@rbxts-js/pretty-format@3.16.0-ts.1':
+  '@rbxts-js/jest-console@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/luau-regexp': 0.2.2-ts.1
-      '@rbxts-js/react-is': 17.3.7-ts.1
-      '@rbxts-js/roblox-shared': 3.16.0-ts.1
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-each': 3.21.0-ts.2
+      '@rbxts-js/jest-message-util': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
 
-  '@rbxts-js/react-globals@17.3.7-ts.1':
+  '@rbxts-js/jest-core@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/safe-flags': 17.3.7-ts.1
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-config': 3.21.0-ts.2
+      '@rbxts-js/jest-console': 3.21.0-ts.2
+      '@rbxts-js/jest-message-util': 3.21.0-ts.2
+      '@rbxts-js/jest-reporters': 3.21.0-ts.2
+      '@rbxts-js/jest-runner': 3.21.0-ts.2
+      '@rbxts-js/jest-runtime': 3.21.0-ts.2
+      '@rbxts-js/jest-snapshot': 3.21.0-ts.2
+      '@rbxts-js/jest-test-result': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
 
-  '@rbxts-js/react-is@17.3.7-ts.1':
+  '@rbxts-js/jest-diff@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/react-globals': 17.3.7-ts.1
-      '@rbxts-js/safe-flags': 17.3.7-ts.1
-      '@rbxts-js/shared': 17.3.7-ts.1
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/diff-sequences': 3.21.0-ts.2
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
 
-  '@rbxts-js/roblox-lua-promise@3.5.0-ts.2': {}
-
-  '@rbxts-js/roblox-shared@3.16.0-ts.1':
+  '@rbxts-js/jest-each@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/jest-get-type': 3.16.0-ts.1
-      '@rbxts-js/jest-mock': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
 
-  '@rbxts-js/safe-flags@17.3.7-ts.1': {}
-
-  '@rbxts-js/shared@17.3.7-ts.1':
+  '@rbxts-js/jest-environment-luau@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/react-globals': 17.3.7-ts.1
-      '@rbxts-js/safe-flags': 17.3.7-ts.1
+      '@rbxts-js/jest-environment': 3.21.0-ts.2
+      '@rbxts-js/jest-fake-timers': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
 
-  '@rbxts-js/string@1.2.3-ts.1':
+  '@rbxts-js/jest-environment@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/es7-types': 1.2.3-ts.1
-      '@rbxts-js/number': 1.2.3-ts.1
+      '@rbxts-js/jest-fake-timers': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock-genv': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+
+  '@rbxts-js/jest-fake-timers@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+
+  '@rbxts-js/jest-get-type@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+
+  '@rbxts-js/jest-globals@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/expect': 3.21.0-ts.2
+      '@rbxts-js/jest-environment': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+
+  '@rbxts-js/jest-matcher-utils@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-diff': 3.21.0-ts.2
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+
+  '@rbxts-js/jest-message-util@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+
+  '@rbxts-js/jest-mock-genv@3.21.0-ts.2': {}
+
+  '@rbxts-js/jest-mock-rbx@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+
+  '@rbxts-js/jest-mock@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/jest-mock-genv': 3.21.0-ts.2
+      '@rbxts-js/jest-mock-rbx': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+
+  '@rbxts-js/jest-reporters@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-console': 3.21.0-ts.2
+      '@rbxts-js/jest-message-util': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-test-result': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/path': 3.21.0-ts.2
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+      '@rbxts-js/test-utils': 3.21.0-ts.2
+
+  '@rbxts-js/jest-runner@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-circus': 3.21.0-ts.2
+      '@rbxts-js/jest-console': 3.21.0-ts.2
+      '@rbxts-js/jest-environment': 3.21.0-ts.2
+      '@rbxts-js/jest-message-util': 3.21.0-ts.2
+      '@rbxts-js/jest-runtime': 3.21.0-ts.2
+      '@rbxts-js/jest-test-result': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/jest-util': 3.21.0-ts.2
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+      '@rbxts-js/throat': 3.21.0-ts.2
+
+  '@rbxts-js/jest-runtime@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/expect': 3.21.0-ts.2
+      '@rbxts-js/jest-fake-timers': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock-genv': 3.21.0-ts.2
+      '@rbxts-js/jest-snapshot': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+
+  '@rbxts-js/jest-snapshot@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-diff': 3.21.0-ts.2
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-matcher-utils': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+
+  '@rbxts-js/jest-test-result@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+
+  '@rbxts-js/jest-types@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+
+  '@rbxts-js/jest-util@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/picomatch-lua': 0.4.3-ts.1
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+
+  '@rbxts-js/jest-validate@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+
+  '@rbxts-js/jest@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/jest-core': 3.21.0-ts.2
+
+  '@rbxts-js/luau-polyfill@1.2.5-ts.1':
+    dependencies:
+      '@rbxts-js/boolean': 1.2.5-ts.1
+      '@rbxts-js/collections': 1.2.5-ts.1
+      '@rbxts-js/console': 1.2.5-ts.1
+      '@rbxts-js/es7-types': 1.2.5-ts.1
+      '@rbxts-js/instance-of': 1.2.5-ts.1
+      '@rbxts-js/math': 1.2.5-ts.1
+      '@rbxts-js/number': 1.2.5-ts.1
+      '@rbxts-js/string': 1.2.5-ts.1
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+      '@rbxts-js/timers': 1.2.5-ts.1
+
+  '@rbxts-js/luau-regexp@0.3.0-ts.1': {}
+
+  '@rbxts-js/math@1.2.5-ts.1': {}
+
+  '@rbxts-js/number@1.2.5-ts.1': {}
+
+  '@rbxts-js/path@3.21.0-ts.2': {}
+
+  '@rbxts-js/picomatch-lua@0.4.3-ts.1':
+    dependencies:
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
+
+  '@rbxts-js/pretty-format@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/luau-regexp': 0.3.0-ts.1
+      '@rbxts-js/react-is': 17.3.14-ts.1
+      '@rbxts-js/roblox-shared': 3.21.0-ts.2
+      '@rbxts-js/symbol-luau': 1.0.0-ts.1
+
+  '@rbxts-js/react-globals@17.3.14-ts.1':
+    dependencies:
+      '@rbxts-js/safe-flags': 17.3.14-ts.1
+
+  '@rbxts-js/react-is@17.3.14-ts.1':
+    dependencies:
+      '@rbxts-js/react-globals': 17.3.14-ts.1
+      '@rbxts-js/safe-flags': 17.3.14-ts.1
+      '@rbxts-js/shared': 17.3.14-ts.1
+
+  '@rbxts-js/roblox-lua-promise@3.5.2-ts.1': {}
+
+  '@rbxts-js/roblox-shared@3.21.0-ts.2':
+    dependencies:
+      '@rbxts-js/jest-get-type': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+
+  '@rbxts-js/safe-flags@17.3.14-ts.1': {}
+
+  '@rbxts-js/shared@17.3.14-ts.1':
+    dependencies:
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/react-globals': 17.3.14-ts.1
+      '@rbxts-js/safe-flags': 17.3.14-ts.1
+
+  '@rbxts-js/string@1.2.5-ts.1':
+    dependencies:
+      '@rbxts-js/es7-types': 1.2.5-ts.1
+      '@rbxts-js/number': 1.2.5-ts.1
 
   '@rbxts-js/symbol-luau@1.0.0-ts.1': {}
 
-  '@rbxts-js/test-utils@3.16.0-ts.1':
+  '@rbxts-js/test-utils@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/chalk-lua': 0.2.2-ts.2
-      '@rbxts-js/jest-environment-luau': 3.16.0-ts.1
-      '@rbxts-js/jest-types': 3.16.0-ts.1
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
+      '@rbxts-js/chalk-lua': 0.3.2-ts.1
+      '@rbxts-js/jest-environment-luau': 3.21.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/luau-polyfill': 1.2.5-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
 
-  '@rbxts-js/throat@3.16.0-ts.1':
+  '@rbxts-js/throat@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/luau-polyfill': 1.2.3-ts.1
-      '@rbxts-js/roblox-lua-promise': 3.5.0-ts.2
+      '@rbxts-js/jest-types': 3.21.0-ts.2
+      '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
 
-  '@rbxts-js/timers@1.2.3-ts.1':
+  '@rbxts-js/timers@1.2.5-ts.1':
     dependencies:
-      '@rbxts-js/collections': 1.2.3-ts.1
+      '@rbxts-js/collections': 1.2.5-ts.1
 
   '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2': {}
 
-  '@rbxts/emittery@3.16.0-ts.1':
+  '@rbxts/jest-globals@3.21.0-ts.1':
     dependencies:
-      '@rbxts-js/emittery': 3.16.0-ts.1
+      '@rbxts-js/jest-globals': 3.21.0-ts.2
+      '@rbxts/jest-matcher-utils': 3.21.0-ts.1
+      '@rbxts/pretty-format': 3.21.0-ts.1
 
-  '@rbxts/jest-globals@3.16.0-ts.1':
+  '@rbxts/jest-matcher-utils@3.21.0-ts.1':
     dependencies:
-      '@rbxts-js/jest-globals': 3.16.0-ts.1
-      '@rbxts/jest-matcher-utils': 3.16.0-ts.1
-      '@rbxts/pretty-format': 3.16.0-ts.1
+      '@rbxts-js/jest-matcher-utils': 3.21.0-ts.2
+      '@rbxts/pretty-format': 3.21.0-ts.1
 
-  '@rbxts/jest-matcher-utils@3.16.0-ts.1':
+  '@rbxts/jest@3.21.0-ts.1':
     dependencies:
-      '@rbxts-js/jest-matcher-utils': 3.16.0-ts.1
-      '@rbxts/pretty-format': 3.16.0-ts.1
+      '@rbxts-js/jest': 3.21.0-ts.2
+      '@rbxts/jest-globals': 3.21.0-ts.1
+      '@rbxts/pretty-format': 3.21.0-ts.1
 
-  '@rbxts/jest@3.16.0-ts.1':
+  '@rbxts/pretty-format@3.21.0-ts.1':
     dependencies:
-      '@rbxts-js/jest': 3.16.0-ts.1
-      '@rbxts/emittery': 3.16.0-ts.1
-      '@rbxts/jest-globals': 3.16.0-ts.1
-      '@rbxts/pretty-format': 3.16.0-ts.1
-
-  '@rbxts/pretty-format@3.16.0-ts.1':
-    dependencies:
-      '@rbxts-js/pretty-format': 3.16.0-ts.1
+      '@rbxts-js/pretty-format': 3.21.0-ts.2
 
   '@rbxts/types@1.0.966': {}
 

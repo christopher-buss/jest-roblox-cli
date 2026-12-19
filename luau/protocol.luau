@@ -22,6 +22,9 @@ return {
 	gameOutput = {
 		flushPrefix = "__JEST_ROBLOX_GAME_OUTPUT_FLUSH__:",
 	},
+	jestFeatureProbes = {
+		["ScriptService.ResolveModulePath"] = 1,
+	},
 	limits = {
 		queueTtlSeconds = 600,
 		resultBudgetBytes = 3400000,

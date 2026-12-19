@@ -41,6 +41,81 @@ describe(readJobProgress, () => {
 		});
 	});
 
+	it("should merge the gaps and host time of each attempt of a retried test", ({ expect }) => {
+		expect.assertions(2);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "file.spec", 12),
+			mark("test-start", "flaky", 1, 12.125),
+			{ kind: "missing", message: "First.Gap is not emulated" },
+			mark("test-end", 1, 12.25),
+			mark("test-start", "other", 2, 12.25),
+			mark("test-end", 2, 12.5),
+			mark("test-start", "flaky", 1, 12.5),
+			{ kind: "missing", message: "Second.Gap is not emulated" },
+			mark("test-end", 1, 13),
+			mark("file-end", 14),
+		]);
+
+		expect(progress.gaps).toStrictEqual({
+			attributed: [
+				{ file: "file.spec", gaps: {} },
+				{
+					file: "file.spec",
+					gaps: { "First.Gap": 1, "Second.Gap": 1 },
+					position: 1,
+					test: "flaky",
+				},
+				{ file: "file.spec", gaps: {}, position: 2, test: "other" },
+			],
+			unattributed: {},
+		});
+		expect(progress.hostTime).toStrictEqual({
+			attributed: [
+				{
+					file: "file.spec",
+					gaps: { "First.Gap": 1, "Second.Gap": 1 },
+					hostMs: 625,
+					position: 1,
+					test: "flaky",
+				},
+				{ file: "file.spec", gaps: {}, hostMs: 250, position: 2, test: "other" },
+				{ file: "file.spec", gaps: {}, hostMs: 2000 },
+			],
+		});
+	});
+
+	it("should give the first test of each file its own entry", ({ expect }) => {
+		expect.assertions(1);
+
+		const progress = readJobProgress(PREFIX, [
+			mark("file-start", "first.spec"),
+			mark("test-start", "first test", 1),
+			mark("test-end", 1),
+			mark("file-end"),
+			mark("file-start", "second.spec"),
+			mark("test-start", "second test", 1),
+			{ kind: "missing", message: "Second.Gap is not emulated" },
+			mark("test-end", 1),
+			mark("file-end"),
+		]);
+
+		expect(progress.gaps).toStrictEqual({
+			attributed: [
+				{ file: "first.spec", gaps: {} },
+				{ file: "first.spec", gaps: {}, position: 1, test: "first test" },
+				{ file: "second.spec", gaps: {} },
+				{
+					file: "second.spec",
+					gaps: { "Second.Gap": 1 },
+					position: 1,
+					test: "second test",
+				},
+			],
+			unattributed: {},
+		});
+	});
+
 	it.for([
 		[mark("file-start", "second.spec", 3)],
 		[mark("file-start", "second.spec", 3), mark("file-end")],

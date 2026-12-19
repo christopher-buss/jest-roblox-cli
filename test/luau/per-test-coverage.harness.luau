@@ -66,9 +66,9 @@ const function testRecordsCoverage()
 	end, installation)
 	const records = installation.records
 
-	dispatch({ name = "test_start" })
+	dispatch({ name = "test_start", test = "T1" })
 	cov["out/m.luau"] = { s = { 1 } }
-	dispatch({ name = "test_done" })
+	dispatch({ name = "test_done", test = "T1" })
 
 	check(#records == 1, "T1: one record produced")
 	check(
@@ -91,8 +91,8 @@ const function testRecordsEmptyTest()
 	end, installation)
 	const records = installation.records
 
-	dispatch({ name = "test_start" })
-	dispatch({ name = "test_done" })
+	dispatch({ name = "test_start", test = "T2" })
+	dispatch({ name = "test_done", test = "T2" })
 
 	check(#records == 1, "T2: a record for a test that covered nothing")
 	check(records[1].testCaseId == "Foo > noop", "T2: full test name")
@@ -111,14 +111,14 @@ const function testSequentialTests()
 	end, installation)
 	const records = installation.records
 
-	dispatch({ name = "test_start" })
+	dispatch({ name = "test_start", test = "first" })
 	cov["out/m.luau"].s[1] = 1
-	dispatch({ name = "test_done" })
+	dispatch({ name = "test_done", test = "first" })
 
 	state.currentTestName = "second"
-	dispatch({ name = "test_start" })
+	dispatch({ name = "test_start", test = "second" })
 	cov["out/m.luau"].s[1] = 2
-	dispatch({ name = "test_done" })
+	dispatch({ name = "test_done", test = "second" })
 
 	check(#records == 2, "T3: a record per test")
 	check(records[1].testCaseId == "first", "T3: first test recorded")
@@ -136,9 +136,9 @@ const function testHandlerRecordsErrors()
 	end, installation)
 	const records = installation.records
 
-	dispatch({ name = "test_start" })
+	dispatch({ name = "test_start", test = "T4" })
 	cov["out/m.luau"] = { s = { 1 } }
-	const ok = pcall(dispatch, { name = "test_done" })
+	const ok = pcall(dispatch, { name = "test_done", test = "T4" })
 
 	check(ok, "T4: a throwing identity lookup must not propagate out of the handler")
 	check(#records == 0, "T4: nothing recorded when the identity is unavailable")
@@ -148,9 +148,9 @@ const function testHandlerRecordsErrors()
 	)
 
 	installation.failure = "first"
-	dispatch({ name = "test_start" })
+	dispatch({ name = "test_start", test = "T4 again" })
 	cov["out/m.luau"] = { s = { 2 } }
-	dispatch({ name = "test_done" })
+	dispatch({ name = "test_done", test = "T4 again" })
 	check(installation.failure == "first", "T4: the first failure is kept")
 end
 
@@ -172,6 +172,42 @@ const function testFailingTestStillRecordsItsDelta()
 
 	check(#records == 1, "T9: a failing test still records its delta")
 	check(contains(records[1].delta["out/m.luau"].s, 1), "T9: with the statements it hit")
+end
+
+const function testRetryReplacesTheEarlierRecord()
+	const addEventHandler, dispatch = makeDispatcher()
+	const state = { currentTestName = "", testPath = makeFakeFile() }
+	const cov = { ["out/m.luau"] = { s = { 0, 0, 0 } } }
+	const installation = { failure = nil, records = {} }
+	PerTestCoverage.install(addEventHandler, function()
+		return state
+	end, function()
+		return cov
+	end, installation)
+	const records = installation.records
+	const flaky = { errors = {} }
+	const other = { errors = {} }
+
+	const function run(test, name: string, statement: number)
+		state.currentTestName = name
+		dispatch({ name = "test_start", test = test })
+		cov["out/m.luau"].s[statement] += 1
+		dispatch({ name = "test_done", test = test })
+	end
+
+	run(flaky, "flaky", 1)
+	run(other, "other", 2)
+	dispatch({ name = "test_retry", test = flaky })
+	run(flaky, "flaky", 3)
+
+	check(#records == 2, `T10: one record per test, got {#records}`)
+	check(records[1].testCaseId == "flaky", "T10: the retried test keeps its place")
+	check(records[2].testCaseId == "other", "T10: the other test keeps its record")
+	check(
+		contains(records[1].delta["out/m.luau"].s, 3)
+			and not contains(records[1].delta["out/m.luau"].s, 1),
+		"T10: the record holds the last attempt's delta"
+	)
 end
 
 const function makeCircusState()
@@ -233,9 +269,9 @@ const function runTestFile(
 
 	for _, case in cases do
 		matcherState.currentTestName = case.name
-		circus.dispatch({ name = "test_start" })
+		circus.dispatch({ name = "test_start", test = case })
 		coverage[case.file] = { s = { 1 } }
-		circus.dispatch({ name = "test_done" })
+		circus.dispatch({ name = "test_done", test = case })
 	end
 
 	return circus
@@ -352,5 +388,6 @@ testDisarmStopsAttributing()
 testMissingAddEventHandlerIsReported()
 testProjectsOfOnePackageKeepSeparateAccumulators()
 testFailingTestStillRecordsItsDelta()
+testRetryReplacesTheEarlierRecord()
 
 print("ALL OK")

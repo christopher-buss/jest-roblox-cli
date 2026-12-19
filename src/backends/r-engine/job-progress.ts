@@ -1,4 +1,4 @@
-import { type Type, type } from "arktype";
+import { type Out, type Type, type } from "arktype";
 
 import type { GapRecord, GapTally } from "../../gaps/gaps.ts";
 import type { HostTimeRecord } from "../../host-time/host-timing.ts";
@@ -39,7 +39,7 @@ interface ActiveWindow<Window> {
 	window: Window;
 }
 
-let fileResultSchema: Type<FinishedFile> | undefined;
+let fileResultSchema: Type<(In: FinishedFile) => Out<FinishedFile>> | undefined;
 
 interface ProgressState {
 	active?: ActiveWindow<TestWindow> | undefined;
@@ -48,9 +48,10 @@ interface ProgressState {
 	fileIntervals: Array<FileInterval>;
 	files: Array<FinishedFile>;
 	fileWindows: Array<FileWindow>;
-	hostTime: Array<Attribution> | undefined;
+	hostTime: Map<Attribution, Attribution & { hostMs: number }> | undefined;
 	lastHostSeconds?: number | undefined;
 	latestFileGaps?: GapTally;
+	testEntries: Map<number, Attribution>;
 	windows: Array<TestWindow>;
 }
 
@@ -64,7 +65,8 @@ export function readJobProgress(
 		fileIntervals: [],
 		files: [],
 		fileWindows: [],
-		hostTime: [],
+		hostTime: new Map(),
+		testEntries: new Map(),
 		windows: [],
 	};
 	let hasGaps = false;
@@ -98,8 +100,8 @@ function readHostTime({
 	}
 
 	const timing: Pick<JobProgress, "fileIntervals" | "hostTime" | "unfinishedFileHostTime"> = {};
-	if (hostTime.length > 0) {
-		timing.hostTime = { attributed: hostTime };
+	if (hostTime.size > 0) {
+		timing.hostTime = { attributed: [...hostTime.values()] };
 	}
 
 	if (file === undefined && fileIntervals.length > 0) {
@@ -161,12 +163,16 @@ function startTest(
 
 	const { file } = state.file.window;
 	const window = { file, position, started, test };
-	const entry = { file, gaps: {}, position, test };
 	recordHostSample(state, hostSeconds);
+	let entry = state.testEntries.get(position);
+	if (entry === undefined) {
+		entry = { file, gaps: {}, position, test };
+		state.testEntries.set(position, entry);
+		state.attributed.push(entry);
+	}
 
 	state.active = { entry, hostSeconds, window };
 	state.windows.push(window);
-	state.attributed.push(entry);
 }
 
 function startFile(
@@ -183,6 +189,7 @@ function startFile(
 
 	state.file = { entry, hostSeconds, window };
 	state.latestFileGaps = gaps;
+	state.testEntries.clear();
 	state.fileWindows.push(window);
 	state.attributed.push(entry);
 }
@@ -205,7 +212,13 @@ function endWindow(
 		return;
 	}
 
-	state.hostTime?.push({ ...active.entry, hostMs: (hostSeconds - active.hostSeconds) * 1000 });
+	const hostMs = (hostSeconds - active.hostSeconds) * 1000;
+	const recorded = state.hostTime?.get(active.entry);
+	if (recorded === undefined) {
+		state.hostTime?.set(active.entry, { ...active.entry, hostMs });
+	} else {
+		recorded.hostMs += hostMs;
+	}
 }
 
 function finishFile(

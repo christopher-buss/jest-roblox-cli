@@ -18,6 +18,26 @@ const hostTimeResult = type({
 	}).array(),
 });
 
+const retryResult = type({
+	testResults: type({
+		testResults: type({ fullName: "string", status: "string" }).array(),
+	}).array(),
+});
+
+function retrySpec(imports: string, isImmediate: boolean): string {
+	return `${imports}
+_jest_globals.jest.retryTimes(1, { retryImmediately = ${String(isImmediate)} })
+local attempts = 0
+describe("retry", function()
+	it("passes on its second attempt", function()
+		attempts += 1
+		expect(attempts).toBe(2)
+	end)
+	it("runs beside it", function() end)
+end)
+`;
+}
+
 function resolveRenginePath(timeout: number): string {
 	return execFileSync("mise", ["which", "r-engine"], {
 		cwd: path.resolve(__dirname, "../../.."),
@@ -133,6 +153,54 @@ end, 10000)
 			expect(computing.testResults[0]!.hostMs).toBeLessThanOrEqual(computing.hostMs);
 			expect(waiting.hostMs).toBeLessThan(2500);
 			expect(waiting.testResults[0]!.hostMs).toBeLessThanOrEqual(waiting.hostMs);
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should pass a test that jest.retryTimes reruns after its first attempt fails",
+		async ({ expect, task }) => {
+			expect.assertions(2);
+
+			const cwd = createSandbox(task.timeout);
+			const imports = includeAllRengineSpecs(cwd);
+
+			writeFileSync(path.join(cwd, "out/r-engine/gap.spec.luau"), retrySpec(imports, true));
+			writeFileSync(path.join(cwd, "src/r-engine/retry.spec.ts"), "");
+			writeFileSync(
+				path.join(cwd, "out/r-engine/retry.spec.luau"),
+				retrySpec(imports, false),
+			);
+			const result = await runCliAsync(
+				[
+					"--backend",
+					"r-engine",
+					"--config",
+					CONFIG,
+					"--project",
+					"live-place-r-engine",
+					"--testPathPattern",
+					"(gap|retry)\\.spec",
+					"--outputFile",
+					"results.json",
+				],
+				{ cwd, timeoutMs: task.timeout },
+			);
+
+			expect(result.exitCode, result.stderr + result.stdout).toBe(0);
+			expect(
+				retryResult
+					.assert(JSON.parse(readFileSync(path.join(cwd, "results.json"), "utf8")))
+					.testResults.map((file) => {
+						return file.testResults.map((test) => [test.fullName, test.status]);
+					}),
+			).toStrictEqual(
+				[true, false].map(() => {
+					return [
+						["retry passes on its second attempt", "passed"],
+						["retry runs beside it", "passed"],
+					];
+				}),
+			);
 		},
 	);
 
@@ -451,6 +519,48 @@ end, 10000000)
 			assert(example !== undefined, lcov);
 
 			expect(example).toContain("\nDA:2,1\n");
+		},
+	);
+
+	it.skipIf(!rojoOnPath())(
+		"should block only the test that calls the member Jest probes at load",
+		async ({ expect, task }) => {
+			expect.assertions(2);
+
+			const cwd = createSandbox(task.timeout);
+			const imports = includeAllRengineSpecs(cwd);
+			writeFileSync(
+				path.join(cwd, "out/r-engine/gap.spec.luau"),
+				`${imports}
+it("resolves a module path", function()
+	pcall(function() return game:GetService("ScriptService"):ResolveModulePath(script, "@self") end)
+end)
+it("runs beside it", function() end)
+`,
+			);
+			const result = await runCliAsync(
+				[
+					"--backend",
+					"r-engine",
+					"--config",
+					CONFIG,
+					"--project",
+					"live-place-r-engine",
+					"--testPathPattern",
+					"gap\\.spec",
+				],
+				{ cwd, timeoutMs: task.timeout },
+			);
+
+			expect(result.exitCode, result.stderr + result.stdout).toBe(1);
+			expect(result.stderr).toContain(
+				[
+					"Blocked (1):",
+					"  src/r-engine/gap.spec.ts > resolves a module path",
+					"    ScriptService.ResolveModulePath  1 raise",
+					"",
+				].join("\n"),
+			);
 		},
 	);
 

@@ -75,4 +75,42 @@ describe(jestResultSchema, () => {
 
 		expect(jestResultSchema(result)).toBeInstanceOf(type.errors);
 	});
+
+	it("should strip the ANSI color Jest Roblox adds outside Studio from failure text", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const colored = 'Expected: \u001B[32m"a,"\u001B[39m\nReceived: \u001B[31m"b,a,"\u001B[39m';
+		const plain = 'Expected: "a,"\nReceived: "b,a,"';
+		const result = makeResult([
+			{
+				failureMessage: `\u001B[1m${plain}\u001B[22m`,
+				numFailingTests: 1,
+				numPassingTests: 0,
+				numPendingTests: 0,
+				testFilePath: "src/a.spec.ts",
+				testResults: [
+					{
+						ancestorTitles: [],
+						failureMessages: [colored],
+						fullName: "fails",
+						retryReasons: [colored],
+						status: "failed",
+						title: "fails",
+					},
+				],
+			},
+		]);
+
+		const parsed = jestResultSchema.assert(result);
+
+		expect(
+			parsed.testResults.map((file) => [
+				file.failureMessage,
+				file.testResults[0]!.failureMessages,
+				file.testResults[0]!.retryReasons,
+			]),
+		).toStrictEqual([[plain, [plain], [plain]]]);
+	});
 });

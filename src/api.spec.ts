@@ -14,6 +14,7 @@ describe("api entry point", () => {
 				"MANIFEST_VERSION",
 				"atomicWrite",
 				"runTypecheckAsync",
+				"withoutJestFeatureProbes",
 				"runProjectsAsync",
 				"formatFailure",
 				"createStyles",

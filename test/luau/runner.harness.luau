@@ -363,9 +363,6 @@ const stubs = {
 			end
 		end,
 	},
-	["./circus-state-release"] = {
-		patch = function() end,
-	},
 	["./per-test-coverage"] = {
 		arm = function()
 			return { failure = nil, records = {} }

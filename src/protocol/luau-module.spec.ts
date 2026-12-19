@@ -22,4 +22,12 @@ describe(renderLuauProtocol, () => {
 		expect(source).toContain('\t\tsideChannelAttribute = "JestRobloxRunSideChannel",\n');
 		expect(source).toContain("\t\tprotocolVersion = 13,\n");
 	});
+
+	it("should quote a key that is not a Luau name", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(renderLuauProtocol()).toContain(
+			'\tjestFeatureProbes = {\n\t\t["ScriptService.ResolveModulePath"] = 1,\n\t},\n',
+		);
+	});
 });

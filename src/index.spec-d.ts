@@ -11,14 +11,21 @@ import {
 	type CoverageOwnershipError,
 	defineConfig,
 	defineProject,
+	type GapTally,
 	type GeneratedFileOwnership,
 	type NativeFileOwnership,
 	type OwnershipIssue,
 	type ResolvedConfig,
+	withoutJestFeatureProbes,
 } from "./index.ts";
 import * as source from "./index.ts";
 
 describe("package root entry types", () => {
+	it("should take and return a gap tally in withoutJestFeatureProbes", () => {
+		expectTypeOf(withoutJestFeatureProbes).parameter(0).toEqualTypeOf<GapTally>();
+		expectTypeOf(withoutJestFeatureProbes).returns.toEqualTypeOf<Record<string, number>>();
+	});
+
 	it("should type a config file's default export through defineConfig", () => {
 		expectTypeOf(defineConfig).parameter(0).toEqualTypeOf<ConfigInput>();
 		expectTypeOf(defineConfig).returns.toEqualTypeOf<ConfigInput>();

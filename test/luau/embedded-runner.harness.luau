@@ -430,9 +430,6 @@ const stubs = {
 		end,
 		unpatch = function() end,
 	},
-	["../circus-state-release"] = {
-		patch = function() end,
-	},
 	["./per-test-coverage"] = {
 		arm = function()
 			liveRecords = {}

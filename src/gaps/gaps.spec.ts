@@ -142,6 +142,65 @@ describe(applyGapRecord, () => {
 		]);
 	});
 
+	it("should not block on the one ResolveModulePath raise of the Jest feature probe", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const jest = result(file([testCase("a")]));
+		applyGapRecord(
+			jest,
+			gapRecord([{ file: FILE, gaps: {}, position: 1, test: "a" }], {
+				"ScriptService.ResolveModulePath": 1,
+			}),
+		);
+
+		expect(jest.testResults[0]!.gaps).toStrictEqual({});
+		expect(listBlocked(jest)).toStrictEqual([]);
+		expect(jest.success).toBeTrue();
+	});
+
+	it("should block a test that calls ResolveModulePath itself", ({ expect }) => {
+		expect.assertions(1);
+
+		const jest = result(file([testCase("resolves"), testCase("clean")]));
+		applyGapRecord(
+			jest,
+			gapRecord(
+				[
+					{
+						file: FILE,
+						gaps: { "ScriptService.ResolveModulePath": 1 },
+						position: 1,
+						test: "resolves",
+					},
+					{ file: FILE, gaps: {}, position: 2, test: "clean" },
+				],
+				{ "ScriptService.ResolveModulePath": 1 },
+			),
+		);
+
+		expect(
+			listBlocked(jest).map((blocked) => [blocked.test!.fullName, blocked.gaps]),
+		).toStrictEqual([["resolves", { "ScriptService.ResolveModulePath": 1 }]]);
+	});
+
+	it("should block every file on a ResolveModulePath raise outside every test file beyond the probe", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const jest = result(file([testCase("a")]));
+		applyGapRecord(
+			jest,
+			gapRecord([{ file: FILE, gaps: {}, position: 1, test: "a" }], {
+				"ScriptService.ResolveModulePath": 2,
+			}),
+		);
+
+		expect(jest.testResults[0]!.gaps).toStrictEqual({ "ScriptService.ResolveModulePath": 1 });
+	});
+
 	it("should leave a run with no gap passing", ({ expect }) => {
 		expect.assertions(2);
 
@@ -244,5 +303,19 @@ describe(applyFailureGaps, () => {
 
 		expect(failed.gaps).toStrictEqual({ require: 1, script: 3 });
 		expect(listBlocked(jest)).toHaveLength(1);
+	});
+
+	it("should not block on the Jest feature probe", ({ expect }) => {
+		expect.assertions(1);
+
+		const failed = fromPartial<TestFileResult>({
+			failureMessage: "The run deadlocked",
+			testFilePath: "<exec-error>",
+			testResults: [],
+		});
+		const jest = result(failed);
+		applyFailureGaps(jest, gapRecord([], { "ScriptService.ResolveModulePath": 1 }));
+
+		expect(listBlocked(jest)).toStrictEqual([]);
 	});
 });

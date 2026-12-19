@@ -1,3 +1,4 @@
+import { JEST_FEATURE_PROBES } from "../protocol/runner.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
 import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
 
@@ -72,12 +73,27 @@ export function listBlocked(result: JestResult): Array<BlockedEntry> {
 	});
 }
 
+/**
+ * Removes the raises that Jest Roblox's runtime makes when it loads, so its
+ * feature probes block no test.
+ *
+ * @param unattributed - Gaps a run raised outside every test file.
+ * @returns A new tally without the raises of each feature probe.
+ */
+export function withoutJestFeatureProbes(unattributed: GapTally): GapTally {
+	return Object.fromEntries(
+		Object.entries(unattributed)
+			.map(([member, count]) => [member, count - (JEST_FEATURE_PROBES[member] ?? 0)] as const)
+			.filter(([, count]) => count > 0),
+	);
+}
+
 export function applyGapRecord(result: JestResult, record: GapRecord): void {
 	const byFile = groupByFile(record);
 	for (const file of result.testResults) {
 		const reported = byFile.get(file.testFilePath);
 		byFile.delete(file.testFilePath);
-		file.gaps = addGaps({ ...record.unattributed }, reported?.gaps ?? {});
+		file.gaps = addGaps(withoutJestFeatureProbes(record.unattributed), reported?.gaps ?? {});
 		applyTestGaps(file, reported?.tests ?? new Map());
 	}
 
@@ -90,7 +106,7 @@ export function applyGapRecord(result: JestResult, record: GapRecord): void {
 }
 
 export function applyFailureGaps(result: JestResult, record: GapRecord): void {
-	const gaps = { ...record.unattributed };
+	const gaps = withoutJestFeatureProbes(record.unattributed);
 	for (const entry of record.attributed) {
 		addGaps(gaps, entry.gaps);
 	}

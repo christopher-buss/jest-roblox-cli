@@ -5,7 +5,9 @@ export type EventHandler = (self: unknown, event: Event, state: unknown) -> ()
 
 export type AddEventHandler = (handler: EventHandler) -> ()
 
-export type Installer = (addEventHandler: AddEventHandler) -> ()
+export type RequireCircus = (name: string) -> unknown
+
+export type Installer = (addEventHandler: AddEventHandler, requireCircus: RequireCircus) -> ()
 
 export type Report = {
 	failure: string?,
@@ -32,7 +34,7 @@ const module = {}
 
 const armedEntries: { [Report]: ArmedEntry } = {}
 type Runtime = {
-	requireInternalModule: (self: Runtime, module: ModuleScript) -> { addEventHandler: unknown },
+	requireInternalModule: (self: Runtime, module: Instance) -> unknown,
 }
 
 type RuntimeClass = {
@@ -49,14 +51,20 @@ const function serve(report: Report, entry: ArmedEntry, runtime: Runtime)
 	entry.installed[runtime] = true
 
 	const ok, err = pcall(function()
-		const circusState = runtime:requireInternalModule(entry.options.circusState)
+		const stateModule = entry.options.circusState
+		const circusState =
+			runtime:requireInternalModule(stateModule) :: { addEventHandler: unknown }
 		const addEventHandler = circusState.addEventHandler
 		assert(
 			typeof(addEventHandler) == "function",
 			"jest-circus circus/state exposes no addEventHandler"
 		)
 
-		entry.options.install(addEventHandler :: AddEventHandler)
+		entry.options.install(addEventHandler :: AddEventHandler, function(name)
+			const sibling = (stateModule.Parent :: Instance):FindFirstChild(name)
+			assert(sibling, `jest-circus has no circus/{name} module`)
+			return runtime:requireInternalModule(sibling)
+		end)
 	end)
 
 	if not ok and report.failure == nil then

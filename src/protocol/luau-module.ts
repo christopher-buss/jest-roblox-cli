@@ -8,7 +8,7 @@ import {
 	RunnerErrorCode,
 	RunnerPhase,
 } from "./runner-error.ts";
-import { RUNNER_KEYS, TOTAL_PHASE } from "./runner.ts";
+import { JEST_FEATURE_PROBES, RUNNER_KEYS, TOTAL_PHASE } from "./runner.ts";
 import {
 	NESTED_PINNED_CLASSES,
 	RUN_CONTEXT_ATTRIBUTE,
@@ -39,6 +39,8 @@ type LuauValue = LuauTable | number | ReadonlyArray<string> | string;
 
 export const LUAU_PROTOCOL_MODULE = "luau/protocol.luau";
 
+const LUAU_NAME = /^[A-Z_a-z]\w*$/;
+
 const LUAU_PROTOCOL = {
 	abandons: RunnerAbandon,
 	coverage: {
@@ -52,6 +54,7 @@ const LUAU_PROTOCOL = {
 	gameOutput: {
 		flushPrefix: GAME_OUTPUT_FLUSH_PREFIX,
 	},
+	jestFeatureProbes: JEST_FEATURE_PROBES,
 	limits: {
 		queueTtlSeconds: QUEUE_TTL_SECONDS,
 		resultBudgetBytes: RESULT_BUDGET_BYTES,
@@ -120,10 +123,16 @@ function renderValue(value: LuauValue, indent: string): string {
 	return renderTable(value, indent);
 }
 
+function renderKey(key: string): string {
+	return LUAU_NAME.test(key) ? key : `[${JSON.stringify(key)}]`;
+}
+
 function renderTable(table: LuauTable, indent: string): string {
 	const inner = `${indent}\t`;
 	return renderLines(
-		Object.entries(table).map(([key, item]) => `${key} = ${renderValue(item, inner)},`),
+		Object.entries(table).map(([key, item]) => {
+			return `${renderKey(key)} = ${renderValue(item, inner)},`;
+		}),
 		indent,
 	);
 }

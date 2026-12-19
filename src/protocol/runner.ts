@@ -26,3 +26,8 @@ const RUNNER_KEY_SET = {
 export const RUNNER_KEYS: ReadonlyArray<string> = Object.keys(RUNNER_KEY_SET).sort();
 
 export const TOTAL_PHASE = "total";
+
+export const JEST_FEATURE_PROBES: Readonly<Record<string, number>> = {
+	// https://github.com/Roblox/jest-roblox/blob/master/src/jest-runtime/src/resolveInstancePath.lua
+	"ScriptService.ResolveModulePath": 1,
+};
