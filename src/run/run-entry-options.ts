@@ -16,10 +16,15 @@ export function readTimingSetting(): boolean {
 	return process.env["TIMING"] !== undefined;
 }
 
-export function settleRunEntry(options: RunEntryOptions): Required<RunEntryOptions> {
+export function settleRunEntry({
+	fileSystem = nodeFileSystem,
+	seams = nodeRunSeams(),
+}: RunEntryOptions): Required<RunEntryOptions> {
 	return {
-		fileSystem: nodeFileSystem,
-		seams: nodeRunSeams(),
-		...options,
+		fileSystem,
+		seams: {
+			...seams,
+			mapCoverage: (options) => seams.mapCoverage({ fileSystem, ...options }),
+		},
 	};
 }

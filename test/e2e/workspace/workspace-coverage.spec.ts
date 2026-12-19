@@ -1,4 +1,5 @@
 import { type } from "arktype";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "vitest";
@@ -15,6 +16,8 @@ import {
 } from "#test/helpers/e2e/helpers.ts";
 
 const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace");
+const AUTHORED_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/authored-coverage");
+const MIXED_SHADOW = ".jest-roblox/workspace/@e2e-mixed/coverage/out";
 
 const manifestFilesSchema = type({ files: "object" });
 
@@ -202,4 +205,112 @@ describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", (
 		expect(shadow.manifestListsVendored).toBeFalse();
 		expect(server.uploadCount).toBe(1);
 	});
+});
+
+function sha256(text: string): string {
+	return createHash("sha256").update(text).digest("hex");
+}
+
+function writeMixedPackage(sandbox: string, map: string): void {
+	const root = path.join(sandbox, "packages/mixed");
+	const luau = fs.readFileSync(
+		path.join(AUTHORED_FIXTURES_PATH, "sloptor/branches.luau"),
+		"utf-8",
+	);
+	const source = fs.readFileSync(path.join(AUTHORED_FIXTURES_PATH, "src/branches.ts"), "utf-8");
+	const files: Record<string, string> = {
+		"out/branches.luau": luau,
+		"out/branches.luau.map": map,
+		"out/mixed.spec.luau": "return nil\n",
+		"out/switch.luau":
+			'local function pick(value)\n\tif value == "a" then\n\t\treturn 1\n\tend\n\treturn 0\nend\nreturn { pick = pick }\n',
+		"package.json": JSON.stringify({
+			name: "@e2e/mixed",
+			private: true,
+			type: "module",
+			version: "0.0.0",
+		}),
+		"src/branches.ts": source,
+		"test.project.json": JSON.stringify({
+			name: "mixed-test",
+			tree: { $className: "DataModel", ReplicatedStorage: { Mixed: { $path: "out" } } },
+		}),
+	};
+	for (const [relative, contents] of Object.entries(files)) {
+		fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+		fs.writeFileSync(path.join(root, relative), contents);
+	}
+
+	const coverageOwnership = {
+		complete: true,
+		files: [
+			{ origin: "native", path: "out/switch.luau" },
+			{
+				origin: "generated",
+				path: "out/branches.luau",
+				sha256: sha256(luau),
+				source: { path: "src/branches.ts", sha256: sha256(source) },
+				sourceMap: { path: "out/branches.luau.map", sha256: sha256(map) },
+			},
+		],
+	};
+	fs.writeFileSync(
+		path.join(root, "jest.config.ts"),
+		`export default ${JSON.stringify({
+			luauRoots: ["out"],
+			rojoProject: "test.project.json",
+			test: { coverageOwnership, passWithNoTests: true },
+		})};\n`,
+	);
+}
+
+async function runMixedCoverageAsync(sandbox: string): Promise<Record<string, number>> {
+	const server = await startFakeOpenCloudServerAsync([
+		{ jestOutput: buildPassingJestOutput(), pkg: "@e2e/mixed", project: "@e2e/mixed" },
+	]);
+	const result = await runCliAsync(
+		["--workspace", "--packages=@e2e/mixed", "--coverage", "--backend", "open-cloud"],
+		{
+			cwd: sandbox,
+			env: createOpenCloudEnvironment(server.baseUrl),
+			timeoutMs: RUN_TIMEOUT_MS,
+		},
+	);
+	if (result.exitCode !== 0) {
+		throw new Error(`stderr: ${result.stderr}\nstdout: ${result.stdout}`);
+	}
+
+	return Object.fromEntries(
+		["branches.luau", "switch.luau"].map((name) => {
+			return [name, fs.statSync(path.join(sandbox, MIXED_SHADOW, name)).mtimeMs];
+		}),
+	);
+}
+
+describe("workspace coverage: declared file origins", () => {
+	it.skipIf(!rojoOnPath())(
+		"should reuse both twins of a mixed package and rebuild only the one whose map changed",
+		async ({ expect }) => {
+			expect.assertions(3);
+
+			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
+			const map = fs.readFileSync(
+				path.join(AUTHORED_FIXTURES_PATH, "sloptor/branches.luau.map"),
+				"utf-8",
+			);
+			writeMixedPackage(sandbox, map);
+			const fresh = await runMixedCoverageAsync(sandbox);
+			const reused = await runMixedCoverageAsync(sandbox);
+			writeMixedPackage(
+				sandbox,
+				map.replace('"file":"branches.luau"', '"file":"renamed.luau"'),
+			);
+			const changed = await runMixedCoverageAsync(sandbox);
+
+			expect(reused).toStrictEqual(fresh);
+			expect(changed["switch.luau"]).toBe(fresh["switch.luau"]);
+			expect(changed["branches.luau"]).not.toBe(fresh["branches.luau"]);
+		},
+		3 * RUN_TIMEOUT_MS + 5000,
+	);
 });

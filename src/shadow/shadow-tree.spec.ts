@@ -184,11 +184,6 @@ describe(prepareShadowTree, () => {
 		["the cache is off", { settings: { ...createResolvedConfig(), coverageCache: false } }, {}],
 		["another instrumenter wrote it", {}, { instrumenterVersion: -1 }],
 		["another copy-ignore list built it", {}, { copyIgnoreHash: "other" }],
-		[
-			"another coverage universe built it",
-			{ universe: { digest: "current", includes: () => true } },
-			{ coverageUniverseHash: "previous" },
-		],
 	] as const)("should wipe the prior tree when %s", ([, inputs, manifestPatch], { expect }) => {
 		expect.assertions(1);
 
@@ -199,6 +194,21 @@ describe(prepareShadowTree, () => {
 		const tree = prepareShadowTree({ ...inputsFor(fileSystem, { roots: ["a"] }), ...inputs });
 
 		expect(tree.isIncremental).toBeFalse();
+	});
+
+	it("should keep the prior tree when the coverage universe changes", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		seedRoots(volume, ["a"]);
+		prepareAndPublish(fileSystem, { roots: ["a"] });
+
+		const tree = prepareShadowTree({
+			...inputsFor(fileSystem, { roots: ["a"] }),
+			universe: { digest: "current", includes: () => true },
+		});
+
+		expect(tree.isIncremental).toBeTrue();
 	});
 
 	it("should wipe the prior tree when a root is dropped", ({ expect }) => {

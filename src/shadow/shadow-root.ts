@@ -86,6 +86,7 @@ export function prepareShadowRoot(options: PrepareShadowRootOptions): ShadowRoot
 	}
 
 	const excluded = rootFiles?.excluded ?? NO_EXCLUSIONS;
+	removeExcludedCoverageMaps(options, excluded);
 	const { allFiles, changed: hasInstrumented } = instrumentChangedFiles({
 		...options,
 		excluded,
@@ -99,6 +100,19 @@ export function prepareShadowRoot(options: PrepareShadowRootOptions): ShadowRoot
 		files: allFiles,
 		nonInstrumentedFiles: mirror.files,
 	};
+}
+
+function removeExcludedCoverageMaps(
+	{ fileSystem, luauRoot, previousManifest }: PrepareShadowRootOptions,
+	excluded: Set<string>,
+): void {
+	for (const relativePath of excluded) {
+		const coverageMapPath =
+			previousManifest?.files[underRoot(luauRoot, relativePath)]?.coverageMapPath;
+		if (coverageMapPath !== undefined && fileSystem.existsSync(coverageMapPath)) {
+			fileSystem.rmSync(coverageMapPath);
+		}
+	}
 }
 
 function mirrorUntouchedFiles(

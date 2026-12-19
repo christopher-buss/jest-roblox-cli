@@ -99,8 +99,6 @@ export interface CoverageManifest {
 	buildId: string;
 	/** Digest of the `coverageCopyIgnorePatterns`. */
 	copyIgnoreHash?: string;
-	/** Digest of the instrument universe; absent when nothing was narrowed. */
-	coverageUniverseHash?: string | undefined;
 	/** Instrumented files by key. */
 	files: Record<string, InstrumentedFileRecord>;
 	/** ISO timestamp of the write. */
@@ -166,7 +164,6 @@ const nonInstrumentedRecordSchema = type.declare<NonInstrumentedFileRecord>().ty
 export const manifestSchema: type<CoverageManifest> = type.declare<CoverageManifest>().type({
 	"buildId": "string",
 	"copyIgnoreHash?": "string",
-	"coverageUniverseHash?": "string | undefined",
 	"files": type({ "[string]": instrumentedFileRecordSchema }),
 	"generatedAt": "string",
 	"instrumenterVersion": "number",

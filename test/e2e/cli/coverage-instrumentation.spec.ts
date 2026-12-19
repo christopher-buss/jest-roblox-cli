@@ -69,6 +69,14 @@ const authoredMapSchema = type({
 type RawFile = typeof rawFileSchema.infer;
 type CoverageMap = typeof coverageMapSchema.infer;
 type Report = typeof reportSchema.infer;
+type Compiler = (typeof COMPILERS)[number];
+
+interface AuthoredBuild {
+	names?: ReadonlyArray<string>;
+	origin?: "generated" | "native";
+}
+
+const COMPILERS = ["sloptor", "roblox-ts"] as const;
 
 const ATTEMPT = `local function attempt(name, ...)
 	local results = table.pack(pcall(M[name], ...))
@@ -369,6 +377,50 @@ test("total", function()
 	M.total({ 5 })
 end)`;
 
+const GETTER_CALLS = `local function observe(name, ...)
+	local reads, calls, writes = 0, 0, {}
+	local values = { ... }
+	local holder = setmetatable({}, {
+		__index = function()
+			reads += 1
+			return values[reads]
+		end,
+		__newindex = function(_, _, value)
+			table.insert(writes, tostring(value))
+		end,
+	})
+	M[name](holder, "key", function()
+		calls += 1
+		return 11
+	end)
+	print(name .. ": reads " .. reads .. " calls " .. calls .. " writes " .. table.concat(writes, ","))
+end
+`;
+
+const LOGICAL_GETTER_CALLS = `${GETTER_CALLS}
+observe("andAssign", 7, false)
+observe("orAssign", 7, false)
+`;
+
+const NULLISH_GETTER_CALLS = `${GETTER_CALLS}
+observe("nullishAssign", 7, nil)
+observe("nullishAssign", false, nil)
+observe("nullishAssign", nil, 7)
+`;
+
+const LOGICAL_GETTER_SOURCE_EVENTS = [
+	"andAssign: reads 1 calls 1 writes 11",
+	"orAssign: reads 1 calls 0 writes ",
+];
+
+const MIDDLE_DEFAULT_CALLS = `local calls = 0
+local result = M.middle("c", function()
+	calls += 1
+	return "c"
+end)
+print("middle: " .. tostring(result) .. " label calls " .. calls)
+`;
+
 const MATH_TS = "export function add(a: number, b: number): number {\n\treturn a + b;\n}\n";
 const MATH_LUAU = "local function add(a, b)\n\treturn a + b\nend\nreturn {\n\tadd = add,\n}\n";
 const MATH_CALLS = "print(M.add(1, 2), M.add(3, 4), M.add(5, 6))\n";
@@ -430,7 +482,11 @@ function writeMixedBuild(sandbox: string): void {
 	);
 }
 
-function writeAuthoredBuild(sandbox: string, compiler: string, name = "authored"): void {
+function writeAuthoredBuild(
+	sandbox: string,
+	compiler: Compiler,
+	{ names = ["authored"], origin = "generated" }: AuthoredBuild = {},
+): void {
 	function copy(from: string, to: string): string {
 		const fixture = path.join(AUTHORED_FIXTURES_PATH, from);
 		fs.copyFileSync(fixture, path.join(sandbox, to));
@@ -440,21 +496,20 @@ function writeAuthoredBuild(sandbox: string, compiler: string, name = "authored"
 	fs.rmSync(path.join(sandbox, "jest.config.luau"));
 	const coverageOwnership = {
 		complete: true,
-		files: [
-			{
-				origin: "generated",
-				path: `src/${name}.luau`,
-				sha256: copy(`${compiler}/${name}.luau`, `src/${name}.luau`),
-				source: {
-					path: `src/${name}.ts`,
-					sha256: copy(`src/${name}.ts`, `src/${name}.ts`),
-				},
-				sourceMap: {
-					path: `src/${name}.luau.map`,
-					sha256: copy(`${compiler}/${name}.luau.map`, `src/${name}.luau.map`),
-				},
-			},
-		],
+		files: names.map((name) => {
+			const luau = copy(`${compiler}/${name}.luau`, `src/${name}.luau`);
+			const sourceMap = copy(`${compiler}/${name}.luau.map`, `src/${name}.luau.map`);
+			const source = copy(`src/${name}.ts`, `src/${name}.ts`);
+			return origin === "native"
+				? { origin, path: `src/${name}.luau` }
+				: {
+						origin,
+						path: `src/${name}.luau`,
+						sha256: luau,
+						source: { path: `src/${name}.ts`, sha256: source },
+						sourceMap: { path: `src/${name}.luau.map`, sha256: sourceMap },
+					};
+		}),
 	};
 	fs.writeFileSync(
 		path.join(sandbox, "jest.config.json"),
@@ -640,17 +695,30 @@ function reportEntry(report: Report, name: string): Report[string] {
 	return match[1];
 }
 
-async function runCoverageCliAsync(sandbox: string, jestOutput: string): Promise<void> {
+async function startCoverageCliAsync(
+	sandbox: string,
+	jestOutput: string,
+): Promise<Awaited<ReturnType<typeof runCliAsync>>> {
 	const server = await startFakeOpenCloudServerAsync([{ jestOutput }]);
-	const result = await runCliAsync(
-		["--coverage", "--backend", "open-cloud", "--coverageReporters", "json"],
-		{
-			cwd: sandbox,
-			env: createOpenCloudEnvironment(server.baseUrl),
-			timeoutMs: RUN_TIMEOUT_MS,
-		},
-	);
+	return runCliAsync(["--coverage", "--backend", "open-cloud", "--coverageReporters", "json"], {
+		cwd: sandbox,
+		env: createOpenCloudEnvironment(server.baseUrl),
+		timeoutMs: RUN_TIMEOUT_MS,
+	});
+}
+
+async function runCoverageCliAsync(sandbox: string, jestOutput: string): Promise<void> {
+	const result = await startCoverageCliAsync(sandbox, jestOutput);
 	assert(result.exitCode === 0, `stderr: ${result.stderr}\nstdout: ${result.stdout}`);
+}
+
+async function refusedCoverageAsync(sandbox: string): Promise<Array<string>> {
+	const result = await startCoverageCliAsync(sandbox, buildPassingJestOutput());
+	assert(result.exitCode !== 0, `stdout: ${result.stdout}`);
+	return `${result.stderr}\n${result.stdout}`
+		.split(/\r?\n/u)
+		.map((line) => line.trim())
+		.filter((line) => /^src\/\S+\.ts:\d+:\d+ /u.test(line));
 }
 
 function attributionProgram(twin: string, tests: string): string {
@@ -978,7 +1046,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 		3 * RUN_TIMEOUT_MS + 5000,
 	);
 
-	it.for(["sloptor", "roblox-ts"] as const)(
+	it.for(COMPILERS)(
 		"should count each authored statement and function of %s output once per entry",
 		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
 		async (compiler, { expect, task }) => {
@@ -1038,14 +1106,14 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 		},
 	);
 
-	it.for(["sloptor", "roblox-ts"] as const)(
+	it.for(COMPILERS)(
 		"should count each authored decision of %s output at the arm that runs",
 		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
 		async (compiler, { expect, task }) => {
 			expect.assertions(8);
 
 			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
-			writeAuthoredBuild(sandbox, compiler, "branches");
+			writeAuthoredBuild(sandbox, compiler, { names: ["branches"] });
 			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
 			const lute = { directory: sandbox, timeout: task.timeout };
 			const twin = readTwin(sandbox, "branches.luau");
@@ -1099,14 +1167,14 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 		},
 	);
 
-	it.for(["sloptor", "roblox-ts"] as const)(
+	it.for(COMPILERS)(
 		"should drop the ignored items of %s output and keep its behaviour",
 		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
 		async (compiler, { expect, task }) => {
 			expect.assertions(4);
 
 			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
-			writeAuthoredBuild(sandbox, compiler, "ignored");
+			writeAuthoredBuild(sandbox, compiler, { names: ["ignored"] });
 			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
 			const lute = { directory: sandbox, timeout: task.timeout };
 			const twin = readTwin(sandbox, "ignored.luau");
@@ -1138,5 +1206,115 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 				countsByLabel(readAuthoredLabels(sandbox, "ignored").statements, hits.s),
 			).toStrictEqual({ "if (value > 1) {": 3, "return skipped;": 1 });
 		},
+	);
+
+	it.for(COMPILERS)(
+		"should keep the reversed getter choice of %s output in the native twin and refuse it as authored",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(4);
+
+			const native = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(native, compiler, { names: ["getter"], origin: "native" });
+			await runCoverageCliAsync(native, buildPassingJestOutput());
+			const lute = { directory: native, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(AUTHORED_FIXTURES_PATH, compiler, "getter.luau"),
+				"utf-8",
+			);
+			const clean = runModule(source, LOGICAL_GETTER_CALLS, lute);
+			const generated = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(generated, compiler, { names: ["getter"] });
+
+			expect(clean).toStrictEqual([
+				"andAssign: reads 2 calls 0 writes 7",
+				"orAssign: reads 2 calls 1 writes 11",
+			]);
+			expect(clean).not.toStrictEqual(LOGICAL_GETTER_SOURCE_EVENTS);
+			expect(
+				runModule(readTwin(native, "getter.luau"), LOGICAL_GETTER_CALLS, lute),
+			).toStrictEqual(clean);
+			await expect(refusedCoverageAsync(generated)).resolves.toStrictEqual([
+				"src/getter.ts:2:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
+				"src/getter.ts:6:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
+			]);
+		},
+	);
+
+	it.for(COMPILERS)(
+		"should count indexed nullish assignment of %s output like its source",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(4);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, compiler, { names: ["nullish-getter"] });
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(AUTHORED_FIXTURES_PATH, compiler, "nullish-getter.luau"),
+				"utf-8",
+			);
+			const twin = readTwin(sandbox, "nullish-getter.luau");
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, NULLISH_GETTER_CALLS), lute),
+			);
+			const hits = snapshots.at(-1)!;
+			const report = await reportThroughCliAsync(sandbox, { [readFileKey(twin)]: hits });
+
+			expect(runModule(source, NULLISH_GETTER_CALLS, lute)).toStrictEqual([
+				"nullishAssign: reads 1 calls 0 writes ",
+				"nullishAssign: reads 1 calls 0 writes ",
+				"nullishAssign: reads 1 calls 1 writes 11",
+			]);
+			expect(output).toStrictEqual(runModule(source, NULLISH_GETTER_CALLS, lute));
+			expect(armCountsByDecision(sandbox, hits, "nullish-getter")).toStrictEqual([
+				"AssignmentExpression@2 2,1",
+			]);
+			expect(reportEntry(report, "nullish-getter.ts")).toMatchObject({
+				b: { 0: [2, 1] },
+				s: { 0: 3 },
+			});
+		},
+	);
+
+	it(
+		"should refuse only the fork's output for a case it drops after a middle default",
+		async ({ expect, task }) => {
+			expect.assertions(1);
+
+			const lute = {
+				directory: createFixtureSandbox(LUAU_FIXTURE_PATH),
+				timeout: task.timeout,
+			};
+			const outcomes = await Promise.all(
+				COMPILERS.map(async (compiler) => {
+					const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+					writeAuthoredBuild(sandbox, compiler, { names: ["rejected"] });
+					const source = fs.readFileSync(
+						path.join(AUTHORED_FIXTURES_PATH, compiler, "rejected.luau"),
+						"utf-8",
+					);
+					const refused = await refusedCoverageAsync(sandbox);
+					return {
+						compiler,
+						middle: runModule(source, MIDDLE_DEFAULT_CALLS, lute),
+						switchCases: refused.filter((line) => line.includes("SwitchCase")),
+					};
+				}),
+			);
+
+			expect(outcomes).toStrictEqual([
+				{ compiler: "sloptor", middle: ["middle: 20 label calls 1"], switchCases: [] },
+				{
+					compiler: "roblox-ts",
+					middle: ["middle: 30 label calls 0"],
+					switchCases: [
+						"src/rejected.ts:9:8 SwitchCase: no emitted Luau comparison selects this case",
+					],
+				},
+			]);
+		},
+		2 * RUN_TIMEOUT_MS + 5000,
 	);
 });

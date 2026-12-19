@@ -206,6 +206,20 @@ describe(linkAuthoredSites, () => {
 		]);
 	});
 
+	it.for(COMPILERS)(
+		"should reject the indexed logical assignments %s lowers to two reads and keep indexed ??=",
+		(compiler, { expect }) => {
+			expect.assertions(2);
+
+			const { getter, nullishGetter } = AUTHORED_FIXTURES[compiler];
+			const reread =
+				"AssignmentExpression: the emitted Luau reads the target again and stores on both paths";
+
+			expect(issuesOf(getter)).toStrictEqual([`2:14 ${reread}`, `6:14 ${reread}`]);
+			expect(issuesOf(nullishGetter)).toStrictEqual([]);
+		},
+	);
+
 	it("should count a Sloptor default written before a later case where it is selected", ({
 		expect,
 	}) => {

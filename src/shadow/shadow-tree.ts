@@ -101,7 +101,6 @@ export function createCoverageManifest(
 	return {
 		buildId,
 		copyIgnoreHash: tree.copyIgnoreHash,
-		coverageUniverseHash: tree.universe?.digest,
 		files: tree.files,
 		generatedAt: generatedAt.toISOString(),
 		instrumenterVersion: INSTRUMENTER_VERSION,
@@ -149,22 +148,17 @@ function hasDroppedLuauRoot(previous: Array<string>, current: Array<string>): bo
 
 function canReuseCoverageManifest(
 	previousManifest: CoverageManifest | undefined,
-	{
-		copyIgnoreHash,
-		coverageCache,
-		universe,
-	}: { copyIgnoreHash: string; coverageCache: boolean; universe: InstrumentUniverse | undefined },
+	{ copyIgnoreHash, coverageCache }: { copyIgnoreHash: string; coverageCache: boolean },
 ): previousManifest is CoverageManifest {
 	return (
 		coverageCache &&
 		previousManifest?.instrumenterVersion === INSTRUMENTER_VERSION &&
-		previousManifest.copyIgnoreHash === copyIgnoreHash &&
-		previousManifest.coverageUniverseHash === universe?.digest
+		previousManifest.copyIgnoreHash === copyIgnoreHash
 	);
 }
 
 function decideReuse(
-	{ fileSystem, manifestLabel, manifestPath, settings, shadowRoot, universe }: ShadowTreeInputs,
+	{ fileSystem, manifestLabel, manifestPath, settings, shadowRoot }: ShadowTreeInputs,
 	{ copyIgnoreHash, luauRoots }: { copyIgnoreHash: string; luauRoots: Array<PosixRoot> },
 ): Pick<ShadowTree, "isIncremental" | "previousManifest"> {
 	const previousManifest = loadPriorManifest({ fileSystem, label: manifestLabel, manifestPath });
@@ -174,7 +168,6 @@ function decideReuse(
 		canReuseCoverageManifest(previousManifest, {
 			copyIgnoreHash,
 			coverageCache: settings.coverageCache,
-			universe,
 		}) && !hasDroppedLuauRoot(previousManifest.luauRoots, luauRoots);
 
 	if (!isIncremental && fileSystem.existsSync(shadowRoot)) {

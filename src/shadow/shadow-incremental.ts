@@ -28,7 +28,13 @@ export function computeIncrementalState(
 	{ fileSystem, isCopyIgnored, luauRoot, origins, previousManifest }: IncrementalStateInputs,
 	rootFiles: RootFiles | undefined,
 ): IncrementalState {
-	const skipFiles = computeSkipFiles({ fileSystem, luauRoot, origins, previousManifest });
+	const skipFiles = computeSkipFiles({
+		excluded: rootFiles?.excluded,
+		fileSystem,
+		luauRoot,
+		origins,
+		previousManifest,
+	});
 	const previousCount = countPreviousFilesForRoot(luauRoot, previousManifest);
 	const hasChanged = skipFiles.size !== previousCount;
 
@@ -47,11 +53,13 @@ function instrumentationOf(origin: FileOrigin | undefined): string | undefined {
 }
 
 function computeSkipFiles({
+	excluded,
 	fileSystem,
 	luauRoot,
 	origins,
 	previousManifest,
 }: {
+	excluded: ReadonlySet<string> | undefined;
 	fileSystem: FileSystem;
 	luauRoot: PosixRoot;
 	origins: FileOriginResolver | undefined;
@@ -61,7 +69,7 @@ function computeSkipFiles({
 
 	for (const [fileKey, record] of Object.entries(previousManifest.files)) {
 		const relativePath = relativeToRoot(luauRoot, fileKey);
-		if (relativePath === undefined) {
+		if (relativePath === undefined || excluded?.has(relativePath) === true) {
 			continue;
 		}
 

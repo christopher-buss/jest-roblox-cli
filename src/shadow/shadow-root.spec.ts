@@ -149,6 +149,38 @@ describe(prepareShadowRoot, () => {
 		expect(writes).not.toHaveBeenCalled();
 	});
 
+	it("should mirror only the twin a narrower universe leaves out", ({ expect }) => {
+		expect.assertions(4);
+
+		const { fileSystem, volume } = createMemoryFileSystem({
+			"kept.luau": "local kept = 1\n",
+			"left.luau": "local left = 2\n",
+		});
+		const options = {
+			fileSystem,
+			isCopyIgnored: copyIgnoreMatcher([]),
+			luauRoot: posixRoot("."),
+			shadowDir: "/shadow",
+		};
+		const first = prepareShadowRoot({ ...options, useIncremental: false });
+		const leftMap = first.files["left.luau"]!.coverageMapPath;
+		const writes = vi.spyOn(fileSystem, "writeFileSync");
+
+		const second = prepareShadowRoot({
+			...options,
+			previousManifest: manifestFrom(first),
+			universe: { digest: "narrow", includes: (luauPath) => luauPath === "kept.luau" },
+			useIncremental: true,
+		});
+
+		expect(Object.keys(second.files)).toStrictEqual(["kept.luau"]);
+		expect(volume.readFileSync("/shadow/left.luau", "utf-8")).toBe("local left = 2\n");
+		expect(volume.existsSync(leftMap)).toBeFalse();
+		expect(writes.mock.calls.map(([filePath]) => String(filePath))).toStrictEqual([
+			"/shadow/left.luau",
+		]);
+	});
+
 	it("should carry cached records forward when a new source appears without a universe", ({
 		expect,
 	}) => {

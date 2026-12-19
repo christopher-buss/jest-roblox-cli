@@ -25,7 +25,7 @@ import type { FileOriginResolver } from "./file-origin.ts";
 import { insertProbes } from "./probe-inserter.ts";
 import { clearDirectoryAtFilePath, createShadowDirectory } from "./shadow-entry.ts";
 
-export const INSTRUMENTER_VERSION = 9;
+export const INSTRUMENTER_VERSION = 10;
 
 const LUAU_EXTENSION = /\.luau?$/;
 

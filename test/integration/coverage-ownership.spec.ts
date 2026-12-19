@@ -185,7 +185,6 @@ function startRun(
 		seams: {
 			...seams,
 			childProcess: fake.childProcess,
-			mapCoverage: (options) => seams.mapCoverage({ ...options, fileSystem }),
 			tsconfigReader: () => null,
 		},
 	});

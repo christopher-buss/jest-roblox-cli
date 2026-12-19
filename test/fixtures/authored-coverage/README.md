@@ -4,12 +4,15 @@
 source maps each compiler builds from them, unedited. Tests compare the authored
 items and counts against these outputs, so rebuild them only with the versions
 below. The two compilers lower `switch` and some call wrapping differently, and
-`@isentinel/roblox-ts` drops the cases after the middle `default` of
-`rejected.ts`. Their source maps differ.
+their source maps differ. `roblox-ts/` is the output of the original fork and
+stays as a regression fixture. `rejected.ts`, `getter.ts` and
+`nullish-getter.ts` hold the sources that the
+[coverage reference](../../../skills/jest-roblox-cli/references/coverage.md#file-ownership)
+lists as refused, and the indexed `??=` that both compilers accept.
 
-| Folder       | Compiler                       |
-| ------------ | ------------------------------ |
-| `sloptor/`   | Sloptor `3.0.0-beta.5`         |
+| Folder       | Compiler                        |
+| ------------ | ------------------------------- |
+| `sloptor/`   | Sloptor `3.0.0-beta.5`          |
 | `roblox-ts/` | `@isentinel/roblox-ts` `4.0.12` |
 
 To rebuild, copy `src/` into a roblox-ts project with source maps enabled,

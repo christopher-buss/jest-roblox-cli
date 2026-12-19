@@ -323,7 +323,7 @@ describe(prepareWorkspaceCoverage, () => {
 	])(
 		"should narrow instrumentation to collectCoverageFrom anchored at $anchor",
 		async ({ glob, rootDir }, { expect }) => {
-			expect.assertions(2);
+			expect.assertions(1);
 
 			const { fileSystem, volume } = createMemoryFileSystem();
 			seedPackage(volume, { packageDirectory: FOO_DIR });
@@ -347,7 +347,6 @@ describe(prepareWorkspaceCoverage, () => {
 			expect(Object.keys(result[0]!.manifest.files)).toStrictEqual([
 				posixPath(path.join(FOO_DIR, "out/init.luau")),
 			]);
-			expect(result[0]!.manifest.coverageUniverseHash).toMatch(/^[a-f0-9]{64}$/);
 		},
 	);
 
@@ -382,7 +381,7 @@ describe(prepareWorkspaceCoverage, () => {
 	it("should instrument the whole package with explicitly unrestricted coverage", async ({
 		expect,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(1);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		seedPackage(volume, { packageDirectory: FOO_DIR });
@@ -392,7 +391,6 @@ describe(prepareWorkspaceCoverage, () => {
 		expect(Object.keys(result[0]!.manifest.files)).toStrictEqual([
 			posixPath(path.join(FOO_DIR, "out/init.luau")),
 		]);
-		expect(result[0]!.manifest.coverageUniverseHash).toBeUndefined();
 	});
 
 	it("should return per-package coverage roots whose luauRoot is package-relative and shadowDir is absolute", async ({
@@ -578,14 +576,14 @@ describe(prepareWorkspaceCoverage, () => {
 		expect(volume.readFileSync(`${FOO_SHADOW}/out/init.luau`, "utf8")).toContain("__cov");
 	});
 
-	it("should discard a manifest whose coverage universe no longer matches", async ({
+	it("should instrument a missing twin again when the coverage universe changes", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		seedCachedOut(volume, {
-			manifest: cachedOutManifest({ coverageUniverseHash: "a-different-universe" }),
+			manifest: cachedOutManifest({}),
 			shadowOutputs: false,
 		});
 

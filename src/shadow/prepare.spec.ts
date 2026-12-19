@@ -1403,7 +1403,7 @@ describe(prepareCoverageAsync, () => {
 		it("should instrument the whole root with explicitly unrestricted coverage", async ({
 			expect,
 		}) => {
-			expect.assertions(2);
+			expect.assertions(1);
 
 			const { childProcess, fileSystem } = await seedTwoFilesAsync();
 
@@ -1416,13 +1416,12 @@ describe(prepareCoverageAsync, () => {
 			expect(Object.keys(result.manifest.files).sort()).toStrictEqual(
 				[COVERED_FILE, UNCOVERED_FILE].sort(),
 			);
-			expect(result.manifest.coverageUniverseHash).toBeUndefined();
 		});
 
 		it("should instrument by the caller's universe in place of the coverage globs", async ({
 			expect,
 		}) => {
-			expect.assertions(2);
+			expect.assertions(1);
 
 			const { childProcess, fileSystem } = await seedTwoFilesAsync();
 
@@ -1437,21 +1436,6 @@ describe(prepareCoverageAsync, () => {
 			});
 
 			expect(Object.keys(result.manifest.files)).toStrictEqual([UNCOVERED_FILE]);
-			expect(result.manifest.coverageUniverseHash).toBe("caller-universe");
-		});
-
-		it("should record the universe digest in the manifest", async ({ expect }) => {
-			expect.assertions(1);
-
-			const { childProcess, fileSystem } = await seedTwoFilesAsync();
-
-			const result = await prepareCoverageAsync(narrowedConfig(), {
-				childProcess,
-				fileSystem,
-				tsconfigReader: noTsconfig,
-			});
-
-			expect(result.manifest.coverageUniverseHash).toMatch(/^[a-f0-9]{64}$/);
 		});
 
 		it("should rebuild cold when the coverage globs changed since the last run", async ({
@@ -1465,7 +1449,6 @@ describe(prepareCoverageAsync, () => {
 				".jest-roblox/coverage/coverage-manifest.json",
 				JSON.stringify({
 					buildId: "prev-build-id",
-					coverageUniverseHash: "a-different-universe",
 					files: {},
 					generatedAt: isoNow(),
 					instrumenterVersion: INSTRUMENTER_VERSION,

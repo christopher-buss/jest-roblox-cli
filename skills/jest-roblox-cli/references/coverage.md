@@ -100,10 +100,10 @@ Paths anchor on `rootDir`. Workspace mode applies the same rule per package; see
 > passes `coverageThreshold` vacuously: there is no file to fall short. Check
 > the report lists the files you expect before trusting a threshold.
 
-Changing either set of globs, or the `rootDir` they anchor to, invalidates the
-incremental coverage cache: the shadow directory still holds probed copies of
-files the new universe excludes, and no source hash would notice.
-`--no-coverage-cache` forces a clean re-instrumentation.
+Changing either set of globs, or the `rootDir` they anchor to, instruments the
+files that enter the universe and copies the files that leave it verbatim; the
+other files keep their cached copies. `--no-coverage-cache` forces a clean
+re-instrumentation.
 
 ## File ownership
 
@@ -144,9 +144,10 @@ when the build wrote it.
   synthetic constructor, is not counted. The source decides whether
   `collectCoverageFrom` selects the file.
 - The branches of a `generated` file are the decisions of its TypeScript source:
-  `if`, `?:`, each operand of `&&`, `||` and `??`, `?.`, `&&=`, `||=` and `??=`
-  on a local, a default parameter, and each `case` and `default` of a `switch`.
-  An arm counts once each time it runs. A check the compiler adds has no arm.
+  `if`, `?:`, each operand of `&&`, `||` and `??`, `?.`, `&&=` and `||=` on a
+  local, `??=` on a local, a field or an index by a local key, a default
+  parameter, and each `case` and `default` of a `switch`. An arm counts once
+  each time it runs. A check the compiler adds has no arm.
 - In a `generated` file, `// cov ignore next`, `// cov ignore if` and
   `// cov ignore else` in the TypeScript remove the decision or the arm at its
   source position.
@@ -165,13 +166,19 @@ ignores them. From `runJestRobloxAsync`, the failure is a
 declaration and the run instruments again only the files whose entry changed.
 
 The run also fails before upload when the compiled Luau gives no single place to
-count a TypeScript statement, function or branch arm. Examples are a declaration
-the compiler erases (`const [] = [];`), `h.f &&= g()` on a member (the Luau
-reads `h.f` again and stores on both paths), and, from `@isentinel/roblox-ts`, a
-`case` written after `default`. The message names each item as
-`file:line:column Construct: reason`, with the file relative to `rootDir`. From
-`runJestRobloxAsync`, the failure is an `AuthoredCoverageError` whose `issues`
-list each item. Change the code, or put `// cov ignore next` above the item.
+count a TypeScript statement, function or branch arm. The message names each
+item as `file:line:column Construct: reason`, with the file relative to
+`rootDir`. From `runJestRobloxAsync`, the failure is an `AuthoredCoverageError`
+whose `issues` list each item. Change the code, or put `// cov ignore next`
+above the item.
+
+These sources fail on both Sloptor and `@isentinel/roblox-ts`, unless noted:
+
+| Source                                                                             | Why                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `const [] = [];`                                                                   | The compiler erases it.                                                                                                                                                                                                         |
+| `h.f &&= g();`, `h.f \|\|= g();`, `h[k] &&= g();`, `h[k] \|\|= g();`               | The Luau reads the target twice and stores on both paths. A getter that returns `7` and then `false` makes `&&=` keep `7` without calling `g`, and `\|\|=` call `g`. TypeScript reads once: `&&=` calls `g`, `\|\|=` keeps `7`. |
+| `switch (v) { case "a": return 10; default: return 30; case label(): return 20; }` | Only `@isentinel/roblox-ts`: it drops the cases after `default`, so `v = "c"` with `label()` returning `"c"` returns `30` and never calls `label`.                                                                              |
 
 ## Ignoring code inline
 

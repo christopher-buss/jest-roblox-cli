@@ -140,6 +140,12 @@ function nameOf(expression: AstExpr): string | undefined {
 		return receiver === undefined ? undefined : `${receiver}.${inner.index}`;
 	}
 
+	if (inner.type === "AstExprIndexExpr") {
+		const receiver = nameOf(inner.expr);
+		const key = localName(inner.index);
+		return receiver === undefined || key === undefined ? undefined : `${receiver}[${key}]`;
+	}
+
 	return undefined;
 }
 
