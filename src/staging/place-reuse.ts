@@ -87,7 +87,7 @@ function manifestLines(manifests: Array<CoverageManifest>): Array<string> {
 			return [
 				`v\0${String(manifest.instrumenterVersion)}\0${shadowDirectory}`,
 				...Object.entries(manifest.files).map(([key, record]) => {
-					return `f\0${key}\0${record.sourceHash}`;
+					return `f\0${key}\0${record.sourceHash}\0${JSON.stringify(record.origin ?? null)}`;
 				}),
 				...Object.entries(manifest.nonInstrumentedFiles).map(([key, record]) => {
 					return `n\0${key}\0${record.sourceHash}`;

@@ -1,8 +1,20 @@
 import { describe, expectTypeOf, it } from "vitest";
 
-import type { Config, ConfigInput, ResolvedConfig } from "./index.ts";
+import {
+	type BuildFileEvidence,
+	type Config,
+	type ConfigInput,
+	type CoverageFileOwnership,
+	type CoverageOwnership,
+	type CoverageOwnershipError,
+	defineConfig,
+	defineProject,
+	type GeneratedFileOwnership,
+	type NativeFileOwnership,
+	type OwnershipIssue,
+	type ResolvedConfig,
+} from "./index.ts";
 import * as source from "./index.ts";
-import { defineConfig, defineProject } from "./index.ts";
 
 describe("package root entry types", () => {
 	it("should type a config file's default export through defineConfig", () => {
@@ -13,6 +25,26 @@ describe("package root entry types", () => {
 	it("should resolve the user's place file to a required one", () => {
 		expectTypeOf<Config["placeFile"]>().toExtend<string | undefined>();
 		expectTypeOf<ResolvedConfig["placeFile"]>().toBeString();
+	});
+
+	it("should take a coverage ownership declaration under test", () => {
+		expectTypeOf<NonNullable<Config["test"]>["coverageOwnership"]>().toEqualTypeOf<
+			CoverageOwnership | undefined
+		>();
+		expectTypeOf<CoverageFileOwnership>().toEqualTypeOf<
+			GeneratedFileOwnership | NativeFileOwnership
+		>();
+		expectTypeOf<GeneratedFileOwnership["sourceMap"]>().toEqualTypeOf<BuildFileEvidence>();
+		expectTypeOf<CoverageOwnership["issues"]>().toEqualTypeOf<
+			Array<OwnershipIssue> | undefined
+		>();
+	});
+
+	it("should name each file a coverage ownership rejection holds", () => {
+		expectTypeOf<CoverageOwnershipError>().toExtend<Error>();
+		expectTypeOf<CoverageOwnershipError["issues"]>().toEqualTypeOf<
+			ReadonlyArray<OwnershipIssue>
+		>();
 	});
 
 	it("should expose defineProject for per-project config files", () => {

@@ -7,9 +7,11 @@ describe(pickCoverageSettings, () => {
 	it("should carry the resolved values, defaults included", ({ expect }) => {
 		expect.assertions(1);
 
+		const coverageOwnership = { complete: true, files: [] };
 		const config = createResolvedConfig({
 			collectCoverageFrom: ["src/**"],
 			coverageCache: false,
+			coverageOwnership,
 			rootDir: "/repo/pkg",
 		});
 
@@ -17,6 +19,7 @@ describe(pickCoverageSettings, () => {
 			collectCoverageFrom: ["src/**"],
 			coverageCache: false,
 			coverageCopyIgnorePatterns: config.coverageCopyIgnorePatterns,
+			coverageOwnership: { complete: true, files: [] },
 			coveragePathIgnorePatterns: config.coveragePathIgnorePatterns,
 			rootDir: "/repo/pkg",
 		});

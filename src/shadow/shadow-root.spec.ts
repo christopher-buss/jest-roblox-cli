@@ -5,7 +5,7 @@ import { describe, it, vi } from "vitest";
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
-import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import type { CoverageManifest, FileOrigin } from "../coverage-data/manifest/manifest.ts";
 import { prepareShadowRoot } from "./shadow-root.ts";
 
 function manifestFrom(result: ReturnType<typeof prepareShadowRoot>): CoverageManifest {
@@ -63,6 +63,84 @@ describe(prepareShadowRoot, () => {
 		expect(Object.keys(result.files)).toStrictEqual(["init.luau"]);
 		expect(Object.keys(result.nonInstrumentedFiles)).toStrictEqual(["init.spec.luau"]);
 		expect(result.changed).toBeTrue();
+	});
+
+	it("should record each declared origin and point a generated file at its declared map", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { fileSystem } = createMemoryFileSystem({
+			"generated.luau": "local x = 1\n",
+			"native.luau": "local y = 2\n",
+			"undeclared.luau": "local z = 3\n",
+		});
+		const generated = {
+			kind: "generated",
+			sourceHash: "1",
+			sourceMapHash: "2",
+			sourceMapPath: "maps/generated.map",
+			sourcePath: "src/generated.ts",
+		} satisfies FileOrigin;
+		const declared = new Map<string, FileOrigin>([
+			["generated.luau", generated],
+			["native.luau", { kind: "native" }],
+		]);
+
+		const { files } = prepareShadowRoot({
+			fileSystem,
+			isCopyIgnored: copyIgnoreMatcher([]),
+			luauRoot: posixRoot("."),
+			origins: {
+				originOf: (luauPath) => declared.get(luauPath),
+				relativePath: (luauPath) => luauPath,
+			},
+			shadowDir: "/shadow",
+			useIncremental: false,
+		});
+
+		expect(files["generated.luau"]).toMatchObject({
+			origin: generated,
+			sourceMapPath: "maps/generated.map",
+		});
+		expect(files["native.luau"]).toMatchObject({
+			origin: { kind: "native" },
+			sourceMapPath: "native.luau.map",
+		});
+		expect(files["undeclared.luau"]).not.toHaveProperty("origin");
+	});
+
+	it("should carry a native twin forward, without its origin, when the declaration goes away", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { fileSystem } = createMemoryFileSystem({ "native.luau": "local y = 2\n" });
+		const options = {
+			fileSystem,
+			isCopyIgnored: copyIgnoreMatcher([]),
+			luauRoot: posixRoot("."),
+			shadowDir: "/shadow",
+		};
+		const first = prepareShadowRoot({
+			...options,
+			origins: {
+				originOf: () => ({ kind: "native" }),
+				relativePath: (luauPath) => luauPath,
+			},
+			useIncremental: false,
+		});
+		const writes = vi.spyOn(fileSystem, "writeFileSync");
+
+		const second = prepareShadowRoot({
+			...options,
+			previousManifest: manifestFrom(first),
+			useIncremental: true,
+		});
+
+		expect(first.files["native.luau"]).toHaveProperty("origin", { kind: "native" });
+		expect(second.files["native.luau"]).not.toHaveProperty("origin");
+		expect(writes).not.toHaveBeenCalled();
 	});
 
 	it("should carry cached records forward when a new source appears without a universe", ({

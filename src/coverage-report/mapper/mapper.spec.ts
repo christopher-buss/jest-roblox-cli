@@ -3,10 +3,10 @@ import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import { describe, it, type TestContext } from "vitest";
 
+import { buildSourceMap } from "#test/helpers/source-map.ts";
 import type { CoverageMapFile, FileLocation } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import { createCoverageMap, span } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
-import { buildSourceMap } from "#test/helpers/unit/source-map.ts";
 import type { CoverageManifest } from "../../coverage-data/manifest/manifest.ts";
 import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
@@ -174,6 +174,80 @@ function mapPlayerBranch({
 }
 
 describe(mapCoverageToTypeScript, () => {
+	describe("with a declared origin", () => {
+		function mapDeclared(
+			origin: NonNullable<CoverageManifest["files"][string]["origin"]>,
+			fileSystem: FileSystem,
+		): ReturnType<typeof mapCoverageToTypeScript> {
+			const files = createManifestFiles(1);
+			return mapCoverageToTypeScript({
+				coverageData: { "shared/player.luau": { s: { "0": 2 } } },
+				fileSystem,
+				manifest: createManifest({
+					"shared/player.luau": { ...files["shared/player.luau"], origin },
+				}),
+				traceMapFactory: () => resolverFromMappings(PLAYER_LINE_5),
+			});
+		}
+
+		it("should report a native file as Luau even with a map beside it", ({ expect }) => {
+			expect.assertions(2);
+
+			const result = mapDeclared(
+				{ kind: "native" },
+				playerFs(createCoverageMap({ "0": span(5, 1, 20) })),
+			);
+
+			expect(Object.keys(result.files)).toStrictEqual(["shared/player.luau"]);
+			expect(result.files["shared/player.luau"]!.s["0"]).toBe(2);
+		});
+
+		it("should report a generated file at its declared source, however the map spells it", ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const result = mapDeclared(
+				{
+					kind: "generated",
+					sourceHash: "1",
+					sourceMapHash: "2",
+					sourceMapPath: "out/shared/player.luau.map",
+					sourcePath: "lib/shared/player.ts",
+				},
+				playerFs(createCoverageMap({ "0": span(5, 1, 20), "1": span(40, 1, 5) })),
+			);
+
+			expect(Object.keys(result.files)).toStrictEqual(["lib/shared/player.ts"]);
+			expect(Object.keys(result.files["lib/shared/player.ts"]!.statementMap)).toHaveLength(1);
+		});
+
+		it("should refuse to report a generated file whose map is gone", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = setupFs({
+				"out/shared/player.luau.cov-map.json": JSON.stringify(
+					createCoverageMap({ "0": span(5, 1, 20) }),
+				),
+			});
+
+			expect(() => {
+				return mapDeclared(
+					{
+						kind: "generated",
+						sourceHash: "1",
+						sourceMapHash: "2",
+						sourceMapPath: "out/shared/player.luau.map",
+						sourcePath: "src/shared/player.ts",
+					},
+					fileSystem,
+				);
+			}).toThrow(
+				"Source map at out/shared/player.luau.map for generated file shared/player.luau is missing",
+			);
+		});
+	});
+
 	describe("with a single mapped statement", () => {
 		it("should map Luau statement to TypeScript location", ({ expect }) => {
 			expect.assertions(4);

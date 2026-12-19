@@ -206,6 +206,38 @@ function parseSourceMap({
 	}
 }
 
+function bindDeclaredSource(
+	resolvePosition: PositionResolver,
+	origin: CoverageManifest["files"][string]["origin"],
+): PositionResolver {
+	if (origin?.kind !== "generated") {
+		return resolvePosition;
+	}
+
+	return (position) => {
+		const mapped = resolvePosition(position);
+		return mapped.source === null ? mapped : { ...mapped, source: origin.sourcePath };
+	};
+}
+
+function readRecordSourceMap(
+	record: CoverageManifest["files"][string],
+	fileSystem: FileSystem,
+): string | undefined {
+	if (record.origin?.kind === "native") {
+		return undefined;
+	}
+
+	const raw = readUnlessMissing(record.sourceMapPath, fileSystem);
+	if (raw === undefined && record.origin?.kind === "generated") {
+		throw new Error(
+			`Source map at ${record.sourceMapPath} for generated file ${record.key} is missing (re-run with \`--coverage\`)`,
+		);
+	}
+
+	return raw;
+}
+
 function loadFileResources({
 	fileSystem,
 	record,
@@ -224,15 +256,18 @@ function loadFileResources({
 		throw new CoverageMapMalformedError(record.coverageMapPath);
 	}
 
-	const sourceMapRaw = readUnlessMissing(record.sourceMapPath, fileSystem);
+	const sourceMapRaw = readRecordSourceMap(record, fileSystem);
 	const resolvePosition =
 		sourceMapRaw === undefined
 			? undefined
-			: parseSourceMap({
-					raw: sourceMapRaw,
-					sourceMapPath: record.sourceMapPath,
-					traceMapFactory,
-				});
+			: bindDeclaredSource(
+					parseSourceMap({
+						raw: sourceMapRaw,
+						sourceMapPath: record.sourceMapPath,
+						traceMapFactory,
+					}),
+					record.origin,
+				);
 
 	const sourceMapDirectory = path.posix.dirname(record.sourceMapPath);
 

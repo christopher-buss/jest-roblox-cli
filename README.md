@@ -304,7 +304,14 @@ a matching file that no test loads shows 0% and fails `coverageThreshold`. To
 leave out part of a file, put `-- cov ignore next` (`// cov ignore next` in
 TypeScript) above a statement.
 
-For `OUTPUT_SIZE_LIMIT_EXCEEDED` on Open Cloud and other details, see
+By default, a Luau file with a `.luau.map` beside it is reported at its source
+locations. When a project mixes hand-written Luau with compiled output, set
+`test.coverageOwnership` to say which files a compiler generated. A file it
+marks native keeps all its Luau branches, and the run fails when the evidence
+for a generated file is stale or missing.
+
+For the `coverageOwnership` format, `OUTPUT_SIZE_LIMIT_EXCEEDED` on Open Cloud
+and other details, see
 [coverage](skills/jest-roblox-cli/references/coverage.md).
 
 ## Workspace mode

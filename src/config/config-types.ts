@@ -35,6 +35,68 @@ export interface SnapshotFormatOptions {
 	printFunctionName?: boolean;
 }
 
+/** A file and the SHA-256 of its bytes when the build wrote it. */
+export interface BuildFileEvidence {
+	/** Path of the file, relative to `rootDir`. */
+	path: string;
+	/** Lower-case hex SHA-256 of the file's bytes. */
+	sha256: string;
+}
+
+/** A compiled Luau file that was written by hand, or copied as is. */
+export interface NativeFileOwnership {
+	/**
+	 * Native files get Luau coverage, even when a source map sits beside them.
+	 */
+	origin: "native";
+	/** Path of the Luau file, relative to `rootDir`. */
+	path: string;
+}
+
+/** A compiled Luau file that a compiler generated from one source file. */
+export interface GeneratedFileOwnership extends BuildFileEvidence {
+	/** Generated files get coverage at the locations of their source. */
+	origin: "generated";
+	/** The source file the compiler read. */
+	source: BuildFileEvidence;
+	/** The V3 source map from the Luau file to `source`. */
+	sourceMap: BuildFileEvidence;
+}
+
+/** The declared origin of one compiled Luau file. */
+export type CoverageFileOwnership = GeneratedFileOwnership | NativeFileOwnership;
+
+/** One file that `coverageOwnership` rejects, and why. */
+export interface OwnershipIssue {
+	/** The declared path, relative to `rootDir`. */
+	path: string;
+	/** Why the evidence does not hold, for example a stale hash. */
+	reason: string;
+}
+
+/**
+ * Which compiled Luau files a build generated, and from which source.
+ *
+ * A coverage run validates each selected generated file against the bytes on
+ * disk, and fails before thresholds when the evidence is stale, missing or in
+ * conflict.
+ */
+export interface CoverageOwnership {
+	/**
+	 * Whether `files` lists every generated Luau file. When `true`, an unlisted
+	 * Luau file is native. When `false`, an unlisted file keeps the coverage of
+	 * a run without this option.
+	 */
+	complete: boolean;
+	/** The declared origin of each listed file. */
+	files: Array<CoverageFileOwnership>;
+	/**
+	 * Problems the producer found in the build evidence. A coverage run fails
+	 * with them before it instruments; a run without coverage ignores them.
+	 */
+	issues?: Array<OwnershipIssue>;
+}
+
 /** A reporter label with a colour, used to tag a project's output. */
 export interface DisplayName {
 	/** The label shown in reporter output. */
@@ -167,6 +229,11 @@ export interface GlobalTestConfig extends SharedTestConfig {
 	coverageCopyIgnorePatterns?: Array<string>;
 	/** Directory coverage reports are written to. Default `"coverage"`. */
 	coverageDirectory?: string;
+	/**
+	 * The origin of each compiled Luau file. Without it, a file with a source
+	 * map beside it is reported at its source locations.
+	 */
+	coverageOwnership?: CoverageOwnership;
 	/**
 	 * Globs excluded from coverage collection.
 	 *

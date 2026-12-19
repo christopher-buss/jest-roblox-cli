@@ -124,6 +124,30 @@ describe(computePlaceInputsKeyAsync, () => {
 		expect(after).not.toBe(before);
 	});
 
+	it("should report a different key when a file's declared origin changes", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const [undeclared, native, generated] = await Promise.all(
+			[undefined, { kind: "native" }, { kind: "generated", sourceHash: "1" }].map(
+				async (origin) => {
+					return keyForAsync(fileSystem, {
+						manifests: [
+							manifest({
+								files: { "src/a.luau": fromAny({ origin, sourceHash: "aaa" }) },
+							}),
+						],
+					});
+				},
+			),
+		);
+
+		expect(native).not.toBe(undeclared);
+		expect(generated).not.toBe(native);
+	});
+
 	it("should report a different key when a non-instrumented source hash changes", async ({
 		expect,
 	}) => {

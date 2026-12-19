@@ -68,6 +68,7 @@ describe(buildWorkspaceCoveragePlan, () => {
 				collectCoverageFrom: undefined,
 				coverageCache: true,
 				coverageCopyIgnorePatterns: ["**/*.d.ts", "**/*.d.ts.map", "**/*.luau.map"],
+				coverageOwnership: undefined,
 				coveragePathIgnorePatterns: [
 					"**/*.spec.lua",
 					"**/*.spec.luau",

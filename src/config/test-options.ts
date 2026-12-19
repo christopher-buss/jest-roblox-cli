@@ -5,6 +5,7 @@ import { parseCoverageReporters } from "./option-parsers.ts";
 import type { ConfigRow, OptionRow } from "./option-row.ts";
 import { objectDefinition, rowsOf } from "./option-row.ts";
 import {
+	coverageOwnershipSchema,
 	coverageThresholdSchema,
 	displayNameSchema,
 	snapshotFormatSchema,
@@ -132,6 +133,7 @@ const GLOBAL_ONLY_OPTIONS = {
 		},
 		schema: isString,
 	},
+	coverageOwnership: { schema: coverageOwnershipSchema },
 	coveragePathIgnorePatterns: { joinsBase: true, schema: stringList },
 	coverageReporters: {
 		cli: {

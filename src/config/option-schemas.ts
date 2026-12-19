@@ -2,6 +2,7 @@ import { type, type Type } from "arktype";
 
 import { isAbsolutePath, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import type {
+	CoverageOwnership,
 	DisplayName,
 	GlobalTestConfig,
 	SnapshotFormatOptions,
@@ -29,6 +30,29 @@ export const coverageThresholdSchema: Type<NonNullable<GlobalTestConfig["coverag
 		"lines?": "number",
 		"statements?": "number",
 	});
+
+const nonEmptyString = type("string > 0");
+
+const buildFileEvidenceSchema = type({
+	"+": "reject",
+	"path": nonEmptyString,
+	"sha256": /^[\da-f]{64}$/,
+});
+
+export const coverageOwnershipSchema: Type<CoverageOwnership> = type({
+	"+": "reject",
+	"complete": "boolean",
+	"files": type({ "+": "reject", "origin": "'native'", "path": nonEmptyString })
+		.or(
+			buildFileEvidenceSchema.merge({
+				origin: "'generated'",
+				source: buildFileEvidenceSchema,
+				sourceMap: buildFileEvidenceSchema,
+			}),
+		)
+		.array(),
+	"issues?": type({ "+": "reject", "path": nonEmptyString, "reason": nonEmptyString }).array(),
+});
 
 export const displayNameSchema: Type<DisplayName | string> = type("string").or({
 	"name": "string",

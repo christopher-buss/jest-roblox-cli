@@ -11,6 +11,7 @@ import { isFileNotFound } from "../utils/file-not-found.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashString } from "../utils/hash.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import type { FileOriginResolver } from "./file-origin.ts";
 
 /** Which compiled Luau files to probe. */
 export interface InstrumentUniverse {
@@ -20,11 +21,16 @@ export interface InstrumentUniverse {
 	includes: (luauPath: string) => boolean;
 }
 
+export interface DeclaredUniverse {
+	origins: FileOriginResolver | undefined;
+	universe: InstrumentUniverse | undefined;
+}
+
 export function createInstrumentUniverse(
-	filter: CoverageUniverseFilter,
+	filter: CoverageUniverseFilter & { origins?: FileOriginResolver | undefined },
 	fileSystem: FileSystem,
 ): InstrumentUniverse | undefined {
-	const { include } = filter;
+	const { include, origins } = filter;
 	if (!hasCoverageIncludeList(include)) {
 		return undefined;
 	}
@@ -44,12 +50,25 @@ export function createInstrumentUniverse(
 				return wasDecided;
 			}
 
-			const sources = readSourcePaths(fileSystem, luauPath);
+			const sources =
+				declaredSourcePaths(origins, luauPath) ?? readSourcePaths(fileSystem, luauPath);
 			const isIncluded = sources === undefined || sources.some(isInUniverse);
 			decided.set(luauPath, isIncluded);
 			return isIncluded;
 		},
 	};
+}
+
+function declaredSourcePaths(
+	origins: FileOriginResolver | undefined,
+	luauPath: string,
+): Array<string> | undefined {
+	const origin = origins?.originOf(luauPath);
+	if (origin === undefined) {
+		return undefined;
+	}
+
+	return [origin.kind === "native" ? normalizeWindowsPath(luauPath) : origin.sourcePath];
 }
 
 function readSourcePaths(fileSystem: FileSystem, luauPath: string): Array<string> | undefined {

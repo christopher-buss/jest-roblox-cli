@@ -2,6 +2,7 @@ import type { MemoryVolume } from "@isentinel/dev-vitest-utils";
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
+import process from "node:process";
 import { describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
@@ -9,6 +10,7 @@ import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import type { FileOriginResolver } from "../instrument/file-origin.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { ShadowTreeInputs } from "./shadow-tree.ts";
@@ -112,6 +114,56 @@ describe(prepareShadowTree, () => {
 		});
 
 		expect(Object.keys(tree.files)).toStrictEqual(["out/init.luau"]);
+	});
+
+	it("should warn about each file an incomplete declaration leaves to the map beside it", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		seedRoots(volume, ["out", "lib", "shared"]);
+		volume.writeFileSync(path.join(PACKAGE_DIRECTORY, "out", "init.luau.map"), "{}");
+		volume.writeFileSync(path.join(PACKAGE_DIRECTORY, "shared", "init.luau.map"), "{}");
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const origins = {
+			originOf: () => {},
+			relativePath: (luauPath) => path.posix.relative(posixPath(PACKAGE_DIRECTORY), luauPath),
+		} satisfies FileOriginResolver;
+
+		prepareShadowTree({
+			...inputsFor(fileSystem, { roots: ["lib", "shared", "out"] }),
+			origins,
+		});
+
+		expect(stderr.mock.calls).toStrictEqual([
+			[
+				"Warning: coverageOwnership is incomplete; 2 file(s) it does not list are reported through the source map beside them:\n  out/init.luau\n  shared/init.luau\n",
+			],
+		]);
+	});
+
+	it("should not warn without a declaration or when the declaration names the origin", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		seedRoots(volume, ["out"]);
+		volume.writeFileSync(path.join(PACKAGE_DIRECTORY, "out", "init.luau.map"), "{}");
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const native = {
+			originOf: () => ({ kind: "native" }),
+			relativePath: (luauPath) => luauPath,
+		} satisfies FileOriginResolver;
+
+		prepareShadowTree(inputsFor(fileSystem, { roots: ["out"] }));
+		const second = createMemoryFileSystem();
+		seedRoots(second.volume, ["out"]);
+		second.volume.writeFileSync(path.join(PACKAGE_DIRECTORY, "out", "init.luau.map"), "{}");
+		prepareShadowTree({ ...inputsFor(second.fileSystem, { roots: ["out"] }), origins: native });
+
+		expect(stderr).not.toHaveBeenCalled();
 	});
 
 	it("should keep the prior tree when a root is added", ({ expect }) => {

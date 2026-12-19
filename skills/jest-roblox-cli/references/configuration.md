@@ -132,6 +132,7 @@ Put these under `test: { ... }`. They are valid only at the root `test:`.
 | `coverage`                   | Same as `collectCoverage`                                                                                           | -                                             |
 | `coverageCopyIgnorePatterns` | Globs of files that a coverage run does not copy into the place. Joins the default list                             | `**/*.d.ts`, `**/*.d.ts.map`, `**/*.luau.map` |
 | `coverageDirectory`          | Output folder                                                                                                       | `"coverage"`                                  |
+| `coverageOwnership`          | Which Luau files a compiler generated; see [coverage](coverage.md#file-ownership)                                   | -                                             |
 | `coveragePathIgnorePatterns` | Globs to exclude from coverage. Joins the default list                                                              | test files, node_modules, rbxts_include       |
 | `coverageReporters`          | Istanbul reporter list                                                                                              | `["text", "lcov"]`                            |
 | `coverageThreshold`          | Min percentages (branches, functions, lines, statements). The run fails below one                                   | -                                             |

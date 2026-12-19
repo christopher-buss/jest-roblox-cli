@@ -11,8 +11,10 @@ import {
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { writeManifest } from "../coverage-data/manifest/manifest.ts";
 import { createCopyIgnoreMatcher } from "../instrument/discover-files.ts";
+import { resolveConfiguredOrigins } from "../instrument/file-origin.ts";
 import {
 	createInstrumentUniverse,
+	type DeclaredUniverse,
 	type InstrumentUniverse,
 } from "../instrument/instrument-universe.ts";
 import { type Instrumenter, nodeInstrumenter } from "../instrument/instrumenter.ts";
@@ -160,15 +162,15 @@ function resolvePackagePaths(name: string, cacheDirectory: string): PackagePaths
 function resolvePackageUniverse(
 	coveragePackage: WorkspaceCoveragePackage,
 	fileSystem: FileSystem,
-): InstrumentUniverse | undefined {
-	return createInstrumentUniverse(
-		{
-			ignore: coveragePackage.coveragePathIgnorePatterns,
-			include: coveragePackage.collectCoverageFrom,
-			rootDir: coveragePackage.rootDir,
-		},
-		fileSystem,
-	);
+): DeclaredUniverse {
+	const settings = {
+		coverageOwnership: coveragePackage.coverageOwnership,
+		ignore: coveragePackage.coveragePathIgnorePatterns,
+		include: coveragePackage.collectCoverageFrom,
+		rootDir: coveragePackage.rootDir,
+	};
+	const origins = resolveConfiguredOrigins(settings, fileSystem);
+	return { origins, universe: createInstrumentUniverse({ ...settings, origins }, fileSystem) };
 }
 
 function narrowPackage(
@@ -214,13 +216,14 @@ function prepareForPackage({
 }: PreparePackageOptions): WorkspacePackageCoverage {
 	const paths = resolvePackagePaths(coveragePackage.name, cacheDirectory);
 	const { manifestPath } = paths;
-	const universe = resolvePackageUniverse(coveragePackage, fileSystem);
+	const { origins, universe } = resolvePackageUniverse(coveragePackage, fileSystem);
 	const shadow = prepareShadowTree({
 		fileSystem,
 		instrumenter,
 		manifestLabel: "Workspace coverage manifest",
 		manifestPath,
 		narrowed: narrowPackage(coveragePackage, { fileSystem, tsconfigReader, universe }),
+		origins,
 		settings: coveragePackage,
 		shadowRoot: paths.packageShadowRoot,
 		sourcePrefix: coveragePackage.packageDirectory,

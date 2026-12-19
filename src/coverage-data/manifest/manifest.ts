@@ -9,6 +9,28 @@ import { parseVersionedManifest } from "./parse.ts";
 /** On-disk format version for `coverage-manifest.json`. */
 export const MANIFEST_VERSION = 6 as const;
 
+/** How a declared Luau file is covered. */
+export type FileOrigin =
+	| {
+			/**
+			 * Coverage at the locations of the source the file was generated
+			 * from.
+			 */
+			kind: "generated";
+			/** SHA-256 of the source the build read. */
+			sourceHash: string;
+			/** SHA-256 of the source map the build wrote. */
+			sourceMapHash: string;
+			/** Path of the source map the build wrote. */
+			sourceMapPath: string;
+			/** Path of the source the build read. */
+			sourcePath: string;
+	  }
+	| {
+			/** Luau coverage, whatever sits beside the file. */
+			kind: "native";
+	  };
+
 /** One instrumented Luau file in the coverage manifest. */
 export interface InstrumentedFileRecord {
 	/** Join key the runtime hit table and coverage map share. */
@@ -23,6 +45,8 @@ export interface InstrumentedFileRecord {
 	functionCount?: number;
 	/** Path of the probed twin in the shadow. */
 	instrumentedLuauPath: string;
+	/** Declared origin; absent when no declaration covers the file. */
+	origin?: FileOrigin;
 	/** Path of the compiled Luau file the twin was made from. */
 	originalLuauPath: string;
 	/** Hash of the original's bytes, for incremental reuse. */
@@ -109,6 +133,13 @@ const instrumentedFileRecordSchema = type.declare<InstrumentedFileRecord>().type
 	"coveringTestIds?": type({ "[string]": "string[]" }),
 	"functionCount?": "number",
 	"instrumentedLuauPath": "string",
+	"origin?": type({ kind: "'native'" }).or({
+		kind: "'generated'",
+		sourceHash: "string",
+		sourceMapHash: "string",
+		sourceMapPath: "string",
+		sourcePath: "string",
+	}),
 	"originalLuauPath": "string",
 	"sourceHash": "string",
 	"sourceMapPath": "string",

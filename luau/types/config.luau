@@ -238,6 +238,7 @@ export type InlineProjectConfig = {
 	.coverage boolean? -- Alias for `collectCoverage`.
 	.coverageCopyIgnorePatterns ({ string } | ((below: { string }) -> { string }))? -- Globs for files a coverage run does not copy into the place. Joins the default list. Use a function to remove a default item.
 	.coverageDirectory string? -- Directory coverage reports are written to. Default `"coverage"`.
+	.coverageOwnership { complete: boolean, files: { { origin: "generated", path: string, sha256: string, source: { path: string, sha256: string, [string]: never }, sourceMap: { path: string, sha256: string, [string]: never }, [string]: unknown } | { origin: "native", path: string, [string]: never } } | ((below: { { origin: "generated", path: string, sha256: string, source: { path: string, sha256: string, [string]: never }, sourceMap: { path: string, sha256: string, [string]: never }, [string]: unknown } | { origin: "native", path: string, [string]: never } }) -> { { origin: "generated", path: string, sha256: string, source: { path: string, sha256: string, [string]: never }, sourceMap: { path: string, sha256: string, [string]: never }, [string]: unknown } | { origin: "native", path: string, [string]: never } }), issues: ({ { path: string, reason: string, [string]: never } } | ((below: { { path: string, reason: string, [string]: never } }) -> { { path: string, reason: string, [string]: never } }))?, [string]: never }? -- The origin of each compiled Luau file. Without it, a file with a source map beside it is reported at its source locations.
 	.coveragePathIgnorePatterns ({ string } | ((below: { string }) -> { string }))? -- Globs excluded from coverage collection. Joins the default list. Use a function to remove a default item.
 	.coverageReporters ({ CoverageReporter } | ((below: { CoverageReporter }) -> { CoverageReporter }))? -- Istanbul reporters to emit. Default `["text", "lcov"]`.
 	.coverageThreshold CoverageThreshold? -- Minimum coverage percentages; the run fails below any.
@@ -300,6 +301,97 @@ export type GlobalTestConfig = {
 	coverage: boolean?,
 	coverageCopyIgnorePatterns: ({ string } | ((below: { string }) -> { string }))?,
 	coverageDirectory: string?,
+	coverageOwnership: {
+		complete: boolean,
+		files: {
+			{
+				origin: "generated",
+				path: string,
+				sha256: string,
+				source: {
+					path: string,
+					sha256: string,
+					[string]: never,
+				},
+				sourceMap: {
+					path: string,
+					sha256: string,
+					[string]: never,
+				},
+				[string]: unknown,
+			} | {
+				origin: "native",
+				path: string,
+				[string]: never,
+			}
+		} | ((
+			below: {
+				{
+					origin: "generated",
+					path: string,
+					sha256: string,
+					source: {
+						path: string,
+						sha256: string,
+						[string]: never,
+					},
+					sourceMap: {
+						path: string,
+						sha256: string,
+						[string]: never,
+					},
+					[string]: unknown,
+				} | {
+					origin: "native",
+					path: string,
+					[string]: never,
+				}
+			}
+		) -> {
+			{
+				origin: "generated",
+				path: string,
+				sha256: string,
+				source: {
+					path: string,
+					sha256: string,
+					[string]: never,
+				},
+				sourceMap: {
+					path: string,
+					sha256: string,
+					[string]: never,
+				},
+				[string]: unknown,
+			} | {
+				origin: "native",
+				path: string,
+				[string]: never,
+			}
+		}),
+		issues: ({
+			{
+				path: string,
+				reason: string,
+				[string]: never,
+			}
+		} | ((
+			below: {
+				{
+					path: string,
+					reason: string,
+					[string]: never,
+				}
+			}
+		) -> {
+			{
+				path: string,
+				reason: string,
+				[string]: never,
+			}
+		}))?,
+		[string]: never,
+	}?,
 	coveragePathIgnorePatterns: ({ string } | ((below: { string }) -> { string }))?,
 	coverageReporters: (
 		{ CoverageReporter } | ((below: { CoverageReporter }) -> { CoverageReporter })

@@ -1,10 +1,16 @@
 export type {
 	BackendName,
+	BuildFileEvidence,
 	Config,
+	CoverageFileOwnership,
+	CoverageOwnership,
 	CoverageReporter,
 	DisplayName,
+	GeneratedFileOwnership,
 	GlobalTestConfig,
 	InlineProjectConfig,
+	NativeFileOwnership,
+	OwnershipIssue,
 	ProjectConfigFile,
 	ProjectEntry,
 	ProjectTestConfig,
@@ -23,6 +29,7 @@ export type { CliOptions, ResolvedConfig } from "./config/resolved-config.ts";
 // oxlint-disable-next-line oxc/no-barrel-file -- the package root export re-exports its public API
 export * from "./coverage-data/artifacts.ts";
 export type { RawCoverageData, RawFileCoverage } from "./coverage-data/raw-coverage.ts";
+export { CoverageOwnershipError } from "./instrument/file-origin.ts";
 export type { ProjectResult, RunResult } from "./results/run-result-types.ts";
 export type {
 	JestResult,

@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import process from "node:process";
 
 import type { CoverageSettings } from "../config/coverage-settings.ts";
 import { loadPriorManifest } from "../coverage-data/manifest/load.ts";
@@ -10,6 +11,7 @@ import type {
 import { MANIFEST_VERSION } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import { createCopyIgnoreMatcher, hashCopyIgnorePatterns } from "../instrument/discover-files.ts";
+import type { FileOriginResolver } from "../instrument/file-origin.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import { INSTRUMENTER_VERSION } from "../instrument/instrumenter.ts";
@@ -30,6 +32,7 @@ export interface ShadowTreeInputs {
 	manifestLabel: string;
 	manifestPath: string;
 	narrowed: Array<NarrowedMount>;
+	origins?: FileOriginResolver | undefined;
 	settings: Pick<CoverageSettings, "coverageCache" | "coverageCopyIgnorePatterns">;
 	shadowRoot: string;
 	sourcePrefix: string;
@@ -75,6 +78,7 @@ export function prepareShadowTree(inputs: ShadowTreeInputs): ShadowTree {
 		toSourcePath,
 	});
 	const tree = instrumentRoots(inputs, { ...reuse, isCopyIgnored, luauRoots, toSourcePath });
+	warnMapFallback(tree.files, inputs);
 
 	return {
 		...tree,
@@ -108,6 +112,30 @@ export function createCoverageManifest(
 		shadowDir: normalizeWindowsPath(tree.shadowRoot),
 		version: MANIFEST_VERSION,
 	};
+}
+
+function warnMapFallback(
+	files: Record<string, InstrumentedFileRecord>,
+	{ fileSystem, origins }: Pick<ShadowTreeInputs, "fileSystem" | "origins">,
+): void {
+	if (origins === undefined) {
+		return;
+	}
+
+	const fallback = Object.entries(files)
+		.filter(([, record]) => {
+			return (
+				record.origin === undefined &&
+				fileSystem.existsSync(path.resolve(record.sourceMapPath))
+			);
+		})
+		.map(([key]) => `  ${origins.relativePath(key)}\n`)
+		.toSorted();
+	if (fallback.length > 0) {
+		process.stderr.write(
+			`Warning: coverageOwnership is incomplete; ${String(fallback.length)} file(s) it does not list are reported through the source map beside them:\n${fallback.join("")}`,
+		);
+	}
 }
 
 function sourceResolver(sourcePrefix: string): (relativePath: string) => string {
@@ -157,7 +185,15 @@ function decideReuse(
 }
 
 function instrumentRoots(
-	{ fileSystem, instrumenter, isBakeOwned, shadowRoot, timing, universe }: ShadowTreeInputs,
+	{
+		fileSystem,
+		instrumenter,
+		isBakeOwned,
+		origins,
+		shadowRoot,
+		timing,
+		universe,
+	}: ShadowTreeInputs,
 	{
 		isCopyIgnored,
 		isIncremental,
@@ -185,6 +221,7 @@ function instrumentRoots(
 			isBakeOwned,
 			isCopyIgnored,
 			luauRoot: toPosixRoot(toSourcePath(luauRoot)),
+			origins,
 			previousManifest,
 			shadowDir: shadowDirectory,
 			timing,

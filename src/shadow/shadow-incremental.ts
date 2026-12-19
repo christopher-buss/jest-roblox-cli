@@ -1,8 +1,9 @@
 import * as path from "node:path";
 
-import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import type { CoverageManifest, FileOrigin } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher, RootFiles } from "../instrument/discover-files.ts";
 import { discoverRootFiles } from "../instrument/discover-files.ts";
+import type { FileOriginResolver } from "../instrument/file-origin.ts";
 import { shadowHoldsFile } from "../instrument/shadow-entry.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashFile } from "../utils/hash.ts";
@@ -19,14 +20,15 @@ interface IncrementalStateInputs {
 	fileSystem: FileSystem;
 	isCopyIgnored: CopyIgnoreMatcher;
 	luauRoot: PosixRoot;
+	origins?: FileOriginResolver | undefined;
 	previousManifest: CoverageManifest;
 }
 
 export function computeIncrementalState(
-	{ fileSystem, isCopyIgnored, luauRoot, previousManifest }: IncrementalStateInputs,
+	{ fileSystem, isCopyIgnored, luauRoot, origins, previousManifest }: IncrementalStateInputs,
 	rootFiles: RootFiles | undefined,
 ): IncrementalState {
-	const skipFiles = computeSkipFiles({ fileSystem, luauRoot, previousManifest });
+	const skipFiles = computeSkipFiles({ fileSystem, luauRoot, origins, previousManifest });
 	const previousCount = countPreviousFilesForRoot(luauRoot, previousManifest);
 	const hasChanged = skipFiles.size !== previousCount;
 
@@ -40,13 +42,19 @@ export function computeIncrementalState(
 	return { allCached: isFullyCached, changed: hasChanged, skipFiles };
 }
 
+function instrumentationOf(origin: FileOrigin | undefined): string | undefined {
+	return origin?.kind === "generated" ? JSON.stringify(origin) : undefined;
+}
+
 function computeSkipFiles({
 	fileSystem,
 	luauRoot,
+	origins,
 	previousManifest,
 }: {
 	fileSystem: FileSystem;
 	luauRoot: PosixRoot;
+	origins: FileOriginResolver | undefined;
 	previousManifest: CoverageManifest;
 }): Set<string> {
 	const skipFiles = new Set<string>();
@@ -66,6 +74,7 @@ function computeSkipFiles({
 		const currentHash = hashFile(sourcePath, fileSystem);
 		if (
 			currentHash !== record.sourceHash ||
+			instrumentationOf(record.origin) !== instrumentationOf(origins?.originOf(fileKey)) ||
 			!shadowHoldsFile(record.instrumentedLuauPath, fileSystem) ||
 			!shadowHoldsFile(record.coverageMapPath, fileSystem)
 		) {

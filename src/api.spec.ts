@@ -9,6 +9,7 @@ describe("api entry point", () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
 				"BUILD_MANIFEST_VERSION",
+				"CoverageOwnershipError",
 				"MANIFEST_VERSION",
 				"atomicWrite",
 				"runTypecheckAsync",

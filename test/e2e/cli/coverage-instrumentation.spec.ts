@@ -1,5 +1,6 @@
 import { type } from "arktype";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { assert, describe, it } from "vitest";
@@ -15,6 +16,7 @@ import {
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
 import { readLuauTree } from "#test/helpers/luau/lute-harness.ts";
+import { buildSourceMap } from "#test/helpers/source-map.ts";
 
 const LUAU_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/luau-project");
 const COVERAGE_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/coverage-pipeline");
@@ -23,7 +25,11 @@ const BRANCH_COUNTS = '__b[1][1] .. "," .. __b[1][2] .. "," .. __b[2][1] .. "," 
 const KEPT_ARMS =
 	'#__b[1] .. ":" .. __b[1][1] .. "," .. #__b[2] .. ":" .. __b[2][1] .. "," .. __b[2][2]';
 
-const rawFileSchema = type({ "b": "number[][]", "f?": "number[]", "s": "number[]" });
+const rawFileSchema = type({
+	"b": ["number[][]", "=", () => []],
+	"f?": "number[]",
+	"s": "number[]",
+});
 const coverageMapSchema = type({
 	branchMap: type({ "[string]": { locations: type({ start: { line: "number" } }).array() } }),
 	statementMap: type({ "[string]": { start: { line: "number" } } }),
@@ -79,6 +85,83 @@ attempt("toggle", false)
 attempt("guarded", 1)
 attempt("sized", 0)
 `;
+
+const SWITCH_LUAU = `local function pick(value)
+	if value == "a" then
+		return 1
+	end
+	if value == "b" then
+		return 2
+	end
+	if value == "c" then
+		return 3
+	end
+	if value ~= nil then
+		return 4
+	end
+	return 0
+end
+return { pick = pick }
+`;
+
+const SWITCH_CALLS = `print(M.pick("a"), M.pick("b"), M.pick("c"), M.pick("d"), M.pick(nil))
+`;
+
+const MATH_TS = "export function add(a: number, b: number): number {\n\treturn a + b;\n}\n";
+const MATH_LUAU = "local function add(a, b)\n\treturn a + b\nend\nreturn {\n\tadd = add,\n}\n";
+const MATH_CALLS = "print(M.add(1, 2), M.add(3, 4), M.add(5, 6))\n";
+
+function sha256(text: string): string {
+	return createHash("sha256").update(text).digest("hex");
+}
+
+function writeMixedBuild(sandbox: string): void {
+	const mathMap = buildSourceMap({
+		file: "math.luau",
+		segments: [
+			{ generatedColumn: 0, generatedLine: 1, sourceColumn: 0, sourceLine: 1 },
+			{ generatedColumn: 1, generatedLine: 2, sourceColumn: 1, sourceLine: 2 },
+			{ generatedColumn: 0, generatedLine: 3, sourceColumn: 0, sourceLine: 3 },
+		],
+		source: "math.ts",
+		sourceContent: MATH_TS,
+	});
+	const switchMap = buildSourceMap({
+		file: "switch.luau",
+		segments: [{ generatedColumn: 0, generatedLine: 1, sourceColumn: 0, sourceLine: 1 }],
+		source: "switch.ts",
+	});
+	const files: Record<string, string> = {
+		"src/math.luau": MATH_LUAU,
+		"src/math.luau.map": mathMap,
+		"src/math.ts": MATH_TS,
+		"src/switch.luau": SWITCH_LUAU,
+		"src/switch.luau.map": switchMap,
+		"src/switch.ts": "export {};\n",
+	};
+	for (const [relative, contents] of Object.entries(files)) {
+		fs.writeFileSync(path.join(sandbox, relative), contents);
+	}
+
+	fs.rmSync(path.join(sandbox, "jest.config.luau"));
+	const coverageOwnership = {
+		complete: true,
+		files: [
+			{ origin: "native", path: "src/switch.luau" },
+			{
+				origin: "generated",
+				path: "src/math.luau",
+				sha256: sha256(MATH_LUAU),
+				source: { path: "src/math.ts", sha256: sha256(MATH_TS) },
+				sourceMap: { path: "src/math.luau.map", sha256: sha256(mathMap) },
+			},
+		],
+	};
+	fs.writeFileSync(
+		path.join(sandbox, "jest.config.json"),
+		JSON.stringify({ placeFile: "game.rbxl", test: { coverageOwnership } }),
+	);
+}
 
 function readTwin(sandbox: string, name: string): string {
 	const match = fs
@@ -470,5 +553,59 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			]);
 		},
 		RUN_TIMEOUT_MS + 5000,
+	);
+
+	it(
+		"should keep a declared native file's branches beside a map and map a generated one",
+		async ({ expect, task }) => {
+			expect.assertions(5);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeMixedBuild(sandbox);
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const hits = Object.fromEntries(
+				[
+					["switch.luau", SWITCH_CALLS],
+					["math.luau", MATH_CALLS],
+				].map(([name, calls]) => {
+					const twin = readTwin(sandbox, name!);
+					const { output, snapshots } = splitRaw(
+						runModule(twin, withRawDump(twin, calls!), lute),
+					);
+					return [readFileKey(twin), { output, raw: snapshots.at(-1)! }];
+				}),
+			);
+			const report = await reportThroughCliAsync(
+				sandbox,
+				Object.fromEntries(Object.entries(hits).map(([key, run]) => [key, run.raw])),
+			);
+			const native = reportEntry(report, "switch.luau");
+			fs.rmSync(path.join(sandbox, "src/math.luau"));
+			fs.writeFileSync(path.join(sandbox, "src/math.luau"), MATH_LUAU);
+			const restored = await reportThroughCliAsync(
+				sandbox,
+				Object.fromEntries(Object.entries(hits).map(([key, run]) => [key, run.raw])),
+			);
+
+			expect(restored).toStrictEqual(report);
+			expect(Object.values(hits).map((run) => run.output)).toStrictEqual([
+				["1\t2\t3\t4\t0"],
+				["3\t7\t11"],
+			]);
+			expect(Object.values(native.b)).toStrictEqual([
+				[1, 4],
+				[1, 3],
+				[1, 2],
+				[1, 1],
+			]);
+			expect(
+				Object.keys(report)
+					.map((key) => path.relative(sandbox, key).replaceAll("\\", "/"))
+					.toSorted(),
+			).toStrictEqual(["src/math.ts", "src/switch.luau"]);
+			expect(Object.values(reportEntry(report, "math.ts").s)).toContain(3);
+		},
+		3 * RUN_TIMEOUT_MS + 5000,
 	);
 });

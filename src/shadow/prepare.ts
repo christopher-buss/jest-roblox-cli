@@ -18,7 +18,9 @@ import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { writeManifest } from "../coverage-data/manifest/manifest.ts";
 import { createCopyIgnoreMatcher } from "../instrument/discover-files.ts";
-import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";
+import type { FileOriginResolver } from "../instrument/file-origin.ts";
+import { resolveConfiguredOrigins } from "../instrument/file-origin.ts";
+import type { DeclaredUniverse, InstrumentUniverse } from "../instrument/instrument-universe.ts";
 import { createInstrumentUniverse } from "../instrument/instrument-universe.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import { nodeInstrumenter } from "../instrument/instrumenter.ts";
@@ -85,6 +87,7 @@ interface CoverageInputs {
 	fileSystem: FileSystem;
 	layout: CoverageLayout;
 	narrowed: Array<NarrowedMount>;
+	origins: FileOriginResolver | undefined;
 	rojoInputsHash: string | undefined;
 	rojoProjectPath: string;
 	universe: InstrumentUniverse | undefined;
@@ -197,19 +200,15 @@ function resolveUniverse({
 	config,
 	coverageInclude,
 	fileSystem,
-}: {
-	config: ResolvedConfig;
-	coverageInclude: Array<string> | undefined;
-	fileSystem: FileSystem;
-}): InstrumentUniverse | undefined {
-	return createInstrumentUniverse(
-		{
-			ignore: config.coveragePathIgnorePatterns,
-			include: coverageInclude ?? config.collectCoverageFrom,
-			rootDir: config.rootDir,
-		},
-		fileSystem,
-	);
+}: Pick<CoverageInputSources, "config" | "coverageInclude" | "fileSystem">): DeclaredUniverse {
+	const settings = {
+		coverageOwnership: config.coverageOwnership,
+		ignore: config.coveragePathIgnorePatterns,
+		include: coverageInclude ?? config.collectCoverageFrom,
+		rootDir: config.rootDir,
+	};
+	const origins = resolveConfiguredOrigins(settings, fileSystem);
+	return { origins, universe: createInstrumentUniverse({ ...settings, origins }, fileSystem) };
 }
 
 async function resolveCoverageInputsAsync({
@@ -221,7 +220,8 @@ async function resolveCoverageInputsAsync({
 }: CoverageInputSources): Promise<CoverageInputs> {
 	const rojoProjectPath = requireRojoProject(config);
 	const isCopyIgnored = createCopyIgnoreMatcher(config.coverageCopyIgnorePatterns);
-	const universe = instrumentUniverse ?? resolveUniverse({ config, coverageInclude, fileSystem });
+	const declared = resolveUniverse({ config, coverageInclude, fileSystem });
+	const universe = instrumentUniverse ?? declared.universe;
 	const rootSources = {
 		config,
 		fileSystem,
@@ -238,6 +238,7 @@ async function resolveCoverageInputsAsync({
 		fileSystem,
 		layout: resolveCoverageLayout(config.rootDir),
 		narrowed,
+		origins: declared.origins,
 		rojoInputsHash: hash,
 		rojoProjectPath,
 		universe,
@@ -260,6 +261,7 @@ async function instrumentAsync(
 		manifestLabel: "Previous coverage manifest",
 		manifestPath: inputs.layout.manifestPath,
 		narrowed: inputs.narrowed,
+		origins: inputs.origins,
 		settings: pickCoverageSettings(sources.config),
 		shadowRoot: inputs.layout.shadowRoot,
 		sourcePrefix: inputs.layout.rootPrefix,

@@ -4,8 +4,8 @@ import * as path from "node:path";
 import { it as baseIt, describe } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
-import type { SourceMapSegment } from "#test/helpers/unit/source-map.ts";
-import { buildSourceMap } from "#test/helpers/unit/source-map.ts";
+import type { SourceMapSegment } from "#test/helpers/source-map.ts";
+import { buildSourceMap } from "#test/helpers/source-map.ts";
 import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { SourceMapper } from "./index.ts";

@@ -7,7 +7,9 @@ import { assert, describe, it } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import type { CoverageUniverseFilter } from "../coverage-data/coverage-universe.ts";
+import type { FileOrigin } from "../coverage-data/manifest/manifest.ts";
 import type { FileSystem } from "../utils/file-system.ts";
+import type { FileOriginResolver } from "./file-origin.ts";
 import { createInstrumentUniverse, type InstrumentUniverse } from "./instrument-universe.ts";
 
 const CWD = posixPath(process.cwd());
@@ -350,5 +352,50 @@ describe(createInstrumentUniverse, () => {
 		});
 
 		expect(here.digest).not.toBe(elsewhere.digest);
+	});
+
+	it("should select a declared file by its declared origin, not by the map beside it", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		const native = writeCompiled(volume, {
+			luauRelative: "out/native/switch.luau",
+			sources: [under("src/ui/switch.ts")],
+		});
+		const generated = writeCompiled(volume, {
+			luauRelative: "out/math.luau",
+			sources: [under("src/ui/math.ts")],
+		});
+		const undeclared = writeCompiled(volume, {
+			luauRelative: "out/other.luau",
+			sources: [under("src/ui/other.ts")],
+		});
+		const declared = new Map<string, FileOrigin>([
+			[
+				generated,
+				{
+					kind: "generated",
+					sourceHash: "1",
+					sourceMapHash: "2",
+					sourceMapPath: `${generated}.map`,
+					sourcePath: under("src/ecs/math.ts"),
+				},
+			],
+			[native, { kind: "native" }],
+		]);
+		const origins = {
+			originOf: (luauPath) => declared.get(luauPath),
+			relativePath: (luauPath) => luauPath,
+		} satisfies FileOriginResolver;
+		const universe = createInstrumentUniverse(
+			{ include: ["out/native/**", "src/ecs/**/*.ts"], origins },
+			fileSystem,
+		);
+
+		expect(universe!.includes(native)).toBeTrue();
+		expect(universe!.includes(generated)).toBeTrue();
+		expect(universe!.includes(undeclared)).toBeFalse();
 	});
 });

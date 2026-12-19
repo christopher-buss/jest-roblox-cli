@@ -105,6 +105,54 @@ incremental coverage cache: the shadow directory still holds probed copies of
 files the new universe excludes, and no source hash would notice.
 `--no-coverage-cache` forces a clean re-instrumentation.
 
+## File ownership
+
+Without `coverageOwnership`, a Luau file with a `.luau.map` beside it is
+reported at the locations of its source, and every other file is reported as
+Luau. A project that mixes hand-written Luau and compiled output can declare the
+origin of each file instead:
+
+```typescript
+const config = {
+	test: {
+		coverageOwnership: {
+			complete: true,
+			files: [
+				{ origin: "native", path: "out/vendor/switch.luau" },
+				{
+					origin: "generated",
+					path: "out/math.luau",
+					sha256: "<sha256 of out/math.luau>",
+					source: { path: "src/math.ts", sha256: "<sha256 of src/math.ts>" },
+					sourceMap: { path: "out/math.luau.map", sha256: "<sha256 of the map>" },
+				},
+			],
+		},
+	},
+};
+```
+
+Paths are relative to `rootDir`. Each `sha256` is the hex SHA-256 of the file
+when the build wrote it.
+
+- A `native` file keeps all its Luau statements, functions and branches, even
+  when a map sits beside it.
+- A `generated` file is reported at its source locations, through the declared
+  map. The source decides whether `collectCoverageFrom` selects the file.
+- With `complete: true`, every Luau file that `files` does not list is native.
+  With `complete: false`, an unlisted file is covered as without the option, and
+  the run prints a warning that names each unlisted file with a map beside it.
+
+Before it builds the place, the run checks each selected `generated` file. It
+fails, and names the file and the reason, when a path is not normalized, a file
+is listed twice, a file is missing, its bytes differ from its `sha256`, or the
+map is not a version 3 map that names exactly the declared source. It also fails
+with each `{ path, reason }` in the declaration's optional `issues`, which a
+build reader sets when it cannot trust a build record; a run without coverage
+ignores them. From `runJestRobloxAsync`, the failure is a
+`CoverageOwnershipError` whose `issues` list each file and reason. Change a
+declaration and the run instruments again only the files whose entry changed.
+
 ## Ignoring code inline
 
 A comment in the compiled Luau removes code from instrumentation without

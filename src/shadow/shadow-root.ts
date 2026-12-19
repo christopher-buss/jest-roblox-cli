@@ -1,10 +1,14 @@
+import assert from "node:assert/strict";
+
 import type {
 	CoverageManifest,
+	FileOrigin,
 	InstrumentedFileRecord,
 	NonInstrumentedFileRecord,
 } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher, RootFiles } from "../instrument/discover-files.ts";
 import { discoverRootFiles } from "../instrument/discover-files.ts";
+import type { FileOriginResolver } from "../instrument/file-origin.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import { nodeInstrumenter } from "../instrument/instrumenter.ts";
@@ -25,6 +29,7 @@ export interface PrepareShadowRootOptions {
 	isBakeOwned?: BakeOwnershipMatcher | undefined;
 	isCopyIgnored: CopyIgnoreMatcher;
 	luauRoot: PosixRoot;
+	origins?: FileOriginResolver | undefined;
 	previousManifest?: CoverageManifest | undefined;
 	shadowDir: string;
 	timing?: TimingCollector | undefined;
@@ -44,6 +49,7 @@ interface FullCacheOptions {
 	isBakeOwned: BakeOwnershipMatcher | undefined;
 	isCopyIgnored: CopyIgnoreMatcher;
 	luauRoot: PosixRoot;
+	origins: FileOriginResolver | undefined;
 	previousManifest: CoverageManifest;
 	shadowDir: string;
 	skipFiles: Set<string>;
@@ -134,20 +140,36 @@ function splitRootFiles({
 
 const NO_EXCLUSIONS = new Set<string>();
 
+function withOrigin(
+	{ origin: _previous, ...record }: InstrumentedFileRecord,
+	origin: FileOrigin | undefined,
+): InstrumentedFileRecord {
+	if (origin === undefined) {
+		return record;
+	}
+
+	const sourceMapPath = origin.kind === "generated" ? origin.sourceMapPath : record.sourceMapPath;
+	return { ...record, origin, sourceMapPath };
+}
+
 function carryForwardRecords({
 	allFiles,
 	luauRoot,
+	origins,
 	previousManifest,
 	skipFiles,
 }: {
 	allFiles: Record<string, InstrumentedFileRecord>;
 	luauRoot: PosixRoot;
+	origins: FileOriginResolver | undefined;
 	previousManifest: CoverageManifest;
 	skipFiles: Set<string>;
 }): void {
 	for (const relativePath of skipFiles) {
 		const fileKey = underRoot(luauRoot, relativePath);
-		Object.assign(allFiles, { [fileKey]: previousManifest.files[fileKey] });
+		const previous = previousManifest.files[fileKey];
+		assert(previous !== undefined, `no previous record for ${fileKey}`);
+		Object.assign(allFiles, { [fileKey]: withOrigin(previous, origins?.originOf(fileKey)) });
 	}
 }
 
@@ -157,12 +179,13 @@ function buildFullCacheResult({
 	isBakeOwned,
 	isCopyIgnored,
 	luauRoot,
+	origins,
 	previousManifest,
 	shadowDir,
 	skipFiles,
 }: FullCacheOptions): ShadowRootResult {
 	const allFiles: Record<string, InstrumentedFileRecord> = {};
-	carryForwardRecords({ allFiles, luauRoot, previousManifest, skipFiles });
+	carryForwardRecords({ allFiles, luauRoot, origins, previousManifest, skipFiles });
 
 	const syncResult = syncNonInstrumentedFiles({
 		excluded,
@@ -189,23 +212,16 @@ function buildFullCacheResult({
 }
 
 function planIncremental(
-	{
-		fileSystem,
-		isBakeOwned,
-		isCopyIgnored,
-		luauRoot,
-		previousManifest,
-		shadowDir,
-		useIncremental: shouldUseIncremental,
-	}: PrepareShadowRootOptions,
+	options: PrepareShadowRootOptions,
 	rootFiles: RootFiles | undefined,
 ): IncrementalPlan {
-	if (!shouldUseIncremental || previousManifest === undefined) {
+	const { fileSystem, isCopyIgnored, luauRoot, origins, previousManifest } = options;
+	if (previousManifest === undefined || !options.useIncremental) {
 		return { incrementalFiles: undefined };
 	}
 
 	const state = computeIncrementalState(
-		{ fileSystem, isCopyIgnored, luauRoot, previousManifest },
+		{ fileSystem, isCopyIgnored, luauRoot, origins, previousManifest },
 		rootFiles,
 	);
 	if (!state.allCached) {
@@ -220,16 +236,25 @@ function planIncremental(
 
 	return {
 		fullCacheResult: buildFullCacheResult({
+			...options,
 			excluded: rootFiles?.excluded ?? NO_EXCLUSIONS,
-			fileSystem,
-			isBakeOwned,
-			isCopyIgnored,
-			luauRoot,
+			isBakeOwned: options.isBakeOwned,
+			origins,
 			previousManifest,
-			shadowDir,
 			skipFiles: state.skipFiles,
 		}),
 	};
+}
+
+function withOrigins(
+	files: Record<string, InstrumentedFileRecord>,
+	origins: FileOriginResolver | undefined,
+): Record<string, InstrumentedFileRecord> {
+	return Object.fromEntries(
+		Object.entries(files).map(([key, record]) => {
+			return [key, withOrigin(record, origins?.originOf(key))];
+		}),
+	);
 }
 
 function instrumentChangedFiles({
@@ -239,6 +264,7 @@ function instrumentChangedFiles({
 	instrumenter = nodeInstrumenter,
 	isCopyIgnored,
 	luauRoot,
+	origins,
 	shadowDir,
 	timing,
 }: PrepareShadowRootOptions & {
@@ -256,12 +282,13 @@ function instrumentChangedFiles({
 		skipFiles: unparsed,
 		timing,
 	});
-	const allFiles = { ...files };
+	const allFiles = withOrigins(files, origins);
 
 	if (incrementalFiles !== undefined) {
 		carryForwardRecords({
 			allFiles,
 			luauRoot,
+			origins,
 			previousManifest: incrementalFiles.manifest,
 			skipFiles: incrementalFiles.skipFiles,
 		});
