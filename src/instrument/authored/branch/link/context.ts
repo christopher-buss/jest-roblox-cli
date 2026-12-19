@@ -3,8 +3,8 @@ import type { Node } from "@oxc-project/types";
 
 import type { PlanNode } from "../../plan-node.ts";
 import type { ArmSite, BranchProbes } from "../arm-probes.ts";
+import { emptyProbes } from "../arm-probes.ts";
 import type { Candidate } from "../candidates.ts";
-import type { GuardTest } from "../luau-shapes.ts";
 import type { PlanBranch } from "../plan-types.ts";
 
 export interface BranchIssue {
@@ -15,13 +15,14 @@ export interface BranchIssue {
 
 export interface ChainState {
 	failed: boolean;
-	guard: GuardTest | undefined;
 	isDirect: boolean;
 	readonly sites: Array<ArmSite>;
+	subject: string | undefined;
 }
 
 export interface LinkContext {
 	readonly chains: Map<PlanBranch, ChainState>;
+	readonly claimed: Set<Candidate>;
 	readonly cursors: Map<PlanNode, number>;
 	readonly entries: Array<{ entry: AstExpr | undefined; node: Node }>;
 	flags: number;
@@ -33,13 +34,30 @@ export interface LinkContext {
 	readonly targets: ReadonlyMap<AstStat, PlanNode>;
 }
 
+export function createLinkContext(
+	input: Pick<LinkContext, "source" | "streams" | "targets">,
+): LinkContext {
+	return {
+		chains: new Map(),
+		claimed: new Set(),
+		cursors: new Map(),
+		entries: [],
+		flags: 0,
+		ifSites: new Map(),
+		issues: [],
+		out: emptyProbes(),
+		...input,
+	};
+}
+
 export function take<T>(
 	context: LinkContext,
 	{ owner, pick }: { owner: PlanNode; pick: (candidate: Candidate) => T | undefined },
 ): T | undefined {
 	const cursor = context.cursors.get(owner) ?? 0;
 	for (const [index, candidate] of streamOf(context, owner).entries()) {
-		const picked = index < cursor ? undefined : pick(candidate);
+		const isOpen = index >= cursor && !context.claimed.has(candidate);
+		const picked = isOpen ? pick(candidate) : undefined;
 		if (picked !== undefined) {
 			context.cursors.set(owner, index + 1);
 			return picked;
@@ -52,7 +70,9 @@ export function take<T>(
 export function takeIf(context: LinkContext, owner: PlanNode): AstStatIf | undefined {
 	const stream = streamOf(context, owner);
 	const cursor = context.cursors.get(owner) ?? 0;
-	const block = stream[cursor]?.placed.block;
+	const block = stream.find((candidate, at) => {
+		return at >= cursor && !context.claimed.has(candidate);
+	})?.placed.block;
 	const index = stream.findLastIndex((candidate, at) => {
 		return at >= cursor && candidate.kind === "stat-if" && candidate.placed.block === block;
 	});
@@ -63,6 +83,16 @@ export function takeIf(context: LinkContext, owner: PlanNode): AstStatIf | undef
 
 	context.cursors.set(owner, index + 1);
 	return candidate.statement;
+}
+
+export function claim(
+	context: LinkContext,
+	{ owner, pick }: { owner: PlanNode; pick: (candidate: Candidate) => boolean },
+): void {
+	const found = streamOf(context, owner).find(pick);
+	if (found !== undefined) {
+		context.claimed.add(found);
+	}
 }
 
 export function report(context: LinkContext, issue: BranchIssue): void {

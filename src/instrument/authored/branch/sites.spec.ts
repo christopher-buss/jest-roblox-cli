@@ -190,6 +190,34 @@ describe(linkAuthoredSites, () => {
 		]);
 	});
 
+	it.for(COMPILERS)(
+		"should link each operand of a chain %s output splits between expressions and guards",
+		(compiler, { expect }) => {
+			expect.assertions(2);
+
+			const fixture = AUTHORED_FIXTURES[compiler].mixedChains;
+			const linked = link(fixture);
+
+			expect(linked.issues).toStrictEqual([]);
+			expect(describeArms(fixture.luau, linked)).toStrictEqual([
+				'1 binary-expr wrap(type(_value) == "number") wrap(value >= 1) wrap(value <= max)',
+				'2 binary-expr wrap(fetch.id ~= "") wrap(fetch.status == "Success") enter@13',
+				'3 binary-expr wrap(fetch.id == "") wrap(fetch.status ~= "Success") enter@22',
+				"4 if enter@36 else@37",
+				'5 binary-expr wrap(fetch.id ~= "") wrap(fetch.status == "Success") enter@31',
+				'6 binary-expr wrap(fetch.id ~= "") wrap(fetch.status == "Success") enter@43 enter@47 wrap(max >= 1) wrap(max <= 10)',
+				'7 binary-expr wrap(type(_value) == "number") wrap(value >= 1) wrap(value <= 10) enter@62',
+				'8 binary-expr wrap(type(_value) == "number") enter@73',
+				"9 binary-expr wrap(value >= 1) wrap(value <= max)",
+				"10 binary-expr wrap(a) wrap(b) enter@80",
+				'11 binary-expr wrap(type(_value) == "number") wrap(value >= 1) wrap(identity(a and b))',
+				"12 binary-expr wrap(a) wrap(b)",
+				"13 if enter@105 else@106",
+				'14 binary-expr wrap(type(_value) == "number") wrap(value >= 1) wrap(value <= max)',
+			]);
+		},
+	);
+
 	it("should reject a member logical assignment the fork reads twice and the case a default hides", ({
 		expect,
 	}) => {

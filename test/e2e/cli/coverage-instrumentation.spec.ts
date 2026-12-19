@@ -408,6 +408,24 @@ observe("nullishAssign", false, nil)
 observe("nullishAssign", nil, 7)
 `;
 
+const MIXED_CHAIN_CALLS = `${SHOW}
+local evidence = { fetched = { "seen" } }
+local empty = { id = "", status = "Success" }
+local failed = { id = "a", status = "Fail" }
+local seen = { id = "seen", status = "Success" }
+local new = { id = "new", status = "Success" }
+show("guardThenInline", M.guardThenInline("x", 5), M.guardThenInline(0, 5), M.guardThenInline(3, 5), M.guardThenInline(9, 5))
+for _, name in { "inlineThenGuard", "orInlineThenGuard", "ifInlineThenGuard" } do
+	show(name, M[name](evidence, empty), M[name](evidence, failed), M[name](evidence, seen), M[name](evidence, new))
+end
+show("inlineGuardInline", M.inlineGuardInline(evidence, new, "x"), M.inlineGuardInline(evidence, new, 0), M.inlineGuardInline(evidence, new, 5), M.inlineGuardInline(evidence, empty, 5))
+show("guardInlineGuard", M.guardInlineGuard(evidence, new, "x"), M.guardInlineGuard(evidence, new, 0), M.guardInlineGuard(evidence, new, 20), M.guardInlineGuard(evidence, new, 5), M.guardInlineGuard(evidence, seen, 5))
+show("nestedRight", M.nestedRight("x", 5), M.nestedRight(3, 5), M.nestedRight(9, 5))
+show("nestedFirst", M.nestedFirst(evidence, new, false, true), M.nestedFirst(evidence, new, true, false), M.nestedFirst(evidence, new, true, true), M.nestedFirst(evidence, seen, true, true))
+show("nestedCall", M.nestedCall("x", true, true), M.nestedCall(0, true, true), M.nestedCall(3, false, true), M.nestedCall(3, true, true))
+show("ifGuardThenInline", M.ifGuardThenInline("x", 5), M.ifGuardThenInline(0, 5), M.ifGuardThenInline(3, 5), M.ifGuardThenInline(9, 5))
+`;
+
 const LOGICAL_GETTER_SOURCE_EVENTS = [
 	"andAssign: reads 1 calls 1 writes 11",
 	"orAssign: reads 1 calls 0 writes",
@@ -1212,6 +1230,58 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			expect(
 				countsByLabel(readAuthoredLabels(sandbox, "ignored").statements, hits.s),
 			).toStrictEqual({ "if (value > 1) {": 3, "return skipped;": 1 });
+		},
+	);
+
+	it.for(COMPILERS)(
+		"should count each operand of a chain %s output splits between expressions and guards",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(3);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, compiler, { names: ["mixed-chains"] });
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(AUTHORED_FIXTURES_PATH, compiler, "mixed-chains.luau"),
+				"utf-8",
+			);
+			const twin = readTwin(sandbox, "mixed-chains.luau");
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, MIXED_CHAIN_CALLS), lute),
+			);
+			const clean = runModule(source, MIXED_CHAIN_CALLS, lute);
+
+			expect(clean).toStrictEqual([
+				"guardThenInline 4 false false true false",
+				"inlineThenGuard 4 false false false true",
+				"orInlineThenGuard 4 true true true false",
+				"ifInlineThenGuard 4 0 0 0 1",
+				"inlineGuardInline 4 false false true false",
+				"guardInlineGuard 5 false false false true false",
+				"nestedRight 3 false true false",
+				"nestedFirst 4 false false true false",
+				"nestedCall 4 false false false true",
+				"ifGuardThenInline 4 0 0 1 0",
+			]);
+			expect(output).toStrictEqual(clean);
+			expect(armCountsByDecision(sandbox, snapshots.at(-1)!, "mixed-chains")).toStrictEqual([
+				"LogicalExpression@11 4,3,2",
+				"LogicalExpression@15 4,3,2",
+				"LogicalExpression@19 4,3,2",
+				"IfStatement@23 1,3",
+				"LogicalExpression@23 4,3,2",
+				"LogicalExpression@32 4,3,3,3,2,1",
+				"LogicalExpression@43 5,4,3,2",
+				"LogicalExpression@51 3,2",
+				"LogicalExpression@51 2,2",
+				"LogicalExpression@55 4,3,2",
+				"LogicalExpression@59 4,3,2",
+				"LogicalExpression@59 2,1",
+				"IfStatement@67 1,3",
+				"LogicalExpression@67 4,3,2",
+			]);
 		},
 	);
 

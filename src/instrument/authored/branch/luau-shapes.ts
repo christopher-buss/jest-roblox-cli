@@ -88,6 +88,26 @@ export function precedingInit(
 	return target !== undefined && localName(target) === subject ? previous.values[0] : undefined;
 }
 
+export function initialValue(statement: AstStat): undefined | { subject: string; value: AstExpr } {
+	if (statement.type === "AstStatLocal") {
+		const local = soleItem(statement.vars);
+		const value = soleItem(statement.values);
+		return local === undefined || value === undefined
+			? undefined
+			: { subject: local.name, value };
+	}
+
+	return statement.type === "AstStatAssign" ? assignedValue(statement) : undefined;
+}
+
+export function lastValueOf(block: AstStatBlock, subject: string): AstExpr | undefined {
+	return block.body
+		.map((statement) => {
+			return statement.type === "AstStatAssign" ? assignedValue(statement) : undefined;
+		})
+		.findLast((assignment) => assignment?.subject === subject)?.value;
+}
+
 export function lastAssignment(block: AstStatBlock, subject: string): AstStat | undefined {
 	const last = block.body.at(-1);
 	if (last?.type !== "AstStatAssign") {
@@ -171,6 +191,15 @@ function nameOf(expression: AstExpr): string | undefined {
 	}
 
 	return undefined;
+}
+
+function assignedValue(
+	statement: Extract<AstStat, { type: "AstStatAssign" }>,
+): undefined | { subject: string; value: AstExpr } {
+	const target = soleItem(statement.vars);
+	const subject = target === undefined ? undefined : localName(target);
+	const value = soleItem(statement.values);
+	return subject === undefined || value === undefined ? undefined : { subject, value };
 }
 
 function assignedLocal(block: AstStatBlock): string | undefined {

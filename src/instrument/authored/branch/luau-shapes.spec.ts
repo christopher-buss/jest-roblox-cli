@@ -1,10 +1,14 @@
+import type { AstExpr } from "@isentinel/luau-ast/ast";
+
 import { describe, it } from "vitest";
 
 import { conditionOf, ifIn, parseLuau } from "#test/helpers/unit/luau-parse.ts";
 import {
 	chainOperands,
 	guardOf,
+	initialValue,
 	lastAssignment,
+	lastValueOf,
 	localName,
 	precedingInit,
 	soleItem,
@@ -15,6 +19,24 @@ function initBefore(previous: string): string | undefined {
 	const block = parseLuau(`local _v, _w\n${previous}\nif _v then end\n`);
 	const init = precedingInit({ block, index: 2 }, "_v");
 	return init && previous.slice(init.location.beginColumn - 1, init.location.endColumn - 1);
+}
+
+function spanText(luau: string, { location }: AstExpr): string {
+	return luau
+		.split("\n")
+		[location.beginLine - 1]!.slice(location.beginColumn - 1, location.endColumn - 1);
+}
+
+function initialIn(source: string): string | undefined {
+	const luau = `local _v, _w\n${source}\n`;
+	const initial = initialValue(parseLuau(luau).body[1]!);
+	return initial && `${initial.subject} ${spanText(luau, initial.value)}`;
+}
+
+function lastValueIn(body: string): string | undefined {
+	const luau = `local _v, _w\nif _v then\n\t${body}\nend\n`;
+	const value = lastValueOf(ifIn(parseLuau(luau), 1).thenbody, "_v");
+	return value && spanText(luau, value);
 }
 
 describe(guardOf, () => {
@@ -125,6 +147,38 @@ describe(lastAssignment, () => {
 			);
 
 			expect(lastAssignment(statement.thenbody, "_v") !== undefined).toBe(expected);
+		},
+	);
+});
+
+describe(initialValue, () => {
+	it.for([
+		["local _v = f()", "_v f()"],
+		["_v = f()", "_v f()"],
+		["local _v, _w = f()", undefined],
+		["local _v", undefined],
+		["_v.x = f()", undefined],
+		["_v, _w = f(), g()", undefined],
+		["print()", undefined],
+	] as const)("should read the local and value %s sets", ([source, expected], { expect }) => {
+		expect.assertions(1);
+
+		expect(initialIn(source)).toBe(expected);
+	});
+});
+
+describe(lastValueOf, () => {
+	it.for([
+		["_v = f()\n\t_v = g()\n\tprint()", "g()"],
+		["_v = f()\n\t_w = g()", "f()"],
+		["local _v = f()", undefined],
+		["_v.x = f()", undefined],
+	] as const)(
+		"should read the last value a block assigns in %s",
+		([body, expected], { expect }) => {
+			expect.assertions(1);
+
+			expect(lastValueIn(body)).toBe(expected);
 		},
 	);
 });

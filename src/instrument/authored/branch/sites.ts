@@ -3,12 +3,12 @@ import type { AstExpr, AstStatBlock, AstStatIf } from "@isentinel/luau-ast/ast";
 import type { EmittedSites } from "../emitted-sites.ts";
 import { linkEmittedSites } from "../emitted-sites.ts";
 import type { ArmSite, BranchProbes } from "./arm-probes.ts";
-import { emitBranch, emptyProbes } from "./arm-probes.ts";
+import { emitBranch } from "./arm-probes.ts";
 import type { Candidate, GuardedIf } from "./candidates.ts";
 import { candidateStreams, guardedIf } from "./candidates.ts";
 import { linkChain } from "./link/chain.ts";
 import type { BranchIssue, LinkContext } from "./link/context.ts";
-import { firstEntry, report, take, takeIf } from "./link/context.ts";
+import { createLinkContext, firstEntry, report, take, takeIf } from "./link/context.ts";
 import { linkSwitch } from "./link/switch.ts";
 import { precedingInit, storesOnlyWhenAssigned, ternaryElse, ungrouped } from "./luau-shapes.ts";
 import type { BranchOfKind, BranchRequest, RequestOf } from "./plan-types.ts";
@@ -23,18 +23,11 @@ export function linkAuthoredSites(input: {
 }): { branches: BranchProbes; issues: Array<BranchIssue>; sites: EmittedSites } {
 	const sites = linkEmittedSites(input);
 	const { placed, plan } = sites;
-	const context: LinkContext = {
-		chains: new Map(),
-		cursors: new Map(),
-		entries: [],
-		flags: 0,
-		ifSites: new Map(),
-		issues: [],
-		out: emptyProbes(),
+	const context = createLinkContext({
 		source: input.source,
 		streams: candidateStreams(placed),
 		targets: new Map(placed.map((entry) => [entry.statement, entry.target])),
-	};
+	});
 	for (const request of plan.requests) {
 		linkRequest(request, context);
 	}

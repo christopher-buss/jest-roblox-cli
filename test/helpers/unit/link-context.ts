@@ -2,6 +2,7 @@ import type { AstStat, AstStatBlock } from "@isentinel/luau-ast/ast";
 
 import type { Candidate, PlacedStatement } from "#src/instrument/authored/branch/candidates.ts";
 import type { LinkContext } from "#src/instrument/authored/branch/link/context.ts";
+import { createLinkContext } from "#src/instrument/authored/branch/link/context.ts";
 import type { GuardTest } from "#src/instrument/authored/branch/luau-shapes.ts";
 import type { PlanNode } from "#src/instrument/authored/plan-node.ts";
 
@@ -32,22 +33,5 @@ export function linkContextOf({
 	streams?: ReadonlyMap<PlanNode, ReadonlyArray<Candidate>>;
 	targets?: ReadonlyMap<AstStat, PlanNode>;
 }): LinkContext {
-	return {
-		chains: new Map(),
-		cursors: new Map(),
-		entries: [],
-		flags: 0,
-		ifSites: new Map(),
-		issues: [],
-		out: {
-			branches: [],
-			caseWraps: [],
-			implicitElseProbes: [],
-			markProbes: [],
-			wrapProbes: [],
-		},
-		source,
-		streams,
-		targets,
-	};
+	return createLinkContext({ source, streams, targets });
 }

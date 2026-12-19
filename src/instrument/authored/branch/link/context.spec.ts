@@ -9,7 +9,7 @@ import { ifIn, parseLuau } from "#test/helpers/unit/luau-parse.ts";
 import type { PlanNode } from "../../plan-node.ts";
 import type { Candidate } from "../candidates.ts";
 import type { LinkContext } from "./context.ts";
-import { firstEntry, report, take, takeIf } from "./context.ts";
+import { claim, firstEntry, report, take, takeIf } from "./context.ts";
 
 const OWNER = fromPartial<PlanNode>({ kind: "statement" });
 
@@ -70,6 +70,24 @@ describe(take, () => {
 	});
 });
 
+describe(claim, () => {
+	it("should keep take from a claimed candidate and claim nothing without a match", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const context = linkContextOf({
+			streams: new Map([[OWNER, streamOf("if a then end\nif b then end\n")]]),
+		});
+
+		claim(context, { owner: OWNER, pick: (candidate) => lineOf(candidate) === 1 });
+		claim(context, { owner: OWNER, pick: () => false });
+
+		expect(context.claimed.size).toBe(1);
+		expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(2);
+	});
+});
+
 describe(takeIf, () => {
 	it("should take the last if of the block the next decision sits in", ({ expect }) => {
 		expect.assertions(3);
@@ -97,6 +115,23 @@ describe(takeIf, () => {
 		expect(takeIf(pastCursor, OWNER)).toBeUndefined();
 		expect(takeIf(streamContext([outer!, chain]), OWNER)).toBe(ifIn(block, 0));
 		expect(takeIf(streamContext([outer!, inner!]), OWNER)).toBe(ifIn(block, 0));
+	});
+
+	it("should look past a claimed or taken candidate for the block of the next if", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const block = parseLuau("do\n\tif b then end\nend\nif a then end\n");
+		const [inner] = statIfs(placedIn(nestedBlockOf(block), OWNER), []);
+		const [outer] = statIfs(placedIn(block, OWNER), []);
+		const claimed = streamContext([inner!, outer!]);
+		claimed.claimed.add(inner!);
+		const taken = streamContext([inner!, outer!]);
+		taken.cursors.set(OWNER, 1);
+
+		expect(takeIf(claimed, OWNER)).toBe(ifIn(block, 1));
+		expect(takeIf(taken, OWNER)).toBe(ifIn(block, 1));
 	});
 });
 

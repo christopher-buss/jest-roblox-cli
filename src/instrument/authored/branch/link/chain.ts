@@ -1,16 +1,29 @@
+import type { AstExpr } from "@isentinel/luau-ast/ast";
+
 import type { ArmSite } from "../arm-probes.ts";
 import { emitBranch } from "../arm-probes.ts";
 import type { Candidate, GuardedIf } from "../candidates.ts";
 import { guardedIf } from "../candidates.ts";
-import type { GuardTest } from "../luau-shapes.ts";
-import { lastAssignment, precedingInit } from "../luau-shapes.ts";
+import {
+	chainOperands,
+	initialValue,
+	lastAssignment,
+	lastValueOf,
+	precedingInit,
+} from "../luau-shapes.ts";
 import type { RequestOf } from "../plan-types.ts";
 import type { ChainState, LinkContext } from "./context.ts";
-import { firstEntry, report, take } from "./context.ts";
+import { claim, firstEntry, report, take } from "./context.ts";
 
 type ChainRequest = RequestOf<"binary-expr" | "nullish">;
 
 type DirectChain = Extract<Candidate, { kind: "chain" }>;
+
+interface GuardPrefix {
+	readonly chain: DirectChain;
+	readonly kind: "prefix";
+	readonly subject: string;
+}
 
 interface ChainLink {
 	readonly context: LinkContext;
@@ -22,7 +35,7 @@ const NO_DECISION = "no emitted Luau decision evaluates this operand";
 
 export function linkChain(request: ChainRequest, context: LinkContext): void {
 	const state = stateOf(context, request);
-	if (state.failed || state.isDirect) {
+	if (state.failed || state.isDirect || request.step < state.sites.length) {
 		return;
 	}
 
@@ -49,9 +62,9 @@ export function linkChain(request: ChainRequest, context: LinkContext): void {
 function stateOf(context: LinkContext, request: ChainRequest): ChainState {
 	return context.chains.getOrInsert(request.branch, {
 		failed: false,
-		guard: undefined,
 		isDirect: false,
 		sites: [],
+		subject: undefined,
 	});
 }
 
@@ -77,14 +90,46 @@ function finish(link: ChainLink, found: GuardedIf): void {
 	emitBranch(context.out, { branch, sites: state.sites });
 }
 
+function chainOp(link: ChainLink): "And" | "Or" {
+	return link.request.branch.node.operator === "||" ? "Or" : "And";
+}
+
+function inlineRest(link: ChainLink, found: GuardedIf): ReadonlyArray<AstExpr> | undefined {
+	const { context, request, state } = link;
+	const op = chainOp(link);
+	const value = lastValueOf(found.statement.thenbody, found.guard.subject);
+	if (value?.type !== "AstExprBinary" || value.op !== op) {
+		return undefined;
+	}
+
+	const operands = chainOperands(value, op);
+	if (state.sites.length + operands.length > request.branch.arms.length) {
+		return undefined;
+	}
+
+	claim(context, {
+		owner: request.owner,
+		pick: (candidate) => candidate.kind === "chain" && candidate.operands[0] === operands[0],
+	});
+	return operands;
+}
+
 function continueLowered(link: ChainLink, found: GuardedIf): void {
 	const { request, state } = link;
 	const { arms, node } = request.branch;
 	const isNullish = node.operator === "??";
 	const { statement } = found;
-	state.sites.push(
-		isNullish ? { kind: "else", statement } : { block: statement.thenbody, kind: "block" },
-	);
+	if (isNullish) {
+		state.sites.push({ kind: "else", statement });
+	} else {
+		const inline = inlineRest(link, found);
+		state.sites.push(
+			...(inline?.map((expr): ArmSite => ({ expr, kind: "wrap" })) ?? [
+				{ block: statement.thenbody, kind: "block" },
+			]),
+		);
+	}
+
 	if (state.sites.length >= arms.length - (isNullish ? 1 : 0)) {
 		finish(link, found);
 	}
@@ -93,7 +138,7 @@ function continueLowered(link: ChainLink, found: GuardedIf): void {
 function startLowered(link: ChainLink, found: GuardedIf): void {
 	const { context, request, state } = link;
 	const { node } = request.branch;
-	state.guard = found.guard;
+	state.subject = found.guard.subject;
 	const entry = firstEntry(context, {
 		fallback: precedingInit(found.placed, found.guard.subject),
 		operand: node,
@@ -111,20 +156,46 @@ function startLowered(link: ChainLink, found: GuardedIf): void {
 	continueLowered(link, found);
 }
 
+function guardPrefix(chain: DirectChain): GuardPrefix | undefined {
+	const initial = initialValue(chain.placed.statement);
+	if (initial === undefined) {
+		return undefined;
+	}
+
+	const [first] = chainOperands(initial.value, chain.op);
+	return first === chain.operands[0]
+		? { chain, kind: "prefix", subject: initial.subject }
+		: undefined;
+}
+
 function firstPick(
 	branch: ChainRequest["branch"],
-): (candidate: Candidate) => DirectChain | GuardedIf | undefined {
+): (candidate: Candidate) => DirectChain | GuardedIf | GuardPrefix | undefined {
 	const isOr = branch.node.operator === "||";
 	return (candidate) => {
 		if (candidate.kind !== "chain") {
 			return guardedIf(candidate, { isNegated: isOr, test: "truthy" });
 		}
 
-		const isMatch =
-			candidate.op === (isOr ? "Or" : "And") &&
-			candidate.operands.length === branch.arms.length;
-		return isMatch ? candidate : undefined;
+		if (candidate.op !== (isOr ? "Or" : "And")) {
+			return;
+		}
+
+		if (candidate.operands.length < branch.arms.length) {
+			return guardPrefix(candidate);
+		}
+
+		return candidate.operands.length === branch.arms.length ? candidate : undefined;
 	};
+}
+
+function startPrefix(
+	{ context, request, state }: ChainLink,
+	{ chain, subject }: GuardPrefix,
+): void {
+	state.subject = subject;
+	context.entries.push({ entry: chain.operands[0], node: request.branch.node });
+	state.sites.push(...chain.operands.map((expr): ArmSite => ({ expr, kind: "wrap" })));
 }
 
 function linkFirstLogical(link: ChainLink): void {
@@ -134,6 +205,8 @@ function linkFirstLogical(link: ChainLink): void {
 	if (direct?.kind !== "chain") {
 		if (direct === undefined) {
 			fail(link, NO_DECISION);
+		} else if (direct.kind === "prefix") {
+			startPrefix(link, direct);
 		} else {
 			startLowered(link, direct);
 		}
@@ -151,8 +224,7 @@ function linkFirstLogical(link: ChainLink): void {
 
 function wantedGuard({ request, state }: ChainLink): Parameters<typeof guardedIf>[1] {
 	const { operator } = request.branch.node;
-	const subject: Partial<Pick<GuardTest, "subject">> =
-		state.guard === undefined ? {} : { subject: state.guard.subject };
+	const subject = state.subject === undefined ? {} : { subject: state.subject };
 	return operator === "??"
 		? { ...subject, test: "nil" }
 		: { ...subject, isNegated: operator === "||", test: "truthy" };

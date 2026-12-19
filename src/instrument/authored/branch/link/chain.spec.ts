@@ -8,7 +8,7 @@ import { describe, it } from "vitest";
 import { linkContextOf, placedIn, statIfs } from "#test/helpers/unit/link-context.ts";
 import { parseLuau } from "#test/helpers/unit/luau-parse.ts";
 import type { PlanNode } from "../../plan-node.ts";
-import type { Candidate } from "../candidates.ts";
+import type { Candidate, PlacedStatement } from "../candidates.ts";
 import type { GuardTest } from "../luau-shapes.ts";
 import type { BranchOfKind, RequestOf } from "../plan-types.ts";
 import { linkChain } from "./chain.ts";
@@ -72,6 +72,52 @@ function andOperands(expression: string): Array<AstExpr> {
 	return flattenAnd(statement?.type === "AstStatAssign" ? statement.values[0] : undefined);
 }
 
+function chainIn(
+	value: AstExpr | undefined,
+): Extract<AstExpr, { type: "AstExprBinary" }> | undefined {
+	if (value?.type === "AstExprBinary") {
+		return value;
+	}
+
+	return value?.type === "AstExprCall" ? chainIn(value.args[0]) : undefined;
+}
+
+function guardIn(condition: AstExpr): GuardTest {
+	const isNegated = condition.type === "AstExprUnary";
+	const local = isNegated ? condition.expr : condition;
+	const subject = local.type === "AstExprLocal" ? local.local.name : "";
+	return { isNegated, subject, test: "truthy" };
+}
+
+function candidateOf(entry: PlacedStatement): Array<Candidate> {
+	const { statement } = entry;
+	if (statement.type === "AstStatIf") {
+		const { thenbody } = statement;
+		const guard = guardIn(statement.condition);
+		return [
+			{ guard, kind: "stat-if", placed: entry, statement },
+			...placedIn(thenbody, OWNER).flatMap(candidateOf),
+		];
+	}
+
+	const isValued = statement.type === "AstStatAssign" || statement.type === "AstStatLocal";
+	const chain = chainIn(isValued ? statement.values[0] : undefined);
+	return chain === undefined
+		? []
+		: [
+				{
+					kind: "chain",
+					op: chain.op === "Or" ? "Or" : "And",
+					operands: flattenAnd(chain),
+					placed: entry,
+				},
+			];
+}
+
+function streamsOf(luau: string): Map<PlanNode, Array<Candidate>> {
+	return new Map([[OWNER, placedIn(parseLuau(luau), OWNER).flatMap(candidateOf)]]);
+}
+
 function lowered(luau: string, guard: GuardTest): LinkContext {
 	const candidates = statIfs(placedIn(parseLuau(luau), OWNER), [undefined, guard]);
 	return linkContextOf({ streams: new Map([[OWNER, candidates]]) });
@@ -100,7 +146,13 @@ describe(linkChain, () => {
 		const operands = andOperands("a and b");
 		const and = fromPartial<Candidate>({ kind: "chain", op: "And", operands });
 		const or = fromPartial<Candidate>({ kind: "chain", op: "Or", operands });
-		const short = fromPartial<Candidate>({ kind: "chain", op: "Or", operands: [] });
+		const statement = parseLuau("return a\n").body[0]!;
+		const short = fromPartial<Candidate>({
+			kind: "chain",
+			op: "Or",
+			operands: [],
+			placed: { statement },
+		});
 		const context = linkContextOf({ streams: new Map([[OWNER, [and, short, or]]]) });
 
 		link(context, "x = a || b;");
@@ -208,6 +260,103 @@ describe(linkChain, () => {
 		link(context, "x = a ?? b ?? c;");
 
 		expect(context.entries.map(({ entry }) => entry!.type)).toStrictEqual(["AstExprGlobal"]);
+	});
+
+	it.for([
+		["a guard that never follows", "local _v = a and b\n"],
+		["a value that only holds the chain", "local _v = f(a and b)\nif _v then\n\t_v = c\nend\n"],
+		["a guard on another local", "local _v = a and b\nif _w then\n\t_v = c\nend\n"],
+	] as const)("should refuse a chain split before %s", ([, luau], { expect }) => {
+		expect.assertions(1);
+
+		const streams = streamsOf(luau);
+		const context = linkContextOf({ streams });
+
+		link(context, "x = a && b && c;");
+
+		expect(context.issues.map(({ reason }) => reason)).toStrictEqual([
+			"no emitted Luau decision evaluates this operand",
+		]);
+	});
+
+	it("should skip a chain with more operands than the TypeScript chain", ({ expect }) => {
+		expect.assertions(1);
+
+		const streams = streamsOf("local _v = a and b and c\nlocal _w = a and b\n");
+		const context = linkContextOf({ streams });
+
+		link(context, "x = a && b;");
+
+		expect(context.cursors.get(OWNER)).toBe(2);
+	});
+
+	it("should wrap the operands a guard assigns as one expression", ({ expect }) => {
+		expect.assertions(2);
+
+		const luau = "local _v = a\nif _v then\n\t_v = b and c\nend\n";
+		const streams = streamsOf(luau);
+		const context = linkContextOf({ streams });
+
+		link(context, "x = a && b && c;");
+
+		expect(context.issues).toStrictEqual([]);
+		expect(
+			context.out.wrapProbes.map(({ exprLocation }) => exprLocation.beginLine),
+		).toStrictEqual([1, 3, 3]);
+	});
+
+	it("should wrap the operands an || guard assigns as one expression", ({ expect }) => {
+		expect.assertions(1);
+
+		const context = linkContextOf({
+			streams: streamsOf("local _v = a\nif not _v then\n\t_v = b or c\nend\n"),
+		});
+
+		link(context, "x = a || b || c;");
+
+		expect(
+			context.out.wrapProbes.map(({ exprLocation }) => exprLocation.beginLine),
+		).toStrictEqual([1, 3, 3]);
+	});
+
+	it("should leave the chain a guard assigns to no later TypeScript chain", ({ expect }) => {
+		expect.assertions(1);
+
+		const luau = [
+			"w = m and n",
+			"local _v = a",
+			"if _v then",
+			"\t_v = b and c",
+			"end",
+			"z = p and q",
+			"",
+		].join("\n");
+		const context = linkContextOf({ streams: streamsOf(luau) });
+
+		link(context, "w = m && n;");
+		link(context, `${" ".repeat(20)}x = a && b && c;`);
+		link(context, `${" ".repeat(40)}z = p && q;`);
+
+		expect(
+			context.out.wrapProbes.map(({ exprLocation }) => exprLocation.beginLine),
+		).toStrictEqual([1, 1, 2, 4, 4, 6, 6]);
+	});
+
+	it("should count a guard as one operand when it assigns more operands than the chain has left", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const luau = "local _v = a\nif _v then\n\t_v = b and c\nend\n";
+		const streams = streamsOf(luau);
+		const context = linkContextOf({ streams });
+
+		link(context, "x = a && b;");
+
+		expect(context.issues).toStrictEqual([]);
+		expect(
+			context.out.branches[0]!.arms.map(({ bodyFirstLine }) => bodyFirstLine),
+		).toStrictEqual([0, 3]);
 	});
 
 	it("should report a chain once when no Luau decision evaluates it", ({ expect }) => {
