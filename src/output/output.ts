@@ -39,6 +39,8 @@ interface RunReport {
 	settings: OutputSettings;
 }
 
+const COVERAGE_CAUSE = "coverage thresholds not met";
+
 const DEFAULT_DEPENDENCIES = {
 	coveragePipeline: defaultCoveragePipeline,
 	fileSystem: nodeFileSystem,
@@ -59,7 +61,11 @@ export async function outputRunAsync({
 
 	const runtime = mergeRuntime(projectResults);
 	const mergedResult = mergeResults(typecheckResult, runtime?.result);
-	const isCoveragePassed = reportRun({ result, runtime, settings }, coveragePipeline);
+	const areTestsPassed = hasRunPassed(mergedResult, runtime);
+	const isCoveragePassed = reportRun(
+		{ areTestsPassed, result, runtime, settings },
+		coveragePipeline,
+	);
 
 	if (runtime !== undefined) {
 		printGapSummary(settings, runtime);
@@ -74,12 +80,22 @@ export async function outputRunAsync({
 		typecheckUnits: result.typecheckUnits ?? [],
 	});
 
-	const isPassed = isCoveragePassed && hasRunPassed(mergedResult, runtime);
+	return reportVerdict(settings, { areTestsPassed, isCoveragePassed }) ? 0 : 1;
+}
+
+function reportVerdict(
+	settings: OutputSettings,
+	{ areTestsPassed, isCoveragePassed }: { areTestsPassed: boolean; isCoveragePassed: boolean },
+): boolean {
+	const isPassed = isCoveragePassed && areTestsPassed;
 	if (!settings.silent && settings.collectCoverage) {
-		printFinalStatus(isPassed);
+		printFinalStatus(
+			isPassed,
+			areTestsPassed && !isCoveragePassed ? COVERAGE_CAUSE : undefined,
+		);
 	}
 
-	return isPassed ? 0 : 1;
+	return isPassed;
 }
 
 function mergeRuntime(projectResults: Array<ProjectResult>): ExecuteResult | undefined {
@@ -120,8 +136,11 @@ function toPrintContext({ result, runtime, settings }: RunReport): RunPrintConte
 	};
 }
 
-function reportRun(report: RunReport, coveragePipeline: CoveragePipeline): boolean {
-	const { result, settings } = report;
+function reportRun(
+	report: RunReport & { areTestsPassed: boolean },
+	coveragePipeline: CoveragePipeline,
+): boolean {
+	const { areTestsPassed, result, settings } = report;
 	const printContext = toPrintContext(report);
 	const shouldDeferResults = settings.collectCoverage && usesAgentFormatter(settings);
 
@@ -132,7 +151,9 @@ function reportRun(report: RunReport, coveragePipeline: CoveragePipeline): boole
 	try {
 		return processCoverage({
 			agentTextFilter: result.coverageDisplayFilter,
+			areTestsPassed,
 			coverage: result.coverage,
+			isFilteredRun: result.filteredRun,
 			pipeline: coveragePipeline,
 			settings,
 		});

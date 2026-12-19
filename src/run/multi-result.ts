@@ -2,17 +2,18 @@ import * as path from "node:path";
 
 import { pickCoverageSettings } from "../config/coverage-settings.ts";
 import { collectProjectRoots } from "../config/filter-projects-by-files.ts";
-import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
 import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
 import {
 	type CoverageDisplayPredicate,
+	positionalFileFilter,
 	projectRootFilter,
 	sourceTwinFilter,
 } from "../coverage-report/agent-table-filter.ts";
 import { toCoverageUnit } from "../results/coverage-unit.ts";
+import { isFilteredRun } from "../results/filtered-run.ts";
 import { toOutputSettings } from "../results/output-settings.ts";
 import type {
 	OutputSettings,
@@ -51,7 +52,7 @@ export function buildMultiRunResult({
 	seams,
 	staged,
 }: MultiRunResultInput): RunResult {
-	const { projects, rootConfig } = discovery;
+	const { rootConfig } = discovery;
 	const coverage = resolveProjectCoverage(
 		coverageInputs({ discovery, outcome, rootConfig, seams, staged }),
 	);
@@ -61,15 +62,14 @@ export function buildMultiRunResult({
 		coverage,
 		coverageArtifacts: staged.coverageArtifacts,
 		coverageChangedFiles: discovery.partialRun?.files,
-		coverageDisplayFilter: buildMultiDisplayFilter({
-			cliFiles: cli.files,
-			matchedRuntimeFiles: plan.matchedRuntimeFiles,
-			projectNames: cli.project,
-			projects,
-			rootDir: rootConfig.rootDir,
+		coverageDisplayFilter: buildMultiDisplayFilter({ cli, discovery, plan }),
+		coverageMs: staged.coverageMs,
+		filteredRun: isFilteredRun({
+			files: cli.files,
+			project: cli.project,
+			testNamePattern: rootConfig.testNamePattern,
 			testPathPattern: rootConfig.testPathPattern,
 		}),
-		coverageMs: staged.coverageMs,
 		output: resolveProjectOutput(rootConfig, coverage),
 		projectResults: outcome.projectResults,
 		stagingMs: staged.stagingMs + outcome.placeBuildMs,
@@ -125,29 +125,23 @@ function resolveProjectCoverage({
 }
 
 function buildMultiDisplayFilter({
-	cliFiles,
-	matchedRuntimeFiles,
-	projectNames,
-	projects,
-	rootDir,
-	testPathPattern,
-}: {
-	cliFiles: Array<string> | undefined;
-	matchedRuntimeFiles: Array<string>;
-	projectNames: Array<string> | undefined;
-	projects: Array<ResolvedProjectConfig>;
-	rootDir: string;
-	testPathPattern: string | undefined;
-}): CoverageDisplayPredicate | undefined {
+	cli: { files: cliFiles, project: projectNames },
+	discovery: {
+		fileBase,
+		projects,
+		rootConfig: { rootDir, testPathPattern },
+	},
+	plan: { matchedRuntimeFiles },
+}: Pick<MultiRunResultInput, "cli" | "discovery" | "plan">): CoverageDisplayPredicate | undefined {
 	if (cliFiles !== undefined && cliFiles.length > 0) {
-		return sourceTwinFilter(cliFiles, rootDir);
+		return positionalFileFilter(cliFiles, fileBase);
 	}
 
 	if (testPathPattern !== undefined) {
 		return sourceTwinFilter(matchedRuntimeFiles, rootDir);
 	}
 
-	if (projectNames === undefined) {
+	if (projectNames === undefined || projectNames.length === 0) {
 		return undefined;
 	}
 

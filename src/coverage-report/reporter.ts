@@ -18,7 +18,7 @@ import { createReporter } from "./reporter-registry.ts";
 export interface CoverageReportOptions {
 	/** Use the flat summarizer and agent-only output. */
 	agentMode?: boolean | undefined;
-	/** Agent-mode filter for the `text` table only. */
+	/** Narrows the `text` table only; the caller sets it in agent mode. */
 	agentTextFilter?: CoverageDisplayPredicate | undefined;
 	/** Directory the file reporters write into. */
 	coverageDirectory: string;
@@ -64,9 +64,11 @@ export function printCoverageHeader(agentMode: boolean): void {
 
 const TEXT_REPORTERS: ReadonlySet<string> = new Set(["text", "text-summary"]);
 
+type ReportContext = ReturnType<typeof istanbulReport.createContext>;
+
 interface TextTableView {
-	context: ReturnType<typeof istanbulReport.createContext>;
-	isEmpty: boolean;
+	context: ReportContext;
+	hasNoRowToShow: boolean;
 }
 
 /**
@@ -76,25 +78,24 @@ interface TextTableView {
  * @throws {Error} When a reporter name is unknown.
  */
 export function generateReports(options: CoverageReportOptions): void {
-	const filtered = options.mapped;
-	const coverageMap = buildCoverageMap(filtered);
+	const coverageMap = buildCoverageMap(options.mapped);
 
 	const isAgentMode = options.agentMode === true;
-	const defaultSummarizer = isAgentMode ? "flat" : "pkg";
 	const createContext = options.createContext ?? istanbulReport.createContext;
-	const context = createContext({
-		coverageMap,
-		defaultSummarizer,
-		dir: options.coverageDirectory,
-	});
+	function contextFor(map: istanbulCoverage.CoverageMap): ReportContext {
+		return createContext({
+			coverageMap: map,
+			defaultSummarizer: isAgentMode ? "flat" : "pkg",
+			dir: options.coverageDirectory,
+		});
+	}
 
+	const context = contextFor(coverageMap);
 	const textTable = resolveTextTableView({
-		agentTextFilter: isAgentMode ? options.agentTextFilter : undefined,
-		coverageDirectory: options.coverageDirectory,
-		createContext,
-		defaultSummarizer,
+		agentTextFilter: options.agentTextFilter,
+		contextFor,
 		fallback: context,
-		filtered,
+		mapped: options.mapped,
 	});
 
 	emitReports({
@@ -143,33 +144,50 @@ export function checkThresholds({
 	};
 }
 
+/**
+ * Count the files below 100% that a narrowed agent table leaves out.
+ * @param mapped - The universe the thresholds judge.
+ * @param agentTextFilter - The filter that narrows the agent table.
+ * @returns How many files outside the filter are not fully covered.
+ */
+export function countHiddenIncompleteFiles(
+	mapped: MappedCoverageResult,
+	agentTextFilter: CoverageDisplayPredicate,
+): number {
+	const hidden = buildCoverageMap(filesOutsideAgentTable(mapped, agentTextFilter));
+	return hidden.files().filter((file) => !isFileFull(hidden, file)).length;
+}
+
+function isFileFull(coverageMap: istanbulCoverage.CoverageMap, file: string): boolean {
+	const summary = coverageMap.fileCoverageFor(file).toSummary();
+	return (
+		summary.statements.pct === 100 &&
+		summary.branches.pct === 100 &&
+		summary.functions.pct === 100
+	);
+}
+
 function resolveTextTableView({
 	agentTextFilter,
-	coverageDirectory,
-	createContext,
-	defaultSummarizer,
+	contextFor,
 	fallback,
-	filtered,
+	mapped,
 }: {
 	agentTextFilter: CoverageDisplayPredicate | undefined;
-	coverageDirectory: string;
-	createContext: typeof istanbulReport.createContext;
-	defaultSummarizer: "flat" | "pkg";
-	fallback: ReturnType<typeof istanbulReport.createContext>;
-	filtered: MappedCoverageResult;
+	contextFor: (map: istanbulCoverage.CoverageMap) => ReportContext;
+	fallback: ReportContext;
+	mapped: MappedCoverageResult;
 }): TextTableView {
 	if (agentTextFilter === undefined) {
-		return { context: fallback, isEmpty: false };
+		return { context: fallback, hasNoRowToShow: false };
 	}
 
-	const textCoverageMap = buildCoverageMap(narrowMappedForAgentTable(filtered, agentTextFilter));
-	const context = createContext({
-		coverageMap: textCoverageMap,
-		defaultSummarizer,
-		dir: coverageDirectory,
-	});
+	const textCoverageMap = buildCoverageMap(narrowMappedForAgentTable(mapped, agentTextFilter));
 
-	return { context, isEmpty: textCoverageMap.files().length === 0 };
+	return {
+		context: contextFor(textCoverageMap),
+		hasNoRowToShow: textCoverageMap.files().every((file) => isFileFull(textCoverageMap, file)),
+	};
 }
 
 function unknownReporterError(name: string): Error {
@@ -188,7 +206,7 @@ function runReporters({
 	agentMode: boolean;
 	allFilesFull: boolean;
 	createReporter: typeof createReporter;
-	fullContext: ReturnType<typeof istanbulReport.createContext>;
+	fullContext: ReportContext;
 	reporters: Array<CoverageReporter>;
 	terminalColumns: number | undefined;
 	textTable: TextTableView;
@@ -201,16 +219,16 @@ function runReporters({
 			throw unknownReporterError(reporterName);
 		}
 
-		if (allFilesFull && TEXT_REPORTERS.has(reporterName)) {
-			continue;
-		}
-
-		if (reporterName === "text" && textTable.isEmpty) {
+		const isTextTable = reporterName === "text";
+		if (
+			(allFilesFull && TEXT_REPORTERS.has(reporterName)) ||
+			(isTextTable && textTable.hasNoRowToShow)
+		) {
 			continue;
 		}
 
 		const report = create(reporterName, optionsByReporter[reporterName] ?? {});
-		report.execute(reporterName === "text" ? textTable.context : fullContext);
+		report.execute(isTextTable ? textTable.context : fullContext);
 	}
 }
 
@@ -242,14 +260,7 @@ function isAllFilesFull(coverageMap: istanbulCoverage.CoverageMap): boolean {
 		return false;
 	}
 
-	return files.every((file) => {
-		const summary = coverageMap.fileCoverageFor(file).toSummary();
-		return (
-			summary.statements.pct === 100 &&
-			summary.branches.pct === 100 &&
-			summary.functions.pct === 100
-		);
-	});
+	return files.every((file) => isFileFull(coverageMap, file));
 }
 
 function emitReports({
@@ -260,7 +271,7 @@ function emitReports({
 	textTable,
 }: {
 	coverageMap: istanbulCoverage.CoverageMap;
-	fullContext: ReturnType<typeof istanbulReport.createContext>;
+	fullContext: ReportContext;
 	isAgentMode: boolean;
 	options: Pick<CoverageReportOptions, "createReporter" | "reporters">;
 	textTable: TextTableView;
@@ -311,4 +322,11 @@ function collectThresholdFailures(
 	}
 
 	return failures;
+}
+
+function filesOutsideAgentTable(
+	mapped: MappedCoverageResult,
+	agentTextFilter: CoverageDisplayPredicate,
+): MappedCoverageResult {
+	return narrowMappedForAgentTable(mapped, (candidate) => !agentTextFilter(candidate));
 }

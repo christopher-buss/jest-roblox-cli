@@ -873,6 +873,22 @@ describe(createWorkspaceLayout, () => {
 			expect(result.output!.outputFile).toBe(path.join(ROOT, "jest-output.log"));
 		});
 
+		it("should flag a run that a test filter narrows", async ({ expect }) => {
+			expect.assertions(2);
+
+			const filtered = await runSinglePackageAsync(setupHappyPath(), {
+				name: "@halcyon/foo",
+				cli: { packages: "@halcyon/foo", testPathPattern: "math" },
+			});
+			const full = await runSinglePackageAsync(setupHappyPath(), {
+				name: "@halcyon/foo",
+				cli: { packages: "@halcyon/foo" },
+			});
+
+			expect(filtered.filteredRun).toBeTrue();
+			expect(full.filteredRun).toBeFalse();
+		});
+
 		it("should collapse displayName when project name matches package name", async ({
 			expect,
 		}) => {

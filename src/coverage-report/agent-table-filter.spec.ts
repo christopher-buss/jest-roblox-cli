@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 
 import {
 	narrowMappedForAgentTable,
+	positionalFileFilter,
 	projectRootFilter,
 	sourceTwinFilter,
 } from "./agent-table-filter.ts";
@@ -104,6 +105,27 @@ describe(sourceTwinFilter, () => {
 		const keep = sourceTwinFilter(["src/plain.ts"], "/repo");
 
 		expect(keep(abs("src/plain.ts"))).toBeTrue();
+	});
+});
+
+describe(positionalFileFilter, () => {
+	it("should keep the source twin of a positional test file", ({ expect }) => {
+		expect.assertions(2);
+
+		const keep = positionalFileFilter(["foo.spec.ts"], "/repo/src");
+
+		expect(keep(abs("src/foo.ts"))).toBeTrue();
+		expect(keep(abs("src/foo.spec.ts"))).toBeFalse();
+	});
+
+	it("should keep the files under a positional directory", ({ expect }) => {
+		expect.assertions(3);
+
+		const keep = positionalFileFilter(["src/client"], "/repo");
+
+		expect(keep(abs("src/client/a.ts"))).toBeTrue();
+		expect(keep(abs("src/client/deep/b.ts"))).toBeTrue();
+		expect(keep(abs("src/server/a.ts"))).toBeFalse();
 	});
 });
 

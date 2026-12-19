@@ -107,6 +107,8 @@ export interface RunResult extends PreDispatchTiming {
 	coverageChangedFiles?: ReadonlyArray<string> | undefined;
 	/** Narrows the agent coverage text table on a filtered run. */
 	coverageDisplayFilter?: CoverageDisplayPredicate | undefined;
+	/** The run selected a subset of tests: files, a pattern, or `--project`. */
+	filteredRun?: boolean | undefined;
 	/** Sink and render settings; absent when the run stopped before it ran. */
 	output?: OutputSettings | undefined;
 	/** Per-project results in run order. */

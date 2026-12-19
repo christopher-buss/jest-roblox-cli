@@ -49,6 +49,11 @@ Inside an AI agent the default formatter is `agent`; `--verbose` opts out.
 full place. Combine filters:
 `jest-roblox --testPathPattern combat -t "should deal damage"`
 
+With coverage on and a `collectCoverageFrom` list, a filtered run still checks
+`coverageThreshold` against every matching file, so it fails although its tests
+pass. Give such a filtered run `--no-coverage`:
+`jest-roblox --testPathPattern player --no-coverage`
+
 Run `jest-roblox --help` for the full flag list. CLI flags override config file
 values.
 

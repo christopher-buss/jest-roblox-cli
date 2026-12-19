@@ -247,11 +247,12 @@ function beginRun({
 	timing,
 }: BeginRunInput): RunDiscovery {
 	const run = { fileSystem, progress, seams, timing };
+	const fileBase = cwd ?? process.cwd();
 	const { filesByProject, projects } = run.timing.profile("selectProjects", () => {
 		return selectProjects({
 			allProjects,
 			cliFiles: cli.files,
-			fileBase: cwd ?? process.cwd(),
+			fileBase,
 			projectNames: cli.project,
 			rootDirectory: rootConfig.rootDir,
 		});
@@ -260,6 +261,7 @@ function beginRun({
 		...run,
 		cliFiles: cli.files,
 		cliTypecheck,
+		fileBase,
 		filesByProject,
 		partialRun: resolveRelatedRun({
 			cli,

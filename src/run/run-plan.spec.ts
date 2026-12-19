@@ -71,6 +71,7 @@ function plan(input: Partial<RunDiscovery> & { fileSystem: FileSystem }): TestPl
 	return buildTestPlan({
 		cliFiles: undefined,
 		cliTypecheck: {},
+		fileBase: "/test",
 		partialRun: undefined,
 		progress: NOOP_PROGRESS,
 		projects: [makeProject()],

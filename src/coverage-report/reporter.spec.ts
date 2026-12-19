@@ -11,7 +11,12 @@ import { createMemoryReportEnvironment } from "#test/helpers/unit/memory-report-
 import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { MappedCoverageResult, MappedFileCoverage } from "./mapper/mapper.ts";
 import type { createReporter as registryReporter } from "./reporter-registry.ts";
-import { checkThresholds, generateReports, printCoverageHeader } from "./reporter.ts";
+import {
+	checkThresholds,
+	countHiddenIncompleteFiles,
+	generateReports,
+	printCoverageHeader,
+} from "./reporter.ts";
 
 function stubTerminalColumns(columns: number, onTestFinished: TestContext["onTestFinished"]): void {
 	const original = Object.getOwnPropertyDescriptor(process.stdout, "columns");
@@ -782,30 +787,6 @@ describe(generateReports, () => {
 			`);
 		});
 
-		it("should ignore the filter outside agent mode", ({ expect }) => {
-			expect.assertions(1);
-
-			vi.spyOn(process.stdout, "write").mockReturnValue(true);
-
-			generateReports({
-				agentTextFilter: onlyFiles(["src/shared/player.ts"]),
-				coverageDirectory: "/tmp/unused",
-				mapped: twoFileUniverse(),
-				reporters: ["text"],
-			});
-
-			expect(stdoutOutput()).toMatchInlineSnapshot(`
-				"-----------|---------|----------|---------|---------|-------------------
-				File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
-				-----------|---------|----------|---------|---------|-------------------
-				All files  |   66.66 |      100 |     100 |   66.66 |                   
-				 enemy.ts  |   66.66 |      100 |     100 |   66.66 | 3                 
-				 player.ts |   66.66 |      100 |     100 |   66.66 | 3                 
-				-----------|---------|----------|---------|---------|-------------------
-				"
-			`);
-		});
-
 		it("should keep the full table on an agent run with no filter", ({ expect }) => {
 			expect.assertions(1);
 
@@ -902,6 +883,27 @@ describe(generateReports, () => {
 				"
 			`);
 		});
+
+		it("should print only the totals when every matched file is fully covered", ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			vi.spyOn(process.stdout, "write").mockReturnValue(true);
+
+			generateReports({
+				agentMode: true,
+				agentTextFilter: onlyFiles(["src/shared/inventory.ts"]),
+				coverageDirectory: "/tmp/unused",
+				mapped: createMixedCoverageResult(),
+				reporters: ["text"],
+			});
+
+			expect(stdoutOutput()).toMatchInlineSnapshot(`
+				"Coverage: 85.71% stmts (6/7) | 100% branch (0/0) | 100% funcs (3/3) | 85.71% lines (6/7)
+				"
+			`);
+		});
 	});
 
 	describe("with unknown reporter", () => {
@@ -920,6 +922,32 @@ describe(generateReports, () => {
 				});
 			}).toThrow("Unknown coverage reporter: not-a-real-reporter");
 		});
+	});
+});
+
+describe(countHiddenIncompleteFiles, () => {
+	it("should count only the incomplete files outside the filter", ({ expect }) => {
+		expect.assertions(1);
+
+		const mapped = createResult({
+			"src/shared/enemy.ts": createMappedFile({ path: "src/shared/enemy.ts" }),
+			"src/shared/inventory.ts": inventoryFile({
+				f: { "0": 5, "1": 3 },
+				s: { "0": 5, "1": 3, "2": 2, "3": 2 },
+			}),
+			"src/shared/npc.ts": createMappedFile({ path: "src/shared/npc.ts" }),
+			"src/shared/player.ts": createMappedFile(),
+		});
+
+		expect(countHiddenIncompleteFiles(mapped, onlyFiles(["src/shared/player.ts"]))).toBe(2);
+	});
+
+	it("should count nothing when the filter keeps every file", ({ expect }) => {
+		expect.assertions(1);
+
+		const mapped = createResult({ "src/shared/player.ts": createMappedFile() });
+
+		expect(countHiddenIncompleteFiles(mapped, onlyFiles(["src/shared/player.ts"]))).toBe(0);
 	});
 });
 

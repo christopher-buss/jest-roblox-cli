@@ -5,6 +5,7 @@ import { isDefaultHumanFormatter } from "../config/formatter-selection.ts";
 import type { CliOptions, WorkspaceRunOptions } from "../config/resolved-config.ts";
 import { buildWorkspaceRunOptions } from "../config/workspace-run-options.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
+import { isFilteredRun } from "../results/filtered-run.ts";
 import type { RunResult } from "../results/run-result-types.ts";
 import type { FinishedRun, RunLayout, RunRefusal, RunUnits } from "../run/pipeline.ts";
 import type { RunSeams } from "../run/seams.ts";
@@ -205,7 +206,7 @@ async function resolveUnitsAsync(
 }
 
 function buildResult(
-	{ seams }: WorkspaceLayoutInput,
+	{ cli, seams }: WorkspaceLayoutInput,
 	run: FinishedRun<WorkspaceLayoutTypes>,
 ): RunResult {
 	const { runOptions, stages, workspaceRoot } = run.units;
@@ -217,5 +218,9 @@ function buildResult(
 		runOptions,
 		workspaceRoot,
 	});
-	return { ...result, affected: run.selection.selection.affected };
+	return {
+		...result,
+		affected: run.selection.selection.affected,
+		filteredRun: isFilteredRun(cli),
+	};
 }

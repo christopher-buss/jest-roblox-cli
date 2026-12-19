@@ -6,7 +6,7 @@ import { describe, it, vi } from "vitest";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { createRunSeams } from "#test/helpers/unit/run-seams.ts";
 import { makeExecuteResult } from "#test/helpers/unit/spec-results.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
@@ -16,22 +16,27 @@ import { buildMultiRunResult, type MultiRunResultInput } from "./multi-result.ts
 import type { RunSeams } from "./seams.ts";
 
 function input({
+	cli = {},
 	cliFiles,
+	config = {},
 	partialRun,
 	projectNames,
 	projectResults = [],
 }: {
+	cli?: Partial<CliOptions>;
 	cliFiles?: Array<string> | undefined;
+	config?: Partial<ResolvedConfig>;
 	partialRun?: PartialRun | undefined;
 	projectNames?: Array<string> | undefined;
 	projectResults?: Array<ProjectResult> | undefined;
 }): MultiRunResultInput {
 	return fromAny<MultiRunResultInput, unknown>({
-		cli: { files: cliFiles, project: projectNames },
+		cli: { files: cliFiles, project: projectNames, ...cli },
 		discovery: {
+			fileBase: "/repo",
 			partialRun,
 			projects: [],
-			rootConfig: { ...createResolvedConfig(), rootDir: "/repo" },
+			rootConfig: { ...createResolvedConfig(), rootDir: "/repo", ...config },
 		},
 		outcome: {
 			placeBuildMs: 5,
@@ -57,11 +62,23 @@ describe(buildMultiRunResult, () => {
 			coverageChangedFiles: undefined,
 			coverageDisplayFilter: undefined,
 			coverageMs: 17,
+			filteredRun: false,
 			output: expect.objectContaining({ perUnitGameOutput: false, perUnitOutputFile: false }),
 			projectResults: [],
 			stagingMs: 12,
 			typecheckResult: undefined,
 		});
+	});
+
+	it.for<{ cli?: Partial<CliOptions>; config?: Partial<ResolvedConfig>; label: string }>([
+		{ cli: { files: ["src/a.spec.ts"] }, label: "positional files" },
+		{ cli: { project: ["client"] }, label: "--project" },
+		{ config: { testPathPattern: "math" }, label: "testPathPattern" },
+		{ config: { testNamePattern: "adds" }, label: "testNamePattern" },
+	])("should flag a run filtered by $label", (filter, { expect }) => {
+		expect.assertions(1);
+
+		expect(buildMultiRunResult(input(filter)).filteredRun).toBeTrue();
 	});
 
 	it.for<PartialRun>([
@@ -119,6 +136,43 @@ describe(buildMultiRunResult, () => {
 
 		expect(coverageDisplayFilter!("/repo/src/direct.ts")).toBeTrue();
 		expect(coverageDisplayFilter!("/repo/src/other.ts")).toBeFalse();
+	});
+
+	it("should resolve positional files against the selection base, not rootDir", ({ expect }) => {
+		expect.assertions(1);
+
+		const run = input({ cliFiles: ["direct.spec.ts"] });
+		const { coverageDisplayFilter } = buildMultiRunResult({
+			...run,
+			discovery: { ...run.discovery, fileBase: "/repo/src" },
+		});
+
+		expect(coverageDisplayFilter!("/repo/src/direct.ts")).toBeTrue();
+	});
+
+	it("should show the files under a positional directory", ({ expect }) => {
+		expect.assertions(3);
+
+		const { coverageDisplayFilter } = buildMultiRunResult(input({ cliFiles: ["src/client"] }));
+
+		expect(coverageDisplayFilter!("/repo/src/client/a.ts")).toBeTrue();
+		expect(coverageDisplayFilter!("/repo/src/client/deep/b.ts")).toBeTrue();
+		expect(coverageDisplayFilter!("/repo/src/clientele.ts")).toBeFalse();
+	});
+
+	it("should not narrow by project roots for an empty project list", ({ expect }) => {
+		expect.assertions(1);
+
+		const run = input({ projectNames: [] });
+		const { coverageDisplayFilter } = buildMultiRunResult({
+			...run,
+			discovery: {
+				...run.discovery,
+				projects: [fromPartial({ include: ["src/client/**/*.spec.ts"] })],
+			},
+		});
+
+		expect(coverageDisplayFilter).toBeUndefined();
 	});
 });
 

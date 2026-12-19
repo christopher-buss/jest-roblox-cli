@@ -22,6 +22,7 @@ function makePipeline(overrides: Partial<CoveragePipeline> = {}) {
 		checkThresholds: vi.fn<CoveragePipeline["checkThresholds"]>(() => {
 			return { failures: [], passed: true };
 		}),
+		countHiddenIncompleteFiles: vi.fn<CoveragePipeline["countHiddenIncompleteFiles"]>(() => 0),
 		generateReports: vi.fn<CoveragePipeline["generateReports"]>(),
 		...overrides,
 	};
@@ -49,11 +50,14 @@ function makeUnit(overrides: Partial<CoverageReportUnit> = {}): CoverageReportUn
 	};
 }
 
-function failingPipeline(failure: ThresholdFailure) {
+function failingPipeline(failure: ThresholdFailure, hiddenFiles = 0) {
 	return makePipeline({
 		checkThresholds: vi.fn<CoveragePipeline["checkThresholds"]>(() => {
 			return { failures: [failure], passed: false };
 		}),
+		countHiddenIncompleteFiles: vi.fn<CoveragePipeline["countHiddenIncompleteFiles"]>(
+			() => hiddenFiles,
+		),
 	});
 }
 
@@ -156,6 +160,186 @@ describe(processCoverage, () => {
 		expect(output.stderr()).toBe("Coverage threshold not met for lines: 50.00% < 80%\n");
 	});
 
+	it("should name --no-coverage when a filtered run fails the threshold", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const output = captureOutput(onTestFinished);
+
+		processCoverage({
+			coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+			isFilteredRun: true,
+			pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }),
+			settings: makeSettings(),
+		});
+
+		expect(output.stderr()).toBe(
+			"Coverage threshold not met for lines: 50.00% < 80%\n" +
+				"Coverage thresholds apply to every file in the coverage report, but this run was filtered; pass --no-coverage on a filtered run.\n",
+		);
+	});
+
+	it("should tell an agent not to rerun when only coverage failed a filtered run", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const output = captureOutput(onTestFinished);
+
+		processCoverage({
+			areTestsPassed: true,
+			coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+			isFilteredRun: true,
+			pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }),
+			settings: makeSettings({ formatters: ["agent"] }),
+		});
+
+		expect(output.stderr()).toBe(
+			"Coverage threshold not met for lines: 50.00% < 80%\n" +
+				"The tests passed; only the coverage thresholds failed, because thresholds judge every file and this run was filtered. Do not rerun; add --no-coverage to the next filtered run.\n",
+		);
+	});
+
+	it("should count the incomplete files a narrowed agent table hides", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const output = captureOutput(onTestFinished);
+
+		processCoverage({
+			agentTextFilter: () => true,
+			areTestsPassed: true,
+			coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+			isFilteredRun: true,
+			pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }, 3),
+			settings: makeSettings({ formatters: ["agent"] }),
+		});
+
+		expect(output.stderr()).toBe(
+			"Coverage threshold not met for lines: 50.00% < 80%\n" +
+				"Not shown: 3 files below 100% outside this filter.\n" +
+				"The tests passed; only the coverage thresholds failed, because thresholds judge every file and this run was filtered. Do not rerun; add --no-coverage to the next filtered run.\n",
+		);
+	});
+
+	it("should print no count when the narrowed table hides no incomplete file", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const output = captureOutput(onTestFinished);
+
+		processCoverage({
+			agentTextFilter: () => true,
+			coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+			isFilteredRun: true,
+			pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }),
+			settings: makeSettings({ formatters: ["agent"] }),
+		});
+
+		expect(output.stderr()).not.toContain("outside this filter");
+	});
+
+	it.for<Array<"html" | "text-summary">>([["text-summary"], ["html"]])(
+		"should print no count when the reporters %j print no text table",
+		(reporters, { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			const output = captureOutput(onTestFinished);
+
+			processCoverage({
+				agentTextFilter: () => true,
+				coverage: {
+					units: [makeUnit({ coverageThreshold: { lines: 80 }, reporters })],
+				},
+				isFilteredRun: true,
+				pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }, 3),
+				settings: makeSettings({ formatters: ["agent"] }),
+			});
+
+			expect(output.stderr()).not.toContain("outside this filter");
+		},
+	);
+
+	it("should pass the reporter no table filter outside agent mode", ({ expect }) => {
+		expect.assertions(1);
+
+		const pipeline = makePipeline();
+
+		processCoverage({
+			agentTextFilter: () => true,
+			coverage: { units: [makeUnit()] },
+			pipeline,
+			settings: makeSettings({ silent: true }),
+		});
+
+		expect(pipeline.generateReports).toHaveBeenCalledWith(
+			expect.objectContaining({ agentTextFilter: undefined }),
+		);
+	});
+
+	it("should print no count outside agent mode", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const output = captureOutput(onTestFinished);
+
+		processCoverage({
+			agentTextFilter: () => true,
+			coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+			isFilteredRun: true,
+			pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }, 3),
+			settings: makeSettings(),
+		});
+
+		expect(output.stderr()).not.toContain("outside this filter");
+	});
+
+	it.for<{ areTestsPassed: boolean | undefined; label: string }>([
+		{ areTestsPassed: false, label: "the tests also failed" },
+		{ areTestsPassed: undefined, label: "the test result is unknown" },
+	])(
+		"should give an agent the general hint when $label",
+		({ areTestsPassed }, { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			const output = captureOutput(onTestFinished);
+
+			processCoverage({
+				areTestsPassed,
+				coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+				isFilteredRun: true,
+				pipeline: failingPipeline({ actual: 50, metric: "lines", threshold: 80 }),
+				settings: makeSettings({ formatters: ["agent"] }),
+			});
+
+			expect(output.stderr()).toContain("pass --no-coverage on a filtered run.\n");
+		},
+	);
+
+	it("should give a filtered run that meets the threshold no hint", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const output = captureOutput(onTestFinished);
+
+		processCoverage({
+			coverage: { units: [makeUnit({ coverageThreshold: { lines: 80 } })] },
+			isFilteredRun: true,
+			pipeline: makePipeline(),
+			settings: makeSettings(),
+		});
+
+		expect(output.stderr()).toBe("");
+	});
+
 	it("should pass when the threshold is met", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
@@ -217,14 +401,25 @@ describe(printFinalStatus, () => {
 		{ badge: " PASS ", passed: true },
 		{ badge: " FAIL ", passed: false },
 	])(
-		"should write the badge for passed=$passed",
+		"should write the bare badge for passed=$passed",
 		({ badge, passed }, { expect, onTestFinished }) => {
-			expect.assertions(1);
+			expect.assertions(2);
 
 			const output = captureOutput(onTestFinished);
 			printFinalStatus(passed);
 
 			expect(output.stdout()).toContain(badge);
+			expect(output.stdout()).not.toContain("coverage");
 		},
 	);
+
+	it("should name the cause after the badge", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const output = captureOutput(onTestFinished);
+		printFinalStatus(false, "coverage thresholds not met");
+
+		expect(output.stdout()).toContain(" FAIL ");
+		expect(output.stdout().endsWith(" coverage thresholds not met\n")).toBeTrue();
+	});
 });

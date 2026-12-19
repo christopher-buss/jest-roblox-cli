@@ -300,9 +300,10 @@ maps the hit counts back to your source files.
 With no `collectCoverageFrom` (or an empty list), the report holds only the
 files your tests loaded, minus `.client` and `.server` scripts. Set
 `collectCoverageFrom` to report every matching file, with no implicit exclusion:
-a matching file that no test loads shows 0% and fails `coverageThreshold`. To
-leave out part of a file, put `-- cov ignore next` (`// cov ignore next` in
-TypeScript) above a statement.
+a matching file that no test loads shows 0% and fails `coverageThreshold`. This
+holds on a filtered run too, so with a `collectCoverageFrom` list, pass
+`--no-coverage` when you run a subset of tests. To leave out part of a file, put
+`-- cov ignore next` (`// cov ignore next` in TypeScript) above a statement.
 
 By default, a Luau file with a `.luau.map` beside it is reported at its source
 locations. When a project mixes hand-written Luau with compiled output, set

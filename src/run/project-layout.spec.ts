@@ -802,7 +802,7 @@ describe(runProjectLayoutAsync, () => {
 		});
 
 		it("should expose a project-scope filter for a --project run", async ({ expect }) => {
-			expect.assertions(1);
+			expect.assertions(2);
 
 			const { config, fileSystem, volume } = setupDefaults();
 			seedProjectFiles(volume);
@@ -812,7 +812,8 @@ describe(runProjectLayoutAsync, () => {
 				makeCli({ project: ["client"] }),
 			);
 
-			expect(result.coverageDisplayFilter).toBeTypeOf("function");
+			expect(result.coverageDisplayFilter!("/test/src/client/a.ts")).toBeTrue();
+			expect(result.coverageDisplayFilter!("/test/src/server/b.ts")).toBeFalse();
 		});
 
 		it("should leave the filter and Luau pattern undefined on a bare run", async ({

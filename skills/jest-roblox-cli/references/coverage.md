@@ -41,6 +41,11 @@ With the `agent` formatter (the default inside an AI agent, detected via
 - Fully covered → one line: `Coverage: 100% (N files)`.
 - Partially covered → the trimmed table plus a totals line with raw counts:
   `Coverage: 84% stmts (16/19) | 100% branch (4/4) | …`.
+- A filtered run (files, `--testPathPattern`, `--project`) narrows the table to
+  the source files of the matched specs or the selected projects; workspace mode
+  keeps the full table. The totals line and the thresholds keep every file. When
+  a threshold fails, a `Not shown: N files below 100% outside this filter.` line
+  counts the files that the narrowed table hides.
 
 File reporters (`lcov`, `json`, …) are unaffected. `--verbose` opts out.
 
@@ -60,6 +65,11 @@ const config = {
 	},
 };
 ```
+
+The thresholds judge every file in the coverage report, also on a filtered run
+(files, `--testPathPattern`, `-t`, `--project`). With a `collectCoverageFrom`
+list, that is every matching file, so give a filtered run `--no-coverage`.
+Without a list, a filtered run judges only the files it loaded.
 
 ## The coverage universe
 

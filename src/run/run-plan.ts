@@ -40,6 +40,7 @@ export interface RunDiscovery extends DiscoveryFilters {
 interface DiscoveryFilters {
 	cliFiles: Array<string> | undefined;
 	cliTypecheck: TypecheckCliOptions;
+	fileBase: string;
 	filesByProject?: ReadonlyMap<string, Array<string>> | undefined;
 	partialRun: RelatedRun | undefined;
 	projects: Array<ResolvedProjectConfig>;

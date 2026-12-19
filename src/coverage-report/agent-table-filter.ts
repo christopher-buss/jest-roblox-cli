@@ -28,6 +28,18 @@ export function projectRootFilter(roots: ReadonlyArray<string>): CoverageDisplay
 	};
 }
 
+export function positionalFileFilter(
+	files: ReadonlyArray<string>,
+	fileBase: string,
+): CoverageDisplayPredicate {
+	const base = coverageKeyOf(fileBase, process.cwd());
+	const keys = files.map((file) => coverageKeyOf(file, base));
+	const twins = new Set(keys.map((key) => sourceTwinOf(key)));
+	const isInDirectory = projectRootFilter(keys.filter((key) => sourceTwinOf(key) === key));
+
+	return (candidate) => twins.has(candidate) || isInDirectory(candidate);
+}
+
 export function narrowMappedForAgentTable(
 	mapped: MappedCoverageResult,
 	predicate: CoverageDisplayPredicate,

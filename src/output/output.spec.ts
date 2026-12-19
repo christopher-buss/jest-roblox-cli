@@ -17,7 +17,11 @@ import {
 import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../config/resolved-config.ts";
 import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
-import type { checkThresholds, generateReports } from "../coverage-report/reporter.ts";
+import type {
+	checkThresholds,
+	countHiddenIncompleteFiles,
+	generateReports,
+} from "../coverage-report/reporter.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { GameOutputEntry } from "../protocol/game-output.ts";
 import type {
@@ -34,6 +38,7 @@ type OutputDependencies = NonNullable<Parameters<typeof outputRunAsync>[0]["depe
 
 interface CoveragePipelineMock {
 	checkThresholds: Mock<typeof checkThresholds>;
+	countHiddenIncompleteFiles: Mock<typeof countHiddenIncompleteFiles>;
 	generateReports: Mock<typeof generateReports>;
 }
 
@@ -221,6 +226,7 @@ function setupOutput(onTestFinished: TestContext["onTestFinished"]): OutputHarne
 
 	const pipeline = {
 		checkThresholds: vi.fn<typeof checkThresholds>(() => ({ failures: [], passed: true })),
+		countHiddenIncompleteFiles: vi.fn<typeof countHiddenIncompleteFiles>(() => 0),
 		generateReports: vi.fn<typeof generateReports>(),
 	} satisfies CoveragePipelineMock;
 	const { fileSystem, volume } = createMemoryFileSystem();
@@ -244,6 +250,7 @@ const it = baseIt.extend(
 			dependencies: {
 				coveragePipeline: {
 					checkThresholds: () => ({ failures: [], passed: true }),
+					countHiddenIncompleteFiles: () => 0,
 					generateReports: () => {},
 				},
 				fileSystem: createMemoryFileSystem().fileSystem,
@@ -532,6 +539,39 @@ describe("a one-project run", () => {
 		});
 
 		expect(spies.stdout).toHaveBeenCalledWith(expect.stringContaining("FAIL"));
+	});
+
+	it.for([
+		{ cause: true, label: "name coverage when it alone fails the run", success: true },
+		{ cause: false, label: "keep the bare badge when a test fails too", success: false },
+	])("should $label", async ({ cause, success }, { expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const { dependencies, pipeline } = setupOutput(onTestFinished);
+		pipeline.checkThresholds.mockReturnValue({
+			failures: [{ actual: 50, metric: "lines", threshold: 100 }],
+			passed: false,
+		});
+		const spies = setupOutputSpies();
+
+		await outputMultiResultAsync({
+			dependencies,
+			result: makeMultiResult({
+				coverage: { units: [makeCoverageGate({ coverageThreshold: { lines: 100 } })] },
+				filteredRun: true,
+				projectResults: [
+					makeProjectResult("client", { result: makeJestResult({ success }) }),
+				],
+			}),
+			rootConfig: makeOutputConfig({ collectCoverage: true }),
+		});
+
+		expect(
+			spies.stdout.mock.calls.some(([chunk]) => {
+				return String(chunk).includes("coverage thresholds not met");
+			}),
+		).toBe(cause);
+		expect(spies.stderr).toHaveBeenCalledWith(expect.stringContaining("--no-coverage"));
 	});
 });
 
@@ -1017,7 +1057,7 @@ describe(outputMultiResultAsync, () => {
 					},
 				],
 			}),
-			rootConfig: makeOutputConfig({ collectCoverage: true }),
+			rootConfig: makeOutputConfig({ collectCoverage: true, formatters: ["agent"] }),
 		});
 
 		expect(pipeline.generateReports).toHaveBeenCalledWith(
@@ -1757,6 +1797,7 @@ function setupReport() {
 		checkThresholds: vi
 			.fn<typeof checkThresholds>()
 			.mockReturnValue({ failures: [], passed: true }),
+		countHiddenIncompleteFiles: vi.fn<typeof countHiddenIncompleteFiles>(() => 0),
 		generateReports: vi.fn<typeof generateReports>(),
 	};
 	const consoleLog = vi.spyOn(console, "log").mockImplementation(() => {});

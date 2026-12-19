@@ -178,6 +178,7 @@ function setup({
 		discovery: {
 			cliFiles: undefined,
 			cliTypecheck: {},
+			fileBase: config.rootDir,
 			fileSystem,
 			partialRun: undefined,
 			progress: recorded.progress,
