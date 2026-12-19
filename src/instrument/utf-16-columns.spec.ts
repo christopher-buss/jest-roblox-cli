@@ -10,8 +10,10 @@ type BranchArm = CollectorResult<LuauSpan>["branches"][number]["arms"][number];
 function emptyResult(): CollectorResult<LuauSpan> {
 	return {
 		branches: [],
+		caseWraps: [],
 		functions: [],
 		implicitElseProbes: [],
+		markProbes: [],
 		statements: [],
 		statementWraps: [],
 		wrapProbes: [],
@@ -128,6 +130,28 @@ describe("utf16-columns", () => {
 
 			expect<number>(converted.implicitElseProbes[0]!.endColumn).toBe(23);
 			expect<number>(converted.wrapProbes[0]!.exprLocation.endColumn).toBe(21);
+		});
+
+		it("should convert case wrap and mark probe positions", ({ expect }) => {
+			expect.assertions(2);
+
+			const converted = toUtf16Columns(
+				{
+					...emptyResult(),
+					caseWraps: [
+						{
+							armIndex: 1,
+							branchIndex: 1,
+							exprLocation: span({ beginColumn: 4, endColumn: 14 }),
+						},
+					],
+					markProbes: [{ column: 20, flag: 1, kind: "switch-match", line: 1 }],
+				},
+				'if v == "\u{221E}" then x() end\n',
+			);
+
+			expect<number>(converted.caseWraps[0]!.exprLocation.endColumn).toBe(12);
+			expect<number>(converted.markProbes[0]!.column).toBe(18);
 		});
 	});
 });

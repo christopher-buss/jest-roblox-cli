@@ -1,5 +1,6 @@
 import type { Node } from "@oxc-project/types";
 
+import { planBranches } from "./branch/plan.ts";
 import type { AuthoredPlan, PlanNode } from "./plan-node.ts";
 import { sourcePositions } from "./plan-node.ts";
 import { functionName, isFunctionType, keyName, memberStart, roleOf } from "./ts-constructs.ts";
@@ -48,6 +49,7 @@ export function planAuthoredItems(source: string): AuthoredPlan {
 
 	return {
 		...sourcePositions(source),
+		...planBranches({ childrenOf, ignoredRanges, program, root }),
 		functions: builder.functions,
 		root,
 		statements: builder.statements,
@@ -63,6 +65,7 @@ function createNode(
 		alternate: undefined,
 		bodyStart: fields.end,
 		children: [],
+		hasPrologue: false,
 		headStart: fields.start,
 		ignored: false,
 		isStatic: false,
@@ -161,6 +164,7 @@ function visitFunction(
 	const planNode = addNode(context, {
 		name: functionName(node) ?? context.name,
 		bodyStart: node.body.start,
+		hasPrologue: node.params.some((parameter) => parameter.type !== "Identifier"),
 		headStart,
 		kind: "function",
 		node,

@@ -153,6 +153,20 @@ describe(planAuthoredItems, () => {
 		);
 	});
 
+	it("should give a prologue only to functions that destructure or default a parameter", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const plan = planAuthoredItems(
+			lines("function a(x, y) {}", "function b({ x }) {}", "function c(x = 1) {}", "f();"),
+		);
+
+		expect(
+			[...plan.functions, ...plan.statements].map((node) => node.hasPrologue),
+		).toStrictEqual([false, true, true, false]);
+	});
+
 	it("should start other function heads at the function itself", ({ expect }) => {
 		expect.assertions(1);
 

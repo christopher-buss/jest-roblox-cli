@@ -1,5 +1,6 @@
 import type { AstStat, AstStatBlock, LuauSpan } from "@isentinel/luau-ast/ast";
 
+import type { PlacedStatement } from "./branch/candidates.ts";
 import type { FunctionEncounter, FunctionLinks, FunctionSite } from "./function-links.ts";
 import { functionSites, headLink, linkFunctions } from "./function-links.ts";
 import type { LuauFunction } from "./luau-statements.ts";
@@ -13,6 +14,7 @@ import { statementTarget } from "./statement-target.ts";
 export interface EmittedSites {
 	readonly functions: ReadonlyArray<FunctionSite>;
 	readonly issues: ReadonlyArray<SiteIssue>;
+	readonly placed: ReadonlyArray<PlacedStatement>;
 	readonly plan: AuthoredPlan;
 	readonly statements: ReadonlyArray<StatementSite>;
 }
@@ -35,6 +37,7 @@ interface LinkContext {
 
 interface SiteCollector {
 	readonly ambiguous: Set<PlanNode>;
+	readonly placed: Array<PlacedStatement>;
 	readonly statements: Array<StatementSite>;
 	readonly statementSites: Set<PlanNode>;
 }
@@ -53,6 +56,12 @@ interface Recorded {
 	readonly target: PlanNode;
 }
 
+type StatementOptions = WalkOptions & {
+	following: ReadonlyArray<AstStat>;
+	placement: Pick<PlacedStatement, "block" | "index">;
+	previous: Recorded | undefined;
+};
+
 export function linkEmittedSites(input: {
 	luau: AstStatBlock;
 	luauSource: string;
@@ -65,6 +74,7 @@ export function linkEmittedSites(input: {
 
 	const collector = {
 		ambiguous: new Set(),
+		placed: [],
 		statements: [],
 		statementSites: new Set(),
 	} satisfies SiteCollector;
@@ -78,6 +88,7 @@ export function linkEmittedSites(input: {
 	return {
 		functions: functionSites(encounters, context.links),
 		issues: collectIssues(collector, context),
+		placed: collector.placed,
 		plan: lookup.plan,
 		statements: collector.statements,
 	};
@@ -143,6 +154,7 @@ function walkBlock(block: AstStatBlock, options: WalkOptions): void {
 		previous = walkStatement(statement, {
 			...options,
 			following: block.body.slice(index + 1),
+			placement: { block, index },
 			previous,
 		});
 	}
@@ -196,10 +208,25 @@ function recordStatement(
 	return { site, target };
 }
 
-function walkStatement(
-	statement: AstStat,
-	options: WalkOptions & { following: ReadonlyArray<AstStat>; previous: Recorded | undefined },
+function placeStatement(
+	collector: SiteCollector,
+	{
+		options,
+		statement,
+		target,
+	}: { options: StatementOptions; statement: AstStat; target: PlanNode },
 ): Recorded | undefined {
+	collector.placed.push({ ...options.placement, statement, target });
+	return recordStatement(collector, {
+		isElseIf: options.isElseIf === true,
+		previous: options.previous,
+		state: options.state,
+		statement,
+		target,
+	});
+}
+
+function walkStatement(statement: AstStat, options: StatementOptions): Recorded | undefined {
 	const { context, onStatement, state } = options;
 	const target = statementTarget(context.lookup, {
 		following: options.following,
@@ -210,13 +237,7 @@ function walkStatement(
 	const recorded =
 		onStatement === undefined
 			? undefined
-			: recordStatement(onStatement, {
-					isElseIf: options.isElseIf === true,
-					previous: options.previous,
-					state,
-					statement,
-					target,
-				});
+			: placeStatement(onStatement, { options, statement, target });
 
 	const inner = {
 		...options,
@@ -252,6 +273,7 @@ function walkNestedBlocks(statement: AstStat, options: WalkOptions): void {
 			...options,
 			following: [],
 			isElseIf: true,
+			placement: { block: undefined, index: 0 },
 			previous: undefined,
 			state: child,
 		});

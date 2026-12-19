@@ -185,15 +185,18 @@ function mapFile({
 		return;
 	}
 
-	const mapped = { coverageMap, resolvePosition, sourceMapDirectory };
 	if (coverageMap.authored !== undefined && record.origin?.kind === "generated") {
 		const { authored } = coverageMap;
 		const { sourcePath } = record.origin;
-		mapAuthoredFile({ authored, fileCoverage, pending, resources: mapped, sourcePath });
+		mapAuthoredFile({ authored, fileCoverage, pending, sourceMapDirectory, sourcePath });
 		return;
 	}
 
-	mapSourceMappedFile({ fileCoverage, pending, resources: mapped });
+	mapSourceMappedFile({
+		fileCoverage,
+		pending,
+		resources: { coverageMap, resolvePosition, sourceMapDirectory },
+	});
 }
 
 function traceMappingFactory(rawSourceMap: string): PositionResolver {

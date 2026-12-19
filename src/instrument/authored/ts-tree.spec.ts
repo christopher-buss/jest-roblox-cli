@@ -43,8 +43,10 @@ describe(readTsTree, () => {
 		]);
 	});
 
-	it("should read the range each cov ignore directive covers", ({ expect }) => {
-		expect.assertions(1);
+	it("should read the range each cov ignore directive covers, empty at the end of an if without else", ({
+		expect,
+	}) => {
+		expect.assertions(2);
 
 		const source = lines(
 			"// cov ignore next",
@@ -62,8 +64,14 @@ describe(readTsTree, () => {
 			"// cov ignore next",
 		);
 
-		expect(
-			readTsTree(source).ignoredRanges.map((range) => textOf(source, range)),
-		).toStrictEqual(["f();", "{ g(); }", "{ i(); }"]);
+		const { ignoredRanges } = readTsTree(source);
+
+		expect(ignoredRanges.map((range) => textOf(source, range))).toStrictEqual([
+			"f();",
+			"{ g(); }",
+			"{ i(); }",
+			"",
+		]);
+		expect(ignoredRanges[3]!.start).toBe(source.indexOf("g();\n// cov ignore if") + 4);
 	});
 });

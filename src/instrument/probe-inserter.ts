@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 
 import { countLinesThroughLastDirective } from "../luau/directive-header.ts";
 import { COVERAGE_GLOBAL, type CoverageBucket } from "../protocol/coverage.ts";
-import type { CollectorResult } from "./coverage/accumulator.ts";
+import type { CollectorResult, MarkProbe } from "./coverage/accumulator.ts";
 
-type ProbeKind = "close" | "open" | "point";
+type ProbeKind = "after" | "close" | "open" | "point";
 
 interface ProbeInfo {
 	column: number;
@@ -17,7 +17,7 @@ interface ProbeInfo {
 	text: string;
 }
 
-const KIND_RANK = { close: 2, open: 0, point: 1 } satisfies Record<ProbeKind, number>;
+const KIND_RANK = { after: 2, close: 3, open: 0, point: 1 } satisfies Record<ProbeKind, number>;
 const TRAILING_WHITESPACE = /\s$/;
 
 export function insertProbes({
@@ -132,13 +132,47 @@ function branchPointProbes(result: CollectorResult): Array<ProbeInfo> {
 	return probes;
 }
 
+function markText(probe: MarkProbe): string {
+	switch (probe.kind) {
+		case "after": {
+			return `; __cov_b[${probe.branchIndex}][${probe.armIndex}] += 1`;
+		}
+		case "switch-default": {
+			const count = `__cov_b[${probe.branchIndex}][${probe.armIndex}] += 1`;
+			return `if not __cov_m${probe.flag} then ${count} end; `;
+		}
+		case "switch-flag": {
+			return `local __cov_m${probe.flag} = false; `;
+		}
+		case "switch-match": {
+			return `__cov_m${probe.flag} = true; `;
+		}
+	}
+}
+
+function markProbes(result: CollectorResult): Array<ProbeInfo> {
+	return result.markProbes.map((probe) => {
+		return {
+			column: probe.column,
+			kind: probe.kind === "after" ? "after" : "point",
+			line: probe.line,
+			text: markText(probe),
+		};
+	});
+}
+
 function pointProbes(result: CollectorResult): Array<ProbeInfo> {
-	return [...statementProbes(result), ...functionProbes(result), ...branchPointProbes(result)];
+	return [
+		...statementProbes(result),
+		...functionProbes(result),
+		...branchPointProbes(result),
+		...markProbes(result),
+	];
 }
 
 function wrapAround(
 	{ beginColumn, beginLine, endColumn, endLine }: Utf16Span,
-	call: string,
+	[open, close]: readonly [string, string],
 ): Array<ProbeInfo> {
 	return [
 		{
@@ -147,7 +181,7 @@ function wrapAround(
 			line: beginLine,
 			spanColumn: endColumn,
 			spanLine: endLine,
-			text: `(${call} and (`,
+			text: open,
 		},
 		{
 			column: endColumn,
@@ -155,9 +189,13 @@ function wrapAround(
 			line: endLine,
 			spanColumn: beginColumn,
 			spanLine: beginLine,
-			text: "))",
+			text: close,
 		},
 	];
+}
+
+function entryWrap(call: string): readonly [string, string] {
+	return [`(${call} and (`, "))"];
 }
 
 function wrapProbes(result: CollectorResult): Array<ProbeInfo> {
@@ -165,11 +203,17 @@ function wrapProbes(result: CollectorResult): Array<ProbeInfo> {
 		...result.wrapProbes.flatMap((probe) => {
 			return wrapAround(
 				probe.exprLocation,
-				`__cov_br(${probe.branchIndex}, ${probe.armIndex})`,
+				entryWrap(`__cov_br(${probe.branchIndex}, ${probe.armIndex})`),
 			);
 		}),
+		...result.caseWraps.flatMap((probe) => {
+			return wrapAround(probe.exprLocation, [
+				`__cov_case(${probe.branchIndex}, ${probe.armIndex}, `,
+				")",
+			]);
+		}),
 		...result.statementWraps.flatMap((wrap) => {
-			return wrapAround(wrap.exprLocation, `__cov_sw(${wrap.index})`);
+			return wrapAround(wrap.exprLocation, entryWrap(`__cov_sw(${wrap.index})`));
 		}),
 	];
 }
@@ -260,6 +304,12 @@ function buildBranchInit(result: CollectorResult): Array<string> {
 	if (result.wrapProbes.length > 0) {
 		statements.push(
 			"local function __cov_br(__bi, __ai) __cov_b[__bi][__ai] += 1; return true end",
+		);
+	}
+
+	if (result.caseWraps.length > 0) {
+		statements.push(
+			"local function __cov_case(__bi, __ai, __hit) if __hit then __cov_b[__bi][__ai] += 1 end; return __hit end",
 		);
 	}
 

@@ -56,7 +56,11 @@ export function statementTarget(
 		return field;
 	}
 
-	return (node === undefined && isBodyTop ? soleBodyStatement(scope) : undefined) ?? scope;
+	return (
+		(node === undefined && isBodyTop && !scope.hasPrologue
+			? soleBodyStatement(scope)
+			: undefined) ?? scope
+	);
 }
 
 function nextDeclarator(

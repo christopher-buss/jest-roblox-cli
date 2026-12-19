@@ -5,6 +5,15 @@ export interface FileLocation {
 
 export interface CoverageMapFile {
 	authored?: {
+		branches: Record<
+			string,
+			{
+				construct: string;
+				location: FileLocation;
+				locations: Array<FileLocation>;
+				type: string;
+			}
+		>;
 		functions: Record<string, { location: FileLocation; name: string }>;
 		statements: Record<string, { construct: string; location: FileLocation }>;
 	};

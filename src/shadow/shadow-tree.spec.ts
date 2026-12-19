@@ -127,6 +127,7 @@ describe(prepareShadowTree, () => {
 		volume.writeFileSync(path.join(PACKAGE_DIRECTORY, "shared", "init.luau.map"), "{}");
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 		const origins = {
+			declaredSourceOf: () => {},
 			originOf: () => {},
 			relativePath: (luauPath) => path.posix.relative(posixPath(PACKAGE_DIRECTORY), luauPath),
 		} satisfies FileOriginResolver;
@@ -153,6 +154,7 @@ describe(prepareShadowTree, () => {
 		volume.writeFileSync(path.join(PACKAGE_DIRECTORY, "out", "init.luau.map"), "{}");
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 		const native = {
+			declaredSourceOf: () => {},
 			originOf: () => ({ kind: "native" }),
 			relativePath: (luauPath) => luauPath,
 		} satisfies FileOriginResolver;

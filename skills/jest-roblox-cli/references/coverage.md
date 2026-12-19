@@ -143,6 +143,13 @@ when the build wrote it.
   throws, and a function counts once per call. Code the compiler adds, such as a
   synthetic constructor, is not counted. The source decides whether
   `collectCoverageFrom` selects the file.
+- The branches of a `generated` file are the decisions of its TypeScript source:
+  `if`, `?:`, each operand of `&&`, `||` and `??`, `?.`, `&&=`, `||=` and `??=`
+  on a local, a default parameter, and each `case` and `default` of a `switch`.
+  An arm counts once each time it runs. A check the compiler adds has no arm.
+- In a `generated` file, `// cov ignore next`, `// cov ignore if` and
+  `// cov ignore else` in the TypeScript remove the decision or the arm at its
+  source position.
 - With `complete: true`, every Luau file that `files` does not list is native.
   With `complete: false`, an unlisted file is covered as without the option, and
   the run prints a warning that names each unlisted file with a map beside it.
@@ -158,11 +165,13 @@ ignores them. From `runJestRobloxAsync`, the failure is a
 declaration and the run instruments again only the files whose entry changed.
 
 The run also fails before upload when the compiled Luau gives no single place to
-count a TypeScript statement or function, for example a declaration the compiler
-erases (`const [] = [];`). The message names each item as
-`file:line:column Construct: reason`. From `runJestRobloxAsync`, the failure is
-an `AuthoredCoverageError` whose `issues` list each item. Change the code, or
-put `// cov ignore next` above the item.
+count a TypeScript statement, function or branch arm. Examples are a declaration
+the compiler erases (`const [] = [];`), `h.f &&= g()` on a member (the Luau
+reads `h.f` again and stores on both paths), and, from `@isentinel/roblox-ts`, a
+`case` written after `default`. The message names each item as
+`file:line:column Construct: reason`, with the file relative to `rootDir`. From
+`runJestRobloxAsync`, the failure is an `AuthoredCoverageError` whose `issues`
+list each item. Change the code, or put `// cov ignore next` above the item.
 
 ## Ignoring code inline
 

@@ -38,44 +38,6 @@ interface MappedArmLocations {
 	tsPath: string;
 }
 
-export function mapFileBranches({
-	fileCoverage,
-	pendingBranches,
-	resources,
-}: {
-	fileCoverage: RawCoverageData[string];
-	pendingBranches: PendingCoverage["branches"];
-	resources: SourceMapped;
-}): void {
-	if (resources.coverageMap.branchMap === undefined) {
-		return;
-	}
-
-	for (const [branchId, entry] of Object.entries(resources.coverageMap.branchMap)) {
-		const armHitCounts = fileCoverage.b?.[branchId] ?? [];
-
-		const result = mapBranchArmLocations({
-			locations: entry.locations,
-			resolvePosition: resources.resolvePosition,
-			sourceMapDirectory: resources.sourceMapDirectory,
-		});
-		if (result === undefined) {
-			continue;
-		}
-
-		if (entry.type === "if" && hasCollapsedPhantomArm(result.locations)) {
-			continue;
-		}
-
-		pushPendingBranch({
-			armHitCounts,
-			entry,
-			fileBranches: pendingListFor(pendingBranches, result.tsPath),
-			locations: result.locations,
-		});
-	}
-}
-
 export function mapSourceMappedFile({
 	fileCoverage,
 	pending,
@@ -179,6 +141,44 @@ function hasCollapsedPhantomArm(locations: MappedArmLocations["locations"]): boo
 	return locations.every((arm) => {
 		return isSamePosition(arm.start, first.start) && isSamePosition(arm.end, first.start);
 	});
+}
+
+function mapFileBranches({
+	fileCoverage,
+	pendingBranches,
+	resources,
+}: {
+	fileCoverage: RawCoverageData[string];
+	pendingBranches: PendingCoverage["branches"];
+	resources: SourceMapped;
+}): void {
+	if (resources.coverageMap.branchMap === undefined) {
+		return;
+	}
+
+	for (const [branchId, entry] of Object.entries(resources.coverageMap.branchMap)) {
+		const armHitCounts = fileCoverage.b?.[branchId] ?? [];
+
+		const result = mapBranchArmLocations({
+			locations: entry.locations,
+			resolvePosition: resources.resolvePosition,
+			sourceMapDirectory: resources.sourceMapDirectory,
+		});
+		if (result === undefined) {
+			continue;
+		}
+
+		if (entry.type === "if" && hasCollapsedPhantomArm(result.locations)) {
+			continue;
+		}
+
+		pushPendingBranch({
+			armHitCounts,
+			entry,
+			fileBranches: pendingListFor(pendingBranches, result.tsPath),
+			locations: result.locations,
+		});
+	}
 }
 
 function maxPosition(

@@ -15,12 +15,24 @@ import { outputRunAsync } from "#src/output/output.ts";
 import { nodeRunSeams } from "#src/run/seams.ts";
 import robloxTsAuthoredLuau from "#test/fixtures/authored-coverage/roblox-ts/authored.luau";
 import robloxTsAuthoredMap from "#test/fixtures/authored-coverage/roblox-ts/authored.luau.map";
+import robloxTsBranchesLuau from "#test/fixtures/authored-coverage/roblox-ts/branches.luau";
+import robloxTsBranchesMap from "#test/fixtures/authored-coverage/roblox-ts/branches.luau.map";
 import robloxTsErasedLuau from "#test/fixtures/authored-coverage/roblox-ts/erased.luau";
 import robloxTsErasedMap from "#test/fixtures/authored-coverage/roblox-ts/erased.luau.map";
+import robloxTsIgnoredLuau from "#test/fixtures/authored-coverage/roblox-ts/ignored.luau";
+import robloxTsIgnoredMap from "#test/fixtures/authored-coverage/roblox-ts/ignored.luau.map";
+import robloxTsRejectedLuau from "#test/fixtures/authored-coverage/roblox-ts/rejected.luau";
+import robloxTsRejectedMap from "#test/fixtures/authored-coverage/roblox-ts/rejected.luau.map";
 import sloptorAuthoredLuau from "#test/fixtures/authored-coverage/sloptor/authored.luau";
 import sloptorAuthoredMap from "#test/fixtures/authored-coverage/sloptor/authored.luau.map";
+import sloptorBranchesLuau from "#test/fixtures/authored-coverage/sloptor/branches.luau";
+import sloptorBranchesMap from "#test/fixtures/authored-coverage/sloptor/branches.luau.map";
 import sloptorErasedLuau from "#test/fixtures/authored-coverage/sloptor/erased.luau";
 import sloptorErasedMap from "#test/fixtures/authored-coverage/sloptor/erased.luau.map";
+import sloptorIgnoredLuau from "#test/fixtures/authored-coverage/sloptor/ignored.luau";
+import sloptorIgnoredMap from "#test/fixtures/authored-coverage/sloptor/ignored.luau.map";
+import sloptorRejectedLuau from "#test/fixtures/authored-coverage/sloptor/rejected.luau";
+import sloptorRejectedMap from "#test/fixtures/authored-coverage/sloptor/rejected.luau.map";
 import { createFakeRengine } from "#test/helpers/integration/fake-r-engine.ts";
 import { posixPath } from "#test/helpers/posix-path.ts";
 
@@ -30,11 +42,17 @@ const KEY_ROOT = posixPath(path.resolve(ROOT));
 const COMPILED = {
 	"roblox-ts": {
 		authored: { luau: robloxTsAuthoredLuau, map: robloxTsAuthoredMap },
+		branches: { luau: robloxTsBranchesLuau, map: robloxTsBranchesMap },
 		erased: { luau: robloxTsErasedLuau, map: robloxTsErasedMap },
+		ignored: { luau: robloxTsIgnoredLuau, map: robloxTsIgnoredMap },
+		rejected: { luau: robloxTsRejectedLuau, map: robloxTsRejectedMap },
 	},
 	"sloptor": {
 		authored: { luau: sloptorAuthoredLuau, map: sloptorAuthoredMap },
+		branches: { luau: sloptorBranchesLuau, map: sloptorBranchesMap },
 		erased: { luau: sloptorErasedLuau, map: sloptorErasedMap },
+		ignored: { luau: sloptorIgnoredLuau, map: sloptorIgnoredMap },
+		rejected: { luau: sloptorRejectedLuau, map: sloptorRejectedMap },
 	},
 };
 
@@ -45,6 +63,7 @@ const COMPILERS = ["sloptor", "roblox-ts"] as const satisfies ReadonlyArray<Comp
 
 const AUTHORED_STATEMENTS = 27;
 const AUTHORED_FUNCTIONS = 11;
+const BRANCHES = 22;
 
 const JEST_RESULT = {
 	numFailedTests: 0,
@@ -73,6 +92,7 @@ const JEST_RESULT = {
 };
 
 interface Hits {
+	b?: Array<Array<number>>;
 	f: Array<number>;
 	s: Array<number>;
 }
@@ -115,19 +135,19 @@ function createProject(compiler: Compiler, name: FixtureName) {
 			},
 		],
 	} satisfies CoverageOwnership;
-	return { ...memory, ownership };
+	return { ...memory, name, ownership };
 }
 
 function startRun(
 	project: ReturnType<typeof createProject>,
-	{ hits, threshold }: { hits: Hits; threshold?: number },
+	{ hits, threshold = {} }: { hits: Hits; threshold?: Record<string, number> },
 ) {
 	const seams = nodeRunSeams();
 	const fake = createFakeRengine({
 		jobs: [
 			{
 				jestOutput: JSON.stringify({
-					runner: { coverage: { [`${KEY_ROOT}/out/authored.luau`]: hits } },
+					runner: { coverage: { [`${KEY_ROOT}/out/${project.name}.luau`]: hits } },
 					success: true,
 					value: JEST_RESULT,
 				}),
@@ -146,7 +166,7 @@ function startRun(
 			collectCoverage: true,
 			coverageOwnership: project.ownership,
 			coverageReporters: [],
-			coverageThreshold: threshold === undefined ? {} : { statements: threshold },
+			coverageThreshold: threshold,
 			luauRoots: ["out"],
 			rojoProject: `${KEY_ROOT}/default.project.json`,
 			rootDir: KEY_ROOT,
@@ -165,9 +185,12 @@ function startRun(
 	return { fake, run };
 }
 
-function reportedSource(result: Awaited<ReturnType<typeof runJestRobloxAsync>>) {
+function reportedSource(
+	result: Awaited<ReturnType<typeof runJestRobloxAsync>>,
+	name: FixtureName = "authored",
+) {
 	const { files } = result.coverage!.units[0]!.universe;
-	return { file: files[`${KEY_ROOT}/src/authored.ts`]!, paths: Object.keys(files) };
+	return { file: files[`${KEY_ROOT}/src/${name}.ts`]!, paths: Object.keys(files) };
 }
 
 function allHit(): Hits {
@@ -215,7 +238,7 @@ describe("authored coverage", () => {
 		const hits = allHit();
 		hits.s[2] = 0;
 		const project = createProject("sloptor", "authored");
-		const result = await startRun(project, { hits, threshold: 100 }).run;
+		const result = await startRun(project, { hits, threshold: { statements: 100 } }).run;
 		const { file } = reportedSource(result);
 
 		expect(file.s["2"]).toBe(0);
@@ -236,7 +259,79 @@ describe("authored coverage", () => {
 			const { fake, run } = startRun(createProject(compiler, "erased"), { hits: allHit() });
 
 			await expect(run).rejects.toThrow(
-				`Authored coverage cannot count 1 item(s):\n  ${KEY_ROOT}/src/erased.ts:2:8 VariableDeclarator: no emitted Luau statement starts it`,
+				"Authored coverage cannot count 1 item(s):\n  src/erased.ts:2:8 VariableDeclarator: no emitted Luau statement starts it",
+			);
+			expect(fake.requests).toHaveLength(0);
+		},
+	);
+
+	it.for(COMPILERS)(
+		"should report each authored decision of %s output at its TypeScript arms",
+		async (compiler, { expect }) => {
+			expect.assertions(4);
+
+			const hits = { b: [[1, 0, 2]], f: [], s: [] };
+			const result = await startRun(createProject(compiler, "branches"), { hits }).run;
+			const { file } = reportedSource(result, "branches");
+
+			expect(Object.keys(file.branchMap)).toHaveLength(BRANCHES);
+			expect(file.branchMap["0"]).toMatchObject({
+				locations: [
+					{ end: { column: 2, line: 4 }, start: { column: 16, line: 2 } },
+					{ end: { column: 2, line: 5 }, start: { column: 23, line: 4 } },
+					{ end: { column: 2, line: 7 }, start: { column: 8, line: 5 } },
+				],
+				type: "if",
+			});
+			expect(file.b["0"]).toStrictEqual([1, 0, 2]);
+			expect(file.b["1"]).toStrictEqual([0, 0, 0]);
+		},
+	);
+
+	it.for(COMPILERS)(
+		"should leave the decisions and arms %s output ignores out of the report",
+		async (compiler, { expect }) => {
+			expect.assertions(2);
+
+			const hits = { b: [[2]], f: [], s: [] };
+			const result = await startRun(createProject(compiler, "ignored"), { hits }).run;
+			const { file } = reportedSource(result, "ignored");
+
+			expect(Object.values(file.branchMap)).toMatchObject([
+				{
+					locations: [{ end: { column: 2, line: 7 }, start: { column: 16, line: 5 } }],
+					type: "if",
+				},
+			]);
+			expect(file.b).toStrictEqual({ 0: [2] });
+		},
+	);
+
+	it("should fail a branch threshold on an unreached authored arm", async ({ expect }) => {
+		expect.assertions(1);
+
+		const project = createProject("sloptor", "branches");
+		const result = await startRun(project, {
+			hits: { b: [[1, 1, 1]], f: [], s: [] },
+			threshold: { branches: 100 },
+		}).run;
+
+		silenceOutput();
+
+		await expect(
+			outputRunAsync({ dependencies: { fileSystem: project.fileSystem }, result }),
+		).resolves.toBe(1);
+	});
+
+	it.for(COMPILERS)(
+		"should refuse %s output with a member logical assignment before the run starts",
+		async (compiler, { expect }) => {
+			expect.assertions(2);
+
+			const { fake, run } = startRun(createProject(compiler, "rejected"), { hits: allHit() });
+
+			await expect(run).rejects.toThrow(
+				"src/rejected.ts:15:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
 			);
 			expect(fake.requests).toHaveLength(0);
 		},

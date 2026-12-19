@@ -8,8 +8,10 @@ import { buildCoverageMap } from "./map-builder.ts";
 function emptyResult(): CollectorResult {
 	return {
 		branches: [],
+		caseWraps: [],
 		functions: [],
 		implicitElseProbes: [],
+		markProbes: [],
 		statements: [],
 		statementWraps: [],
 		wrapProbes: [],
@@ -66,6 +68,34 @@ describe("covmap-builder", () => {
 			expect(coverageMap.statementMap["2"]).toStrictEqual({
 				end: { column: asciiColumn(9), line: 2 },
 				start: { column: asciiColumn(1), line: 2 },
+			});
+		});
+
+		it("should map a statement counted through its condition at that condition", ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const result = {
+				...emptyResult(),
+				statementWraps: [
+					{
+						exprLocation: asciiSpan({
+							beginColumn: 8,
+							beginLine: 3,
+							endColumn: 13,
+							endLine: 3,
+						}),
+						index: 4,
+					},
+				],
+			} satisfies CollectorResult;
+
+			expect(buildCoverageMap(result).statementMap).toStrictEqual({
+				4: {
+					end: { column: asciiColumn(13), line: 3 },
+					start: { column: asciiColumn(8), line: 3 },
+				},
 			});
 		});
 

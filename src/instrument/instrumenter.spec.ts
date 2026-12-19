@@ -512,6 +512,9 @@ function instrumentGenerated(compiled: CompiledFixture) {
 				fileSystem,
 				luauRoot: LUAU_ROOT,
 				origins: {
+					declaredSourceOf: (fileKey) => {
+						return fileKey.endsWith("generated.luau") ? "src/generated.ts" : undefined;
+					},
 					originOf: (fileKey) => {
 						return fileKey.endsWith("generated.luau") ? origin : undefined;
 					},
@@ -542,7 +545,7 @@ describe("nodeInstrumenter on a generated file", () => {
 		);
 	});
 
-	it("should time the authored plan after the Luau coverage pass", ({ expect }) => {
+	it("should time the authored plan in place of the Luau coverage pass", ({ expect }) => {
 		expect.assertions(1);
 
 		const phases: Array<string> = [];
@@ -556,11 +559,7 @@ describe("nodeInstrumenter on a generated file", () => {
 			}) satisfies typeof collector.profile,
 		});
 
-		expect(phases.slice(2, 5)).toStrictEqual([
-			"parse-ast",
-			"collect-coverage",
-			"plan-authored",
-		]);
+		expect(phases.slice(2, 5)).toStrictEqual(["parse-ast", "plan-authored", "probe-insert"]);
 	});
 
 	it("should reject a file whose authored item has no emitted site", ({ expect }) => {

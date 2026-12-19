@@ -14,6 +14,7 @@ function planNode(
 		bodyStart: fields.end,
 		children,
 		construct: fields.kind,
+		hasPrologue: false,
 		headStart: fields.start,
 		ignored: false,
 		isStatic: false,

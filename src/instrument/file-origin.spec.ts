@@ -145,6 +145,21 @@ describe(resolveConfiguredOrigins, () => {
 		});
 	});
 
+	it("should give the source a generated file declares as the declaration spells it", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const origins = resolve({
+			complete: true,
+			files: [generatedEntry(), { origin: "native", path: "out/native.luau" }],
+		});
+
+		expect(origins.declaredSourceOf(`${ROOT}/out/add.luau`)).toBe("src/add.ts");
+		expect(origins.declaredSourceOf(`${ROOT}/out/native.luau`)).toBeUndefined();
+		expect(origins.declaredSourceOf(`${ROOT}/out/missing.luau`)).toBeUndefined();
+	});
+
 	it("should spell generated paths relative to the working directory like a relative key", ({
 		expect,
 	}) => {

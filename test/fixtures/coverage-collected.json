@@ -54,6 +54,7 @@
 				"index": 2
 			}
 		],
+		"caseWraps": [],
 		"functions": [
 			{
 				"name": "note",
@@ -69,6 +70,7 @@
 			}
 		],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -251,6 +253,7 @@
 				"index": 2
 			}
 		],
+		"caseWraps": [],
 		"functions": [
 			{
 				"name": "note",
@@ -266,6 +269,7 @@
 			}
 		],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -500,8 +504,10 @@
 				"index": 4
 			}
 		],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -617,16 +623,20 @@
 	},
 	"directive-only.luau": {
 		"branches": [],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [],
 		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"empty.luau": {
 		"branches": [],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [],
 		"statementWraps": [],
 		"wrapProbes": []
@@ -696,8 +706,10 @@
 				"index": 2
 			}
 		],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -774,6 +786,7 @@
 	},
 	"functions.luau": {
 		"branches": [],
+		"caseWraps": [],
 		"functions": [
 			{
 				"name": "greet",
@@ -813,6 +826,7 @@
 			}
 		],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -938,8 +952,10 @@
 				"index": 1
 			}
 		],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -1019,6 +1035,7 @@
 				"index": 1
 			}
 		],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [
 			{
@@ -1028,6 +1045,7 @@
 				"endLine": 3
 			}
 		],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -1096,6 +1114,7 @@
 				"index": 2
 			}
 		],
+		"caseWraps": [],
 		"functions": [
 			{
 				"name": "check",
@@ -1118,6 +1137,7 @@
 				"endLine": 5
 			}
 		],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -1188,8 +1208,10 @@
 	},
 	"simple.luau": {
 		"branches": [],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,
@@ -1329,8 +1351,10 @@
 				"index": 4
 			}
 		],
+		"caseWraps": [],
 		"functions": [],
 		"implicitElseProbes": [],
+		"markProbes": [],
 		"statements": [
 			{
 				"index": 1,

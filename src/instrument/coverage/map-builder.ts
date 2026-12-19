@@ -11,7 +11,13 @@ export function buildCoverageMap(result: CollectorResult): CoverageMap {
 
 function buildStatementMap(result: CollectorResult): CoverageMap["statementMap"] {
 	const statementMap: CoverageMap["statementMap"] = {};
-	for (const statement of result.statements) {
+	const sites = [
+		...result.statements,
+		...result.statementWraps.map(({ exprLocation, index }) => {
+			return { index, location: exprLocation };
+		}),
+	];
+	for (const statement of sites) {
 		statementMap[String(statement.index)] ??= {
 			end: { column: statement.location.endColumn, line: statement.location.endLine },
 			start: { column: statement.location.beginColumn, line: statement.location.beginLine },

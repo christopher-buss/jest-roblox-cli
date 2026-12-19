@@ -46,10 +46,24 @@ export interface AuthoredLocation {
 }
 
 /**
- * The TypeScript statements and functions a generated file's `s` and `f`
- * counters stand for, keyed by counter index.
+ * The TypeScript statements, functions and decisions a generated file's `s`,
+ * `f` and `b` counters stand for, keyed by counter index.
  */
 export interface AuthoredItems {
+	/** Kind, construct and arm locations of each authored decision. */
+	branches: Record<
+		string,
+		{
+			/** TypeScript node type, for example `IfStatement`. */
+			construct: string;
+			/** Span of the decision in the source. */
+			location: AuthoredLocation;
+			/** Span of each counted arm, in arm order. */
+			locations: Array<AuthoredLocation>;
+			/** Branch type, for example `if` or `nullish`. */
+			type: string;
+		}
+	>;
 	/** Location and name of each authored function. */
 	functions: Record<
 		string,
@@ -121,6 +135,14 @@ const functionEntrySchema = type({ name: "string", location: spanSchema });
 const branchEntrySchema = type({ locations: spanSchema.array(), type: "string" });
 
 const authoredSchema = type({
+	branches: type({
+		"[string]": {
+			construct: "string",
+			location: spanSchema,
+			locations: spanSchema.array(),
+			type: "string",
+		},
+	}),
 	functions: type({ "[string]": functionEntrySchema }),
 	statements: type({ "[string]": { construct: "string", location: spanSchema } }),
 });

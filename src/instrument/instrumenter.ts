@@ -25,7 +25,7 @@ import type { FileOriginResolver } from "./file-origin.ts";
 import { insertProbes } from "./probe-inserter.ts";
 import { clearDirectoryAtFilePath, createShadowDirectory } from "./shadow-entry.ts";
 
-export const INSTRUMENTER_VERSION = 8;
+export const INSTRUMENTER_VERSION = 9;
 
 const LUAU_EXTENSION = /\.luau?$/;
 
@@ -68,7 +68,10 @@ interface InstrumentFileContext extends ShadowPathContext {
 	timing: TimingCollector;
 }
 
-type GeneratedOrigin = Extract<FileOrigin, { kind: "generated" }>;
+interface DeclaredOrigin {
+	declaredPath: string;
+	generated: Extract<FileOrigin, { kind: "generated" }>;
+}
 
 interface TwinOutput {
 	coverageMap: ReturnType<typeof buildCoverageMap>;
@@ -191,7 +194,7 @@ function collectFileCoverage({
 	source,
 }: {
 	context: InstrumentFileContext;
-	origin: GeneratedOrigin | undefined;
+	origin: DeclaredOrigin | undefined;
 	relativePath: string;
 	source: string;
 }): FileCoverage {
@@ -201,21 +204,21 @@ function collectFileCoverage({
 		throw new Error(`Failed to parse ${relativePath}: ${parsed.errors.join("; ")}`);
 	}
 
-	const luauCoverage = timing.profile("collect-coverage", () => collectCoverage(parsed, source));
 	if (origin === undefined) {
-		return { authored: undefined, result: luauCoverage };
+		const result = timing.profile("collect-coverage", () => collectCoverage(parsed, source));
+		return { authored: undefined, result };
 	}
 
+	const { declaredPath, generated } = origin;
 	const planned = timing.profile("plan-authored", () => {
 		return planAuthoredCoverage({
 			luau: parsed.root,
-			luauCoverage,
 			luauSource: source,
-			source: fileSystem.readFileSync(path.resolve(origin.sourcePath)).toString("utf-8"),
+			source: fileSystem.readFileSync(path.resolve(generated.sourcePath)).toString("utf-8"),
 			sourceMap: fileSystem
-				.readFileSync(path.resolve(origin.sourceMapPath))
+				.readFileSync(path.resolve(generated.sourceMapPath))
 				.toString("utf-8"),
-			sourcePath: origin.sourcePath,
+			sourcePath: declaredPath,
 		});
 	});
 	context.issues.push(...planned.issues);
@@ -225,9 +228,12 @@ function collectFileCoverage({
 function generatedOrigin(
 	context: InstrumentFileContext,
 	fileKey: string,
-): GeneratedOrigin | undefined {
-	const origin = context.origins?.originOf(fileKey);
-	return origin?.kind === "generated" ? origin : undefined;
+): DeclaredOrigin | undefined {
+	const generated = context.origins?.originOf(fileKey);
+	const declaredPath = context.origins?.declaredSourceOf(fileKey);
+	return declaredPath !== undefined && generated?.kind === "generated"
+		? { declaredPath, generated }
+		: undefined;
 }
 
 function buildCollectorResult(

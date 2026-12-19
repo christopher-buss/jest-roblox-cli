@@ -3,8 +3,9 @@
 `src/` holds TypeScript sources. `sloptor/` and `roblox-ts/` hold the Luau and
 source maps each compiler builds from them, unedited. Tests compare the authored
 items and counts against these outputs, so rebuild them only with the versions
-below. The two compilers emit the same Luau apart from the header line; their
-source maps differ.
+below. The two compilers lower `switch` and some call wrapping differently, and
+`@isentinel/roblox-ts` drops the cases after the middle `default` of
+`rejected.ts`. Their source maps differ.
 
 | Folder       | Compiler                       |
 | ------------ | ------------------------------ |

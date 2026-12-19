@@ -139,6 +139,6 @@ function ignoredRangeOf(node: Node, hint: IgnoreHint): SourceRange | undefined {
 	}
 
 	return last.alternate === null
-		? undefined
+		? { end: last.end, start: last.end }
 		: { end: last.alternate.end, start: last.alternate.start };
 }

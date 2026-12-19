@@ -96,6 +96,7 @@ describe(prepareShadowRoot, () => {
 			isCopyIgnored: copyIgnoreMatcher([]),
 			luauRoot: posixRoot("."),
 			origins: {
+				declaredSourceOf: () => {},
 				originOf: (luauPath) => declared.get(luauPath),
 				relativePath: (luauPath) => luauPath,
 			},
@@ -129,6 +130,7 @@ describe(prepareShadowRoot, () => {
 		const first = prepareShadowRoot({
 			...options,
 			origins: {
+				declaredSourceOf: () => {},
 				originOf: () => ({ kind: "native" }),
 				relativePath: (luauPath) => luauPath,
 			},

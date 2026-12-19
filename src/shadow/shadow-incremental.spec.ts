@@ -105,6 +105,7 @@ describe(computeIncrementalState, () => {
 				isCopyIgnored: copyIgnoreMatcher([]),
 				luauRoot: posixRoot("/source"),
 				origins: {
+					declaredSourceOf: () => {},
 					originOf: (luauPath) => current.get(luauPath),
 					relativePath: (luauPath) => luauPath,
 				},

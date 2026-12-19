@@ -21,6 +21,11 @@ import { isInstrumentableFile } from "./discover-files.ts";
 
 /** Looks up the declared origin of each Luau file. */
 export interface FileOriginResolver {
+	/**
+	 * The TypeScript source path a generated Luau file declares, as
+	 * `coverageOwnership` spells it, relative to `rootDir`.
+	 */
+	declaredSourceOf: (luauPath: string) => string | undefined;
 	/** The origin declared for a Luau file, or undefined when none is. */
 	originOf: (luauPath: string) => FileOrigin | undefined;
 	/** The path of a Luau file relative to `rootDir`. */
@@ -283,6 +288,10 @@ function declaredResolver({
 	declared: Map<string, DeclaredFile>;
 }): FileOriginResolver {
 	return {
+		declaredSourceOf: (luauPath) => {
+			const { entry } = declared.get(coverageKeyOf(luauPath, process.cwd())) ?? {};
+			return entry?.origin === "generated" ? entry.source.path : undefined;
+		},
 		originOf: (luauPath) => {
 			const found = declared.get(coverageKeyOf(luauPath, process.cwd()));
 			if (found === undefined) {

@@ -1,25 +1,23 @@
 import type { AuthoredItems } from "../../coverage-data/coverage-map.ts";
 import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
 import { resolveSourcePath } from "../../coverage-data/source-path.ts";
-import type { PendingCoverage } from "./pending.ts";
+import type { PendingBranch, PendingCoverage } from "./pending.ts";
 import { fileStatementsFor, pendingListFor } from "./pending.ts";
-import type { SourceMapped } from "./source-mapped.ts";
-import { mapFileBranches } from "./source-mapped.ts";
 
 export function mapAuthoredFile({
 	authored,
 	fileCoverage,
 	pending,
-	resources,
+	sourceMapDirectory,
 	sourcePath,
 }: {
 	authored: AuthoredItems;
 	fileCoverage: RawCoverageData[string];
 	pending: PendingCoverage;
-	resources: SourceMapped;
+	sourceMapDirectory: string;
 	sourcePath: string;
 }): void {
-	const tsPath = resolveSourcePath(sourcePath, resources.sourceMapDirectory);
+	const tsPath = resolveSourcePath(sourcePath, sourceMapDirectory);
 	const statements = fileStatementsFor(pending.statements, tsPath);
 	for (const [id, { location }] of Object.entries(authored.statements)) {
 		pendingListFor(statements, location.start.line).push({
@@ -38,5 +36,22 @@ export function mapAuthoredFile({
 		});
 	}
 
-	mapFileBranches({ fileCoverage, pendingBranches: pending.branches, resources });
+	pendingListFor(pending.branches, tsPath).push(...branchesOf(authored, fileCoverage));
+}
+
+function branchesOf(
+	authored: AuthoredItems,
+	fileCoverage: RawCoverageData[string],
+): Array<PendingBranch> {
+	return Object.entries(authored.branches).map(([id, { location, locations, type }]) => {
+		const hits = fileCoverage.b?.[id] ?? [];
+		return {
+			armHitCounts: locations.map((_, index) => hits[index] ?? 0),
+			loc: { end: { ...location.end }, start: { ...location.start } },
+			locations: locations.map(({ end, start }) => {
+				return { end: { ...end }, start: { ...start } };
+			}),
+			type,
+		};
+	});
 }

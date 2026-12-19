@@ -250,6 +250,24 @@ describe(linkEmittedSites, () => {
 		expect(sites.issues).toStrictEqual([]);
 	});
 
+	it("should give a condition only to the site of an else-if statement", ({ expect }) => {
+		expect.assertions(1);
+
+		const source = lines("if (a) {", "\tif (b) {", "\t\tc();", "\t}", "}");
+		const luau = lines("if a then", "\tif b then", "\t\tc()", "\tend", "end");
+		const sites = link({
+			luau,
+			map: lineMap(source, { 1: [1, 0], 2: [2, 1], 3: [3, 2] }),
+			source,
+		});
+
+		expect(sites.statements.map((site) => "condition" in site)).toStrictEqual([
+			false,
+			false,
+			false,
+		]);
+	});
+
 	it("should take an unmapped elseif as the else-if statement of its if", ({ expect }) => {
 		expect.assertions(2);
 

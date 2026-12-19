@@ -60,6 +60,7 @@ const reportSchema = type({
 const attributionSchema = type({ credited: "Record<string, number[]>", hits: rawFileSchema });
 const authoredMapSchema = type({
 	authored: {
+		branches: type({ "[string]": { construct: "string", location: locationSchema } }),
 		functions: type({ "[string]": { name: "string" } }),
 		statements: type({ "[string]": { location: locationSchema } }),
 	},
@@ -256,6 +257,111 @@ const AUTHORED_DELTAS: ReadonlyArray<Record<"functions" | "statements", Record<s
 	{ functions: {}, statements: {} },
 ];
 
+const BRANCH_CALLS = `${SHOW}
+local function fail()
+	print("call fail")
+	error("fail", 0)
+end
+local function ret(value)
+	return function()
+		print("call ret " .. tostring(value))
+		return value
+	end
+end
+local function named(name)
+	return function()
+		print("call " .. name)
+	end
+end
+local none = named("none")
+show("chain", M.chain(3))
+show("chain", M.chain(2))
+show("chain", M.chain(0))
+show("open", M.open(1))
+show("open", M.open(0, ret(false)))
+show("open", pcall(M.open, 0, fail))
+show("pick", pcall(M.pick, true, fail, ret(2)))
+show("pick", M.pick(false, ret(1), ret(2)))
+show("both", M.both(ret(false), fail))
+show("both", pcall(M.both, ret(true), fail))
+show("either", M.either(ret(true), fail))
+show("either", pcall(M.either, ret(false), fail))
+show("coalesce", M.coalesce(ret(false), fail, fail))
+show("coalesce", M.coalesce(ret(nil), ret(false), fail))
+show("coalesce", M.coalesce(ret(nil), ret(nil), ret(true)))
+show("coalesce", M.coalesce(ret(nil), ret(nil), ret(false)))
+show("coalesce", M.coalesce(ret(nil), ret(nil), ret(nil)))
+show("coalesce", pcall(M.coalesce, fail, fail, fail))
+show("coalesce", pcall(M.coalesce, ret(nil), fail, fail))
+show("coalesce", pcall(M.coalesce, ret(nil), ret(nil), fail))
+show("property", M.property(nil))
+show("property", M.property({}))
+show("property", M.property({ inner = { value = 1 } }))
+show("index", M.index(nil, 0))
+show("index", M.index({ 5 }, 0))
+print("## call")
+show("call", M.call(nil, ret("argument")))
+show("call", M.call({}, ret("argument")))
+show("call", M.call({ method = none }, ret("argument")))
+print("## assign")
+show("assign", M.assign(false, ret(1)))
+show("assign", M.assign(nil, ret(1)))
+show("assign", M.assign(1, ret(2)))
+show("assignField", M.assignField({}, ret(1)))
+show("assignField", M.assignField({ field = false }, ret(1)))
+show("parameter", M.parameter(nil, nil))
+show("parameter", M.parameter(false))
+show("destructure", pcall(M.destructure, {}, fail))
+show("destructure", M.destructure({ first = 1, second = false }, ret("made")))
+print("## stacked")
+for _, value in { "a", "a", "c", "z" } do
+	show("stacked", M.stacked(value, named("shared"), named("other")))
+end
+print("## computed")
+show("computed", M.computed("a", ret("label")))
+show("computed", M.computed("x", ret("x")))
+show("computed", M.computed("q", ret("x")))
+print("## loop")
+show("loop", M.loop({ 1, -1, 20 }))
+`;
+
+const IGNORED_CALLS = `${SHOW}
+local function ret(value)
+	return function()
+		print("call ret " .. tostring(value))
+		return value
+	end
+end
+show("ignored", M.ignored(2, ret(0)))
+show("ignored", M.ignored(1, ret(5)))
+show("ignored", M.ignored(0, ret(6)))
+`;
+
+const BRANCH_ARM_COUNTS = [
+	"IfStatement@2 1,1,1",
+	"IfStatement@12 1,0,1",
+	"ConditionalExpression@21 1,1",
+	"LogicalExpression@25 2,1",
+	"LogicalExpression@29 2,1",
+	"LogicalExpression@33 1,1,3",
+	"MemberExpression@42 1,2",
+	"MemberExpression@42 1,1",
+	"MemberExpression@46 1,1",
+	"MemberExpression@50 1,2",
+	"CallExpression@50 1,1",
+	"AssignmentExpression@55 1,2",
+	"AssignmentExpression@57 2,1",
+	"AssignmentExpression@59 2,1",
+	"AssignmentExpression@64 1,1",
+	"AssignmentPattern@68 1,1",
+	"AssignmentPattern@68 0,2",
+	"AssignmentPattern@73 1,1",
+	"AssignmentPattern@73 1,0",
+	"SwitchStatement@78 2,0,1,1",
+	"SwitchStatement@90 1,1",
+	"IfStatement@102 2,1",
+];
+
 const AUTHORED_TESTS = `test("nullish", function()
 	M.nullish(1, function() end)
 end)
@@ -324,7 +430,7 @@ function writeMixedBuild(sandbox: string): void {
 	);
 }
 
-function writeAuthoredBuild(sandbox: string, compiler: string): void {
+function writeAuthoredBuild(sandbox: string, compiler: string, name = "authored"): void {
 	function copy(from: string, to: string): string {
 		const fixture = path.join(AUTHORED_FIXTURES_PATH, from);
 		fs.copyFileSync(fixture, path.join(sandbox, to));
@@ -337,15 +443,15 @@ function writeAuthoredBuild(sandbox: string, compiler: string): void {
 		files: [
 			{
 				origin: "generated",
-				path: "src/authored.luau",
-				sha256: copy(`${compiler}/authored.luau`, "src/authored.luau"),
+				path: `src/${name}.luau`,
+				sha256: copy(`${compiler}/${name}.luau`, `src/${name}.luau`),
 				source: {
-					path: "src/authored.ts",
-					sha256: copy("src/authored.ts", "src/authored.ts"),
+					path: `src/${name}.ts`,
+					sha256: copy(`src/${name}.ts`, `src/${name}.ts`),
 				},
 				sourceMap: {
-					path: "src/authored.luau.map",
-					sha256: copy(`${compiler}/authored.luau.map`, "src/authored.luau.map"),
+					path: `src/${name}.luau.map`,
+					sha256: copy(`${compiler}/${name}.luau.map`, `src/${name}.luau.map`),
 				},
 			},
 		],
@@ -401,11 +507,11 @@ function readTwin(sandbox: string, name: string): string {
 	return fs.readFileSync(path.join(match.parentPath, match.name), "utf-8");
 }
 
-function readAuthoredLabels(sandbox: string): AuthoredLabels {
+function readAuthoredLabels(sandbox: string, fixture = "authored"): AuthoredLabels {
 	const { authored } = authoredMapSchema.assert(
-		JSON.parse(readTwin(sandbox, "authored.cov-map.json")),
+		JSON.parse(readTwin(sandbox, `${fixture}.cov-map.json`)),
 	);
-	const lines = fs.readFileSync(path.join(sandbox, "src/authored.ts"), "utf-8").split(/\r?\n/u);
+	const lines = fs.readFileSync(path.join(sandbox, `src/${fixture}.ts`), "utf-8").split(/\r?\n/u);
 	return {
 		functions: Object.values(authored.functions).map(({ name }) => name),
 		statements: Object.values(authored.statements).map(({ location: { end, start } }) => {
@@ -415,6 +521,22 @@ function readAuthoredLabels(sandbox: string): AuthoredLabels {
 			);
 		}),
 	};
+}
+
+function armCountsByDecision(sandbox: string, hits: RawFile, name = "branches"): Array<string> {
+	const { authored } = authoredMapSchema.assert(
+		JSON.parse(readTwin(sandbox, `${name}.cov-map.json`)),
+	);
+	return Object.entries(authored.branches).map(([id, { construct, location }]) => {
+		const counts = hits.b[Number(id) - 1] ?? [];
+		return `${construct}@${String(location.start.line)} ${counts.join(",")}`;
+	});
+}
+
+function section(lines: ReadonlyArray<string>, name: string): Array<string> {
+	const start = lines.indexOf(`## ${name}`) + 1;
+	const end = lines.findIndex((line, index) => index >= start && line.startsWith("## "));
+	return lines.slice(start, end === -1 ? undefined : end);
 }
 
 function authoredDeltas(
@@ -860,7 +982,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 		"should count each authored statement and function of %s output once per entry",
 		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
 		async (compiler, { expect, task }) => {
-			expect.assertions(5);
+			expect.assertions(6);
 
 			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
 			writeAuthoredBuild(sandbox, compiler);
@@ -888,6 +1010,11 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 				runModule(clean, `local function DUMP() end\n${AUTHORED_CALLS}`, lute),
 			);
 			expect(authoredDeltas(labels, snapshots)).toStrictEqual(AUTHORED_DELTAS);
+			expect(
+				armCountsByDecision(sandbox, snapshots.at(-1)!, "authored").filter((line) => {
+					return line.includes("@2 ");
+				}),
+			).toStrictEqual(["LogicalExpression@2 2,1"]);
 			expect(authoredAttribution(labels, { credited, hits })).toStrictEqual({
 				credited: {
 					nullish: ["return value ?? rhs();"],
@@ -908,6 +1035,108 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			expect(Object.values(reportEntry(report, "authored.ts").s)).toStrictEqual(
 				snapshots.at(-1)!.s,
 			);
+		},
+	);
+
+	it.for(["sloptor", "roblox-ts"] as const)(
+		"should count each authored decision of %s output at the arm that runs",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(8);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, compiler, "branches");
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const twin = readTwin(sandbox, "branches.luau");
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, BRANCH_CALLS), lute),
+			);
+			const clean = runModule(
+				fs.readFileSync(
+					path.join(AUTHORED_FIXTURES_PATH, compiler, "branches.luau"),
+					"utf-8",
+				),
+				BRANCH_CALLS,
+				lute,
+			);
+			const hits = snapshots.at(-1)!;
+			const report = await reportThroughCliAsync(sandbox, { [readFileKey(twin)]: hits });
+			const entry = reportEntry(report, "branches.ts");
+			const labels = readAuthoredLabels(sandbox, "branches");
+
+			expect(output).toStrictEqual(clean);
+			expect(section(clean, "call")).toStrictEqual([
+				"call 1 nil",
+				"call 1 nil",
+				"call ret argument",
+				"call none",
+				"call 1 nil",
+			]);
+			expect(section(clean, "stacked")).toStrictEqual([
+				"call shared",
+				"stacked 0",
+				"call shared",
+				"stacked 0",
+				"call other",
+				"stacked 0",
+				"call other",
+				"stacked 0",
+			]);
+			expect(section(clean, "computed")).toStrictEqual([
+				"computed 1 1",
+				"call ret x",
+				"computed 1 2",
+				"call ret x",
+				"computed 1 0",
+			]);
+			expect(
+				countsByLabel(labels.statements, hits.s)["return left() ?? middle() ?? right();"],
+			).toBe(8);
+			expect(armCountsByDecision(sandbox, hits)).toStrictEqual(BRANCH_ARM_COUNTS);
+			expect(Object.values(entry.b)).toStrictEqual(hits.b);
+			expect(Object.keys(entry.branchMap)).toHaveLength(BRANCH_ARM_COUNTS.length);
+		},
+	);
+
+	it.for(["sloptor", "roblox-ts"] as const)(
+		"should drop the ignored items of %s output and keep its behaviour",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(4);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, compiler, "ignored");
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const twin = readTwin(sandbox, "ignored.luau");
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, IGNORED_CALLS), lute),
+			);
+			const clean = runModule(
+				fs.readFileSync(
+					path.join(AUTHORED_FIXTURES_PATH, compiler, "ignored.luau"),
+					"utf-8",
+				),
+				IGNORED_CALLS,
+				lute,
+			);
+			const hits = snapshots.at(-1)!;
+
+			expect(output).toStrictEqual(clean);
+			expect(clean).toStrictEqual([
+				"ignored 1 1",
+				"call ret 5",
+				"ignored 1 5",
+				"call ret 6",
+				"ignored 1 6",
+			]);
+			expect(armCountsByDecision(sandbox, hits, "ignored")).toStrictEqual([
+				"IfStatement@5 1",
+			]);
+			expect(
+				countsByLabel(readAuthoredLabels(sandbox, "ignored").statements, hits.s),
+			).toStrictEqual({ "if (value > 1) {": 3, "return skipped;": 1 });
 		},
 	);
 });

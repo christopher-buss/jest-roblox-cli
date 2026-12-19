@@ -14,8 +14,10 @@ describe(createCoverageAccumulator, () => {
 
 		expect(createCoverageAccumulator().result()).toStrictEqual({
 			branches: [],
+			caseWraps: [],
 			functions: [],
 			implicitElseProbes: [],
+			markProbes: [],
 			statements: [],
 			statementWraps: [],
 			wrapProbes: [],

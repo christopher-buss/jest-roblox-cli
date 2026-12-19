@@ -26,8 +26,10 @@ function insert({
 function emptyResult(): CollectorResult<LuauSpan> {
 	return {
 		branches: [],
+		caseWraps: [],
 		functions: [],
 		implicitElseProbes: [],
+		markProbes: [],
 		statements: [],
 		statementWraps: [],
 		wrapProbes: [],
@@ -562,6 +564,82 @@ describe("probe-inserter", () => {
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
 			expect(result).toContain("else __cov_b[1][2] += 1 end");
+		});
+
+		it("should close the previous statement with an after mark before a point mark at its position", ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const source = "local x = 1\nlocal y = 2";
+			const collector = {
+				...emptyResult(),
+				branches: [
+					{
+						arms: [binaryArm({ beginColumn: 1, endColumn: 1, line: 2 })],
+						branchType: "nullish",
+						index: 1,
+					},
+				],
+				markProbes: [
+					{ armIndex: 1, branchIndex: 1, column: 1, kind: "after", line: 2 },
+					{ column: 1, flag: 1, kind: "switch-flag", line: 2 },
+				],
+			} satisfies CollectorResult<LuauSpan>;
+
+			expect(
+				insert({ fileKey: "test.luau", result: collector, source }).split("\n").at(-1),
+			).toBe("; __cov_b[1][1] += 1local __cov_m1 = false; local y = 2");
+		});
+
+		it("should count a case where it is compared and a default where no case matched", ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const source = "repeat\n\tif v == 1 then\n\t\tx = a\n\tend\nuntil true";
+			const caseArm = binaryArm({ beginColumn: 5, endColumn: 11, line: 2 });
+			const collector = {
+				...emptyResult(),
+				branches: [
+					{
+						arms: [caseArm, binaryArm({ beginColumn: 1, endColumn: 1, line: 5 })],
+						branchType: "switch",
+						index: 1,
+					},
+					{
+						arms: [binaryArm({ beginColumn: 3, endColumn: 8, line: 3 })],
+						branchType: "nullish",
+						index: 2,
+					},
+				],
+				caseWraps: [{ armIndex: 1, branchIndex: 1, exprLocation: caseArm.location }],
+				markProbes: [
+					{ column: 2, flag: 1, kind: "switch-flag", line: 2 },
+					{ column: 3, flag: 1, kind: "switch-match", line: 3 },
+					{
+						armIndex: 2,
+						branchIndex: 1,
+						column: 1,
+						flag: 1,
+						kind: "switch-default",
+						line: 5,
+					},
+					{ armIndex: 1, branchIndex: 2, column: 8, kind: "after", line: 3 },
+				],
+			} satisfies CollectorResult<LuauSpan>;
+
+			const result = insert({ fileKey: "test.luau", result: collector, source });
+
+			expect(result).toContain(
+				"local function __cov_case(__bi, __ai, __hit) if __hit then __cov_b[__bi][__ai] += 1 end; return __hit end; repeat\n",
+			);
+			expect(result.split("\n").slice(-4)).toStrictEqual([
+				"\tlocal __cov_m1 = false; if __cov_case(1, 1, v == 1) then",
+				"\t\t__cov_m1 = true; x = a ; __cov_b[2][1] += 1",
+				"\tend",
+				"if not __cov_m1 then __cov_b[1][2] += 1 end; until true",
+			]);
 		});
 
 		it("should preserve mode directive at top of file", ({ expect }) => {

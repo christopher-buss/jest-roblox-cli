@@ -386,6 +386,7 @@ describe(createInstrumentUniverse, () => {
 			[native, { kind: "native" }],
 		]);
 		const origins = {
+			declaredSourceOf: () => {},
 			originOf: (luauPath) => declared.get(luauPath),
 			relativePath: (luauPath) => luauPath,
 		} satisfies FileOriginResolver;

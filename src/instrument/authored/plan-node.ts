@@ -1,3 +1,5 @@
+import type { BranchPlan } from "./branch/plan-types.ts";
+
 export interface PlanNode {
 	readonly id: number | undefined;
 	readonly name: string | undefined;
@@ -6,6 +8,7 @@ export interface PlanNode {
 	readonly children: Array<PlanNode>;
 	readonly construct: string;
 	readonly end: number;
+	readonly hasPrologue: boolean;
 	readonly headStart: number;
 	readonly ignored: boolean;
 	readonly isStatic: boolean;
@@ -14,7 +17,7 @@ export interface PlanNode {
 	readonly start: number;
 }
 
-export interface AuthoredPlan extends SourcePositions {
+export interface AuthoredPlan extends BranchPlan, SourcePositions {
 	readonly functions: ReadonlyArray<PlanNode>;
 	readonly root: PlanNode;
 	readonly statements: ReadonlyArray<PlanNode>;

@@ -239,6 +239,7 @@ describe(mapCoverageToTypeScript, () => {
 				playerFs({
 					...createCoverageMap({ "0": span(5, 1, 20) }),
 					authored: {
+						branches: {},
 						functions: {},
 						statements: {
 							"0": { construct: "VariableDeclarator", location: declarator },

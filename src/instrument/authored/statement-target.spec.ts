@@ -35,6 +35,7 @@ function planNode(
 		children,
 		construct: fields.kind,
 		end: 0,
+		hasPrologue: false,
 		headStart: 0,
 		ignored: false,
 		isStatic: false,

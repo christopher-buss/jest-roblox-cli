@@ -25,8 +25,10 @@ interface ImplicitElse {
 class RecordingAccumulator {
 	private readonly recorded: Result = {
 		branches: [],
+		caseWraps: [],
 		functions: [],
 		implicitElseProbes: [],
+		markProbes: [],
 		statements: [],
 		statementWraps: [],
 		wrapProbes: [],

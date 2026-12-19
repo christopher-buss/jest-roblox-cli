@@ -1,17 +1,26 @@
 import type { LuauSpan, Utf16Span } from "@isentinel/luau-ast/ast";
 
-export interface CollectorResult<Span extends LuauSpan = Utf16Span> {
-	branches: Array<BranchInfo<Span>>;
-	functions: Array<FunctionInfo<Span>>;
-	implicitElseProbes: Array<ImplicitElseProbe>;
-	statements: Array<StatementInfo<Span>>;
-	statementWraps: Array<StatementWrap<Span>>;
-	wrapProbes: Array<WrapProbe<Span>>;
-}
-
 export interface SourcePosition {
 	column: number;
 	line: number;
+}
+
+export type MarkProbe = SourcePosition &
+	(
+		| { armIndex: number; branchIndex: number; flag: number; kind: "switch-default" }
+		| { armIndex: number; branchIndex: number; kind: "after" }
+		| { flag: number; kind: "switch-flag" | "switch-match" }
+	);
+
+export interface CollectorResult<Span extends LuauSpan = Utf16Span> {
+	branches: Array<BranchInfo<Span>>;
+	caseWraps: Array<WrapProbe<Span>>;
+	functions: Array<FunctionInfo<Span>>;
+	implicitElseProbes: Array<ImplicitElseProbe>;
+	markProbes: Array<MarkProbe>;
+	statements: Array<StatementInfo<Span>>;
+	statementWraps: Array<StatementWrap<Span>>;
+	wrapProbes: Array<WrapProbe<Span>>;
 }
 
 export interface StatementBranchArm {
@@ -143,8 +152,10 @@ class CoverageAccumulator {
 	public result(): CollectorResult<LuauSpan> {
 		return {
 			branches: this.branches,
+			caseWraps: [],
 			functions: this.functions,
 			implicitElseProbes: this.implicitElseProbes,
+			markProbes: [],
 			statements: this.statements,
 			statementWraps: [],
 			wrapProbes: this.wrapProbes,
