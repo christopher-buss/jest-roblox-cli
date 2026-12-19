@@ -1,6 +1,6 @@
 import { type Type, type } from "arktype";
 
-export const STUDIO_PROTOCOL_VERSION = 12;
+export const STUDIO_PROTOCOL_VERSION = 13;
 
 /** The port the Studio plugin connects to when none is set. */
 export const DEFAULT_STUDIO_PORT = 3001;
@@ -8,6 +8,8 @@ export const DEFAULT_STUDIO_PORT = 3001;
 export const STUDIO_PORT_ATTRIBUTE = "JEST_ROBLOX_PORT";
 
 export const RUN_SIDE_CHANNEL_ATTRIBUTE = "JestRobloxRunSideChannel";
+
+export const RUN_CLAIM_ATTRIBUTE = "JestRobloxRunClaimed";
 
 export const RUN_TESTS_ACTION = "run_tests";
 

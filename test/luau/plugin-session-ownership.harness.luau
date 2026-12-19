@@ -2,11 +2,13 @@
 local request = __REQUEST__
 local sideChannelPayload = __SIDE_CHANNEL_PAYLOAD__
 local runState = __RUN_STATE__
+local runClaim = __RUN_CLAIM__
 local results = {}
 local relayedResults = {}
 local encoded = {}
 local elapsed = 0
-local attributes = {}
+local serverStorageAttributes = {}
+local replicatedStorageAttributeAccess = {}
 local receiveRelay = nil
 local socketsOpened = 0
 local testArgsReads = 0
@@ -40,11 +42,21 @@ end
 
 local ReplicatedStorage = {}
 function ReplicatedStorage:GetAttribute(name)
-	return attributes[name]
+	table.insert(replicatedStorageAttributeAccess, name)
+	return nil
 end
 
-function ReplicatedStorage:SetAttribute(name, value)
-	attributes[name] = value
+function ReplicatedStorage:SetAttribute(name)
+	table.insert(replicatedStorageAttributeAccess, name)
+end
+
+local ServerStorage = {}
+function ServerStorage:GetAttribute(name)
+	return serverStorageAttributes[name]
+end
+
+function ServerStorage:SetAttribute(name, value)
+	serverStorageAttributes[name] = value
 end
 
 local StudioTestService = {}
@@ -68,7 +80,7 @@ local services = {
 	MemoryStoreService = {},
 	LogService = {},
 	Lighting = {},
-	ServerStorage = {},
+	ServerStorage = ServerStorage,
 	StarterPlayer = {},
 }
 local game = {}
@@ -120,12 +132,13 @@ __MODULES__
 
 Studio = loadModule("protocol").studio
 if sideChannelPayload ~= nil then
-	attributes[Studio.sideChannelAttribute] = HttpService:JSONEncode({
+	serverStorageAttributes[Studio.sideChannelAttribute] = HttpService:JSONEncode({
 		url = "ws://127.0.0.1:12345",
 		requestId = "request-123",
 		payload = sideChannelPayload,
 	})
 end
+serverStorageAttributes[Studio.runClaimAttribute] = runClaim
 
 local function runPlugin()
 __PLUGIN__
@@ -133,5 +146,6 @@ end
 
 runPlugin()
 __ASSERTION__
+assert(#replicatedStorageAttributeAccess == 0, "The plugin used ReplicatedStorage attribute " .. tostring(replicatedStorageAttributeAccess[1]))
 assert(#warnings == 0, "Unexpected warning: " .. tostring(warnings[1]))
 print("ALL OK")

@@ -107,7 +107,7 @@ const BOOTSTRAP_SEND_LINES = [
 
 const BOOTSTRAP_SIDE_CHANNEL_LINES = [
 	"local sideChannelSet, sideChannelError = pcall(function()",
-	`\tReplicatedStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))`,
+	`\tServerStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))`,
 	"end)",
 	"if not sideChannelSet then",
 	'\tprint("studio-cli: failed to set the run side channel: " .. tostring(sideChannelError))',
@@ -203,7 +203,7 @@ function bootstrapRunLines({
 }): Array<string> {
 	return [
 		'local HttpService = game:GetService("HttpService")',
-		'local ReplicatedStorage = game:GetService("ReplicatedStorage")',
+		'local ServerStorage = game:GetService("ServerStorage")',
 		'local StudioTestService = game:GetService("StudioTestService")',
 		`local payload = HttpService:JSONDecode(${luauLongString(JSON.stringify(payload))})`,
 		`local URL = "ws://localhost:${port.toString()}"`,

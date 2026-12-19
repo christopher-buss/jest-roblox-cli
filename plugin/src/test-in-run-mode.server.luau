@@ -1,7 +1,7 @@
 --!strict
 const HttpService = game:GetService("HttpService")
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const RunService = game:GetService("RunService")
+const ServerStorage = game:GetService("ServerStorage")
 const StudioTestService = game:GetService("StudioTestService")
 
 const Envelope = require(script.Parent.shared.envelope)
@@ -32,7 +32,7 @@ if not RunService:IsRunning() then
 	end
 
 	if not waitUntilRunning() then
-		if typeof(ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)) == "string" then
+		if typeof(ServerStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)) == "string" then
 			warn(
 				`[jest-roblox] the play server did not start running within {RUNNING_WAIT_SECONDS}s; this copy of the run-mode plugin stands down`
 			)
@@ -56,7 +56,7 @@ if not keyOk or typeof(PluginKey) ~= "string" then
 	PluginKey = nil
 end
 
-const RUN_CLAIM_ATTRIBUTE = "JestRobloxRunClaimed"
+const RUN_CLAIM_ATTRIBUTE = Protocol.studio.runClaimAttribute
 
 const MISMATCH_DEFER_SECONDS = 3
 
@@ -70,7 +70,7 @@ const ARGS_WAIT_SECONDS = 5
 type SideChannel = { payload: { [string]: unknown }?, requestId: unknown, url: unknown }
 
 local sideChannel: SideChannel? = nil
-const rawSideChannel = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
+const rawSideChannel = ServerStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
 if typeof(rawSideChannel) == "string" then
 	const decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, rawSideChannel)
 	if decodeOk and typeof(decoded) == "table" then
@@ -191,7 +191,7 @@ if mismatchMessage ~= nil then
 	-- before reporting, or a stale copy's refusal wins.
 	const deadline = os.clock() + MISMATCH_DEFER_SECONDS
 	repeat
-		if ReplicatedStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil then
+		if ServerStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil then
 			return
 		end
 
@@ -204,8 +204,8 @@ end
 
 -- Claim the run before doing anything that takes time, so the copies that
 -- cannot serve it stand down rather than answering in our place.
-ReplicatedStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
-ReplicatedStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
+ServerStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
+ServerStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
 
 const loadStringEnabled = pcall(function()
 	loadstring("return true")

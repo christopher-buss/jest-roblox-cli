@@ -51,7 +51,7 @@ end`);
 const MODULE_FACTORIES = moduleFactories();
 
 const MARKED_WORKSPACE_REQUEST =
-	"{ test = true, protocolVersion = 12, workspace = { entries = {} } }";
+	"{ test = true, protocolVersion = 13, workspace = { entries = {} } }";
 
 interface RunState {
 	edit?: boolean;
@@ -61,6 +61,7 @@ interface RunState {
 interface SessionOptions {
 	assertion: string;
 	request: string;
+	runClaim?: string;
 	runState?: RunState;
 	sideChannelPayload?: string;
 }
@@ -73,6 +74,7 @@ function luauRunState({ edit = false, runningAfter = 0 }: RunState): string {
 function runSession({
 	assertion,
 	request,
+	runClaim = "nil",
 	runState = {},
 	sideChannelPayload = "nil",
 }: SessionOptions): string {
@@ -80,6 +82,7 @@ function runSession({
 		"plugin-session-ownership-",
 		HARNESS_SOURCE.replace("__REQUEST__", () => request)
 			.replace("__SIDE_CHANNEL_PAYLOAD__", () => sideChannelPayload)
+			.replace("__RUN_CLAIM__", () => runClaim)
 			.replace("__RUN_STATE__", () => luauRunState(runState))
 			.replace("__MODULES__", () => MODULE_FACTORIES)
 			.replace("__PLUGIN__", () => PLUGIN_SOURCE)
@@ -106,7 +109,7 @@ describe("studio plugin session ownership", () => {
 			runSession({
 				assertion:
 					'assert(#results == 0, "Unmarked matching-protocol session called EndTest")',
-				request: "{ protocolVersion = 12 }",
+				request: "{ protocolVersion = 13 }",
 			}),
 		).toContain("ALL OK");
 	});
@@ -128,7 +131,7 @@ describe("studio plugin session ownership", () => {
 		expect(
 			runSession({
 				assertion: 'assert(#results == 0, "False-marker session called EndTest")',
-				request: "{ test = false, protocolVersion = 12 }",
+				request: "{ test = false, protocolVersion = 13 }",
 			}),
 		).toContain("ALL OK");
 	});
@@ -139,7 +142,7 @@ describe("studio plugin session ownership", () => {
 		expect(
 			runSession({
 				assertion: 'assert(#results == 0, "String-marker session called EndTest")',
-				request: '{ test = "true", protocolVersion = 12 }',
+				request: '{ test = "true", protocolVersion = 13 }',
 			}),
 		).toContain("ALL OK");
 	});
@@ -179,7 +182,7 @@ assert(output.success == false and string.find(output.err, "CLI v9", 1, true), o
 local output = HttpService:JSONDecode(results[1].jestOutput)
 assert(output.success == false and string.find(output.err, "plugin key mismatch", 1, true), output.err)`,
 				request:
-					'{ test = true, protocolVersion = 12, pluginKey = "another-installed-plugin" }',
+					'{ test = true, protocolVersion = 13, pluginKey = "another-installed-plugin" }',
 			}),
 		).toContain("ALL OK");
 	});
@@ -206,7 +209,7 @@ assert(output.entries ~= nil and #output.entries == 0 and output.bailed == nil a
 				assertion:
 					'assert(#results == 0 and #relayedResults == 0, "Unmarked nil-relay payload ended the session")',
 				request: "nil",
-				sideChannelPayload: '{ nativeAudit = "request-123", protocolVersion = 12 }',
+				sideChannelPayload: '{ nativeAudit = "request-123", protocolVersion = 13 }',
 			}),
 		).toContain("ALL OK");
 	});
@@ -220,7 +223,7 @@ assert(output.entries ~= nil and #output.entries == 0 and output.bailed == nil a
 					'assert(socketsOpened == 0, "A copy with another key opened the studio-cli socket")',
 				request: "nil",
 				sideChannelPayload:
-					'{ test = true, protocolVersion = 12, pluginKey = "another-installed-plugin" }',
+					'{ test = true, protocolVersion = 13, pluginKey = "another-installed-plugin" }',
 			}),
 		).toContain("ALL OK");
 	});
@@ -237,6 +240,37 @@ assert(frame.requestId == "request-123" and output.entries ~= nil and #output.en
     output.err or "Expected a relayed workspace result")`,
 				request: "nil",
 				sideChannelPayload: MARKED_WORKSPACE_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should claim the run and clear the side channel on ServerStorage, which keeps long string attributes under Server Authority", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#relayedResults == 1, "Marked nil-relay payload must return through the socket")
+assert(serverStorageAttributes[Studio.runClaimAttribute] == Studio.protocolVersion, "The run was not claimed on ServerStorage")
+assert(serverStorageAttributes[Studio.sideChannelAttribute] == nil, "The side channel was not cleared on ServerStorage")`,
+				request: "nil",
+				sideChannelPayload: MARKED_WORKSPACE_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should defer a mismatched session to a copy that claimed the run on ServerStorage", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion:
+					'assert(#results == 0, "A mismatched copy answered a run another copy claimed")',
+				request: "{ test = true, protocolVersion = 9 }",
+				runClaim: "true",
 			}),
 		).toContain("ALL OK");
 	});

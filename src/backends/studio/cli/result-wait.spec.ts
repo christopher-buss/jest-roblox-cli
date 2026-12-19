@@ -114,7 +114,7 @@ function startWait({ studioLog }: { studioLog?: string } = {}) {
 			}
 		},
 		reply: () => {
-			socket.emit("message", Buffer.from(JSON.stringify(result({ protocolVersion: 12 }))));
+			socket.emit("message", Buffer.from(JSON.stringify(result({ protocolVersion: 13 }))));
 		},
 		waiting,
 	};
@@ -124,7 +124,7 @@ describe(buildBackendResult, () => {
 	it("should pair the decoded entries with the jobs and keep the timing", ({ expect }) => {
 		expect.assertions(2);
 
-		const backendResult = readResult(result({ protocolVersion: 12 }));
+		const backendResult = readResult(result({ protocolVersion: 13 }));
 
 		expect(backendResult.rawResults).toHaveLength(1);
 		expect(backendResult.timing).toStrictEqual({ executionMs: 5 });
@@ -138,7 +138,7 @@ describe(buildBackendResult, () => {
 		expect(() => readResult(result({}))).toThrowWithMessage(
 			Error,
 			"studio-cli: jest-roblox Studio plugin protocol version mismatch " +
-				"(plugin reported no version, CLI expects v12). " +
+				"(plugin reported no version, CLI expects v13). " +
 				"Update the jest-roblox Studio plugin to match this CLI version.",
 		);
 	});
@@ -151,7 +151,7 @@ describe(buildBackendResult, () => {
 		expect(() => readResult(result({ protocolVersion: 2 }))).toThrowWithMessage(
 			Error,
 			"studio-cli: jest-roblox Studio plugin protocol version mismatch " +
-				"(plugin reported v2, CLI expects v12). " +
+				"(plugin reported v2, CLI expects v13). " +
 				"Update the jest-roblox Studio plugin to match this CLI version.",
 		);
 	});
@@ -164,7 +164,7 @@ describe(buildBackendResult, () => {
 		}).toThrowWithMessage(
 			Error,
 			"studio-cli: jest-roblox Studio plugin protocol version mismatch " +
-				"(plugin from jest-roblox 0.3.18 reported v5, CLI expects v12). " +
+				"(plugin from jest-roblox 0.3.18 reported v5, CLI expects v13). " +
 				"Update the jest-roblox Studio plugin to match this CLI version.",
 		);
 	});
@@ -182,7 +182,7 @@ describe(buildBackendResult, () => {
 		}).toThrowWithMessage(
 			Error,
 			"studio-cli: jest-roblox Studio plugin protocol version mismatch " +
-				"(plugin from jest-roblox 0.3.18 reported v5, CLI expects v12). " +
+				"(plugin from jest-roblox 0.3.18 reported v5, CLI expects v13). " +
 				"Remove or update these copies in the Studio plugins folder: " +
 				"JestRobloxRunner.rbxm, jest-old.rbxm.",
 		);
@@ -240,12 +240,12 @@ describe(waitForResultAsync, () => {
 		for (const frame of [
 			"not json",
 			JSON.stringify({ ...result({}), requestId: "request-2" }),
-			JSON.stringify(result({ protocolVersion: 12 })),
+			JSON.stringify(result({ protocolVersion: 13 })),
 		]) {
 			socket.emit("message", Buffer.from(frame));
 		}
 
-		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 12 }));
+		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 13 }));
 	});
 
 	it("should fail once Studio exits without a result", async ({ expect, onTestFinished }) => {
@@ -273,7 +273,7 @@ describe(waitForResultAsync, () => {
 		vi.advanceTimersByTime(1999);
 		reply();
 
-		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 12 }));
+		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 13 }));
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
@@ -309,7 +309,7 @@ describe(waitForResultAsync, () => {
 		reply();
 		exit();
 
-		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 12 }));
+		await expect(waiting).resolves.toStrictEqual(result({ protocolVersion: 13 }));
 		expect(vi.getTimerCount()).toBe(0);
 	});
 });

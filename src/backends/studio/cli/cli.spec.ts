@@ -1692,7 +1692,7 @@ describe(StudioCliBackend, () => {
 			studio.sendResult(plugin, { protocolVersion: 9 });
 
 			await expect(settled).rejects.toThrow(
-				/protocol version mismatch \(plugin reported v9, CLI expects v12\)/,
+				/protocol version mismatch \(plugin reported v9, CLI expects v13\)/,
 			);
 		});
 	});

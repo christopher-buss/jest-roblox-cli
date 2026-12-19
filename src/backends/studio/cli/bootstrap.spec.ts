@@ -188,8 +188,16 @@ describe("protocol version parity", () => {
 
 		const { bootstrap } = writeBootstrap();
 
-		expect(bootstrap).toContain(
-			`ReplicatedStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}",`,
-		);
+		expect(bootstrap).toContain(`ServerStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}",`);
+	});
+
+	it("should keep the side channel off ReplicatedStorage, which Server Authority strips of long string attributes", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { bootstrap } = writeBootstrap();
+
+		expect(bootstrap).not.toContain("ReplicatedStorage");
 	});
 });
