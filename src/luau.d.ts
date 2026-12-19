@@ -4,3 +4,10 @@ declare module "*.luau" {
 	const content: string;
 	export default content;
 }
+
+/** The source map of a Luau file, imported as text. */
+declare module "*.luau.map" {
+	/** Text of the map. */
+	const content: string;
+	export default content;
+}

@@ -19,8 +19,11 @@ import { hashBuffer } from "../utils/hash.ts";
 import { isAbsolutePath, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import { isInstrumentableFile } from "./discover-files.ts";
 
+/** Looks up the declared origin of each Luau file. */
 export interface FileOriginResolver {
+	/** The origin declared for a Luau file, or undefined when none is. */
 	originOf: (luauPath: string) => FileOrigin | undefined;
+	/** The path of a Luau file relative to `rootDir`. */
 	relativePath: (luauPath: string) => string;
 }
 

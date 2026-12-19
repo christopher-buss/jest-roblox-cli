@@ -5,6 +5,7 @@ export interface CollectorResult<Span extends LuauSpan = Utf16Span> {
 	functions: Array<FunctionInfo<Span>>;
 	implicitElseProbes: Array<ImplicitElseProbe>;
 	statements: Array<StatementInfo<Span>>;
+	statementWraps: Array<StatementWrap<Span>>;
 	wrapProbes: Array<WrapProbe<Span>>;
 }
 
@@ -16,6 +17,11 @@ export interface SourcePosition {
 export interface StatementBranchArm {
 	bodyFirst: SourcePosition;
 	location: LuauSpan;
+}
+
+interface StatementWrap<Span extends LuauSpan> {
+	exprLocation: Span;
+	index: number;
 }
 
 interface StatementInfo<Span extends LuauSpan> {
@@ -140,6 +146,7 @@ class CoverageAccumulator {
 			functions: this.functions,
 			implicitElseProbes: this.implicitElseProbes,
 			statements: this.statements,
+			statementWraps: [],
 			wrapProbes: this.wrapProbes,
 		};
 	}

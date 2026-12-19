@@ -138,7 +138,11 @@ when the build wrote it.
 - A `native` file keeps all its Luau statements, functions and branches, even
   when a map sits beside it.
 - A `generated` file is reported at its source locations, through the declared
-  map. The source decides whether `collectCoverageFrom` selects the file.
+  map. Its statements and functions are those of the TypeScript source: a
+  statement counts once each time it starts, even when its first operation
+  throws, and a function counts once per call. Code the compiler adds, such as a
+  synthetic constructor, is not counted. The source decides whether
+  `collectCoverageFrom` selects the file.
 - With `complete: true`, every Luau file that `files` does not list is native.
   With `complete: false`, an unlisted file is covered as without the option, and
   the run prints a warning that names each unlisted file with a map beside it.
@@ -152,6 +156,13 @@ build reader sets when it cannot trust a build record; a run without coverage
 ignores them. From `runJestRobloxAsync`, the failure is a
 `CoverageOwnershipError` whose `issues` list each file and reason. Change a
 declaration and the run instruments again only the files whose entry changed.
+
+The run also fails before upload when the compiled Luau gives no single place to
+count a TypeScript statement or function, for example a declaration the compiler
+erases (`const [] = [];`). The message names each item as
+`file:line:column Construct: reason`. From `runJestRobloxAsync`, the failure is
+an `AuthoredCoverageError` whose `issues` list each item. Change the code, or
+put `// cov ignore next` above the item.
 
 ## Ignoring code inline
 

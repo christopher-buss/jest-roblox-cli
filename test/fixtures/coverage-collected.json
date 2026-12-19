@@ -152,6 +152,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": [
 			{
 				"armIndex": 1,
@@ -348,6 +349,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": [
 			{
 				"armIndex": 1,
@@ -529,6 +531,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": [
 			{
 				"armIndex": 1,
@@ -617,6 +620,7 @@
 		"functions": [],
 		"implicitElseProbes": [],
 		"statements": [],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"empty.luau": {
@@ -624,6 +628,7 @@
 		"functions": [],
 		"implicitElseProbes": [],
 		"statements": [],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"expr-if.luau": {
@@ -713,6 +718,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": [
 			{
 				"armIndex": 1,
@@ -890,6 +896,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"if-else.luau": {
@@ -980,6 +987,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"if-only.luau": {
@@ -1040,6 +1048,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"ignore-directives.luau": {
@@ -1174,6 +1183,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"simple.luau": {
@@ -1209,6 +1219,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": []
 	},
 	"utf8-columns.luau": {
@@ -1358,6 +1369,7 @@
 				}
 			}
 		],
+		"statementWraps": [],
 		"wrapProbes": [
 			{
 				"armIndex": 1,

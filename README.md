@@ -307,8 +307,10 @@ TypeScript) above a statement.
 By default, a Luau file with a `.luau.map` beside it is reported at its source
 locations. When a project mixes hand-written Luau with compiled output, set
 `test.coverageOwnership` to say which files a compiler generated. A file it
-marks native keeps all its Luau branches, and the run fails when the evidence
-for a generated file is stale or missing.
+marks native keeps all its Luau branches. A file it marks generated counts each
+TypeScript statement and function of its source. The run fails when the evidence
+for a generated file is stale or missing, or when the compiled Luau gives no
+place to count a statement.
 
 For the `coverageOwnership` format, `OUTPUT_SIZE_LIMIT_EXCEEDED` on Open Cloud
 and other details, see

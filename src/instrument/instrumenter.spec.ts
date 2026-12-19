@@ -7,9 +7,12 @@ import process from "node:process";
 import { describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
+import type { CompiledFixture } from "#test/helpers/unit/authored-fixtures.ts";
+import { AUTHORED_FIXTURES } from "#test/helpers/unit/authored-fixtures.ts";
 import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.ts";
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
+import type { FileOrigin } from "../coverage-data/manifest/manifest.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { nodeInstrumenter } from "./instrumenter.ts";
 
@@ -483,6 +486,102 @@ describe("nodeInstrumenter on a luau project", () => {
 			records.every((record) => volume.existsSync(record.instrumentedLuauPath)),
 		).toBeTrue();
 		expect(records.every((record) => volume.existsSync(record.coverageMapPath))).toBeTrue();
+	});
+});
+
+function instrumentGenerated(compiled: CompiledFixture) {
+	const { fileSystem, volume } = createMemoryFileSystem(
+		{
+			"/luau-root/generated.luau": compiled.luau,
+			"/luau-root/generated.luau.map": compiled.map,
+			"src/generated.ts": compiled.source,
+		},
+		process.cwd(),
+	);
+	const origin = {
+		kind: "generated",
+		sourceHash: "1",
+		sourceMapHash: "2",
+		sourceMapPath: "/luau-root/generated.luau.map",
+		sourcePath: "src/generated.ts",
+	} satisfies FileOrigin;
+
+	return {
+		run: (timing = clockTimingCollector()) => {
+			return nodeInstrumenter({
+				fileSystem,
+				luauRoot: LUAU_ROOT,
+				origins: {
+					originOf: (fileKey) => {
+						return fileKey.endsWith("generated.luau") ? origin : undefined;
+					},
+					relativePath: (fileKey) => fileKey,
+				},
+				shadowDir: "/shadow",
+				timing,
+			});
+		},
+		volume,
+	};
+}
+
+describe("nodeInstrumenter on a generated file", () => {
+	it("should count the TypeScript items the file was compiled from", ({ expect }) => {
+		expect.assertions(3);
+
+		const { run, volume } = instrumentGenerated(AUTHORED_FIXTURES.sloptor.authored);
+		const record = run()["/luau-root/generated.luau"]!;
+		const coverageMap = type({ authored: { statements: "object" } }).assert(
+			JSON.parse(volume.readFileSync(record.coverageMapPath, "utf-8")),
+		);
+
+		expect(record).toMatchObject({ functionCount: 11, statementCount: 27 });
+		expect(Object.keys(coverageMap.authored.statements)).toHaveLength(27);
+		expect(volume.readFileSync(record.instrumentedLuauPath, "utf-8")).toContain(
+			"__cov_s[1] += 1;",
+		);
+	});
+
+	it("should time the authored plan after the Luau coverage pass", ({ expect }) => {
+		expect.assertions(1);
+
+		const phases: Array<string> = [];
+		const collector = clockTimingCollector();
+		const { run } = instrumentGenerated(AUTHORED_FIXTURES.sloptor.authored);
+		run({
+			...collector,
+			profile: ((name, func) => {
+				phases.push(name);
+				return collector.profile(name, func);
+			}) satisfies typeof collector.profile,
+		});
+
+		expect(phases.slice(2, 5)).toStrictEqual([
+			"parse-ast",
+			"collect-coverage",
+			"plan-authored",
+		]);
+	});
+
+	it("should reject a file whose authored item has no emitted site", ({ expect }) => {
+		expect.assertions(1);
+
+		const { run } = instrumentGenerated(AUTHORED_FIXTURES.sloptor.erased);
+
+		expect(run).toThrow(
+			expect.objectContaining({
+				name: "AuthoredCoverageError",
+				issues: [
+					{
+						column: 8,
+						construct: "VariableDeclarator",
+						line: 2,
+						path: "src/generated.ts",
+						reason: "no emitted Luau statement starts it",
+					},
+				],
+			}),
+		);
 	});
 });
 

@@ -29,6 +29,10 @@ export type { CliOptions, ResolvedConfig } from "./config/resolved-config.ts";
 // oxlint-disable-next-line oxc/no-barrel-file -- the package root export re-exports its public API
 export * from "./coverage-data/artifacts.ts";
 export type { RawCoverageData, RawFileCoverage } from "./coverage-data/raw-coverage.ts";
+export {
+	AuthoredCoverageError,
+	type AuthoredCoverageIssue,
+} from "./instrument/authored/authored-coverage-error.ts";
 export { CoverageOwnershipError } from "./instrument/file-origin.ts";
 export type { ProjectResult, RunResult } from "./results/run-result-types.ts";
 export type {

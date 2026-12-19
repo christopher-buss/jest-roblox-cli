@@ -17,6 +17,7 @@ describe(createCoverageAccumulator, () => {
 			functions: [],
 			implicitElseProbes: [],
 			statements: [],
+			statementWraps: [],
 			wrapProbes: [],
 		});
 	});

@@ -278,6 +278,7 @@ function instrumentChangedFiles({
 		fileSystem,
 		isCopyIgnored,
 		luauRoot,
+		origins,
 		shadowDir,
 		skipFiles: unparsed,
 		timing,

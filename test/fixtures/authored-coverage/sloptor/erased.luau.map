@@ -1,0 +1,1 @@
+{"version":3,"file":"erased.luau","sources":["../src/erased.ts"],"sourcesContent":["export function erased() {\n\tconst [] = [];\n\treturn 1;\n}\n"],"mappings":";AAAA;AAEC,QAAO;AACR;;AAHA"}

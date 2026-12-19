@@ -18,6 +18,9 @@ export function toUtf16Columns(result: CollectorResult<LuauSpan>, source: string
 		statements: result.statements.map((statement) => {
 			return { ...statement, location: bytes.toUtf16Span(statement.location) };
 		}),
+		statementWraps: result.statementWraps.map((wrap) => {
+			return { ...wrap, exprLocation: bytes.toUtf16Span(wrap.exprLocation) };
+		}),
 		wrapProbes: result.wrapProbes.map((probe) => {
 			return { ...probe, exprLocation: bytes.toUtf16Span(probe.exprLocation) };
 		}),

@@ -11,6 +11,7 @@ function emptyResult(): CollectorResult {
 		functions: [],
 		implicitElseProbes: [],
 		statements: [],
+		statementWraps: [],
 		wrapProbes: [],
 	};
 }

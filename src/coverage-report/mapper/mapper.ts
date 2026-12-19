@@ -9,7 +9,9 @@ import { readUnlessMissing } from "../../coverage-data/manifest/parse.ts";
 import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
 import { nodeFileSystem } from "../../utils/file-system.ts";
+import { mapAuthoredFile } from "./authored.ts";
 import { passthroughFile } from "./passthrough.ts";
+import type { PendingCoverage } from "./pending.ts";
 import { buildMappedResult, createPendingCoverage } from "./pending.ts";
 import { mapSourceMappedFile } from "./source-mapped.ts";
 
@@ -155,29 +157,43 @@ export function mapCoverageToTypeScript({
 	const pending = createPendingCoverage();
 
 	for (const [fileKey, record] of Object.entries(manifest.files)) {
-		const fileCoverage = coverageData[fileKey] ?? { s: {} };
-
 		const resources = loadFileResources({ fileSystem, record, traceMapFactory });
 		if (resources === undefined) {
 			continue;
 		}
 
-		if (resources.resolvePosition === undefined) {
-			passthroughFile({ fileCoverage, pending, resources });
-		} else {
-			mapSourceMappedFile({
-				fileCoverage,
-				pending,
-				resources: {
-					coverageMap: resources.coverageMap,
-					resolvePosition: resources.resolvePosition,
-					sourceMapDirectory: resources.sourceMapDirectory,
-				},
-			});
-		}
+		mapFile({ fileCoverage: coverageData[fileKey] ?? { s: {} }, pending, record, resources });
 	}
 
 	return buildMappedResult(pending);
+}
+
+function mapFile({
+	fileCoverage,
+	pending,
+	record,
+	resources,
+}: {
+	fileCoverage: RawCoverageData[string];
+	pending: PendingCoverage;
+	record: CoverageManifest["files"][string];
+	resources: FileResources;
+}): void {
+	const { coverageMap, resolvePosition, sourceMapDirectory } = resources;
+	if (resolvePosition === undefined) {
+		passthroughFile({ fileCoverage, pending, resources });
+		return;
+	}
+
+	const mapped = { coverageMap, resolvePosition, sourceMapDirectory };
+	if (coverageMap.authored !== undefined && record.origin?.kind === "generated") {
+		const { authored } = coverageMap;
+		const { sourcePath } = record.origin;
+		mapAuthoredFile({ authored, fileCoverage, pending, resources: mapped, sourcePath });
+		return;
+	}
+
+	mapSourceMappedFile({ fileCoverage, pending, resources: mapped });
 }
 
 function traceMappingFactory(rawSourceMap: string): PositionResolver {

@@ -1,6 +1,8 @@
 import { describe, expectTypeOf, it } from "vitest";
 
 import {
+	type AuthoredCoverageError,
+	type AuthoredCoverageIssue,
 	type BuildFileEvidence,
 	type Config,
 	type ConfigInput,
@@ -45,6 +47,20 @@ describe("package root entry types", () => {
 		expectTypeOf<CoverageOwnershipError["issues"]>().toEqualTypeOf<
 			ReadonlyArray<OwnershipIssue>
 		>();
+	});
+
+	it("should name each authored item a generated file cannot count", () => {
+		expectTypeOf<AuthoredCoverageError>().toExtend<Error>();
+		expectTypeOf<AuthoredCoverageError["issues"]>().toEqualTypeOf<
+			ReadonlyArray<AuthoredCoverageIssue>
+		>();
+		expectTypeOf<AuthoredCoverageIssue>().toEqualTypeOf<{
+			column: number;
+			construct: string;
+			line: number;
+			path: string;
+			reason: string;
+		}>();
 	});
 
 	it("should expose defineProject for per-project config files", () => {

@@ -2,6 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import { describe, it, vi } from "vitest";
 
+import { AUTHORED_FIXTURES } from "#test/helpers/unit/authored-fixtures.ts";
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
@@ -70,9 +71,12 @@ describe(prepareShadowRoot, () => {
 	}) => {
 		expect.assertions(3);
 
+		const compiled = AUTHORED_FIXTURES.sloptor.authored;
 		const { fileSystem } = createMemoryFileSystem({
-			"generated.luau": "local x = 1\n",
+			"generated.luau": compiled.luau,
+			"maps/generated.map": compiled.map,
 			"native.luau": "local y = 2\n",
+			"src/generated.ts": compiled.source,
 			"undeclared.luau": "local z = 3\n",
 		});
 		const generated = {

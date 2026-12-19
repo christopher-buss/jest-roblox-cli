@@ -29,6 +29,7 @@ function emptyResult(): CollectorResult<LuauSpan> {
 		functions: [],
 		implicitElseProbes: [],
 		statements: [],
+		statementWraps: [],
 		wrapProbes: [],
 	};
 }
@@ -680,6 +681,33 @@ describe("probe-inserter", () => {
 			expect(result).toContain("(__cov_br(1, 2) and (2))");
 			expect(result).toContain(
 				"local function __cov_br(__bi, __ai) __cov_b[__bi][__ai] += 1; return true end",
+			);
+		});
+
+		it("should count a wrapped statement through its condition and size the bucket to its id", ({
+			expect,
+		}) => {
+			expect.assertions(3);
+
+			const source = "if a then\nelseif b then\nend";
+			const collector = {
+				...emptyResult(),
+				statementWraps: [
+					{
+						exprLocation: { beginColumn: 8, beginLine: 2, endColumn: 9, endLine: 2 },
+						index: 3,
+					},
+				],
+			} satisfies CollectorResult<LuauSpan>;
+
+			const result = insert({ fileKey: "test.luau", result: collector, source });
+
+			expect(result).toContain("elseif (__cov_sw(3) and (b)) then");
+			expect(result).toContain(
+				"for __i = 1, 3 do if __cov_s[__i] == nil then __cov_s[__i] = 0 end end",
+			);
+			expect(result).toContain(
+				"local function __cov_sw(__si) __cov_s[__si] += 1; return true end",
 			);
 		});
 

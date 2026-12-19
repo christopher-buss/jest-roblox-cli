@@ -13,6 +13,7 @@ function emptyResult(): CollectorResult<LuauSpan> {
 		functions: [],
 		implicitElseProbes: [],
 		statements: [],
+		statementWraps: [],
 		wrapProbes: [],
 	};
 }

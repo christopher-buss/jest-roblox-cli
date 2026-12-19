@@ -1,3 +1,5 @@
+import type { Utf16Span } from "@isentinel/luau-ast/ast";
+
 import assert from "node:assert/strict";
 
 import { countLinesThroughLastDirective } from "../luau/directive-header.ts";
@@ -134,32 +136,42 @@ function pointProbes(result: CollectorResult): Array<ProbeInfo> {
 	return [...statementProbes(result), ...functionProbes(result), ...branchPointProbes(result)];
 }
 
+function wrapAround(
+	{ beginColumn, beginLine, endColumn, endLine }: Utf16Span,
+	call: string,
+): Array<ProbeInfo> {
+	return [
+		{
+			column: beginColumn,
+			kind: "open",
+			line: beginLine,
+			spanColumn: endColumn,
+			spanLine: endLine,
+			text: `(${call} and (`,
+		},
+		{
+			column: endColumn,
+			kind: "close",
+			line: endLine,
+			spanColumn: beginColumn,
+			spanLine: beginLine,
+			text: "))",
+		},
+	];
+}
+
 function wrapProbes(result: CollectorResult): Array<ProbeInfo> {
-	const probes: Array<ProbeInfo> = [];
-
-	for (const probe of result.wrapProbes) {
-		const { beginColumn, beginLine, endColumn, endLine } = probe.exprLocation;
-		probes.push(
-			{
-				column: beginColumn,
-				kind: "open",
-				line: beginLine,
-				spanColumn: endColumn,
-				spanLine: endLine,
-				text: `(__cov_br(${probe.branchIndex}, ${probe.armIndex}) and (`,
-			},
-			{
-				column: endColumn,
-				kind: "close",
-				line: endLine,
-				spanColumn: beginColumn,
-				spanLine: beginLine,
-				text: "))",
-			},
-		);
-	}
-
-	return probes;
+	return [
+		...result.wrapProbes.flatMap((probe) => {
+			return wrapAround(
+				probe.exprLocation,
+				`__cov_br(${probe.branchIndex}, ${probe.armIndex})`,
+			);
+		}),
+		...result.statementWraps.flatMap((wrap) => {
+			return wrapAround(wrap.exprLocation, `__cov_sw(${wrap.index})`);
+		}),
+	];
 }
 
 function collectProbes(result: CollectorResult): Array<ProbeInfo> {
@@ -211,7 +223,10 @@ function splitLines(source: string): Array<string> {
 
 function hasCoverageSites(result: CollectorResult): boolean {
 	return (
-		result.statements.length > 0 || result.functions.length > 0 || result.branches.length > 0
+		result.statements.length > 0 ||
+		result.functions.length > 0 ||
+		result.branches.length > 0 ||
+		result.statementWraps.length > 0
 	);
 }
 
@@ -251,6 +266,10 @@ function buildBranchInit(result: CollectorResult): Array<string> {
 	return statements;
 }
 
+function highestIndex(counters: ReadonlyArray<{ index: number }>): number {
+	return Math.max(...counters.map((counter) => counter.index));
+}
+
 function zeroFill(field: "f" | "s", count: number): string {
 	return `for __i = 1, ${count} do if __cov_${field}[__i] == nil then __cov_${field}[__i] = 0 end end`;
 }
@@ -265,12 +284,17 @@ function buildPreamble(fileKey: string, result: CollectorResult): Array<string> 
 		...bindBucket("s"),
 	];
 
-	if (result.statements.length > 0) {
-		statements.push(zeroFill("s", result.statements.length));
+	const { statementWraps } = result;
+	if (result.statements.length > 0 || statementWraps.length > 0) {
+		statements.push(zeroFill("s", highestIndex([...result.statements, ...statementWraps])));
+	}
+
+	if (statementWraps.length > 0) {
+		statements.push("local function __cov_sw(__si) __cov_s[__si] += 1; return true end");
 	}
 
 	if (result.functions.length > 0) {
-		statements.push(...bindBucket("f"), zeroFill("f", result.functions.length));
+		statements.push(...bindBucket("f"), zeroFill("f", highestIndex(result.functions)));
 	}
 
 	statements.push(...buildBranchInit(result));

@@ -222,6 +222,37 @@ describe(mapCoverageToTypeScript, () => {
 			expect(Object.keys(result.files["lib/shared/player.ts"]!.statementMap)).toHaveLength(1);
 		});
 
+		it("should report the authored items of a generated file in place of its Luau statements", ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const declarator = { end: { column: 12, line: 2 }, start: { column: 7, line: 2 } };
+			const result = mapDeclared(
+				{
+					kind: "generated",
+					sourceHash: "1",
+					sourceMapHash: "2",
+					sourceMapPath: "out/shared/player.luau.map",
+					sourcePath: "lib/shared/player.ts",
+				},
+				playerFs({
+					...createCoverageMap({ "0": span(5, 1, 20) }),
+					authored: {
+						functions: {},
+						statements: {
+							"0": { construct: "VariableDeclarator", location: declarator },
+						},
+					},
+				}),
+			);
+
+			expect(result.files["lib/shared/player.ts"]!.statementMap).toStrictEqual({
+				"0": declarator,
+			});
+			expect(result.files["lib/shared/player.ts"]!.s).toStrictEqual({ "0": 2 });
+		});
+
 		it("should refuse to report a generated file whose map is gone", ({ expect }) => {
 			expect.assertions(1);
 

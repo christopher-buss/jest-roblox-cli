@@ -38,6 +38,44 @@ interface MappedArmLocations {
 	tsPath: string;
 }
 
+export function mapFileBranches({
+	fileCoverage,
+	pendingBranches,
+	resources,
+}: {
+	fileCoverage: RawCoverageData[string];
+	pendingBranches: PendingCoverage["branches"];
+	resources: SourceMapped;
+}): void {
+	if (resources.coverageMap.branchMap === undefined) {
+		return;
+	}
+
+	for (const [branchId, entry] of Object.entries(resources.coverageMap.branchMap)) {
+		const armHitCounts = fileCoverage.b?.[branchId] ?? [];
+
+		const result = mapBranchArmLocations({
+			locations: entry.locations,
+			resolvePosition: resources.resolvePosition,
+			sourceMapDirectory: resources.sourceMapDirectory,
+		});
+		if (result === undefined) {
+			continue;
+		}
+
+		if (entry.type === "if" && hasCollapsedPhantomArm(result.locations)) {
+			continue;
+		}
+
+		pushPendingBranch({
+			armHitCounts,
+			entry,
+			fileBranches: pendingListFor(pendingBranches, result.tsPath),
+			locations: result.locations,
+		});
+	}
+}
+
 export function mapSourceMappedFile({
 	fileCoverage,
 	pending,
@@ -89,6 +127,58 @@ function mapStatement({
 			source: resolvedSource,
 		},
 	};
+}
+
+function mapBranchArmLocations({
+	locations,
+	resolvePosition,
+	sourceMapDirectory,
+}: {
+	locations: ReadonlyArray<SourceLocation>;
+	resolvePosition: PositionResolver;
+	sourceMapDirectory: string;
+}): MappedArmLocations | undefined {
+	const mappedLocations: MappedArmLocations["locations"] = [];
+	let tsPath: string | undefined;
+
+	for (const location of locations) {
+		const mapped = mapStatement({ resolvePosition, sourceMapDirectory, span: location });
+		if (mapped === undefined) {
+			return undefined;
+		}
+
+		if (tsPath === undefined) {
+			tsPath = mapped.start.source;
+		} else if (tsPath !== mapped.start.source) {
+			return undefined;
+		}
+
+		mappedLocations.push({
+			end: { column: mapped.end.column, line: mapped.end.line },
+			start: { column: mapped.start.column, line: mapped.start.line },
+		});
+	}
+
+	if (tsPath === undefined) {
+		return undefined;
+	}
+
+	return { locations: mappedLocations, tsPath };
+}
+
+function isSamePosition(
+	a: { column: number; line: number },
+	b: { column: number; line: number },
+): boolean {
+	return a.line === b.line && a.column === b.column;
+}
+
+function hasCollapsedPhantomArm(locations: MappedArmLocations["locations"]): boolean {
+	const [first] = locations;
+	assert(first !== undefined);
+	return locations.every((arm) => {
+		return isSamePosition(arm.start, first.start) && isSamePosition(arm.end, first.start);
+	});
 }
 
 function maxPosition(
@@ -234,96 +324,6 @@ function mapFileFunctions({
 				end: { column: mapped.end.column, line: mapped.end.line },
 				start: { column: mapped.start.column, line: mapped.start.line },
 			},
-		});
-	}
-}
-
-function mapBranchArmLocations({
-	locations,
-	resolvePosition,
-	sourceMapDirectory,
-}: {
-	locations: ReadonlyArray<SourceLocation>;
-	resolvePosition: PositionResolver;
-	sourceMapDirectory: string;
-}): MappedArmLocations | undefined {
-	const mappedLocations: MappedArmLocations["locations"] = [];
-	let tsPath: string | undefined;
-
-	for (const location of locations) {
-		const mapped = mapStatement({ resolvePosition, sourceMapDirectory, span: location });
-		if (mapped === undefined) {
-			return undefined;
-		}
-
-		if (tsPath === undefined) {
-			tsPath = mapped.start.source;
-		} else if (tsPath !== mapped.start.source) {
-			return undefined;
-		}
-
-		mappedLocations.push({
-			end: { column: mapped.end.column, line: mapped.end.line },
-			start: { column: mapped.start.column, line: mapped.start.line },
-		});
-	}
-
-	if (tsPath === undefined) {
-		return undefined;
-	}
-
-	return { locations: mappedLocations, tsPath };
-}
-
-function isSamePosition(
-	a: { column: number; line: number },
-	b: { column: number; line: number },
-): boolean {
-	return a.line === b.line && a.column === b.column;
-}
-
-function hasCollapsedPhantomArm(locations: MappedArmLocations["locations"]): boolean {
-	const [first] = locations;
-	assert(first !== undefined);
-	return locations.every((arm) => {
-		return isSamePosition(arm.start, first.start) && isSamePosition(arm.end, first.start);
-	});
-}
-
-function mapFileBranches({
-	fileCoverage,
-	pendingBranches,
-	resources,
-}: {
-	fileCoverage: RawCoverageData[string];
-	pendingBranches: PendingCoverage["branches"];
-	resources: SourceMapped;
-}): void {
-	if (resources.coverageMap.branchMap === undefined) {
-		return;
-	}
-
-	for (const [branchId, entry] of Object.entries(resources.coverageMap.branchMap)) {
-		const armHitCounts = fileCoverage.b?.[branchId] ?? [];
-
-		const result = mapBranchArmLocations({
-			locations: entry.locations,
-			resolvePosition: resources.resolvePosition,
-			sourceMapDirectory: resources.sourceMapDirectory,
-		});
-		if (result === undefined) {
-			continue;
-		}
-
-		if (entry.type === "if" && hasCollapsedPhantomArm(result.locations)) {
-			continue;
-		}
-
-		pushPendingBranch({
-			armHitCounts,
-			entry,
-			fileBranches: pendingListFor(pendingBranches, result.tsPath),
-			locations: result.locations,
 		});
 	}
 }

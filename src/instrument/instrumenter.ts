@@ -1,8 +1,10 @@
 import * as path from "node:path";
 
+import type { AuthoredItems } from "../coverage-data/coverage-map.ts";
 import { writeCoverageMap } from "../coverage-data/coverage-map.ts";
 import type {
 	CoverageManifest,
+	FileOrigin,
 	InstrumentedFileRecord,
 } from "../coverage-data/manifest/manifest.ts";
 import { luauParser } from "../luau/parser.ts";
@@ -11,15 +13,19 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { hashBuffer } from "../utils/hash.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { normalizeWindowsPath, underRoot } from "../utils/normalize-windows-path.ts";
+import type { AuthoredCoverageIssue } from "./authored/authored-coverage-error.ts";
+import { AuthoredCoverageError } from "./authored/authored-coverage-error.ts";
+import { planAuthoredCoverage } from "./authored/authored-coverage.ts";
 import type { CollectorResult } from "./coverage/accumulator.ts";
 import { collectCoverage } from "./coverage/collector.ts";
 import { buildCoverageMap } from "./coverage/map-builder.ts";
 import type { CopyIgnoreMatcher } from "./discover-files.ts";
 import { discoverRootFiles } from "./discover-files.ts";
+import type { FileOriginResolver } from "./file-origin.ts";
 import { insertProbes } from "./probe-inserter.ts";
 import { clearDirectoryAtFilePath, createShadowDirectory } from "./shadow-entry.ts";
 
-export const INSTRUMENTER_VERSION = 7;
+export const INSTRUMENTER_VERSION = 8;
 
 const LUAU_EXTENSION = /\.luau?$/;
 
@@ -36,6 +42,11 @@ interface InstrumentRootOptions {
 	isCopyIgnored?: CopyIgnoreMatcher | undefined;
 	/** Root of the compiled Luau files to instrument. */
 	luauRoot: PosixRoot;
+	/**
+	 * Declared file origins. A generated file gets probes for the TypeScript
+	 * items it was compiled from instead of its Luau statements and functions.
+	 */
+	origins?: FileOriginResolver | undefined;
 	/** Directory the instrumented copies are written to. */
 	shadowDir: string;
 	/** Root-relative paths to leave without probes. */
@@ -51,9 +62,13 @@ interface ShadowPathContext {
 
 interface InstrumentFileContext extends ShadowPathContext {
 	fileSystem: FileSystem;
+	issues: Array<AuthoredCoverageIssue>;
 	luauRoot: PosixRoot;
+	origins: FileOriginResolver | undefined;
 	timing: TimingCollector;
 }
+
+type GeneratedOrigin = Extract<FileOrigin, { kind: "generated" }>;
 
 interface TwinOutput {
 	coverageMap: ReturnType<typeof buildCoverageMap>;
@@ -66,9 +81,11 @@ interface TwinOutput {
  * Write a probed copy of each prod Luau file under a root to the shadow.
  * @param options - Root, shadow directory, file system and filters.
  * @returns The coverage record of each instrumented file, by root-relative path.
+ * @throws {AuthoredCoverageError} When a generated file holds an authored item
+ *   its Luau cannot count reliably.
  */
 function instrumentRoot(options: InstrumentRootOptions): CoverageManifest["files"] {
-	const { fileSystem, isCopyIgnored, luauRoot, shadowDir, skipFiles } = options;
+	const { fileSystem, isCopyIgnored, luauRoot, origins, shadowDir, skipFiles } = options;
 	const timing = options.timing ?? NOOP_TIMING_COLLECTOR;
 
 	const fileList = timing.profile("discover-files", () => {
@@ -79,7 +96,9 @@ function instrumentRoot(options: InstrumentRootOptions): CoverageManifest["files
 	const context = {
 		createdDirectories: new Set<string>(),
 		fileSystem,
+		issues: [],
 		luauRoot,
+		origins,
 		shadowDir,
 		timing,
 	} satisfies InstrumentFileContext;
@@ -93,10 +112,19 @@ function instrumentRoot(options: InstrumentRootOptions): CoverageManifest["files
 		files[record.key] = record;
 	}
 
+	if (context.issues.length > 0) {
+		throw new AuthoredCoverageError(context.issues);
+	}
+
 	return files;
 }
 
 export const nodeInstrumenter: Instrumenter = instrumentRoot;
+
+interface FileCoverage {
+	authored: AuthoredItems | undefined;
+	result: CollectorResult;
+}
 
 function ensureShadowDirectory({
 	createdDirectories,
@@ -157,44 +185,94 @@ function publishTwin(
 }
 
 function collectFileCoverage({
+	context,
+	origin,
 	relativePath,
 	source,
-	timing,
 }: {
+	context: InstrumentFileContext;
+	origin: GeneratedOrigin | undefined;
 	relativePath: string;
 	source: string;
-	timing: TimingCollector;
-}): CollectorResult {
+}): FileCoverage {
+	const { fileSystem, timing } = context;
 	const parsed = timing.profile("parse-ast", () => luauParser.parse(source));
 	if (!parsed.ok) {
 		throw new Error(`Failed to parse ${relativePath}: ${parsed.errors.join("; ")}`);
 	}
 
-	return timing.profile("collect-coverage", () => collectCoverage(parsed, source));
+	const luauCoverage = timing.profile("collect-coverage", () => collectCoverage(parsed, source));
+	if (origin === undefined) {
+		return { authored: undefined, result: luauCoverage };
+	}
+
+	const planned = timing.profile("plan-authored", () => {
+		return planAuthoredCoverage({
+			luau: parsed.root,
+			luauCoverage,
+			luauSource: source,
+			source: fileSystem.readFileSync(path.resolve(origin.sourcePath)).toString("utf-8"),
+			sourceMap: fileSystem
+				.readFileSync(path.resolve(origin.sourceMapPath))
+				.toString("utf-8"),
+			sourcePath: origin.sourcePath,
+		});
+	});
+	context.issues.push(...planned.issues);
+	return { authored: planned.authored, result: planned.result };
+}
+
+function generatedOrigin(
+	context: InstrumentFileContext,
+	fileKey: string,
+): GeneratedOrigin | undefined {
+	const origin = context.origins?.originOf(fileKey);
+	return origin?.kind === "generated" ? origin : undefined;
 }
 
 function buildCollectorResult(
 	sourceBuffer: ReturnType<FileSystem["readFileSync"]>,
 	{
+		context,
 		fileKey,
 		relativePath,
-		timing,
-	}: { fileKey: string; relativePath: string; timing: TimingCollector },
-): ReturnType<typeof collectFileCoverage> & { instrumentedSource: string } {
+	}: { context: InstrumentFileContext; fileKey: string; relativePath: string },
+): FileCoverage & { instrumentedSource: string } {
 	const source = sourceBuffer.toString("utf-8");
-	const collectorResult = collectFileCoverage({ relativePath, source, timing });
+	const origin = generatedOrigin(context, fileKey);
+	const coverage = collectFileCoverage({ context, origin, relativePath, source });
 	return {
-		...collectorResult,
-		instrumentedSource: timing.profile("probe-insert", () => {
-			return insertProbes({ fileKey, result: collectorResult, source });
+		...coverage,
+		instrumentedSource: context.timing.profile("probe-insert", () => {
+			return insertProbes({ fileKey, result: coverage.result, source });
 		}),
+	};
+}
+
+function countOf(items: Record<string, unknown> | undefined, fallback: number): number {
+	return items === undefined ? fallback : Object.keys(items).length;
+}
+
+function coverageMapOf({ authored, result }: FileCoverage): TwinOutput["coverageMap"] {
+	const map = buildCoverageMap(result);
+	return authored === undefined ? map : { ...map, authored };
+}
+
+function countsOf({
+	authored,
+	result,
+}: FileCoverage): Pick<InstrumentedFileRecord, "functionCount" | "statementCount"> {
+	return {
+		functionCount: countOf(authored?.functions, result.functions.length),
+		statementCount: countOf(authored?.statements, result.statements.length),
 	};
 }
 
 function instrumentFile(
 	relativePath: string,
-	{ createdDirectories, fileSystem, luauRoot, shadowDir, timing }: InstrumentFileContext,
+	context: InstrumentFileContext,
 ): InstrumentedFileRecord {
+	const { createdDirectories, fileSystem, luauRoot, shadowDir, timing } = context;
 	// Join key: `insertProbes` bakes this same string into the preamble.
 	const fileKey = underRoot(luauRoot, relativePath);
 	const shadowFilePath = path.join(shadowDir, relativePath);
@@ -203,11 +281,11 @@ function instrumentFile(
 	const sourceBuffer = timing.profile("read-source", () => {
 		return fileSystem.readFileSync(path.resolve(fileKey));
 	});
-	const collectorResult = buildCollectorResult(sourceBuffer, { fileKey, relativePath, timing });
+	const coverage = buildCollectorResult(sourceBuffer, { context, fileKey, relativePath });
 	const twin = {
-		coverageMap: timing.profile("map-build", () => buildCoverageMap(collectorResult)),
+		coverageMap: timing.profile("map-build", () => coverageMapOf(coverage)),
 		coverageMapOutputPath,
-		instrumentedSource: collectorResult.instrumentedSource,
+		instrumentedSource: coverage.instrumentedSource,
 		shadowFilePath,
 	};
 
@@ -217,13 +295,12 @@ function instrumentFile(
 
 	return {
 		key: fileKey,
-		branchCount: collectorResult.branches.length,
+		branchCount: coverage.result.branches.length,
 		coverageMapPath: normalizeWindowsPath(coverageMapOutputPath),
-		functionCount: collectorResult.functions.length,
 		instrumentedLuauPath: normalizeWindowsPath(shadowFilePath),
 		originalLuauPath: fileKey,
 		sourceHash: hashBuffer(sourceBuffer),
 		sourceMapPath: `${fileKey}.map`,
-		statementCount: collectorResult.statements.length,
+		...countsOf(coverage),
 	};
 }

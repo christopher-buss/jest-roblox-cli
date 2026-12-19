@@ -23,7 +23,7 @@ const luauPlugin = {
 			return "export default {};";
 		}
 
-		if (!id.endsWith(".luau")) {
+		if (!id.endsWith(".luau") && !id.endsWith(".luau.map")) {
 			return;
 		}
 

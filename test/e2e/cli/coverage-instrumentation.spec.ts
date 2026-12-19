@@ -20,6 +20,18 @@ import { buildSourceMap } from "#test/helpers/source-map.ts";
 
 const LUAU_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/luau-project");
 const COVERAGE_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/coverage-pipeline");
+const AUTHORED_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/authored-coverage");
+const RUNTIME_LIB_REQUIRE =
+	'require(game:GetService("ReplicatedStorage"):WaitForChild("rbxts_include"):WaitForChild("RuntimeLib"))';
+const RUNTIME_LIB_STUB = `{
+	try = function(body, _, finally)
+		local ok, failure = pcall(body)
+		finally()
+		if not ok then
+			error(failure, 0)
+		end
+	end,
+}`;
 
 const BRANCH_COUNTS = '__b[1][1] .. "," .. __b[1][2] .. "," .. __b[2][1] .. "," .. __b[2][2]';
 const KEPT_ARMS =
@@ -46,6 +58,12 @@ const reportSchema = type({
 	},
 });
 const attributionSchema = type({ credited: "Record<string, number[]>", hits: rawFileSchema });
+const authoredMapSchema = type({
+	authored: {
+		functions: type({ "[string]": { name: "string" } }),
+		statements: type({ "[string]": { location: locationSchema } }),
+	},
+});
 
 type RawFile = typeof rawFileSchema.infer;
 type CoverageMap = typeof coverageMapSchema.infer;
@@ -107,9 +125,152 @@ return { pick = pick }
 const SWITCH_CALLS = `print(M.pick("a"), M.pick("b"), M.pick("c"), M.pick("d"), M.pick(nil))
 `;
 
+const STATEMENT_ARMS_TESTS = `test("failing", function()
+	M.fail(1)
+end)
+test("empty elseif", function()
+	M.classify(2)
+end)
+test("no-op", function() end)`;
+
+const SHOW = `local function show(label, ...)
+	local parts = { label, tostring(select("#", ...)) }
+	for index = 1, select("#", ...) do
+		local value = select(index, ...)
+		table.insert(parts, if type(value) == "table" then "table" else tostring(value))
+	end
+	print(table.concat(parts, " "))
+end
+`;
+
+const AUTHORED_CALLS = `${SHOW}
+local function attempt(body, ...)
+	show("attempt", pcall(body, ...))
+	DUMP()
+end
+local function none()
+	print("call none")
+end
+local function fail()
+	print("call fail")
+	error("fail", 0)
+end
+local function one()
+	print("call one")
+	return 1
+end
+DUMP()
+show("nullish", M.nullish(false, none))
+show("nullish", M.nullish(false, none))
+show("nullish", M.nullish(nil, none))
+DUMP()
+attempt(M.sameLine, fail, 1, none)
+attempt(M.declarators, fail, one)
+attempt(M.declarators, one, fail)
+M.Fields.failing = "first"
+attempt(M.Fields.new)
+M.Fields.failing = "second"
+attempt(M.Fields.new)
+M.Fields.failing = "explicit"
+attempt(M.ExplicitAfterField.new)
+M.Fields.failing = ""
+attempt(function()
+	M.Explicit.new()
+	M.Synthetic.new()
+end)
+attempt(M.guarded, "right")
+attempt(M.guarded, "left")
+attempt(M.total, {})
+attempt(M.total, { 1, 2 })
+`;
+
+const AUTHORED_DELTAS: ReadonlyArray<Record<"functions" | "statements", Record<string, number>>> = [
+	{ functions: {}, statements: { 'static failing = "";': 1 } },
+	{ functions: { nullish: 3 }, statements: { "return value ?? rhs();": 3 } },
+	{ functions: { sameLine: 1 }, statements: { "first();": 1 } },
+	{ functions: { declarators: 1 }, statements: { "a = f()": 1 } },
+	{ functions: { declarators: 1 }, statements: { "a = f()": 1, "b = g() ?? 1": 1 } },
+	{
+		functions: { make: 1 },
+		statements: {
+			"error(name);": 1,
+			'first = Fields.make("first");': 1,
+			"if (name === Fields.failing) {": 1,
+		},
+	},
+	{
+		functions: { make: 2 },
+		statements: {
+			"error(name);": 1,
+			'first = Fields.make("first");': 1,
+			"if (name === Fields.failing) {": 2,
+			"return 1;": 1,
+			'second = Fields.make("second") ?? 0;': 1,
+		},
+	},
+	{
+		functions: { constructor: 1, make: 1 },
+		statements: {
+			"error(name);": 1,
+			"if (name === Fields.failing) {": 1,
+			'value = Fields.make("explicit");': 1,
+		},
+	},
+	{ functions: { constructor: 1 }, statements: {} },
+	{
+		functions: { guarded: 1, right: 1 },
+		statements: {
+			'if (pick === "left") left();': 1,
+			'if (pick === "right") right();': 1,
+			"left = () => {": 1,
+			"right();": 1,
+			"right = () => {}": 1,
+			"try {": 1,
+		},
+	},
+	{
+		functions: { guarded: 1, left: 1 },
+		statements: {
+			'error("left");': 1,
+			'if (pick === "left") left();': 1,
+			'if (pick === "right") right();': 1,
+			"left();": 1,
+			"left = () => {": 1,
+			"right = () => {}": 1,
+			"try {": 1,
+		},
+	},
+	{
+		functions: { total: 1 },
+		statements: { "for (const item of items) {": 1, "return sum;": 1, "sum = 0": 1 },
+	},
+	{
+		functions: { total: 1 },
+		statements: {
+			"for (const item of items) {": 1,
+			"return sum;": 1,
+			"sum += item;": 2,
+			"sum = 0": 1,
+		},
+	},
+	{ functions: {}, statements: {} },
+];
+
+const AUTHORED_TESTS = `test("nullish", function()
+	M.nullish(1, function() end)
+end)
+test("total", function()
+	M.total({ 5 })
+end)`;
+
 const MATH_TS = "export function add(a: number, b: number): number {\n\treturn a + b;\n}\n";
 const MATH_LUAU = "local function add(a, b)\n\treturn a + b\nend\nreturn {\n\tadd = add,\n}\n";
 const MATH_CALLS = "print(M.add(1, 2), M.add(3, 4), M.add(5, 6))\n";
+
+interface AuthoredLabels {
+	functions: Array<string>;
+	statements: Array<string>;
+}
 
 function sha256(text: string): string {
 	return createHash("sha256").update(text).digest("hex");
@@ -163,6 +324,69 @@ function writeMixedBuild(sandbox: string): void {
 	);
 }
 
+function writeAuthoredBuild(sandbox: string, compiler: string): void {
+	function copy(from: string, to: string): string {
+		const fixture = path.join(AUTHORED_FIXTURES_PATH, from);
+		fs.copyFileSync(fixture, path.join(sandbox, to));
+		return sha256(fs.readFileSync(fixture, "utf-8"));
+	}
+
+	fs.rmSync(path.join(sandbox, "jest.config.luau"));
+	const coverageOwnership = {
+		complete: true,
+		files: [
+			{
+				origin: "generated",
+				path: "src/authored.luau",
+				sha256: copy(`${compiler}/authored.luau`, "src/authored.luau"),
+				source: {
+					path: "src/authored.ts",
+					sha256: copy("src/authored.ts", "src/authored.ts"),
+				},
+				sourceMap: {
+					path: "src/authored.luau.map",
+					sha256: copy(`${compiler}/authored.luau.map`, "src/authored.luau.map"),
+				},
+			},
+		],
+	};
+	fs.writeFileSync(
+		path.join(sandbox, "jest.config.json"),
+		JSON.stringify({ placeFile: "game.rbxl", test: { coverageOwnership } }),
+	);
+}
+
+function countsByLabel(
+	labels: ReadonlyArray<string>,
+	counts: ReadonlyArray<number>,
+	before: ReadonlyArray<number> = [],
+): Record<string, number> {
+	return Object.fromEntries(
+		labels.flatMap((label, index) => {
+			const delta = counts[index]! - (before[index] ?? 0);
+			return delta === 0 ? [] : [[label, delta]];
+		}),
+	);
+}
+
+function authoredAttribution(
+	labels: AuthoredLabels,
+	{ credited, hits }: typeof attributionSchema.infer,
+): { credited: Record<string, Array<string>>; static: Record<string, number> } {
+	const creditedIds = new Set(Object.values(credited).flat());
+	return {
+		credited: Object.fromEntries(
+			Object.entries(credited).map(([name, ids]) => {
+				return [name, ids.map((id) => labels.statements[id - 1]!)];
+			}),
+		),
+		static: countsByLabel(
+			labels.statements,
+			hits.s.map((count, index) => (creditedIds.has(index + 1) ? 0 : count)),
+		),
+	};
+}
+
 function readTwin(sandbox: string, name: string): string {
 	const match = fs
 		.readdirSync(sandbox, { recursive: true, withFileTypes: true })
@@ -175,6 +399,35 @@ function readTwin(sandbox: string, name: string): string {
 		});
 	assert(match !== undefined, `no instrumented ${name} under ${sandbox}`);
 	return fs.readFileSync(path.join(match.parentPath, match.name), "utf-8");
+}
+
+function readAuthoredLabels(sandbox: string): AuthoredLabels {
+	const { authored } = authoredMapSchema.assert(
+		JSON.parse(readTwin(sandbox, "authored.cov-map.json")),
+	);
+	const lines = fs.readFileSync(path.join(sandbox, "src/authored.ts"), "utf-8").split(/\r?\n/u);
+	return {
+		functions: Object.values(authored.functions).map(({ name }) => name),
+		statements: Object.values(authored.statements).map(({ location: { end, start } }) => {
+			return lines[start.line - 1]!.slice(
+				start.column,
+				end.line === start.line ? end.column : undefined,
+			);
+		}),
+	};
+}
+
+function authoredDeltas(
+	labels: AuthoredLabels,
+	snapshots: ReadonlyArray<RawFile>,
+): Array<Record<keyof AuthoredLabels, Record<string, number>>> {
+	return snapshots.map((after, index) => {
+		const before = snapshots[index - 1];
+		return {
+			functions: countsByLabel(labels.functions, after.f ?? [], before?.f),
+			statements: countsByLabel(labels.statements, after.s, before?.s),
+		};
+	});
 }
 
 function readFileKey(twin: string): string {
@@ -278,7 +531,7 @@ async function runCoverageCliAsync(sandbox: string, jestOutput: string): Promise
 	assert(result.exitCode === 0, `stderr: ${result.stderr}\nstdout: ${result.stdout}`);
 }
 
-function attributionProgram(twin: string): string {
+function attributionProgram(twin: string, tests: string): string {
 	const fileKey = readFileKey(twin);
 	return `local json = require("@std/json")
 local PerTestCoverage = (function()
@@ -302,13 +555,7 @@ local function test(name, body)
 	pcall(body)
 	handler(nil, { name = "test_done" })
 end
-test("failing", function()
-	M.fail(1)
-end)
-test("empty elseif", function()
-	M.classify(2)
-end)
-test("no-op", function() end)
+${tests}
 local credited = {}
 for _, record in installation.records do
 	local file = record.delta["${fileKey}"]
@@ -537,7 +784,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			);
 
 			const { credited, hits } = attributionSchema.assert(
-				JSON.parse(runLute(attributionProgram(twin), lute).at(-1)!),
+				JSON.parse(runLute(attributionProgram(twin, STATEMENT_ARMS_TESTS), lute).at(-1)!),
 			);
 			const creditedLines = Object.fromEntries(
 				Object.entries(credited).map(([name, ids]) => [name, statementLines(map, ids)]),
@@ -607,5 +854,60 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			expect(Object.values(reportEntry(report, "math.ts").s)).toContain(3);
 		},
 		3 * RUN_TIMEOUT_MS + 5000,
+	);
+
+	it.for(["sloptor", "roblox-ts"] as const)(
+		"should count each authored statement and function of %s output once per entry",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async (compiler, { expect, task }) => {
+			expect.assertions(5);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, compiler);
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const twin = readTwin(sandbox, "authored.luau").replace(RUNTIME_LIB_REQUIRE, () => {
+				return RUNTIME_LIB_STUB;
+			});
+			const clean = fs
+				.readFileSync(path.join(AUTHORED_FIXTURES_PATH, compiler, "authored.luau"), "utf-8")
+				.replace(RUNTIME_LIB_REQUIRE, () => RUNTIME_LIB_STUB);
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, AUTHORED_CALLS), lute),
+			);
+			const { credited, hits } = attributionSchema.assert(
+				JSON.parse(runLute(attributionProgram(twin, AUTHORED_TESTS), lute).at(-1)!),
+			);
+			const report = await reportThroughCliAsync(sandbox, {
+				[readFileKey(twin)]: snapshots.at(-1)!,
+			});
+
+			const labels = readAuthoredLabels(sandbox);
+
+			expect(output).toStrictEqual(
+				runModule(clean, `local function DUMP() end\n${AUTHORED_CALLS}`, lute),
+			);
+			expect(authoredDeltas(labels, snapshots)).toStrictEqual(AUTHORED_DELTAS);
+			expect(authoredAttribution(labels, { credited, hits })).toStrictEqual({
+				credited: {
+					nullish: ["return value ?? rhs();"],
+					total: [
+						"sum = 0",
+						"for (const item of items) {",
+						"sum += item;",
+						"return sum;",
+					],
+				},
+				static: { 'static failing = "";': 1 },
+			});
+			expect(
+				Object.keys(report)
+					.map((key) => path.relative(sandbox, key).replaceAll("\\", "/"))
+					.toSorted(),
+			).toStrictEqual(["src/authored.ts"]);
+			expect(Object.values(reportEntry(report, "authored.ts").s)).toStrictEqual(
+				snapshots.at(-1)!.s,
+			);
+		},
 	);
 });

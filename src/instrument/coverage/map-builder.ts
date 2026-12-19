@@ -12,7 +12,7 @@ export function buildCoverageMap(result: CollectorResult): CoverageMap {
 function buildStatementMap(result: CollectorResult): CoverageMap["statementMap"] {
 	const statementMap: CoverageMap["statementMap"] = {};
 	for (const statement of result.statements) {
-		statementMap[String(statement.index)] = {
+		statementMap[String(statement.index)] ??= {
 			end: { column: statement.location.endColumn, line: statement.location.endLine },
 			start: { column: statement.location.beginColumn, line: statement.location.beginLine },
 		};
@@ -24,7 +24,7 @@ function buildStatementMap(result: CollectorResult): CoverageMap["statementMap"]
 function buildFunctionMap(result: CollectorResult): NonNullable<CoverageMap["functionMap"]> {
 	const functionMap: NonNullable<CoverageMap["functionMap"]> = {};
 	for (const func of result.functions) {
-		functionMap[String(func.index)] = {
+		functionMap[String(func.index)] ??= {
 			name: func.name,
 			location: {
 				end: { column: func.location.endColumn, line: func.location.endLine },

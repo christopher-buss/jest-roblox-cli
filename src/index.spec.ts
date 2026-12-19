@@ -9,6 +9,7 @@ describe("package root entry", () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
 				"BUILD_MANIFEST_VERSION",
+				"AuthoredCoverageError",
 				"CoverageOwnershipError",
 				"MANIFEST_VERSION",
 				"atomicWrite",

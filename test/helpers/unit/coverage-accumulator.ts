@@ -28,6 +28,7 @@ class RecordingAccumulator {
 		functions: [],
 		implicitElseProbes: [],
 		statements: [],
+		statementWraps: [],
 		wrapProbes: [],
 	};
 
