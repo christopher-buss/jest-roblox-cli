@@ -107,6 +107,13 @@ function inline(
 	return { luau: `${luau.join("\n")}\n`, map, source };
 }
 
+function memberAssignFixture(luau: Array<string>): CompiledFixture {
+	return inline("function f(h) {\n\th.f &&= g();\n}\n", {
+		luau,
+		mapped: luau.slice(0, -1).map((_, index) => [index + 1, index === 0 ? 1 : 2]),
+	});
+}
+
 const SWITCH_LUAU = ["\trepeat", "\t\tif v == 1 then", "\t\t\tbreak", "\t\tend", "\tuntil true"];
 
 function sourceLineOf(source: ReadonlyArray<string>, line: string): number {
@@ -183,10 +190,10 @@ describe(linkAuthoredSites, () => {
 		]);
 	});
 
-	it("should reject a member logical assignment at its operator and the case a default hides", ({
+	it("should reject a member logical assignment the fork reads twice and the case a default hides", ({
 		expect,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(1);
 
 		const reread =
 			"AssignmentExpression: the emitted Luau reads the target again and stores on both paths";
@@ -198,27 +205,101 @@ describe(linkAuthoredSites, () => {
 			`21:15 ${reread}`,
 			`22:15 ${reread}`,
 		]);
-		expect(issuesOf(AUTHORED_FIXTURES.sloptor.rejected)).toStrictEqual([
-			`15:14 ${reread}`,
-			`16:14 ${reread}`,
-			`21:15 ${reread}`,
-			`22:15 ${reread}`,
+	});
+
+	it("should count each member logical assignment Sloptor reads once", ({ expect }) => {
+		expect.assertions(2);
+
+		const fixture = AUTHORED_FIXTURES.sloptor.rejected;
+		const linked = link(fixture);
+
+		expect(linked.issues).toStrictEqual([]);
+		expect(describeArms(fixture.luau, linked).slice(1)).toStrictEqual([
+			"2 logical-assignment else@36 enter@34",
+			"3 logical-assignment else@41 enter@39",
+			"4 logical-assignment else@49 enter@47",
+			"5 logical-assignment else@54 enter@52",
 		]);
 	});
 
-	it.for(COMPILERS)(
-		"should reject the indexed logical assignments %s lowers to two reads and keep indexed ??=",
-		(compiler, { expect }) => {
-			expect.assertions(2);
+	it("should reject the indexed logical assignments the fork reads twice and keep indexed ??=", ({
+		expect,
+	}) => {
+		expect.assertions(2);
 
-			const { getter, nullishGetter } = AUTHORED_FIXTURES[compiler];
-			const reread =
-				"AssignmentExpression: the emitted Luau reads the target again and stores on both paths";
+		const { getter, nullishGetter } = AUTHORED_FIXTURES["roblox-ts"];
+		const reread =
+			"AssignmentExpression: the emitted Luau reads the target again and stores on both paths";
 
-			expect(issuesOf(getter)).toStrictEqual([`2:14 ${reread}`, `6:14 ${reread}`]);
-			expect(issuesOf(nullishGetter)).toStrictEqual([]);
+		expect(issuesOf(getter)).toStrictEqual([`2:14 ${reread}`, `6:14 ${reread}`]);
+		expect(issuesOf(nullishGetter)).toStrictEqual([]);
+	});
+
+	it("should count the indexed logical assignments Sloptor reads once", ({ expect }) => {
+		expect.assertions(1);
+
+		const { getter, nullishGetter } = AUTHORED_FIXTURES.sloptor;
+
+		expect([...link(getter).issues, ...link(nullishGetter).issues]).toStrictEqual([]);
+	});
+
+	it.for([
+		{ name: "another value", read: [], store: "\t\th.f = other" },
+		{ name: "another target", read: [], store: "\t\th.g = _condition" },
+		{ name: "no store", read: [], store: "\t\tprint(_condition)" },
+		{ name: "two targets", read: [], store: "\t\th.f, h.g = _condition, 1" },
+		{
+			name: "a target it did not read",
+			read: ["\tlocal _other = 1"],
+			store: "\t\th.f = _condition",
+		},
+		{
+			name: "a target it cannot name",
+			read: ["\tlocal _condition = H.f"],
+			store: "\t\tH.f = _condition",
+		},
+	])(
+		"should reject a member logical assignment whose assigning path stores $name",
+		({ read, store }, { expect }) => {
+			expect.assertions(1);
+
+			const luau = [
+				"local function f(h)",
+				"\tlocal _condition = h.f",
+				...read,
+				"\tif _condition then",
+				"\t\t_condition = g()",
+				store,
+				"\tend",
+				"end",
+			];
+			const fixture = memberAssignFixture(luau);
+
+			expect(issuesOf(fixture)).toStrictEqual([
+				"2:6 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
+			]);
 		},
 	);
+
+	it("should count a member logical assignment that stores the value it read once", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const luau = [
+			"local function f(h)",
+			"\tlocal _condition = h.f",
+			"\tif _condition then",
+			"\t\t_condition = g()",
+			"\t\tprint(_condition)",
+			"\t\th.f = _condition",
+			"\tend",
+			"end",
+		];
+		const fixture = memberAssignFixture(luau);
+
+		expect(issuesOf(fixture)).toStrictEqual([]);
+	});
 
 	it("should count a Sloptor default written before a later case where it is selected", ({
 		expect,

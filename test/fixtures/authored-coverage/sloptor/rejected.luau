@@ -1,4 +1,4 @@
--- Compiled with sloptor v3.0.0-beta.5
+-- Compiled with sloptor v3.0.1
 local function middle(value, label)
 	local _exp = value
 	repeat
@@ -30,32 +30,28 @@ local function middle(value, label)
 end
 local function indexed(holder, key, fallback)
 	local _condition = holder[key]
-	local _value = holder[key]
-	if _value ~= 0 and _value == _value and _value ~= "" and _value then
+	if _condition ~= 0 and _condition == _condition and _condition ~= "" and _condition then
 		_condition = fallback()
+		holder[key] = _condition
 	end
-	holder[key] = _condition
 	local _condition_1 = holder[key]
-	local _value_1 = holder[key]
-	if not (_value_1 ~= 0 and _value_1 == _value_1 and _value_1 ~= "" and _value_1) then
+	if not (_condition_1 ~= 0 and _condition_1 == _condition_1 and _condition_1 ~= "" and _condition_1) then
 		_condition_1 = fallback()
+		holder[key] = _condition_1
 	end
-	holder[key] = _condition_1
 	return holder[key]
 end
 local function memberAssign(holder)
 	local _condition = holder.field
-	local _value = holder.field
-	if _value ~= 0 and _value == _value and _value ~= "" and _value then
+	if _condition ~= 0 and _condition == _condition and _condition ~= "" and _condition then
 		_condition = make("and")
+		holder.field = _condition
 	end
-	holder.field = _condition
 	local _condition_1 = holder.field
-	local _value_1 = holder.field
-	if not (_value_1 ~= 0 and _value_1 == _value_1 and _value_1 ~= "" and _value_1) then
+	if not (_condition_1 ~= 0 and _condition_1 == _condition_1 and _condition_1 ~= "" and _condition_1) then
 		_condition_1 = make("or")
+		holder.field = _condition_1
 	end
-	holder.field = _condition_1
 end
 return {
 	middle = middle,

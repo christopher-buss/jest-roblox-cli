@@ -410,8 +410,11 @@ observe("nullishAssign", nil, 7)
 
 const LOGICAL_GETTER_SOURCE_EVENTS = [
 	"andAssign: reads 1 calls 1 writes 11",
-	"orAssign: reads 1 calls 0 writes ",
+	"orAssign: reads 1 calls 0 writes",
 ];
+
+const MEMBER_REREAD =
+	"AssignmentExpression: the emitted Luau reads the target again and stores on both paths";
 
 const MIDDLE_DEFAULT_CALLS = `local calls = 0
 local result = M.middle("c", function()
@@ -712,13 +715,17 @@ async function runCoverageCliAsync(sandbox: string, jestOutput: string): Promise
 	assert(result.exitCode === 0, `stderr: ${result.stderr}\nstdout: ${result.stdout}`);
 }
 
-async function refusedCoverageAsync(sandbox: string): Promise<Array<string>> {
-	const result = await startCoverageCliAsync(sandbox, buildPassingJestOutput());
-	assert(result.exitCode !== 0, `stdout: ${result.stdout}`);
-	return `${result.stderr}\n${result.stdout}`
+function issueLines({ stderr, stdout }: { stderr: string; stdout: string }): Array<string> {
+	return `${stderr}\n${stdout}`
 		.split(/\r?\n/u)
 		.map((line) => line.trim())
 		.filter((line) => /^src\/\S+\.ts:\d+:\d+ /u.test(line));
+}
+
+async function refusedCoverageAsync(sandbox: string): Promise<Array<string>> {
+	const result = await startCoverageCliAsync(sandbox, buildPassingJestOutput());
+	assert(result.exitCode !== 0, `stdout: ${result.stdout}`);
+	return issueLines(result);
 }
 
 function attributionProgram(twin: string, tests: string): string {
@@ -1208,23 +1215,23 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 		},
 	);
 
-	it.for(COMPILERS)(
-		"should keep the reversed getter choice of %s output in the native twin and refuse it as authored",
+	it(
+		"should keep the reversed getter choice of fork output in the native twin and refuse it as authored",
 		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
-		async (compiler, { expect, task }) => {
+		async ({ expect, task }) => {
 			expect.assertions(4);
 
 			const native = createFixtureSandbox(LUAU_FIXTURE_PATH);
-			writeAuthoredBuild(native, compiler, { names: ["getter"], origin: "native" });
+			writeAuthoredBuild(native, "roblox-ts", { names: ["getter"], origin: "native" });
 			await runCoverageCliAsync(native, buildPassingJestOutput());
 			const lute = { directory: native, timeout: task.timeout };
 			const source = fs.readFileSync(
-				path.join(AUTHORED_FIXTURES_PATH, compiler, "getter.luau"),
+				path.join(AUTHORED_FIXTURES_PATH, "roblox-ts", "getter.luau"),
 				"utf-8",
 			);
 			const clean = runModule(source, LOGICAL_GETTER_CALLS, lute);
 			const generated = createFixtureSandbox(LUAU_FIXTURE_PATH);
-			writeAuthoredBuild(generated, compiler, { names: ["getter"] });
+			writeAuthoredBuild(generated, "roblox-ts", { names: ["getter"] });
 
 			expect(clean).toStrictEqual([
 				"andAssign: reads 2 calls 0 writes 7",
@@ -1238,6 +1245,41 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 				"src/getter.ts:2:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
 				"src/getter.ts:6:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
 			]);
+		},
+	);
+
+	it(
+		"should count indexed logical assignment of Sloptor output like its source",
+		{ timeout: 2 * RUN_TIMEOUT_MS + 5000 },
+		async ({ expect, task }) => {
+			expect.assertions(4);
+
+			const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
+			writeAuthoredBuild(sandbox, "sloptor", { names: ["getter"] });
+			await runCoverageCliAsync(sandbox, buildPassingJestOutput());
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(AUTHORED_FIXTURES_PATH, "sloptor", "getter.luau"),
+				"utf-8",
+			);
+			const twin = readTwin(sandbox, "getter.luau");
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, LOGICAL_GETTER_CALLS), lute),
+			);
+			const hits = snapshots.at(-1)!;
+			const report = await reportThroughCliAsync(sandbox, { [readFileKey(twin)]: hits });
+
+			const clean = runModule(source, LOGICAL_GETTER_CALLS, lute);
+
+			expect(clean).toStrictEqual(LOGICAL_GETTER_SOURCE_EVENTS);
+			expect(output.map((line) => line.trimEnd())).toStrictEqual(clean);
+			expect(armCountsByDecision(sandbox, hits, "getter")).toStrictEqual([
+				"AssignmentExpression@2 0,1",
+				"AssignmentExpression@6 1,0",
+			]);
+			expect(reportEntry(report, "getter.ts")).toMatchObject({
+				b: { 0: [0, 1], 1: [1, 0] },
+			});
 		},
 	);
 
@@ -1279,7 +1321,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 	);
 
 	it(
-		"should refuse only the fork's output for a case it drops after a middle default",
+		"should refuse only the fork's output for its middle default and member logical assignments",
 		async ({ expect, task }) => {
 			expect.assertions(1);
 
@@ -1295,23 +1337,35 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 						path.join(AUTHORED_FIXTURES_PATH, compiler, "rejected.luau"),
 						"utf-8",
 					);
-					const refused = await refusedCoverageAsync(sandbox);
+					const result = await startCoverageCliAsync(sandbox, buildPassingJestOutput());
 					return {
 						compiler,
+						exitCode: result.exitCode,
+						issues: issueLines(result),
 						middle: runModule(source, MIDDLE_DEFAULT_CALLS, lute),
-						switchCases: refused.filter((line) => line.includes("SwitchCase")),
 					};
 				}),
 			);
 
 			expect(outcomes).toStrictEqual([
-				{ compiler: "sloptor", middle: ["middle: 20 label calls 1"], switchCases: [] },
+				{
+					compiler: "sloptor",
+					exitCode: 0,
+					issues: [],
+					middle: ["middle: 20 label calls 1"],
+				},
 				{
 					compiler: "roblox-ts",
-					middle: ["middle: 30 label calls 0"],
-					switchCases: [
+					exitCode: 2,
+					issues: [
 						"src/rejected.ts:9:8 SwitchCase: no emitted Luau comparison selects this case",
+						"src/rejected.ts:10:4 ReturnStatement: no emitted Luau statement starts it",
+						`src/rejected.ts:15:14 ${MEMBER_REREAD}`,
+						`src/rejected.ts:16:14 ${MEMBER_REREAD}`,
+						`src/rejected.ts:21:15 ${MEMBER_REREAD}`,
+						`src/rejected.ts:22:15 ${MEMBER_REREAD}`,
 					],
+					middle: ["middle: 30 label calls 0"],
 				},
 			]);
 		},

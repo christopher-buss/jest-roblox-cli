@@ -144,10 +144,10 @@ when the build wrote it.
   synthetic constructor, is not counted. The source decides whether
   `collectCoverageFrom` selects the file.
 - The branches of a `generated` file are the decisions of its TypeScript source:
-  `if`, `?:`, each operand of `&&`, `||` and `??`, `?.`, `&&=` and `||=` on a
-  local, `??=` on a local, a field or an index by a local key, a default
-  parameter, and each `case` and `default` of a `switch`. An arm counts once
-  each time it runs. A check the compiler adds has no arm.
+  `if`, `?:`, each operand of `&&`, `||` and `??`, `?.`, `&&=`, `||=` and `??=`
+  on a local, a field or an index by a local key, a default parameter, and each
+  `case` and `default` of a `switch`. An arm counts once each time it runs. A
+  check the compiler adds has no arm.
 - In a `generated` file, `// cov ignore next`, `// cov ignore if` and
   `// cov ignore else` in the TypeScript remove the decision or the arm at its
   source position.
@@ -174,11 +174,11 @@ above the item.
 
 These sources fail on both Sloptor and `@isentinel/roblox-ts`, unless noted:
 
-| Source                                                                             | Why                                                                                                                                                                                                                             |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `const [] = [];`                                                                   | The compiler erases it.                                                                                                                                                                                                         |
-| `h.f &&= g();`, `h.f \|\|= g();`, `h[k] &&= g();`, `h[k] \|\|= g();`               | The Luau reads the target twice and stores on both paths. A getter that returns `7` and then `false` makes `&&=` keep `7` without calling `g`, and `\|\|=` call `g`. TypeScript reads once: `&&=` calls `g`, `\|\|=` keeps `7`. |
-| `switch (v) { case "a": return 10; default: return 30; case label(): return 20; }` | Only `@isentinel/roblox-ts`: it drops the cases after `default`, so `v = "c"` with `label()` returning `"c"` returns `30` and never calls `label`.                                                                              |
+| Source                                                                             | Why                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `const [] = [];`                                                                   | The compiler erases it.                                                                                                                                                                                                                                                                            |
+| `h.f &&= g();`, `h.f \|\|= g();`, `h[k] &&= g();`, `h[k] \|\|= g();`               | Only when the Luau reads the target twice and stores on both paths, as `@isentinel/roblox-ts` and Sloptor before `3.0.1` do. A getter that returns `7` and then `false` makes `&&=` keep `7` without calling `g`, and `\|\|=` call `g`. TypeScript reads once: `&&=` calls `g`, `\|\|=` keeps `7`. |
+| `switch (v) { case "a": return 10; default: return 30; case label(): return 20; }` | Only `@isentinel/roblox-ts`: it drops the cases after `default`, so `v = "c"` with `label()` returning `"c"` returns `30` and never calls `label`.                                                                                                                                                 |
 
 ## Ignoring code inline
 

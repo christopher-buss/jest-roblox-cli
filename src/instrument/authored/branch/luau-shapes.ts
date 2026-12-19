@@ -98,6 +98,30 @@ export function lastAssignment(block: AstStatBlock, subject: string): AstStat | 
 	return target !== undefined && nameOf(target) === subject ? last : undefined;
 }
 
+export function storesOnlyWhenAssigned(
+	{
+		placed,
+		statement,
+	}: { placed: { block: AstStatBlock | undefined; index: number }; statement: AstStatIf },
+	subject: string,
+): boolean {
+	const read = precedingInit(placed, subject);
+	const last = statement.thenbody.body.at(-1);
+	if (read === undefined || last?.type !== "AstStatAssign") {
+		return false;
+	}
+
+	const target = soleItem(last.vars);
+	const value = soleItem(last.values);
+	const stored = target === undefined ? undefined : nameOf(target);
+	return (
+		stored !== undefined &&
+		stored === nameOf(read) &&
+		value !== undefined &&
+		localName(value) === subject
+	);
+}
+
 export function ternaryElse({ elsebody, thenbody }: AstStatIf): AstStatBlock | undefined {
 	const target = assignedLocal(thenbody);
 	return target !== undefined &&

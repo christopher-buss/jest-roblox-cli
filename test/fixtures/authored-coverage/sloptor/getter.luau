@@ -1,19 +1,17 @@
--- Compiled with sloptor v3.0.0-beta.5
+-- Compiled with sloptor v3.0.1
 local function andAssign(holder, key, right)
 	local _condition = holder[key]
-	local _value = holder[key]
-	if _value ~= 0 and _value == _value and _value ~= "" and _value then
+	if _condition ~= 0 and _condition == _condition and _condition ~= "" and _condition then
 		_condition = right()
+		holder[key] = _condition
 	end
-	holder[key] = _condition
 end
 local function orAssign(holder, key, right)
 	local _condition = holder[key]
-	local _value = holder[key]
-	if not (_value ~= 0 and _value == _value and _value ~= "" and _value) then
+	if not (_condition ~= 0 and _condition == _condition and _condition ~= "" and _condition) then
 		_condition = right()
+		holder[key] = _condition
 	end
-	holder[key] = _condition
 end
 return {
 	andAssign = andAssign,

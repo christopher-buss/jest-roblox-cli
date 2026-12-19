@@ -320,19 +320,42 @@ describe("authored coverage", () => {
 		).resolves.toBe(1);
 	});
 
-	it.for(COMPILERS)(
-		"should refuse %s output with a member logical assignment before the run starts",
-		async (compiler, { expect }) => {
-			expect.assertions(2);
+	it("should refuse fork output with a member logical assignment before the run starts", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
 
-			const { fake, run } = startRun(createProject(compiler, "rejected"), { hits: allHit() });
+		const { fake, run } = startRun(createProject("roblox-ts", "rejected"), { hits: allHit() });
 
-			await expect(run).rejects.toThrow(
-				"src/rejected.ts:15:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
-			);
-			expect(fake.requests).toHaveLength(0);
-		},
-	);
+		await expect(run).rejects.toThrow(
+			"src/rejected.ts:15:14 AssignmentExpression: the emitted Luau reads the target again and stores on both paths",
+		);
+		expect(fake.requests).toHaveLength(0);
+	});
+
+	it("should count both arms of each member logical assignment in Sloptor output", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const hits = { b: [[], [1, 2], [2, 1], [0, 1], [1, 0]], f: [], s: [] };
+		const result = await startRun(createProject("sloptor", "rejected"), { hits }).run;
+		const { file } = reportedSource(result, "rejected");
+
+		expect(Object.values(file.branchMap).map((branch) => branch.type)).toStrictEqual([
+			"switch",
+			"logical-assignment",
+			"logical-assignment",
+			"logical-assignment",
+			"logical-assignment",
+		]);
+		expect([file.b["1"], file.b["2"], file.b["3"], file.b["4"]]).toStrictEqual([
+			[1, 2],
+			[2, 1],
+			[0, 1],
+			[1, 0],
+		]);
+	});
 
 	it("should reuse the instrumented twin when nothing changed", async ({ expect }) => {
 		expect.assertions(1);

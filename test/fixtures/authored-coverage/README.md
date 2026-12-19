@@ -8,11 +8,13 @@ their source maps differ. `roblox-ts/` is the output of the original fork and
 stays as a regression fixture. `rejected.ts`, `getter.ts` and
 `nullish-getter.ts` hold the sources that the
 [coverage reference](../../../skills/jest-roblox-cli/references/coverage.md#file-ownership)
-lists as refused, and the indexed `??=` that both compilers accept.
+lists as refused, and the indexed `??=` that both compilers accept. Sloptor reads
+a logical assignment target once, so it accepts the member and indexed `&&=` and
+`||=` in them; the fork does not.
 
 | Folder       | Compiler                        |
 | ------------ | ------------------------------- |
-| `sloptor/`   | Sloptor `3.0.0-beta.5`          |
+| `sloptor/`   | Sloptor `3.0.1`                 |
 | `roblox-ts/` | `@isentinel/roblox-ts` `4.0.12` |
 
 To rebuild, copy `src/` into a roblox-ts project with source maps enabled,

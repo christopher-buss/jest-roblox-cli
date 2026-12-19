@@ -1,4 +1,4 @@
--- Compiled with sloptor v3.0.0-beta.5
+-- Compiled with sloptor v3.0.1
 local function chain(value)
 	if value > 2 then
 		return "big"

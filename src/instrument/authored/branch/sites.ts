@@ -10,7 +10,7 @@ import { linkChain } from "./link/chain.ts";
 import type { BranchIssue, LinkContext } from "./link/context.ts";
 import { firstEntry, report, take, takeIf } from "./link/context.ts";
 import { linkSwitch } from "./link/switch.ts";
-import { precedingInit, ternaryElse, ungrouped } from "./luau-shapes.ts";
+import { precedingInit, storesOnlyWhenAssigned, ternaryElse, ungrouped } from "./luau-shapes.ts";
 import type { BranchOfKind, BranchRequest, RequestOf } from "./plan-types.ts";
 
 const MEMBER_REREAD = "the emitted Luau reads the target again and stores on both paths";
@@ -190,14 +190,18 @@ function linkAssignment(
 	) satisfies Parameters<typeof guardedIf>[1];
 	const found = take(context, { owner, pick: (candidate) => guardedIf(candidate, wanted) });
 	const start = context.source.indexOf(node.operator, node.left.end);
-	if (!isNullish && node.left.type === "MemberExpression") {
-		report(context, { construct: branch.construct, reason: MEMBER_REREAD, start });
-	} else if (found === undefined) {
+	if (found === undefined) {
 		report(context, {
 			construct: branch.construct,
 			reason: "no emitted Luau check selects the assignment",
 			start,
 		});
+	} else if (
+		!isNullish &&
+		node.left.type === "MemberExpression" &&
+		!storesOnlyWhenAssigned(found, found.guard.subject)
+	) {
+		report(context, { construct: branch.construct, reason: MEMBER_REREAD, start });
 	} else {
 		emitBranch(context.out, { branch, sites: guardSites(found) });
 	}
