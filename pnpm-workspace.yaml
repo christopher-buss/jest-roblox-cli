@@ -49,8 +49,6 @@ minimumReleaseAgeExclude:
   - "@ark/aot@3.0.2"
   - "@bedrock-rbx/ocale"
   - "@isentinel/eslint-config"
-  - arktype@3.0.2
-  - tsrs@7.1.0
   - "@tsrs/darwin-arm64@7.1.0"
   - "@tsrs/darwin-x64@7.1.0"
   - "@tsrs/linux-arm64-gnu@7.1.0"
@@ -59,6 +57,10 @@ minimumReleaseAgeExclude:
   - "@tsrs/linux-x64-musl@7.1.0"
   - "@tsrs/win32-arm64@7.1.0"
   - "@tsrs/win32-x64@7.1.0"
+  - arktype@3.0.2
+  - eslint-plugin-flawless
+  - eslint-plugin-roblox-ts@1.5.0
+  - tsrs@7.1.0
 
 publicHoistPattern:
   - "*@rbxts*"
