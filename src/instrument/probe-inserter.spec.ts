@@ -676,9 +676,11 @@ describe("probe-inserter", () => {
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
-			expect(result).toContain("__cov_br(1, 1, 1)");
-			expect(result).toContain("__cov_br(1, 2, 2)");
-			expect(result).toContain("local function __cov_br(__bi, __ai, ...)");
+			expect(result).toContain("(__cov_br(1, 1) and (1))");
+			expect(result).toContain("(__cov_br(1, 2) and (2))");
+			expect(result).toContain(
+				"local function __cov_br(__bi, __ai) __cov_b[__bi][__ai] += 1; return true end",
+			);
 		});
 
 		it("should wrap all arms of expr-if with elseif", ({ expect }) => {
@@ -752,9 +754,9 @@ describe("probe-inserter", () => {
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
-			expect(result).toContain("__cov_br(1, 1, 1)");
-			expect(result).toContain("__cov_br(1, 2, 2)");
-			expect(result).toContain("__cov_br(1, 3, 3)");
+			expect(result).toContain("(__cov_br(1, 1) and (1))");
+			expect(result).toContain("(__cov_br(1, 2) and (2))");
+			expect(result).toContain("(__cov_br(1, 3) and (3))");
 		});
 
 		it("should nest and/or wraps so outer wraps surround inner wraps", ({ expect }) => {
@@ -798,7 +800,7 @@ describe("probe-inserter", () => {
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
 			expect(result).toContain(
-				"__cov_br(1, 1, __cov_br(2, 1, a) and __cov_br(2, 2, b)) and __cov_br(1, 2, c)",
+				"(__cov_br(1, 1) and ((__cov_br(2, 1) and (a)) and (__cov_br(2, 2) and (b)))) and (__cov_br(1, 2) and (c))",
 			);
 		});
 
@@ -858,7 +860,7 @@ describe("probe-inserter", () => {
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
-			expect(result).toContain("local v = __cov_br(1, 1, __cov_br(2, 1, a)");
+			expect(result).toContain("local v = (__cov_br(1, 1) and ((__cov_br(2, 1) and (a))");
 		});
 
 		it("should keep a point probe outside a wrap opening at the same column", ({ expect }) => {
@@ -888,7 +890,7 @@ describe("probe-inserter", () => {
 
 			const result = insert({ fileKey: "test.luau", result: collector, source });
 
-			expect(result.indexOf("__cov_s[1]")).toBeLessThan(result.indexOf("__cov_br(1, 1,"));
+			expect(result.indexOf("__cov_s[1]")).toBeLessThan(result.indexOf("(__cov_br(1, 1)"));
 		});
 
 		it("should not emit __cov_br helper when no wrap probes exist", ({ expect }) => {
@@ -1010,10 +1012,14 @@ describe("probes in collected fixtures", () => {
 
 		const instrumented = instrumentFixture("and-or.luau");
 
-		expect(instrumented).toContain("local a = __cov_br(1, 1, x) and __cov_br(1, 2, y)");
-		expect(instrumented).toContain("local b = __cov_br(2, 1, p) or __cov_br(2, 2, q)");
 		expect(instrumented).toContain(
-			"local c = __cov_br(3, 1, __cov_br(4, 1, i) and __cov_br(4, 2, j)) and __cov_br(3, 2, k)",
+			"local a = (__cov_br(1, 1) and (x)) and (__cov_br(1, 2) and (y))",
+		);
+		expect(instrumented).toContain(
+			"local b = (__cov_br(2, 1) and (p)) or (__cov_br(2, 2) and (q))",
+		);
+		expect(instrumented).toContain(
+			"local c = (__cov_br(3, 1) and ((__cov_br(4, 1) and (i)) and (__cov_br(4, 2) and (j)))) and (__cov_br(3, 2) and (k))",
 		);
 	});
 
@@ -1023,16 +1029,16 @@ describe("probes in collected fixtures", () => {
 		const instrumented = instrumentFixture("utf8-columns.luau");
 
 		expect(instrumented).toContain(
-			'local heart = if true then __cov_br(1, 1, `❤️ {1}`) else __cov_br(1, 2, "none")',
+			'local heart = if true then (__cov_br(1, 1) and (`❤️ {1}`)) else (__cov_br(1, 2) and ("none"))',
 		);
 		expect(instrumented).toContain(
-			'local infinity = __cov_br(2, 1, "∞") or __cov_br(2, 2, "fallback")',
+			'local infinity = (__cov_br(2, 1) and ("∞")) or (__cov_br(2, 2) and ("fallback"))',
 		);
 		expect(instrumented).toContain(
-			'local price = __cov_br(3, 1, `\u{E002}{100}`) and __cov_br(3, 2, "free")',
+			'local price = (__cov_br(3, 1) and (`\u{E002}{100}`)) and (__cov_br(3, 2) and ("free"))',
 		);
 		expect(instrumented).toContain(
-			'local party = __cov_br(4, 1, "\u{1F389}") and __cov_br(4, 2, "yes")',
+			'local party = (__cov_br(4, 1) and ("\u{1F389}")) and (__cov_br(4, 2) and ("yes"))',
 		);
 	});
 

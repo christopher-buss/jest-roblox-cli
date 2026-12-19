@@ -146,7 +146,7 @@ function wrapProbes(result: CollectorResult): Array<ProbeInfo> {
 				line: beginLine,
 				spanColumn: endColumn,
 				spanLine: endLine,
-				text: `__cov_br(${probe.branchIndex}, ${probe.armIndex}, `,
+				text: `(__cov_br(${probe.branchIndex}, ${probe.armIndex}) and (`,
 			},
 			{
 				column: endColumn,
@@ -154,7 +154,7 @@ function wrapProbes(result: CollectorResult): Array<ProbeInfo> {
 				line: endLine,
 				spanColumn: beginColumn,
 				spanLine: beginLine,
-				text: ")",
+				text: "))",
 			},
 		);
 	}
@@ -244,7 +244,7 @@ function buildBranchInit(result: CollectorResult): Array<string> {
 
 	if (result.wrapProbes.length > 0) {
 		statements.push(
-			"local function __cov_br(__bi, __ai, ...) __cov_b[__bi][__ai] += 1; return ... end",
+			"local function __cov_br(__bi, __ai) __cov_b[__bi][__ai] += 1; return true end",
 		);
 	}
 

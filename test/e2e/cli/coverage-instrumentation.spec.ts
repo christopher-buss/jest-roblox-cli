@@ -1,3 +1,4 @@
+import { type } from "arktype";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -8,10 +9,12 @@ import {
 	buildPassingJestOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
+	readJsonSync,
 	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
+import { readLuauTree } from "#test/helpers/luau/lute-harness.ts";
 
 const LUAU_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/luau-project");
 const COVERAGE_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/coverage-pipeline");
@@ -19,6 +22,63 @@ const COVERAGE_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/coverage-
 const BRANCH_COUNTS = '__b[1][1] .. "," .. __b[1][2] .. "," .. __b[2][1] .. "," .. __b[2][2]';
 const KEPT_ARMS =
 	'#__b[1] .. ":" .. __b[1][1] .. "," .. #__b[2] .. ":" .. __b[2][1] .. "," .. __b[2][2]';
+
+const rawFileSchema = type({ "b": "number[][]", "f?": "number[]", "s": "number[]" });
+const coverageMapSchema = type({
+	branchMap: type({ "[string]": { locations: type({ start: { line: "number" } }).array() } }),
+	statementMap: type({ "[string]": { start: { line: "number" } } }),
+});
+const locationSchema = type({
+	end: { column: "number", line: "number" },
+	start: { column: "number", line: "number" },
+});
+const reportSchema = type({
+	"[string]": {
+		b: "Record<string, number[]>",
+		branchMap: type({ "[string]": { locations: locationSchema.array() } }),
+		s: "Record<string, number>",
+	},
+});
+const attributionSchema = type({ credited: "Record<string, number[]>", hits: rawFileSchema });
+
+type RawFile = typeof rawFileSchema.infer;
+type CoverageMap = typeof coverageMapSchema.infer;
+type Report = typeof reportSchema.infer;
+
+const ATTEMPT = `local function attempt(name, ...)
+	local results = table.pack(pcall(M[name], ...))
+	local shown = {}
+	for index = 1, results.n do
+		shown[index] = if results[index] == M.sentinel then "sentinel" else tostring(results[index])
+	end
+	print(name .. ": " .. table.concat(shown, " ") .. " #" .. results.n)
+end
+`;
+
+const EXPRESSION_CALLS = `${ATTEMPT}
+attempt("both", false)
+attempt("both", true)
+attempt("either", true)
+attempt("either", false)
+attempt("pick", true)
+attempt("nested", false, true, nil)
+attempt("nested", true, false, false)
+attempt("spread", false)
+attempt("identity")
+attempt("halt")
+print(table.concat(M.log, ","))
+`;
+
+const STATEMENT_CALLS = `${ATTEMPT}
+for _, n in { 1, 2, 3, 5, 4 } do
+	attempt("classify", n)
+	DUMP()
+end
+attempt("toggle", true)
+attempt("toggle", false)
+attempt("guarded", 1)
+attempt("sized", 0)
+`;
 
 function readTwin(sandbox: string, name: string): string {
 	const match = fs
@@ -34,10 +94,13 @@ function readTwin(sandbox: string, name: string): string {
 	return fs.readFileSync(path.join(match.parentPath, match.name), "utf-8");
 }
 
+function readFileKey(twin: string): string {
+	return /__cov_file_key = "([^"]+)"/u.exec(twin)![1]!;
+}
+
 function withBranchPrint(twin: string, expression: string): string {
-	const fileKey = /__cov_file_key = "([^"]+)"/u.exec(twin)![1]!;
 	return `${twin}
-local __b = _G.__jest_roblox_cov["${fileKey}"].b
+local __b = _G.__jest_roblox_cov["${readFileKey(twin)}"].b
 print(${expression})
 `;
 }
@@ -47,29 +110,167 @@ function runLute(
 	{ directory, timeout }: { directory: string; timeout: number },
 ): Array<string> {
 	const scriptPath = path.join(directory, "lute-run.luau");
-	fs.writeFileSync(scriptPath, `local _G = {}\n${source}`);
+	fs.writeFileSync(scriptPath, `local _G = {}; ${source}`);
 	return execFileSync("lute", ["run", scriptPath], {
 		encoding: "utf-8",
 		timeout,
 		windowsHide: true,
 	})
 		.trim()
-		.split(/\r?\n/u);
+		.split(/\r?\n/u)
+		.map((line) => line.replaceAll(scriptPath.replaceAll("\\", "/"), "fixture"));
+}
+
+function runModule(
+	module: string,
+	driver: string,
+	lute: { directory: string; timeout: number },
+): Array<string> {
+	return runLute(`local M = (function() ${module}\nend)()\n${driver}`, lute);
+}
+
+function withRawDump(twin: string, driver: string): string {
+	const bucket = `_G.__jest_roblox_cov["${readFileKey(twin)}"]`;
+	return `local json = require("@std/json")
+local function DUMP() print("RAW " .. json.serialize(${bucket})) end
+${driver}
+DUMP()
+`;
+}
+
+function splitRaw(lines: Array<string>): { output: Array<string>; snapshots: Array<RawFile> } {
+	return {
+		output: lines.filter((line) => !line.startsWith("RAW ")),
+		snapshots: lines
+			.filter((line) => line.startsWith("RAW "))
+			.map((line) => rawFileSchema.assert(JSON.parse(line.slice(4)))),
+	};
+}
+
+function branchesByLine(
+	map: CoverageMap,
+	counts: RawFile["b"],
+): Record<number, Array<Array<number>>> {
+	const byLine: Record<number, Array<Array<number>>> = {};
+	for (const [id, entry] of Object.entries(map.branchMap)) {
+		const { line } = entry.locations[0]!.start;
+		(byLine[line] ??= []).push(counts[Number(id) - 1]!);
+	}
+
+	return byLine;
+}
+
+function statementHitsByLine(
+	map: CoverageMap,
+	counts: RawFile["s"],
+): Record<number, Array<number>> {
+	const byLine: Record<number, Array<number>> = {};
+	for (const [id, entry] of Object.entries(map.statementMap)) {
+		(byLine[entry.start.line] ??= []).push(counts[Number(id) - 1]!);
+	}
+
+	return byLine;
+}
+
+function statementLines(map: CoverageMap, ids: ReadonlyArray<number>): Array<number> {
+	return ids.map((id) => map.statementMap[String(id)]!.start.line).toSorted((a, b) => a - b);
+}
+
+function reportEntry(report: Report, name: string): Report[string] {
+	const match = Object.entries(report).find(([key]) => path.basename(key) === name);
+	assert(match !== undefined, `no report entry for ${name}`);
+	return match[1];
+}
+
+async function runCoverageCliAsync(sandbox: string, jestOutput: string): Promise<void> {
+	const server = await startFakeOpenCloudServerAsync([{ jestOutput }]);
+	const result = await runCliAsync(
+		["--coverage", "--backend", "open-cloud", "--coverageReporters", "json"],
+		{
+			cwd: sandbox,
+			env: createOpenCloudEnvironment(server.baseUrl),
+			timeoutMs: RUN_TIMEOUT_MS,
+		},
+	);
+	assert(result.exitCode === 0, `stderr: ${result.stderr}\nstdout: ${result.stdout}`);
+}
+
+function attributionProgram(twin: string): string {
+	const fileKey = readFileKey(twin);
+	return `local json = require("@std/json")
+local PerTestCoverage = (function()
+${readLuauTree("per-test-coverage.luau", new Set())}
+end)()
+local handler
+local state = { currentTestName = "" }
+local installation = { records = {} }
+PerTestCoverage.install(function(registered)
+	handler = registered
+end, function()
+	return state
+end, function()
+	return _G.__jest_roblox_cov
+end, installation)
+local M = (function() ${twin}
+end)()
+local function test(name, body)
+	state.currentTestName = name
+	handler(nil, { name = "test_start" })
+	pcall(body)
+	handler(nil, { name = "test_done" })
+end
+test("failing", function()
+	M.fail(1)
+end)
+test("empty elseif", function()
+	M.classify(2)
+end)
+test("no-op", function() end)
+local credited = {}
+for _, record in installation.records do
+	local file = record.delta["${fileKey}"]
+	credited[record.testCaseId] = if file then file.s else {}
+end
+print(json.serialize({ credited = credited, hits = _G.__jest_roblox_cov["${fileKey}"] }))
+`;
+}
+
+function staticStatementLines(
+	map: CoverageMap,
+	hits: RawFile,
+	creditedIds: ReadonlyArray<number>,
+): Array<number> {
+	const credited = new Set(creditedIds);
+	return statementLines(
+		map,
+		hits.s.flatMap((count, index) => {
+			return count > 0 && !credited.has(index + 1) ? [index + 1] : [];
+		}),
+	);
 }
 
 async function instrumentThroughCliAsync(): Promise<string> {
 	const sandbox = createFixtureSandbox(LUAU_FIXTURE_PATH);
 	fs.cpSync(COVERAGE_FIXTURES_PATH, path.join(sandbox, "src"), { recursive: true });
-	const server = await startFakeOpenCloudServerAsync([{ jestOutput: buildPassingJestOutput() }]);
-
-	const result = await runCliAsync(["--coverage", "--backend", "open-cloud"], {
-		cwd: sandbox,
-		env: createOpenCloudEnvironment(server.baseUrl),
-		timeoutMs: RUN_TIMEOUT_MS,
-	});
-	assert(result.exitCode === 0, `stderr: ${result.stderr}\nstdout: ${result.stdout}`);
+	await runCoverageCliAsync(sandbox, buildPassingJestOutput());
 
 	return sandbox;
+}
+
+async function reportThroughCliAsync(
+	sandbox: string,
+	coverage: Record<string, RawFile>,
+): Promise<Report> {
+	await runCoverageCliAsync(
+		sandbox,
+		JSON.stringify({
+			runner: { coverage },
+			success: true,
+			value: JSON.parse(buildPassingJestOutput()),
+		}),
+	);
+
+	return reportSchema.assert(readJsonSync(path.join(sandbox, "coverage/coverage-final.json")));
 }
 
 describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () => {
@@ -103,6 +304,170 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 					lute,
 				),
 			).toStrictEqual(["big", "2", "1:1,2:1,0"]);
+		},
+		RUN_TIMEOUT_MS + 5000,
+	);
+
+	it(
+		"should count logical operands and conditional arms that start and throw",
+		async ({ expect, task }) => {
+			expect.assertions(6);
+
+			const sandbox = await instrumentThroughCliAsync();
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(COVERAGE_FIXTURES_PATH, "expression-entry.luau"),
+				"utf-8",
+			);
+			const twin = readTwin(sandbox, "expression-entry.luau");
+			const map = coverageMapSchema.assert(
+				JSON.parse(readTwin(sandbox, "expression-entry.cov-map.json")),
+			);
+
+			const clean = runModule(source, EXPRESSION_CALLS, lute);
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, EXPRESSION_CALLS), lute),
+			);
+			const raw = snapshots.at(-1)!;
+			const report = reportEntry(
+				await reportThroughCliAsync(sandbox, { [readFileKey(twin)]: raw }),
+				"expression-entry.luau",
+			);
+
+			expect(clean).toStrictEqual([
+				"both: true false #2",
+				"both: false fixture:16: boom and-right #2",
+				"either: true true #2",
+				"either: false fixture:16: boom or-right #2",
+				"pick: false fixture:16: boom then #2",
+				"nested: true nil #2",
+				"nested: true false #2",
+				"spread: true first #2",
+				"identity: false sentinel #2",
+				"halt: false fixture:48: halt #2",
+				"and-left,and-left,and-right,or-left,or-left,or-right,then,a,c,a,b,c,identity",
+			]);
+			expect(output).toStrictEqual(clean);
+			expect(branchesByLine(map, raw.b)).toStrictEqual({
+				24: [[2, 1]],
+				28: [[2, 1]],
+				32: [[1, 0]],
+				36: [
+					[2, 2],
+					[2, 1],
+				],
+				40: [[1, 1]],
+				44: [[1, 1]],
+			});
+			expect(statementHitsByLine(map, raw.s)).toMatchObject({ 48: [1], 49: [0], 50: [0] });
+			expect([Object.values(report.s), Object.values(report.b)]).toStrictEqual([
+				raw.s,
+				raw.b,
+			]);
+			expect(
+				Object.values(report.branchMap).map((entry) => entry.locations),
+			).toMatchSnapshot();
+		},
+		2 * RUN_TIMEOUT_MS + 5000,
+	);
+
+	it(
+		"should count statement arms on entry and keep ignored paths at zero",
+		async ({ expect, task }) => {
+			expect.assertions(5);
+
+			const sandbox = await instrumentThroughCliAsync();
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const source = fs.readFileSync(
+				path.join(COVERAGE_FIXTURES_PATH, "statement-arms.luau"),
+				"utf-8",
+			);
+			const twin = readTwin(sandbox, "statement-arms.luau");
+			const map = coverageMapSchema.assert(
+				JSON.parse(readTwin(sandbox, "statement-arms.cov-map.json")),
+			);
+
+			const clean = runModule(source, `local function DUMP() end\n${STATEMENT_CALLS}`, lute);
+			const { output, snapshots } = splitRaw(
+				runModule(twin, withRawDump(twin, STATEMENT_CALLS), lute),
+			);
+			const raw = snapshots.at(-1)!;
+			const report = reportEntry(
+				await reportThroughCliAsync(sandbox, { [readFileKey(twin)]: raw }),
+				"statement-arms.luau",
+			);
+
+			expect(output).toStrictEqual(clean);
+			expect(clean).toStrictEqual([
+				"classify: true #1",
+				"classify: true #1",
+				"classify: false sentinel #2",
+				"classify: true #1",
+				"classify: true four #2",
+				"toggle: true #1",
+				"toggle: true #1",
+				"guarded: true ignored #2",
+				"sized: true none #2",
+			]);
+			expect(
+				snapshots.slice(0, 5).map((snapshot) => {
+					const branches = branchesByLine(map, snapshot.b);
+					return {
+						check: branches[7],
+						classify: branches[14],
+						statement: statementHitsByLine(map, snapshot.s)[14],
+					};
+				}),
+			).toStrictEqual([
+				{ check: [[0, 0]], classify: [[1, 0, 0, 0]], statement: [1] },
+				{ check: [[0, 0]], classify: [[1, 1, 0, 0]], statement: [2] },
+				{ check: [[1, 0]], classify: [[1, 1, 0, 0]], statement: [3] },
+				{ check: [[1, 1]], classify: [[1, 1, 0, 1]], statement: [4] },
+				{ check: [[1, 2]], classify: [[1, 1, 1, 1]], statement: [5] },
+			]);
+			expect(branchesByLine(map, raw.b)).toStrictEqual({
+				7: [[1, 2]],
+				14: [[1, 1, 1, 1]],
+				23: [[1, 1]],
+				30: [[0, 0]],
+				37: [[0]],
+				44: [[0, 0]],
+			});
+			expect([Object.values(report.s), Object.values(report.b)]).toStrictEqual([
+				raw.s,
+				raw.b,
+			]);
+		},
+		2 * RUN_TIMEOUT_MS + 5000,
+	);
+
+	it(
+		"should attribute entered statements per test and keep module-load statements static",
+		async ({ expect, task }) => {
+			expect.assertions(2);
+
+			const sandbox = await instrumentThroughCliAsync();
+			const lute = { directory: sandbox, timeout: task.timeout };
+			const twin = readTwin(sandbox, "statement-arms.luau");
+			const map = coverageMapSchema.assert(
+				JSON.parse(readTwin(sandbox, "statement-arms.cov-map.json")),
+			);
+
+			const { credited, hits } = attributionSchema.assert(
+				JSON.parse(runLute(attributionProgram(twin), lute).at(-1)!),
+			);
+			const creditedLines = Object.fromEntries(
+				Object.entries(credited).map(([name, ids]) => [name, statementLines(map, ids)]),
+			);
+
+			expect(creditedLines).toStrictEqual({
+				"empty elseif": [14],
+				"failing": [30, 31],
+				"no-op": [],
+			});
+			expect(staticStatementLines(map, hits, Object.values(credited).flat())).toStrictEqual([
+				1, 3, 4, 6, 13, 22, 29, 35, 42, 53,
+			]);
 		},
 		RUN_TIMEOUT_MS + 5000,
 	);

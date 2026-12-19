@@ -19,7 +19,7 @@ import { discoverRootFiles } from "./discover-files.ts";
 import { insertProbes } from "./probe-inserter.ts";
 import { clearDirectoryAtFilePath, createShadowDirectory } from "./shadow-entry.ts";
 
-export const INSTRUMENTER_VERSION = 6;
+export const INSTRUMENTER_VERSION = 7;
 
 const LUAU_EXTENSION = /\.luau?$/;
 
