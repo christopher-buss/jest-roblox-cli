@@ -73,7 +73,7 @@ function splitExecution(
 	{ work }: WindowPhases,
 ): { setupMs: number; workMs: number } {
 	const { items = [], slots = 1 } = timing;
-	const phase: "filesMs" | "testsMs" = `${work}Ms`;
+	const phase = `${work}Ms` as const;
 	if (slots === 1 || items.length <= 1) {
 		return { setupMs: Math.round(timing.setupMs ?? 0), workMs: Math.round(timing[phase] ?? 0) };
 	}
