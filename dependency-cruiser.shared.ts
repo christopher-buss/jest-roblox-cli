@@ -188,6 +188,8 @@ function createTierRules({
 		pathPrefix(`${testRoot}/helpers/integration`),
 	];
 	const publishedEntries = readPublishedSourceEntries(projectRoot);
+	const publishedEntryPaths =
+		publishedEntries.length > 0 ? [`^${alternation(publishedEntries)}$`] : [];
 
 	const projectDirectory = projectRoot === "" ? "" : `${RegExp.escape(projectRoot)}/`;
 	const testAliasRule = {
@@ -230,13 +232,12 @@ function createTierRules({
 			name: "integration-imports-only-package-interface",
 			from: {
 				path: integration,
+				pathNot: publishedEntryPaths,
 			},
 			severity: "error",
 			to: {
 				path: production,
-				...(publishedEntries.length > 0
-					? { pathNot: `^${alternation(publishedEntries)}$` }
-					: {}),
+				pathNot: publishedEntryPaths,
 			},
 		},
 		{
