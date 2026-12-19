@@ -60,6 +60,7 @@ interface RunState {
 
 interface SessionOptions {
 	assertion: string;
+	replicatedStorageRunClaim?: string;
 	request: string;
 	runClaim?: string;
 	runState?: RunState;
@@ -73,6 +74,7 @@ function luauRunState({ edit = false, runningAfter = 0 }: RunState): string {
 
 function runSession({
 	assertion,
+	replicatedStorageRunClaim = "nil",
 	request,
 	runClaim = "nil",
 	runState = {},
@@ -83,6 +85,7 @@ function runSession({
 		HARNESS_SOURCE.replace("__REQUEST__", () => request)
 			.replace("__SIDE_CHANNEL_PAYLOAD__", () => sideChannelPayload)
 			.replace("__RUN_CLAIM__", () => runClaim)
+			.replace("__REPLICATED_STORAGE_RUN_CLAIM__", () => replicatedStorageRunClaim)
 			.replace("__RUN_STATE__", () => luauRunState(runState))
 			.replace("__MODULES__", () => MODULE_FACTORIES)
 			.replace("__PLUGIN__", () => PLUGIN_SOURCE)
@@ -244,7 +247,7 @@ assert(frame.requestId == "request-123" and output.entries ~= nil and #output.en
 		).toContain("ALL OK");
 	});
 
-	it("should claim the run and clear the side channel on ServerStorage, which keeps long string attributes under Server Authority", ({
+	it("should clear the side channel on ServerStorage, which keeps long string attributes under Server Authority", ({
 		expect,
 	}) => {
 		expect.assertions(1);
@@ -252,10 +255,39 @@ assert(frame.requestId == "request-123" and output.entries ~= nil and #output.en
 		expect(
 			runSession({
 				assertion: `assert(#relayedResults == 1, "Marked nil-relay payload must return through the socket")
-assert(serverStorageAttributes[Studio.runClaimAttribute] == Studio.protocolVersion, "The run was not claimed on ServerStorage")
 assert(serverStorageAttributes[Studio.sideChannelAttribute] == nil, "The side channel was not cleared on ServerStorage")`,
 				request: "nil",
 				sideChannelPayload: MARKED_WORKSPACE_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should claim the run on ServerStorage and on ReplicatedStorage, where copies up to protocol v12 wait for it", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#results == 1, "Marked workspace session must end")
+assert(serverStorageAttributes[Studio.runClaimAttribute] == Studio.protocolVersion, "The run was not claimed on ServerStorage")
+assert(replicatedStorageAttributes[Studio.runClaimAttribute] == Studio.protocolVersion, "The run was not claimed on ReplicatedStorage")`,
+				request: MARKED_WORKSPACE_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should defer a mismatched session to a protocol v12 copy that claimed the run on ReplicatedStorage", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion:
+					'assert(#results == 0, "A mismatched copy answered a run a v12 copy claimed")',
+				replicatedStorageRunClaim: "12",
+				request: "{ test = true, protocolVersion = 12 }",
 			}),
 		).toContain("ALL OK");
 	});

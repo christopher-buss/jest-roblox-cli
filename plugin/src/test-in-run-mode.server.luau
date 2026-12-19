@@ -1,5 +1,6 @@
 --!strict
 const HttpService = game:GetService("HttpService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const RunService = game:GetService("RunService")
 const ServerStorage = game:GetService("ServerStorage")
 const StudioTestService = game:GetService("StudioTestService")
@@ -191,7 +192,10 @@ if mismatchMessage ~= nil then
 	-- before reporting, or a stale copy's refusal wins.
 	const deadline = os.clock() + MISMATCH_DEFER_SECONDS
 	repeat
-		if ServerStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil then
+		if
+			ServerStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil
+			or ReplicatedStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil
+		then
 			return
 		end
 
@@ -205,6 +209,7 @@ end
 -- Claim the run before doing anything that takes time, so the copies that
 -- cannot serve it stand down rather than answering in our place.
 ServerStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
+ReplicatedStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
 ServerStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
 
 const loadStringEnabled = pcall(function()

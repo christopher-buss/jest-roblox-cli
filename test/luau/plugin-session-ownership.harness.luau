@@ -3,6 +3,7 @@ local request = __REQUEST__
 local sideChannelPayload = __SIDE_CHANNEL_PAYLOAD__
 local runState = __RUN_STATE__
 local runClaim = __RUN_CLAIM__
+local replicatedStorageRunClaim = __REPLICATED_STORAGE_RUN_CLAIM__
 local results = {}
 local relayedResults = {}
 local encoded = {}
@@ -40,14 +41,20 @@ function HttpService:CreateWebStreamClient()
 	}
 end
 
+local replicatedStorageAttributes = {}
 local ReplicatedStorage = {}
 function ReplicatedStorage:GetAttribute(name)
-	table.insert(replicatedStorageAttributeAccess, name)
-	return nil
+	if name ~= Studio.runClaimAttribute then
+		table.insert(replicatedStorageAttributeAccess, name)
+	end
+	return replicatedStorageAttributes[name]
 end
 
-function ReplicatedStorage:SetAttribute(name)
-	table.insert(replicatedStorageAttributeAccess, name)
+function ReplicatedStorage:SetAttribute(name, value)
+	if name ~= Studio.runClaimAttribute then
+		table.insert(replicatedStorageAttributeAccess, name)
+	end
+	replicatedStorageAttributes[name] = value
 end
 
 local ServerStorage = {}
@@ -139,6 +146,7 @@ if sideChannelPayload ~= nil then
 	})
 end
 serverStorageAttributes[Studio.runClaimAttribute] = runClaim
+replicatedStorageAttributes[Studio.runClaimAttribute] = replicatedStorageRunClaim
 
 local function runPlugin()
 __PLUGIN__
