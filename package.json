@@ -83,7 +83,7 @@
 		"watch": "tsdown --watch"
 	},
 	"dependencies": {
-		"@bedrock-rbx/ocale": "0.5.2",
+		"@bedrock-rbx/ocale": "0.5.5",
 		"@jridgewell/trace-mapping": "0.3.31",
 		"arktype": "3.0.2",
 		"c12": "4.0.0-rc.4",

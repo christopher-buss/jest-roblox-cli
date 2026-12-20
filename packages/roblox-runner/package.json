@@ -52,7 +52,7 @@
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
-		"@bedrock-rbx/ocale": "0.5.2",
+		"@bedrock-rbx/ocale": "0.5.5",
 		"arktype": "3.0.2"
 	},
 	"devDependencies": {
