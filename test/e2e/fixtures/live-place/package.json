@@ -7,7 +7,7 @@
 	"devDependencies": {
 		"@isentinel/jest-roblox": "workspace:*",
 		"@isentinel/tsconfig": "3.0.0",
-		"@rbxts/compiler-types": "git+https://github.com/roblox-ts/compiler-types.git#5a6bc3d0664c938d4a94479c67d0b23f991606b2",
+		"@rbxts/compiler-types": "git+https://github.com/roblox-ts/compiler-types.git#e3804edca1f6093cc19a76263ed9f05935fa2af4",
 		"@rbxts/jest": "3.21.0-ts.1",
 		"@rbxts/jest-globals": "3.21.0-ts.1",
 		"@rbxts/types": "latest"

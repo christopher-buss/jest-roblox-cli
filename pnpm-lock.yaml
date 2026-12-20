@@ -735,8 +735,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
       '@rbxts/compiler-types':
-        specifier: git+https://github.com/roblox-ts/compiler-types.git#5a6bc3d0664c938d4a94479c67d0b23f991606b2
-        version: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2
+        specifier: git+https://github.com/roblox-ts/compiler-types.git#e3804edca1f6093cc19a76263ed9f05935fa2af4
+        version: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4
       '@rbxts/jest':
         specifier: 3.21.0-ts.1
         version: 3.21.0-ts.1
@@ -3107,8 +3107,8 @@ packages:
   '@rbxts-js/timers@1.2.5-ts.1':
     resolution: {integrity: sha512-WGC2ymZuQ4Sns456iSgIjzZLTBOjS0USBO/gOP0dlpRf1JgvAR7XbP6R6TFXmKEz1In52uG7VtHaCNJuCrWrHw==}
 
-  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2':
-    resolution: {gitHosted: true, integrity: sha512-giew1MogSzrM7JsVCWEngekyZVnrnhnfpeya0dED2qh8tM4ydc7TQW8PuqaAsnYOh168TypqQQVrrtcZBW19Jw==, tarball: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2}
+  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4':
+    resolution: {gitHosted: true, integrity: sha512-8/fJnm0eWOFW3MgOzpShqQ+Lvh9RV7nnkDg9r2vsZ30zwXpamGS8HkEPA43zfGJicwd7g/k1VuW2PfCOhUey3w==, tarball: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4}
     version: 3.0.0-types.0
 
   '@rbxts/jest-globals@3.21.0-ts.1':
@@ -8437,7 +8437,7 @@ snapshots:
     dependencies:
       '@rbxts-js/collections': 1.2.5-ts.1
 
-  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/5a6bc3d0664c938d4a94479c67d0b23f991606b2': {}
+  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4': {}
 
   '@rbxts/jest-globals@3.21.0-ts.1':
     dependencies:
