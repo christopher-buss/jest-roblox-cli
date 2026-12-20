@@ -207,8 +207,8 @@ importers:
         specifier: 3.0.2
         version: 3.0.2
       c12:
-        specifier: 4.0.0-beta.5
-        version: 4.0.0-beta.5(jiti@2.7.0)(magicast@0.5.5)
+        specifier: 4.0.0-rc.4
+        version: 4.0.0-rc.4(jiti@2.7.0)(magicast@0.5.5)
       confbox:
         specifier: 0.2.4
         version: 0.2.4
@@ -406,8 +406,8 @@ importers:
         specifier: 3.0.2
         version: 3.0.2
       c12:
-        specifier: 4.0.0-beta.5
-        version: 4.0.0-beta.5(jiti@2.7.0)(magicast@0.5.5)
+        specifier: 4.0.0-rc.4
+        version: 4.0.0-rc.4(jiti@2.7.0)(magicast@0.5.5)
     devDependencies:
       '@isentinel/dev-vitest-utils':
         specifier: workspace:*
@@ -3887,6 +3887,23 @@ packages:
     peerDependenciesMeta:
       chokidar:
         optional: true
+      dotenv:
+        optional: true
+      giget:
+        optional: true
+      jiti:
+        optional: true
+      magicast:
+        optional: true
+
+  c12@4.0.0-rc.4:
+    resolution: {integrity: sha512-SdcZfDXUc7ownRiqbEf5yjaVlbWN9GuWS6SSPlKJ1cFOQYMrb1ouU8YWxZoPfXZbF/tw+f4HjjJS0tlXQJfkEg==}
+    peerDependencies:
+      dotenv: '*'
+      giget: '>=3.3.1'
+      jiti: '*'
+      magicast: '*'
+    peerDependenciesMeta:
       dotenv:
         optional: true
       giget:
@@ -9041,6 +9058,18 @@ snapshots:
   c12@4.0.0-beta.5(jiti@2.7.0)(magicast@0.5.5):
     dependencies:
       confbox: 0.2.4
+      defu: 6.1.7
+      exsolve: 1.2.0
+      pathe: 2.0.3
+      pkg-types: 2.4.0
+      rc9: 3.1.0
+    optionalDependencies:
+      jiti: 2.7.0
+      magicast: 0.5.5
+
+  c12@4.0.0-rc.4(jiti@2.7.0)(magicast@0.5.5):
+    dependencies:
+      confbox: 0.3.2
       defu: 6.1.7
       exsolve: 1.2.0
       pathe: 2.0.3
