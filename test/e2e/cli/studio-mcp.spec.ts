@@ -1,5 +1,6 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { describe, it } from "vitest";
+import { assert, describe, it } from "vitest";
 
 import { createFixtureSandbox, runCliAsync } from "#test/helpers/e2e/helpers.ts";
 import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
@@ -16,6 +17,7 @@ describe("studio-mcp smoke", () => {
 
 		const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
 		writeRbxtsJsProject(sandbox);
+		useSandboxRbxtsJsProject(sandbox);
 
 		const result = await runCliAsync(
 			["--backend", "studio-mcp", "--config", "jest.config.ts"],
@@ -30,3 +32,14 @@ describe("studio-mcp smoke", () => {
 		expect(result.stdout).toMatch(/Tests\s+8 passed/);
 	});
 });
+
+function useSandboxRbxtsJsProject(sandbox: string): void {
+	const projectPath = path.join(sandbox, "default.project.json");
+	const source = readFileSync(projectPath, "utf-8");
+	const patched = source.replace(
+		/"\$path": "[^"]*node_modules\/@rbxts-js\.project\.json"/,
+		'"$path": "node_modules/@rbxts-js.project.json"',
+	);
+	assert(patched !== source, "no @rbxts-js $path in the fixture project");
+	writeFileSync(projectPath, patched);
+}
