@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { classifyTestFiles } from "./test-files.ts";
+import { classifyTestFiles, filterByTestPathPattern } from "./test-files.ts";
 
 describe(classifyTestFiles, () => {
 	const files = ["a.spec.ts", "b.spec-d.ts", "c.test-d.ts", "d.test.ts"];
@@ -41,5 +41,15 @@ describe(classifyTestFiles, () => {
 			runtimeFiles: [],
 			typeTestFiles: ["b.spec-d.ts", "c.test-d.ts"],
 		});
+	});
+});
+
+describe(filterByTestPathPattern, () => {
+	it("should match paths without regard to case, as Jest does", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			filterByTestPathPattern(["src/foo.spec.ts", "src/bar.spec.ts"], "Foo"),
+		).toStrictEqual(["src/foo.spec.ts"]);
 	});
 });

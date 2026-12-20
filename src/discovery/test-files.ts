@@ -14,7 +14,7 @@ export function filterByTestPathPattern(
 		return files;
 	}
 
-	const pathPattern = new RegExp(testPathPattern);
+	const pathPattern = new RegExp(testPathPattern, "i");
 	return files.filter((file) => pathPattern.test(file));
 }
 
