@@ -111,7 +111,7 @@ const ROOT_OPTIONS = {
 		cli: {
 			name: "parallel",
 			bare: isCountValue,
-			help: 'Open-Cloud-only: number of concurrent sessions, or "auto" = min(jobs, 3) (default: 1 session). Each session costs one task create against Roblox\'s create limit',
+			help: 'Open Cloud sessions or studio-mcp places to run at once, or "auto" = min(jobs, 3) (default: 1). Each Open Cloud session costs one task create against Roblox\'s create limit',
 			parse: parseParallel,
 			section: "Backend",
 			value: "[n]",

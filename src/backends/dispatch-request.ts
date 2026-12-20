@@ -11,6 +11,7 @@ import {
 import type { OpenCloudDispatch, OpenCloudSharding } from "./open/cloud/dispatch.ts";
 import type { StreamingHooks } from "./open/cloud/pool.ts";
 import type { StudioDispatch } from "./plugin-payload.ts";
+import type { StudioMcpDispatch } from "./studio-mcp/studio-mcp.ts";
 
 /** A backend of any kind, each taking its own dispatch request. */
 export type Backend =
@@ -18,7 +19,7 @@ export type Backend =
 	| BackendOf<"r-engine", DispatchBase>
 	| BackendOf<"studio", StudioDispatch>
 	| BackendOf<"studio-cli", StudioDispatch>
-	| BackendOf<"studio-mcp", DispatchBase>;
+	| BackendOf<"studio-mcp", StudioMcpDispatch>;
 
 /** What the run planned to dispatch, before it is fitted to one backend. */
 export interface DispatchPlan {
@@ -26,7 +27,7 @@ export interface DispatchPlan {
 	bail?: boolean | undefined;
 	/** Jobs to run, in order. */
 	jobs: Array<ProjectJob>;
-	/** Open Cloud session count. */
+	/** Open Cloud session or Headless Studio place count. */
 	parallel?: ParallelOption;
 	/** Receives the stages only the backend can see. */
 	progress?: RunProgress | undefined;
@@ -66,7 +67,7 @@ export async function dispatchAsync(backend: Backend, plan: DispatchPlan): Promi
 	}
 
 	if (backend.kind === "studio-mcp") {
-		return backend.runTestsAsync(base);
+		return backend.runTestsAsync({ ...base, parallel: plan.parallel });
 	}
 
 	return backend.runTestsAsync({

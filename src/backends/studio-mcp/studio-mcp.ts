@@ -11,7 +11,7 @@ import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../../utils/work-directory.ts";
 import { VERSION } from "../../version.ts";
-import type { BackendOf, BackendResult, DispatchBase } from "../interface.ts";
+import type { BackendOf, BackendResult, DispatchBase, ParallelOption } from "../interface.ts";
 import { dispatchJobsAsync, type TaskRequest } from "../open/cloud/dispatch.ts";
 import { DEFAULT_BOOT_WATCH_MS } from "../studio/cli/boot-watch.ts";
 import { configuredStudioPath, discoverStudioPath } from "../studio/discovery.ts";
@@ -22,6 +22,12 @@ import { executeTestScriptAsync } from "./result-script.ts";
 
 const WORK_SUBDIRECTORY = "studio-mcp";
 const RUN_ID_LENGTH = 8;
+
+/** What one studio-mcp run dispatches. */
+export interface StudioMcpDispatch extends DispatchBase {
+	/** Headless Studio place count, or `"auto"` to size it from the jobs. */
+	parallel: ParallelOption;
+}
 
 export interface StudioMcpBackendOptions {
 	readonly childProcess: ChildProcessRunner;
@@ -51,7 +57,7 @@ interface Shard {
 	readonly index: number;
 }
 
-export class StudioMcpBackend implements BackendOf<"studio-mcp", DispatchBase> {
+export class StudioMcpBackend implements BackendOf<"studio-mcp", StudioMcpDispatch> {
 	private readonly options: Required<StudioMcpBackendOptions>;
 
 	public readonly kind = "studio-mcp";
@@ -60,7 +66,7 @@ export class StudioMcpBackend implements BackendOf<"studio-mcp", DispatchBase> {
 		this.options = { ...HOST_DEFAULTS, ...options };
 	}
 
-	public async runTestsAsync(request: DispatchBase): Promise<BackendResult> {
+	public async runTestsAsync(request: StudioMcpDispatch): Promise<BackendResult> {
 		const { environment, fileSystem, generateId, platform } = this.options;
 		const studioPath = discoverStudioPath({
 			environment,
@@ -96,16 +102,21 @@ export class StudioMcpBackend implements BackendOf<"studio-mcp", DispatchBase> {
 	}
 
 	private async dispatchAsync(
-		request: DispatchBase,
+		{ parallel, ...request }: StudioMcpDispatch,
 		context: RunContext,
 	): Promise<BackendResult> {
 		const progress = request.progress ?? NOOP_RUN_PROGRESS;
+		let shardCount = 0;
 		const done = progress.begin("tests", describeProjectCount(request.jobs.length));
 		const executionStart = Date.now();
 		const { slots, ...outcome } = await dispatchJobsAsync({
 			...request,
-			executeAsync: async (task) => this.runShardAsync({ context, index: 0 }, task),
-			sharding: { kind: "static", parallel: undefined },
+			executeAsync: async (task) => {
+				const index = shardCount;
+				shardCount += 1;
+				return this.runShardAsync({ context, index }, task);
+			},
+			sharding: { kind: "static", parallel },
 		});
 		done();
 		return { ...outcome, timing: { executionMs: Date.now() - executionStart, slots } };

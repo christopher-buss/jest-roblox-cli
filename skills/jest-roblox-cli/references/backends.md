@@ -74,12 +74,18 @@ The run copies the built place into `.jest-roblox/studio-mcp/`, starts one
 Headless Studio on the copy, and closes it when the tests finish. The Studio
 process log sits beside the copy.
 
+`--parallel` shards the run across places as it shards Open Cloud sessions:
+`--parallel n` starts `n` places, at most one for each project, and
+`--parallel auto` starts `min(projects, 3)`. Each place gets its own copy and
+log, boots at the same time as the others, and runs its share of the projects.
+Without `--parallel` the run uses one place. Each place takes a few GB of memory
+under test load, so size `n` to the machine.
+
 - Tests run in the **Edit DataModel**, not in a play session. The place's own
   scripts do not start, `RunService:IsRunning()` is `false`, and
   `StudioTestService` does not work. A test that needs a running game or
   `PlayerGui` fails here and passes on `studio-cli` or `open-cloud`.
 - Results, failures and the exit code match Open Cloud for the same outputs.
-- The run uses one place; `--parallel` does not shard it yet.
 - Workspace runs and `--experimental-vm-parallel` are refused. For workspace
   runs, select `open-cloud` or `studio-cli`.
 

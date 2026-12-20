@@ -145,7 +145,7 @@ describe(dispatchAsync, () => {
 		});
 	});
 
-	it.for<[Backend["kind"]]>([["r-engine"], ["studio-mcp"]])(
+	it.for<[Backend["kind"]]>([["r-engine"]])(
 		"should hand %s only the jobs, progress and run settings",
 		async ([kind], { expect }) => {
 			expect.assertions(1);
@@ -168,6 +168,28 @@ describe(dispatchAsync, () => {
 			});
 		},
 	);
+
+	it("should hand studio-mcp the jobs, run settings and place count", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { backend, runTestsAsync } = capture("studio-mcp");
+		const jobs = [job("alpha")];
+
+		await dispatchAsync(backend, {
+			bail: true,
+			jobs,
+			parallel: "auto",
+			runSettings: SETTINGS,
+			vmParallel: 2,
+		});
+
+		expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith({
+			jobs,
+			parallel: "auto",
+			progress: undefined,
+			runSettings: SETTINGS,
+		});
+	});
 
 	it.for<[Backend["kind"]]>([["studio"], ["studio-cli"]])(
 		"should hand %s the bail flag, the VM count and the run shape",

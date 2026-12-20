@@ -53,24 +53,47 @@ function jestRun(failureMessage?: string): string {
 	});
 }
 
+function answerJobs(script: string, jestOutput: string): ReadonlyArray<string> {
+	const entries = Array.from(script.matchAll(JOB_INDEX), ([, index]) => {
+		return { jestOutput, jobIndex: Number(index) };
+	});
+	return [JSON.stringify({ entries }), "[]"];
+}
+
+function failOn(
+	failingId: string,
+): (script: string, studio: FakeStudio) => Error | ReadonlyArray<string> {
+	return (script, studio) => {
+		return studio.id === failingId
+			? new Error("runner crashed")
+			: answerJobs(script, jestRun());
+	};
+}
+
 function startRun({
 	foreignStudios,
 	jestOutput = jestRun(),
 	onScript,
+	parallel,
+	projects = ["client"],
 }: {
 	foreignStudios?: ReadonlyArray<{ id: string; name: string }>;
 	jestOutput?: string;
 	onScript?: (script: string, studio: FakeStudio) => Error | ReadonlyArray<string>;
+	parallel?: "auto" | number;
+	projects?: ReadonlyArray<string>;
 } = {}) {
 	const { fileSystem } = createMemoryFileSystem({
 		[`${ROOT}/default.project.json`]: JSON.stringify({
 			name: "test",
 			tree: {
 				$className: "DataModel",
-				ReplicatedStorage: { client: { $path: "out/client" } },
+				ReplicatedStorage: Object.fromEntries(
+					projects.map((name) => [name, { $path: `out/${name}` }]),
+				),
 			},
 		}),
-		[`${ROOT}/out/client/math.spec.luau`]: "",
+		...Object.fromEntries(projects.map((name) => [`${ROOT}/out/${name}/math.spec.luau`, ""])),
 		[STUDIO_PATH]: "studio",
 	});
 	const host = createFakeHeadlessHost({
@@ -85,14 +108,7 @@ function startRun({
 			fileSystem.writeFileSync(output, "place");
 			fromAny<ExecFileCallback, unknown>(callback)(null, "", "");
 		},
-		onScript:
-			onScript ??
-			((script) => {
-				const entries = Array.from(script.matchAll(JOB_INDEX), ([, index]) => {
-					return { jestOutput, jobIndex: Number(index) };
-				});
-				return [JSON.stringify({ entries }), "[]"];
-			}),
+		onScript: onScript ?? ((script) => answerJobs(script, jestOutput)),
 	});
 	const seams = nodeRunSeams();
 	const run = runJestRobloxAsync({
@@ -100,16 +116,17 @@ function startRun({
 		config: {
 			...structuredClone(DEFAULT_CONFIG),
 			backend: "studio-mcp",
-			luauRoots: ["out/client"],
-			projects: [
-				{
+			luauRoots: projects.map((name) => `out/${name}`),
+			...(parallel === undefined ? {} : { parallel }),
+			projects: projects.map((name) => {
+				return {
 					test: {
-						displayName: "client",
-						include: ["out/client/**/*.spec.luau"],
-						outDir: "out/client",
+						displayName: name,
+						include: [`out/${name}/**/*.spec.luau`],
+						outDir: `out/${name}`,
 					},
-				},
-			],
+				};
+			}),
 			rojoProject: "default.project.json",
 			rootDir: ROOT,
 			studioPath: STUDIO_PATH,
@@ -190,5 +207,75 @@ describe("studio-mcp backend", () => {
 
 		await expect(run).rejects.toThrow("runner crashed");
 		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true]);
+	});
+
+	it("should run each --parallel bucket at the same time on its own place", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const openPlaces: Array<number> = [];
+		const { fileSystem, host, run } = startRun({
+			onScript: (script) => {
+				openPlaces.push(host.studios.filter(({ closed }) => !closed).length);
+				return answerJobs(script, jestRun());
+			},
+			parallel: 2,
+			projects: ["alpha", "beta", "gamma"],
+		});
+		const result = await run;
+		const places = host.spawns
+			.filter((argv) => argv.includes("--headless"))
+			.map((argv) => argv[argv.indexOf("-localPlaceFile") + 1]!);
+
+		expect(result.projectResults).toHaveLength(3);
+		expect(openPlaces).toStrictEqual([2, 2]);
+		expect(host.studios.map(({ scripts }) => scripts.length)).toStrictEqual([1, 1]);
+		expect(
+			places.map((place) => {
+				return [
+					fileSystem.existsSync(place),
+					fileSystem.existsSync(place.replace(/\.rbxl$/, ".log")),
+				];
+			}),
+		).toStrictEqual([
+			[true, true],
+			[true, true],
+		]);
+	});
+
+	it("should start at most one place for each project", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { host, run } = startRun({ parallel: 5, projects: ["alpha", "beta"] });
+		await run;
+
+		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true]);
+	});
+
+	it("should cap --parallel auto at three places", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { host, run } = startRun({
+			parallel: "auto",
+			projects: ["alpha", "beta", "gamma", "delta"],
+		});
+		const result = await run;
+
+		expect(result.projectResults).toHaveLength(4);
+		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true, true]);
+	});
+
+	it("should close every place when one bucket fails", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { host, run } = startRun({
+			onScript: failOn("studio-1"),
+			parallel: 2,
+			projects: ["alpha", "beta"],
+		});
+
+		await expect(run).rejects.toThrow("runner crashed");
+		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true]);
 	});
 });

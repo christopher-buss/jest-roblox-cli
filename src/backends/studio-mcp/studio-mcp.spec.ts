@@ -11,17 +11,25 @@ import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { envelope } from "#test/helpers/unit/spec-open-cloud.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { ParallelOption } from "../interface.ts";
 import { StudioMcpBackend } from "./studio-mcp.ts";
 
 type RunProgress = NonNullable<Parameters<StudioMcpBackend["runTestsAsync"]>[0]["progress"]>;
 
 const STUDIO_PATH = "/roblox/version-1/RobloxStudioBeta.exe";
+const JOB_INDEX = /"runnerJobIndex":(\d+)/g;
 
 function startRun({
 	foreignStudios,
+	jobCount = 1,
 	onScript = () => [envelope([{ jestOutput: '{"success":true}' }]), "[]"],
+	parallel,
 	progress,
-}: Partial<FakeHeadlessHostOptions> & { progress?: RunProgress } = {}) {
+}: Partial<FakeHeadlessHostOptions> & {
+	jobCount?: number;
+	parallel?: ParallelOption;
+	progress?: RunProgress;
+} = {}) {
 	const { fileSystem } = createMemoryFileSystem({
 		"/project/game.rbxl": "place",
 		[STUDIO_PATH]: "studio",
@@ -50,8 +58,17 @@ function startRun({
 		placeFile: "/project/game.rbxl",
 		rootDir: "/project",
 	};
+	function job(index: number) {
+		return projectJob({
+			config,
+			displayName: `p${index.toString()}`,
+			testFiles: ["a.spec.luau"],
+		});
+	}
+
 	const run = backend.runTestsAsync({
-		jobs: [projectJob({ config, displayName: "client", testFiles: ["a.spec.luau"] })],
+		jobs: [job(0), ...Array.from({ length: jobCount - 1 }, (_, index) => job(index + 1))],
+		parallel,
 		...(progress === undefined ? {} : { progress }),
 		runSettings: { ...config, timeout: 120_500 },
 	});
@@ -164,5 +181,29 @@ describe(StudioMcpBackend, () => {
 		await expect(run).rejects.toThrow("execute_luau failed: runner crashed");
 		expect(host.studios[0]!.closed).toBeTrue();
 		expect(host.proxies[0]!.child.stdin.writableEnded).toBeTrue();
+	});
+
+	it("should run each --parallel bucket on its own place copy", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { host, run } = startRun({
+			jobCount: 3,
+			onScript: (script) => {
+				const entries = Array.from(script.matchAll(JOB_INDEX), ([, index]) => {
+					return { jestOutput: "{}", jobIndex: Number(index) };
+				});
+				return [envelope(entries), "[]"];
+			},
+			parallel: 2,
+		});
+		const result = await run;
+		const places = host.spawns.slice(1).map((argv) => argv[2]);
+
+		expect(result.timing.slots).toBe(2);
+		expect(places).toStrictEqual([
+			expect.stringMatching(/game-abcdef12-0\.rbxl$/),
+			expect.stringMatching(/game-abcdef12-1\.rbxl$/),
+		]);
+		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true]);
 	});
 });
