@@ -20,6 +20,8 @@ async function connectAsync(options: FakeStudioMcpOptions) {
 	const client = await connectMcpAsync({
 		child: fromAny<McpChild, unknown>(fake.child),
 		clientVersion: "1.2.3",
+		signal: AbortSignal.any([]),
+		timeoutMs: 10_000,
 	});
 	return { client, fake };
 }
@@ -64,6 +66,8 @@ describe(connectMcpAsync, () => {
 		await connectMcpAsync({
 			child: fromAny<McpChild, unknown>(fake.child),
 			clientVersion: "1.2.3",
+			signal: AbortSignal.any([]),
+			timeoutMs: 10_000,
 		});
 
 		expect(JSON.parse(lines[0]!)).toStrictEqual({
@@ -266,10 +270,67 @@ describe(connectMcpAsync, () => {
 		const connecting = connectMcpAsync({
 			child: fromAny<McpChild, unknown>(fake.child),
 			clientVersion: "1.2.3",
+			signal: AbortSignal.any([]),
+			timeoutMs: 10_000,
 		});
 		fake.child.emit("error", new Error("spawn StudioMCP ENOENT"));
 
 		await expect(connecting).rejects.toThrow("spawn StudioMCP ENOENT");
+	});
+
+	it("should kill a StudioMCP that does not answer the handshake in time", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const fake = createFakeStudioMcp({ onTool: () => ({ text: "" }) });
+		fake.child.stdin.removeAllListeners("data");
+		const connecting = connectMcpAsync({
+			child: fromAny<McpChild, unknown>(fake.child),
+			clientVersion: "1.2.3",
+			signal: AbortSignal.any([]),
+			timeoutMs: 5000,
+		}).catch((err) => err);
+		await vi.advanceTimersByTimeAsync(4999);
+
+		expect(fake.child.kills).toHaveLength(0);
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		await expect(connecting).resolves.toStrictEqual(
+			new Error("StudioMCP did not answer within 5000 ms"),
+		);
+		expect(fake.child.kills).toHaveLength(1);
+	});
+
+	it("should kill StudioMCP and close its pipes when the run is aborted during the handshake", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const run = new AbortController();
+		const fake = createFakeStudioMcp({ onTool: () => ({ text: "" }) });
+		fake.child.stdin.removeAllListeners("data");
+		const connecting = connectMcpAsync({
+			child: fromAny<McpChild, unknown>(fake.child),
+			clientVersion: "1.2.3",
+			signal: run.signal,
+			timeoutMs: 10_000,
+		});
+		run.abort(new Error("interrupted"));
+
+		await expect(connecting).rejects.toThrow("interrupted");
+		expect(fake.child.kills).toHaveLength(1);
+		expect(
+			[fake.child.stdin, fake.child.stdout, fake.child.stderr].map(
+				({ destroyed }) => destroyed,
+			),
+		).toStrictEqual([true, true, true]);
 	});
 
 	it("should end stdin and not kill a StudioMCP that exits", async ({ expect }) => {
@@ -323,7 +384,7 @@ describe(connectMcpAsync, () => {
 		expect(fake.child.kills).toStrictEqual([]);
 	});
 
-	it("should kill a StudioMCP that outlives the close grace", async ({
+	it("should send SIGTERM to a StudioMCP that outlives the close grace", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -339,6 +400,34 @@ describe(connectMcpAsync, () => {
 		await closing;
 		await client.closeAsync();
 
-		expect(fake.child.kills).toHaveLength(1);
+		expect(fake.child.kills).toStrictEqual(["SIGTERM"]);
+	});
+
+	it("should force-kill and let go of a StudioMCP that ignores SIGTERM", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const { client, fake } = await connectAsync({
+			ignoresKill: true,
+			ignoreStdinEnd: true,
+			onTool: () => ({ text: "" }),
+		});
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const closing = client.closeAsync();
+		await vi.advanceTimersByTimeAsync(4000);
+		await closing;
+
+		expect(fake.child.kills).toStrictEqual(["SIGTERM", "SIGKILL"]);
+		expect(
+			[fake.child.stdin, fake.child.stdout, fake.child.stderr].map(
+				({ destroyed }) => destroyed,
+			),
+		).toStrictEqual([true, true, true]);
+		expect(fake.child.isUnreferenced).toBeTrue();
 	});
 });

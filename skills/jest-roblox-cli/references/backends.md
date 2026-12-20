@@ -72,7 +72,19 @@ Requirements:
 
 The run copies the built place into `.jest-roblox/studio-mcp/`, starts one
 Headless Studio on the copy, and closes it when the tests finish. The Studio
-process log sits beside the copy.
+process log sits beside the copy. A passing run deletes the copy and the log; a
+failing run deletes the copy and keeps the log.
+
+- **Boot window**: each Headless Studio has 45 s to register with StudioMCP and
+  answer, outside the test `timeout`. Set `JEST_ROBLOX_STUDIO_BOOT_TIMEOUT` (ms)
+  on a slow machine. A Studio that exits first, that StudioMCP does not list as
+  headless (a build that ignores `--headless`), or that misses the boot window
+  fails the run with the requirements above and the log path.
+- **Timeout**: the root `timeout` bounds each place's tests. StudioMCP's
+  `execute_luau` accepts at most 900 s, so a longer `timeout` is capped to 900
+  s.
+- **Teardown**: on a failure, a timeout or an interrupt, the run kills every
+  Studio it started and StudioMCP.
 
 `--parallel` shards the run across places as it shards Open Cloud sessions:
 `--parallel n` starts `n` places, at most one for each project, and

@@ -1,8 +1,10 @@
 import { type } from "arktype";
 import type { Readable, Writable } from "node:stream";
 
+import { raceLimitsAsync, settlesWithinAsync } from "./deadline.ts";
+
 const PROTOCOL_VERSION = "2024-11-05";
-const CLOSE_GRACE_MS = 2000;
+const MCP_EXIT_GRACE_MS = 2000;
 const LUAU_ERROR_PREFIX = /^(?:sabuiltin_\S*?:\d+:\s*|AssistantCommand:\d+:\s*)+/;
 
 const responseSchema = type({
@@ -25,6 +27,8 @@ export interface McpClient {
 export interface ConnectMcpOptions {
 	readonly child: McpChild;
 	readonly clientVersion: string;
+	readonly signal: AbortSignal;
+	readonly timeoutMs: number;
 }
 
 interface ExecuteLuauRequest {
@@ -34,11 +38,13 @@ interface ExecuteLuauRequest {
 }
 
 interface McpChild {
-	kill(): boolean;
+	kill(signal: NodeJS.Signals): boolean;
 	on(event: "close", listener: (code: null | number) => void): unknown;
 	on(event: "error", listener: (error: Error) => void): unknown;
+	readonly stderr: Readable;
 	readonly stdin: Writable;
 	readonly stdout: Readable;
+	unref(): void;
 }
 
 interface PendingCall {
@@ -71,6 +77,14 @@ class McpConnection implements McpClient {
 		});
 	}
 
+	public abandon(): void {
+		this.child.kill("SIGKILL");
+		this.child.stdin.destroy();
+		this.child.stdout.destroy();
+		this.child.stderr.destroy();
+		this.child.unref();
+	}
+
 	public async callToolAsync(
 		name: string,
 		args: Readonly<Record<string, unknown>>,
@@ -92,14 +106,13 @@ class McpConnection implements McpClient {
 		}
 
 		this.child.stdin.end();
-		let graceTimer: NodeJS.Timeout | undefined;
-		const grace = new Promise<void>((resolve) => {
-			graceTimer = setTimeout(resolve, CLOSE_GRACE_MS);
-		});
-		await Promise.race([this.exited, grace]);
-		clearTimeout(graceTimer);
-		if (!this.hasExited()) {
-			this.child.kill();
+		if (await settlesWithinAsync(this.exited, MCP_EXIT_GRACE_MS)) {
+			return;
+		}
+
+		this.child.kill("SIGTERM");
+		if (!(await settlesWithinAsync(this.exited, MCP_EXIT_GRACE_MS))) {
+			this.abandon();
 		}
 	}
 
@@ -174,9 +187,26 @@ class McpConnection implements McpClient {
 	}
 }
 
-export async function connectMcpAsync(options: ConnectMcpOptions): Promise<McpClient> {
-	const connection = new McpConnection(options.child);
-	await connection.initializeAsync(options.clientVersion);
+export async function connectMcpAsync({
+	child,
+	clientVersion,
+	signal,
+	timeoutMs,
+}: ConnectMcpOptions): Promise<McpClient> {
+	const connection = new McpConnection(child);
+	try {
+		await raceLimitsAsync(connection.initializeAsync(clientVersion), {
+			signal,
+			timeout: {
+				error: () => new Error(`StudioMCP did not answer within ${String(timeoutMs)} ms`),
+				ms: timeoutMs,
+			},
+		});
+	} catch (err) {
+		connection.abandon();
+		throw err;
+	}
+
 	return connection;
 }
 

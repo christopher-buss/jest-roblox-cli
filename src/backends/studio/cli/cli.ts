@@ -21,8 +21,9 @@ import type { ManagedPluginInstall, RunnerPluginInstallOptions } from "../../run
 import { installRunnerPluginAsync } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
+import { resolveBootTimeout } from "../boot-timeout.ts";
 import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
-import { BOOT_TIMEOUT_ENV, DEFAULT_BOOT_WATCH_MS, signInGateWaitMs } from "./boot-watch.ts";
+import { signInGateWaitMs } from "./boot-watch.ts";
 import {
 	buildStudioArgs,
 	type RunPlace,
@@ -101,7 +102,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	public readonly kind = "studio-cli" as const;
 
 	constructor(options: StudioCliOptions) {
-		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout();
+		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout(process.env);
 		const { fileSystem } = options;
 		this.discover =
 			options.discover ??
@@ -273,22 +274,6 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 			runScriptFile: studioBootstrapFile(workDirectory),
 		};
 	}
-}
-
-function resolveBootTimeout(): number {
-	const raw = process.env[BOOT_TIMEOUT_ENV];
-	if (raw === undefined || raw === "") {
-		return DEFAULT_BOOT_WATCH_MS;
-	}
-
-	const parsed = Number(raw);
-	if (!Number.isInteger(parsed) || parsed <= 0) {
-		throw new Error(
-			`${BOOT_TIMEOUT_ENV} must be a positive integer of milliseconds, got "${raw}".`,
-		);
-	}
-
-	return parsed;
 }
 
 function launchEnvironment(

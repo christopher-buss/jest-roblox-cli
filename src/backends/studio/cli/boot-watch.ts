@@ -1,14 +1,11 @@
 import type { FileSystem } from "../../../utils/file-system.ts";
+import { BOOT_TIMEOUT_ENV } from "../boot-timeout.ts";
 import {
 	findStudioLog,
 	readLoggedInBootStep,
 	type StudioLog,
 	type StudioLogSearch,
 } from "./studio-log.ts";
-
-export const BOOT_TIMEOUT_ENV = "JEST_ROBLOX_STUDIO_BOOT_TIMEOUT";
-
-export const DEFAULT_BOOT_WATCH_MS = 45_000;
 
 const BOOT_CAP_FACTOR = 3;
 

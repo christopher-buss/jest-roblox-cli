@@ -3,13 +3,19 @@ import { DEFAULT_CONFIG, runJestRobloxAsync } from "@isentinel/jest-roblox/api";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
+import nodeProcess from "node:process";
 import { stripVTControlCharacters } from "node:util";
-import { describe, it, vi } from "vitest";
+import { describe, it, type TestContext, vi } from "vitest";
 
 import { outputRunAsync } from "#src/output/output.ts";
 import { nodeRunSeams } from "#src/run/seams.ts";
-import { createFakeHeadlessHost, type FakeStudio } from "#test/helpers/fake-studio-mcp.ts";
+import {
+	createFakeHeadlessHost,
+	type FakeHeadlessHostOptions,
+	type FakeStudio,
+} from "#test/helpers/fake-headless-host.ts";
 import { posixPath } from "#test/helpers/posix-path.ts";
+import { settleAsync } from "#test/helpers/settle.ts";
 
 type ChildProcessRunner = NonNullable<
 	Parameters<typeof runJestRobloxAsync>[0]["seams"]
@@ -22,6 +28,10 @@ const KEY_ROOT = posixPath(path.resolve(ROOT));
 const MATH_KEY = `${KEY_ROOT}/out/client/math.luau`;
 const STUDIO_PATH = "/roblox/version-1/RobloxStudioBeta.exe";
 const JOB_INDEX = /"runnerJobIndex":(\d+)/g;
+const REQUIREMENTS =
+	"Headless Studio needs a Studio build 0.752.400.7521754 or later from the Headless Studio " +
+	"channel, an account enrolled in the Headless Studio Early Access program, and Studio " +
+	"signed in as the same user. See the Studio log: ";
 
 function testResult(title: string, failureMessages: ReadonlyArray<string> = []) {
 	return {
@@ -74,22 +84,34 @@ function failOn(
 	};
 }
 
+function nothingAlive(host: ReturnType<typeof createFakeHeadlessHost>): boolean {
+	return host.studios.every(({ ended }) => ended) && host.proxies.every(({ ended }) => ended);
+}
+
+function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+}
+
 function startRun({
 	cli = {},
 	files = {},
 	foreignStudios,
 	jestOutput = jestRun(),
 	onScript,
+	onStudioStart,
 	parallel,
 	projects = ["client"],
-}: {
+	timeout = DEFAULT_CONFIG.timeout,
+}: Partial<Pick<FakeHeadlessHostOptions, "foreignStudios" | "onScript" | "onStudioStart">> & {
 	cli?: Parameters<typeof runJestRobloxAsync>[0]["cli"];
 	files?: Record<string, string>;
-	foreignStudios?: ReadonlyArray<{ id: string; name: string }>;
 	jestOutput?: string;
-	onScript?: (script: string, studio: FakeStudio) => Error | ReadonlyArray<string>;
 	parallel?: "auto" | number;
 	projects?: ReadonlyArray<string>;
+	timeout?: number;
 } = {}) {
 	const { fileSystem } = createMemoryFileSystem({
 		[`${ROOT}/default.project.json`]: JSON.stringify({
@@ -107,6 +129,7 @@ function startRun({
 	});
 	const host = createFakeHeadlessHost({
 		...(foreignStudios === undefined ? {} : { foreignStudios }),
+		...(onStudioStart === undefined ? {} : { onStudioStart }),
 		onExecFile: (command, args, _options, callback) => {
 			const argv = fromAny<ReadonlyArray<string>, unknown>(args);
 			const output = argv[argv.indexOf("-o") + 1];
@@ -140,6 +163,7 @@ function startRun({
 			rootDir: KEY_ROOT,
 			studioPath: STUDIO_PATH,
 			testMatch: ["**/*.spec.luau"],
+			timeout,
 		},
 		fileSystem,
 		seams: {
@@ -209,24 +233,57 @@ describe("studio-mcp backend", () => {
 		expect(host.proxies.map(({ child }) => child.stdin.writableEnded)).toStrictEqual([true]);
 	});
 
-	it("should close its place when the test script raises an error", async ({ expect }) => {
+	it("should leave no process alive when the test script raises an error", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { host, run } = startRun({ onScript: () => new Error("runner crashed") });
 
 		await expect(run).rejects.toThrow("runner crashed");
-		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true]);
+		expect(nothingAlive(host)).toBeTrue();
+	});
+
+	it("should leave no process alive and reject the run on SIGINT", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const { exitCode } = nodeProcess;
+		onTestFinished(() => {
+			nodeProcess.exitCode = exitCode;
+		});
+		const before = nodeProcess.listeners("SIGINT");
+		const { host, run } = startRun({
+			onScript: async () => {
+				nodeProcess.listeners("SIGINT").find((listener) => !before.includes(listener))!(
+					"SIGINT",
+				);
+				return new Promise(() => {});
+			},
+		});
+
+		await expect(run).rejects.toThrow("studio-mcp: the run was interrupted (SIGINT).");
+		expect(nothingAlive(host)).toBeTrue();
+		expect(nodeProcess.listeners("SIGINT")).toStrictEqual(before);
 	});
 
 	it("should run each --parallel bucket at the same time on its own place", async ({
 		expect,
 	}) => {
-		expect.assertions(4);
+		expect.assertions(5);
 
 		const openPlaces: Array<number> = [];
+		const filesSeen: Array<ReadonlyArray<boolean>> = [];
 		const { fileSystem, host, run } = startRun({
-			onScript: (script) => {
+			onScript: (script, studio) => {
 				openPlaces.push(host.studios.filter(({ closed }) => !closed).length);
+				const copy = host.spawns
+					.flat()
+					.find((argument) => argument.endsWith(studio.fileName))!;
+				filesSeen.push([
+					fileSystem.existsSync(copy),
+					fileSystem.existsSync(copy.replace(/\.rbxl$/, ".log")),
+				]);
 				return answerJobs(script, jestRun());
 			},
 			parallel: 2,
@@ -240,14 +297,11 @@ describe("studio-mcp backend", () => {
 		expect(result.projectResults).toHaveLength(3);
 		expect(openPlaces).toStrictEqual([2, 2]);
 		expect(host.studios.map(({ scripts }) => scripts.length)).toStrictEqual([1, 1]);
-		expect(
-			places.map((place) => {
-				return [
-					fileSystem.existsSync(place),
-					fileSystem.existsSync(place.replace(/\.rbxl$/, ".log")),
-				];
-			}),
-		).toStrictEqual([
+		expect(places).toStrictEqual([
+			expect.stringMatching(/-0\.rbxl$/),
+			expect.stringMatching(/-1\.rbxl$/),
+		]);
+		expect(filesSeen).toStrictEqual([
 			[true, true],
 			[true, true],
 		]);
@@ -275,8 +329,8 @@ describe("studio-mcp backend", () => {
 		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true, true]);
 	});
 
-	it("should close every place when one bucket fails", async ({ expect }) => {
-		expect.assertions(2);
+	it("should end every place when one bucket fails", async ({ expect }) => {
+		expect.assertions(3);
 
 		const { host, run } = startRun({
 			onScript: failOn("studio-1"),
@@ -285,7 +339,8 @@ describe("studio-mcp backend", () => {
 		});
 
 		await expect(run).rejects.toThrow("runner crashed");
-		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true]);
+		expect(host.studios[1]!.child.kills).toStrictEqual(["SIGKILL"]);
+		expect(nothingAlive(host)).toBeTrue();
 	});
 });
 
@@ -308,15 +363,20 @@ describe("studio-mcp run artifacts", () => {
 	}) => {
 		expect.assertions(4);
 
+		const jestOutput = runnerOutput({ coverage: { [MATH_KEY]: { s: [3] } } });
+		let copies: Array<string> = [];
 		const { fileSystem, host, run } = startRun({
 			cli: { collectCoverage: true, coverageReporters: [] },
 			files: { [`${ROOT}/out/client/math.luau`]: "return 1\n" },
-			jestOutput: runnerOutput({ coverage: { [MATH_KEY]: { s: [3] } } }),
+			onScript: (script) => {
+				copies = placeCopies(fileSystem);
+				return answerJobs(script, jestOutput);
+			},
 		});
 		const result = await run;
 
 		expect(host.studios).toHaveLength(1);
-		expect(placeCopies(fileSystem)).toStrictEqual([
+		expect(copies).toStrictEqual([
 			expect.stringContaining('"$path": "../coverage/out/client"'),
 		]);
 		expect(result.projectResults[0]!.result.coverageData).toStrictEqual({
@@ -373,5 +433,86 @@ describe("studio-mcp run artifacts", () => {
 		expect(JSON.parse(fileSystem.readFileSync(gameOutputPath, "utf8"))).toStrictEqual([
 			{ entries: [entry], project: "client" },
 		]);
+	});
+});
+
+describe("studio-mcp startup and teardown", () => {
+	it("should name the Headless Studio requirements when Studio exits before it registers", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { run } = startRun({
+			onStudioStart: (studio) => {
+				studio.listing = "unlisted";
+				queueMicrotask(() => {
+					studio.child.emit("close", 1, null);
+				});
+			},
+		});
+
+		await expect(run).rejects.toThrow(
+			/-0\.rbxl exited with code 1 before it registered with StudioMCP\. Headless Studio needs .+ See the Studio log: \S+[/\\]\.jest-roblox[/\\]studio-mcp[/\\]\S+-0\.log$/,
+		);
+	});
+
+	it("should name the Headless Studio requirements when Studio ignores --headless", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { host, run } = startRun({
+			onStudioStart: (studio) => {
+				studio.listing = "windowed";
+			},
+		});
+
+		await expect(run).rejects.toThrow(
+			`is not listed as headless: this Studio build ignores --headless. ${REQUIREMENTS}`,
+		);
+		expect(host.studios[0]!.scripts).toStrictEqual([]);
+		expect(nothingAlive(host)).toBeTrue();
+	});
+
+	it("should fail the run when the bucket passes the timeout", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
+		const { host, run } = startRun({
+			onScript: async () => new Promise(() => {}),
+			timeout: 5000,
+		});
+
+		await expect(settleAsync(run)).resolves.toHaveProperty(
+			"message",
+			expect.stringMatching(
+				/did not finish its tests within the 5000 ms timeout\. See the Studio log: /,
+			),
+		);
+		expect(nothingAlive(host)).toBeTrue();
+	});
+
+	it("should give a slow Studio boot the boot window, not the timeout", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		vi.stubEnv("JEST_ROBLOX_STUDIO_BOOT_TIMEOUT", "60000");
+		const { run } = startRun({
+			onStudioStart: (studio) => {
+				studio.listing = "unlisted";
+				setTimeout(() => {
+					studio.listing = "headless";
+				}, 30_000);
+			},
+			timeout: 5000,
+		});
+
+		await expect(settleAsync(run)).resolves.toHaveProperty("projectResults.length", 1);
 	});
 });

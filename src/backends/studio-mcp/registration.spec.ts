@@ -1,3 +1,4 @@
+import { getEventListeners } from "node:events";
 import { describe, it, type TestContext, vi } from "vitest";
 
 import type { McpClient } from "./mcp-client.ts";
@@ -52,25 +53,41 @@ function listing(...studios: ReadonlyArray<Record<string, unknown>>): string {
 	return JSON.stringify({ studios });
 }
 
+const REQUIREMENTS =
+	"Headless Studio needs a Studio build 0.752.400.7521754 or later from the Headless Studio " +
+	"channel, an account enrolled in the Headless Studio Early Access program, and Studio " +
+	"signed in as the same user. See the Studio log: /work/game-run1-0.log";
+
+function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+}
+
 async function waitAsync(
 	fake: FakeClient,
 	{
 		bootWindowMs = 10_000,
 		onTestFinished,
-		startError,
-	}: { bootWindowMs?: number; onTestFinished: TestContext["onTestFinished"]; startError?: Error },
+		signal = AbortSignal.any([]),
+		stopReason,
+	}: {
+		bootWindowMs?: number;
+		onTestFinished: TestContext["onTestFinished"];
+		signal?: AbortSignal;
+		stopReason?: string;
+	},
 ): Promise<string> {
-	vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
+	useFakeTimers(onTestFinished);
 	const waiting = waitForStudioAsync({
 		bootWindowMs,
 		client: fake.client,
+		signal,
 		studio: {
 			fileName: "game-run1-0.rbxl",
 			logPath: "/work/game-run1-0.log",
-			startError: () => startError,
+			stopReason: () => stopReason,
 		},
 	});
 	const settled = waiting.catch(() => "rejected");
@@ -107,22 +124,25 @@ describe(waitForStudioAsync, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const fake = scriptedClient({
 			lists: [
 				new Error("proxy joining"),
 				"not json",
 				JSON.stringify({ unexpected: true }),
-				listing({ id: "ours", name: null, mode: "Edit" }),
-				listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Play" }),
-				listing({ id: "desktop", file: "game.rbxl", mode: "Edit" }),
-				listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Edit" }),
+				listing({ id: "ours", name: null, headless: true, mode: "Edit" }),
+				listing({ id: "ours", file: "game-run1-0.rbxl", headless: true, mode: "Play" }),
+				listing({ id: "desktop", file: "game.rbxl", headless: true, mode: "Edit" }),
+				listing({ id: "ours", file: "game-run1-0.rbxl", headless: true, mode: "Edit" }),
 			],
 		});
 
-		await expect(waitAsync(fake, { onTestFinished })).resolves.toBe("ours");
+		const run = new AbortController();
+
+		await expect(waitAsync(fake, { onTestFinished, signal: run.signal })).resolves.toBe("ours");
 		expect(fake.calls.filter(({ name }) => name === "list_roblox_studios")).toHaveLength(7);
+		expect(getEventListeners(run.signal, "abort")).toStrictEqual([]);
 	});
 
 	it("should wait until the listed Studio runs Luau in its Edit DataModel", async ({
@@ -132,7 +152,9 @@ describe(waitForStudioAsync, () => {
 		expect.assertions(2);
 
 		const fake = scriptedClient({
-			lists: [listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Edit" })],
+			lists: [
+				listing({ id: "ours", file: "game-run1-0.rbxl", headless: true, mode: "Edit" }),
+			],
 			pings: [new Error("not ready"), "nil", "jest-roblox-ready"],
 		});
 
@@ -146,7 +168,7 @@ describe(waitForStudioAsync, () => {
 		);
 	});
 
-	it("should fail with the log path when Studio cannot start", async ({
+	it("should fail with the requirements when Studio exits before it registers", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -155,14 +177,31 @@ describe(waitForStudioAsync, () => {
 		const fake = scriptedClient({ lists: [listing()] });
 
 		await expect(
-			waitAsync(fake, { onTestFinished, startError: new Error("spawn ENOENT") }),
+			waitAsync(fake, { onTestFinished, stopReason: "exited with code 1" }),
 		).rejects.toThrow(
-			"Headless Studio for game-run1-0.rbxl failed to start: spawn ENOENT. " +
-				"See the Studio log: /work/game-run1-0.log",
+			"Headless Studio for game-run1-0.rbxl exited with code 1 before it registered with " +
+				`StudioMCP. ${REQUIREMENTS}`,
 		);
 	});
 
-	it("should fail with the log path when the boot window ends", async ({
+	it("should fail with the requirements when Studio opens the copy without --headless", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const fake = scriptedClient({
+			lists: [listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Edit" })],
+		});
+
+		await expect(waitAsync(fake, { onTestFinished })).rejects.toThrow(
+			"Headless Studio for game-run1-0.rbxl is not listed as headless: this Studio build " +
+				`ignores --headless. ${REQUIREMENTS}`,
+		);
+		expect(fake.calls.map(({ name }) => name)).toStrictEqual(["list_roblox_studios"]);
+	});
+
+	it("should fail with the requirements when the boot window ends", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -171,9 +210,69 @@ describe(waitForStudioAsync, () => {
 		const fake = scriptedClient({ lists: [listing()] });
 
 		await expect(waitAsync(fake, { bootWindowMs: 1000, onTestFinished })).rejects.toThrow(
-			"Headless Studio for game-run1-0.rbxl did not register with StudioMCP within 1000 ms. " +
-				"See the Studio log: /work/game-run1-0.log",
+			"Headless Studio for game-run1-0.rbxl did not register with StudioMCP within the " +
+				`1000 ms boot window. ${REQUIREMENTS}`,
 		);
 		expect(fake.calls.filter(({ name }) => name === "list_roblox_studios")).toHaveLength(5);
+	});
+
+	it("should stop polling when the run is aborted", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
+		const run = new AbortController();
+		const settled = waitForStudioAsync({
+			bootWindowMs: 10_000,
+			client: scriptedClient({ lists: [listing()] }).client,
+			signal: run.signal,
+			studio: { fileName: "game-run1-0.rbxl", logPath: "/work/x.log", stopReason: () => {} },
+		}).catch((err) => err);
+		await vi.advanceTimersByTimeAsync(600);
+		run.abort(new Error("interrupted"));
+
+		await expect(settled).resolves.toStrictEqual(new Error("interrupted"));
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("should list no Studio once the run is aborted", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const run = new AbortController();
+		run.abort(new Error("interrupted"));
+		const fake = scriptedClient({ lists: [listing()] });
+
+		await expect(waitAsync(fake, { onTestFinished, signal: run.signal })).rejects.toThrow(
+			"interrupted",
+		);
+		expect(fake.calls).toStrictEqual([]);
+	});
+
+	it("should not ping a Studio listed after the run aborts", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const run = new AbortController();
+		const fake = scriptedClient({
+			lists: [
+				listing({ id: "ours", file: "game-run1-0.rbxl", headless: true, mode: "Edit" }),
+			],
+		});
+		const aborting = {
+			calls: fake.calls,
+			client: {
+				...fake.client,
+				callToolAsync: async (name, args) => {
+					run.abort(new Error("interrupted"));
+					return fake.client.callToolAsync(name, args);
+				},
+			},
+		} satisfies FakeClient;
+
+		await expect(waitAsync(aborting, { onTestFinished, signal: run.signal })).rejects.toThrow(
+			"interrupted",
+		);
+		expect(fake.calls.map(({ name }) => name)).toStrictEqual(["list_roblox_studios"]);
 	});
 });

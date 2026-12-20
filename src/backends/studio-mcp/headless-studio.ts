@@ -1,21 +1,27 @@
+import type { ChildProcess } from "node:child_process";
 import * as path from "node:path";
 
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
+import { terminateDirectStudio } from "../studio/cli/process.ts";
 
 export interface HeadlessStudioRequest {
 	readonly childProcess: ChildProcessRunner;
 	readonly fileSystem: FileSystem;
 	readonly placeFile: string;
+	readonly platform: NodeJS.Platform;
 	readonly stem: string;
 	readonly studioPath: string;
 	readonly workDirectory: string;
 }
 
 export interface HeadlessStudio {
+	readonly ended: Promise<void>;
 	readonly fileName: string;
+	kill(): void;
 	readonly logPath: string;
-	startError(): Error | undefined;
+	readonly placeCopy: string;
+	stopReason(): string | undefined;
 }
 
 export function studioMcpPath(studioPath: string, platform: NodeJS.Platform): string {
@@ -25,10 +31,20 @@ export function studioMcpPath(studioPath: string, platform: NodeJS.Platform): st
 	);
 }
 
+export function studioError(
+	studio: Pick<HeadlessStudio, "fileName" | "logPath">,
+	failure: string,
+): Error {
+	return new Error(
+		`Headless Studio for ${studio.fileName} ${failure} See the Studio log: ${studio.logPath}`,
+	);
+}
+
 export function launchHeadlessStudio({
 	childProcess,
 	fileSystem,
 	placeFile,
+	platform,
 	stem,
 	studioPath,
 	workDirectory,
@@ -41,15 +57,53 @@ export function launchHeadlessStudio({
 	const log = fileSystem.openSync(logPath, "w");
 	try {
 		const child = childProcess.spawn(studioPath, ["-localPlaceFile", placeCopy, "--headless"], {
+			detached: platform !== "win32",
 			stdio: ["ignore", log, log],
 			windowsHide: true,
 		});
-		let spawnError: Error | undefined;
-		child.on("error", (error) => {
-			spawnError = error;
-		});
-		return { fileName, logPath, startError: () => spawnError };
+		return {
+			fileName,
+			logPath,
+			placeCopy,
+			...watchStudio(child, () => {
+				terminateDirectStudio(child, { childProcess, platform, studioPath });
+			}),
+		};
 	} finally {
 		fileSystem.closeSync(log);
 	}
+}
+
+function describeExit(code: null | number, signal: NodeJS.Signals | null): string {
+	return code === null ? `signal ${String(signal)}` : `code ${String(code)}`;
+}
+
+function watchStudio(
+	child: ChildProcess,
+	terminate: () => void,
+): Pick<HeadlessStudio, "ended" | "kill" | "stopReason"> {
+	let stopReason: string | undefined;
+	let isKillRequested = false;
+	const ended = new Promise<void>((resolve) => {
+		child.on("error", (error) => {
+			stopReason ??= `failed to start: ${error.message}`;
+			resolve();
+		});
+		child.on("close", (code, signal) => {
+			stopReason ??= `exited with ${describeExit(code, signal)}`;
+			resolve();
+		});
+	});
+	return {
+		ended,
+		kill: () => {
+			if (isKillRequested) {
+				return;
+			}
+
+			isKillRequested = true;
+			terminate();
+		},
+		stopReason: () => stopReason,
+	};
 }

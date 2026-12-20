@@ -61,6 +61,37 @@ export function startGracefulTeardown({
 	child.killOnLockRelease(graceCapMs);
 }
 
+export function terminateDirectStudio(
+	child: ChildProcess,
+	{
+		childProcess,
+		platform,
+		studioPath,
+	}: Pick<StudioCliLaunchRequest, "childProcess" | "platform" | "studioPath">,
+): void {
+	const { pid } = child;
+	if (pid === undefined) {
+		return;
+	}
+
+	const isRunning = child.exitCode === null && child.signalCode === null;
+	if (platform === "win32") {
+		if (isRunning) {
+			killWindowsStudio(childProcess, { pid, studioPath });
+		}
+	} else {
+		killPosixStudio({
+			childProcess,
+			hasOwnGroup: true,
+			isDirectChildRunning: isRunning,
+			pid,
+			studioPath,
+		});
+	}
+
+	child.unref();
+}
+
 export function launchStudioProcess(request: StudioCliLaunchRequest): StudioCliProcess {
 	if (!request.hiddenDesktop) {
 		return spawnStudio(request);
@@ -90,33 +121,6 @@ function childEvents(child: ChildProcess): Pick<StudioCliProcess, "onError" | "o
 			});
 		},
 	};
-}
-
-function terminateDirectStudio(
-	child: ChildProcess,
-	{ childProcess, platform, studioPath }: StudioCliLaunchRequest,
-): void {
-	const { pid } = child;
-	if (pid === undefined) {
-		return;
-	}
-
-	const isRunning = child.exitCode === null && child.signalCode === null;
-	if (platform === "win32") {
-		if (isRunning) {
-			killWindowsStudio(childProcess, { pid, studioPath });
-		}
-	} else {
-		killPosixStudio({
-			childProcess,
-			hasOwnGroup: true,
-			isDirectChildRunning: isRunning,
-			pid,
-			studioPath,
-		});
-	}
-
-	child.unref();
 }
 
 function spawnStudio(request: StudioCliLaunchRequest): StudioCliProcess {
