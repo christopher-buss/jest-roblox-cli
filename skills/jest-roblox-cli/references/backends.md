@@ -85,7 +85,9 @@ under test load, so size `n` to the machine.
   scripts do not start, `RunService:IsRunning()` is `false`, and
   `StudioTestService` does not work. A test that needs a running game or
   `PlayerGui` fails here and passes on `studio-cli` or `open-cloud`.
-- Results, failures and the exit code match Open Cloud for the same outputs.
+- Results, failures, the exit code, snapshot writes, game output and coverage
+  match Open Cloud for the same outputs. With `--coverage`, each place is a copy
+  of the coverage-instrumented place.
 - Workspace runs and `--experimental-vm-parallel` are refused. For workspace
   runs, select `open-cloud` or `studio-cli`.
 

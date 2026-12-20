@@ -2,12 +2,14 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { DEFAULT_CONFIG, runJestRobloxAsync } from "@isentinel/jest-roblox/api";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import * as path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { describe, it, vi } from "vitest";
 
 import { outputRunAsync } from "#src/output/output.ts";
 import { nodeRunSeams } from "#src/run/seams.ts";
 import { createFakeHeadlessHost, type FakeStudio } from "#test/helpers/fake-studio-mcp.ts";
+import { posixPath } from "#test/helpers/posix-path.ts";
 
 type ChildProcessRunner = NonNullable<
 	Parameters<typeof runJestRobloxAsync>[0]["seams"]
@@ -16,6 +18,8 @@ type ChildProcessRunner = NonNullable<
 type ExecFileCallback = (error: Error | null, stdout: string, stderr: string) => void;
 
 const ROOT = "/project";
+const KEY_ROOT = posixPath(path.resolve(ROOT));
+const MATH_KEY = `${KEY_ROOT}/out/client/math.luau`;
 const STUDIO_PATH = "/roblox/version-1/RobloxStudioBeta.exe";
 const JOB_INDEX = /"runnerJobIndex":(\d+)/g;
 
@@ -71,12 +75,16 @@ function failOn(
 }
 
 function startRun({
+	cli = {},
+	files = {},
 	foreignStudios,
 	jestOutput = jestRun(),
 	onScript,
 	parallel,
 	projects = ["client"],
 }: {
+	cli?: Parameters<typeof runJestRobloxAsync>[0]["cli"];
+	files?: Record<string, string>;
 	foreignStudios?: ReadonlyArray<{ id: string; name: string }>;
 	jestOutput?: string;
 	onScript?: (script: string, studio: FakeStudio) => Error | ReadonlyArray<string>;
@@ -95,6 +103,7 @@ function startRun({
 		}),
 		...Object.fromEntries(projects.map((name) => [`${ROOT}/out/${name}/math.spec.luau`, ""])),
 		[STUDIO_PATH]: "studio",
+		...files,
 	});
 	const host = createFakeHeadlessHost({
 		...(foreignStudios === undefined ? {} : { foreignStudios }),
@@ -105,14 +114,14 @@ function startRun({
 				throw new Error(`The fake cannot run ${String(command)} ${argv.join(" ")}`);
 			}
 
-			fileSystem.writeFileSync(output, "place");
+			fileSystem.writeFileSync(output, fileSystem.readFileSync(argv[1] ?? "", "utf8"));
 			fromAny<ExecFileCallback, unknown>(callback)(null, "", "");
 		},
 		onScript: onScript ?? ((script) => answerJobs(script, jestOutput)),
 	});
 	const seams = nodeRunSeams();
 	const run = runJestRobloxAsync({
-		cli: { formatters: ["default"] },
+		cli: { formatters: ["default"], ...cli },
 		config: {
 			...structuredClone(DEFAULT_CONFIG),
 			backend: "studio-mcp",
@@ -128,7 +137,7 @@ function startRun({
 				};
 			}),
 			rojoProject: "default.project.json",
-			rootDir: ROOT,
+			rootDir: KEY_ROOT,
 			studioPath: STUDIO_PATH,
 			testMatch: ["**/*.spec.luau"],
 		},
@@ -277,5 +286,92 @@ describe("studio-mcp backend", () => {
 
 		await expect(run).rejects.toThrow("runner crashed");
 		expect(host.studios.map(({ closed }) => closed)).toStrictEqual([true, true]);
+	});
+});
+
+describe("studio-mcp run artifacts", () => {
+	function runnerOutput(runner: object): string {
+		return JSON.stringify({ runner, success: true, value: JSON.parse(jestRun()) });
+	}
+
+	function placeCopies(fileSystem: ReturnType<typeof startRun>["fileSystem"]): Array<string> {
+		const directory = `${ROOT}/.jest-roblox/studio-mcp`;
+		return fileSystem
+			.readdirSync(directory)
+			.map(String)
+			.filter((name) => name.endsWith(".rbxl"))
+			.map((name) => fileSystem.readFileSync(`${directory}/${name}`, "utf8"));
+	}
+
+	it("should run a coverage run in a copy of the Coverage-Instrumented Place", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const { fileSystem, host, run } = startRun({
+			cli: { collectCoverage: true, coverageReporters: [] },
+			files: { [`${ROOT}/out/client/math.luau`]: "return 1\n" },
+			jestOutput: runnerOutput({ coverage: { [MATH_KEY]: { s: [3] } } }),
+		});
+		const result = await run;
+
+		expect(host.studios).toHaveLength(1);
+		expect(placeCopies(fileSystem)).toStrictEqual([
+			expect.stringContaining('"$path": "../coverage/out/client"'),
+		]);
+		expect(result.projectResults[0]!.result.coverageData).toStrictEqual({
+			[MATH_KEY]: { s: { "1": 3 } },
+		});
+		expect(Object.keys(result.coverage!.units[0]!.universe.files)).toStrictEqual([
+			expect.stringMatching(/out\/client\/math\.luau$/),
+		]);
+	});
+
+	it("should write the snapshots a run updates to disk", async ({ expect }) => {
+		expect.assertions(2);
+
+		const snapshotPath = `${ROOT}/out/client/__snapshots__/math.spec.snap.luau`;
+		const { fileSystem, host, run } = startRun({
+			cli: { updateSnapshot: true },
+			files: { [snapshotPath]: 'return { ["adds 1"] = "3" }' },
+			jestOutput: runnerOutput({
+				snapshotWrites: {
+					"ReplicatedStorage/client/__snapshots__/math.spec.snap.luau":
+						'return { ["adds 1"] = "4" }',
+				},
+			}),
+		});
+		await run;
+
+		expect(host.studios[0]!.scripts[0]).toContain('"updateSnapshot":true');
+		expect(fileSystem.readFileSync(snapshotPath, "utf8")).toBe('return { ["adds 1"] = "4" }');
+	});
+
+	it("should write the Game Output the place captured", async ({ expect }) => {
+		expect.assertions(1);
+
+		const gameOutputPath = `${ROOT}/game-output.json`;
+		const entry = { message: "game log probe", messageType: 0, timestamp: 1 };
+		const { fileSystem, run } = startRun({
+			cli: { gameOutput: gameOutputPath },
+			onScript: (script) => {
+				const entries = Array.from(script.matchAll(JOB_INDEX), ([, index]) => {
+					return {
+						gameOutput: JSON.stringify([entry]),
+						jestOutput: jestRun(),
+						jobIndex: Number(index),
+					};
+				});
+				return [JSON.stringify({ entries }), "[]"];
+			},
+		});
+		const result = await run;
+		vi.spyOn(console, "log").mockImplementation(() => {});
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await outputRunAsync({ dependencies: { fileSystem }, result });
+
+		expect(JSON.parse(fileSystem.readFileSync(gameOutputPath, "utf8"))).toStrictEqual([
+			{ entries: [entry], project: "client" },
+		]);
 	});
 });
