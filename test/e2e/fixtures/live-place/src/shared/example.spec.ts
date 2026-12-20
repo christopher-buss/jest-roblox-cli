@@ -19,6 +19,8 @@ describe("shared example", () => {
 		// the `--gameOutput` JSON dump (LogService capture path).
 		warn("game-output marker");
 		expect(add(2, 3)).toBe(5);
+		// Fails without the toStrictEqual patch in patches/@rbxts-js/expect.
+		expect("live").toStrictEqual("live");
 	});
 
 	// One `%s` only: jest-roblox fills mixed `%i`/`%s` placeholders out of order.

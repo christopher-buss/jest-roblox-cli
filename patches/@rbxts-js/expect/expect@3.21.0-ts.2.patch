@@ -1,0 +1,82 @@
+diff --git a/src/matchers.lua b/src/matchers.lua
+index ecde8aaa2813df23168b649dcc6c08d2476ee315..762fc2e638ca91a05ebd7d5ef144e91d3efa27c3 100644
+--- a/src/matchers.lua
++++ b/src/matchers.lua
+@@ -784,10 +784,19 @@ local function toHaveLength(
+ 		promise = self.promise,
+ 	}
+ 
+-	-- ROBLOX deviation: only strings and array-like tables have a well defined built in length in Lua
+-	-- we also allow for objects that have a length property
+-	local hasLengthProperty = typeof(received) == "table" and typeof(received.length) == "number"
+-	if not Array.isArray(received) and typeof(received) ~= "string" and not hasLengthProperty then
++	-- ROBLOX deviation: Lua values have no length property, so strings and tables use the length operator
++	-- we also allow for tables that have a length property whose value is a number
++	local receivedLength
++	if typeof(received) == "table" then
++		receivedLength = received.length
++		if typeof(receivedLength) ~= "number" then
++			receivedLength = #received
++		end
++	elseif typeof(received) == "string" then
++		receivedLength = #received
++	end
++
++	if typeof(receivedLength) ~= "number" then
+ 		error(
+ 			Error(
+ 				matcherErrorMessage(
+@@ -804,15 +813,7 @@ local function toHaveLength(
+ 
+ 	ensureExpectedIsNonNegativeInteger(expected, matcherName, options)
+ 
+-	local pass
+-	local receivedLength
+-	if received.length ~= nil then
+-		receivedLength = received.length
+-		pass = receivedLength == expected
+-	else
+-		receivedLength = #received
+-		pass = receivedLength == expected
+-	end
++	local pass = receivedLength == expected
+ 
+ 	local message = function()
+ 		local labelExpected = "Expected length"
+diff --git a/src/utils.lua b/src/utils.lua
+index e58bd706ba4eaa6e7a2a149620fb8d2d3a7049e0..c1b97b5aa8847b42b3a85a57d24a3ba6a150ff0a 100644
+--- a/src/utils.lua
++++ b/src/utils.lua
+@@ -124,20 +124,24 @@ local function typeEquality(a: any, b: any): boolean | nil
+ 		return false
+ 	end
+ 
+-	if not getmetatable(a) and not getmetatable(b) then
++	-- ROBLOX deviation: Luau has no constructor, and getmetatable returns a lock string for Roblox primitives and datatypes
++	if typeof(a) ~= "table" then
+ 		return nil
+ 	end
+ 
+-	if
+-		getmetatable(a)
+-		and getmetatable(b)
+-		and getmetatable(a).__index
+-		and getmetatable(b).__index
+-		and getmetatable(a).__index == getmetatable(b).__index
+-	then
++	local metaA = getmetatable(a)
++	local metaB = getmetatable(b)
++	if rawequal(metaA, metaB) then
+ 		return nil
+ 	end
+ 
++	if typeof(metaA) == "table" and typeof(metaB) == "table" then
++		local indexA = rawget(metaA, "__index")
++		if indexA ~= nil and rawequal(indexA, rawget(metaB, "__index")) then
++			return nil
++		end
++	end
++
+ 	return false
+ end
+ 
