@@ -13,10 +13,11 @@ const WINDOWS_SESSION_ID_PATTERN = /^\d+$/u;
 
 export function hostStudioEnvironment(): Record<string, string | undefined> {
 	return Object.fromEntries(
-		[...Object.keys(hermeticEnvironment()), "JEST_ROBLOX_STUDIO_HOME"].map((key) => [
-			key,
-			nodeProcess.env[key],
-		]),
+		[
+			...Object.keys(hermeticEnvironment()),
+			"JEST_ROBLOX_STUDIO_HOME",
+			"JEST_ROBLOX_STUDIO_PATH",
+		].map((key) => [key, nodeProcess.env[key]]),
 	);
 }
 

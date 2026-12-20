@@ -167,14 +167,21 @@ function listStudios(host: FakeHeadlessHost, state: HostState): ToolReply {
 	const ours = host.studios
 		.filter(({ closed }) => !closed)
 		.map(({ id, fileName }) => {
-			return { id, name: fileName, headless: true, mode: "Edit" };
+			return {
+				id,
+				name: null,
+				file: fileName,
+				headless: true,
+				mode: "Edit",
+				persistedToCloud: false,
+			};
 		});
 	const others = state.foreignStudios.map((studio) => ({ ...studio, mode: "Edit" }));
 	return { text: JSON.stringify({ studios: [...others, ...ours] }) };
 }
 
-function quoted(value: string): ToolReply {
-	return { text: JSON.stringify(`|${value}`) };
+function marked(value: string): ToolReply {
+	return { text: `|${value}` };
 }
 
 function executeLuau(
@@ -191,17 +198,17 @@ function executeLuau(
 
 		const encoded = JSON.stringify(outputs);
 		state.results.set(studio.id, encoded);
-		return quoted(encoded.length.toString());
+		return marked(encoded.length.toString());
 	}
 
 	const sub = SUB_CALL.exec(code);
 	if (sub !== null) {
 		const encoded = state.results.get(studio.id) ?? "";
-		return quoted(encoded.slice(Number(sub[1]) - 1, Number(sub[2])));
+		return marked(encoded.slice(Number(sub[1]) - 1, Number(sub[2])));
 	}
 
 	const returned = RETURNED_STRING.exec(code)?.[1];
-	return { text: returned === undefined ? "nil" : JSON.stringify(returned) };
+	return { text: returned ?? "nil" };
 }
 
 function answerTool(host: FakeHeadlessHost, state: HostState, call: ToolCall): ToolReply {
@@ -222,7 +229,12 @@ function answerTool(host: FakeHeadlessHost, state: HostState, call: ToolCall): T
 	if (call.name === "close_place") {
 		studio.closed = true;
 		studio.child.emit("close", 0);
-		return { text: "closed" };
+		return {
+			text: JSON.stringify({
+				closed: true,
+				note: "This Studio's session is ending, so its studio_id stops working.",
+			}),
+		};
 	}
 
 	return { error: `The fake has no tool ${call.name}` };

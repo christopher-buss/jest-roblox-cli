@@ -210,7 +210,11 @@ describe(connectMcpAsync, () => {
 			onTool: () => {
 				return {
 					isError: true,
-					text: "sabuiltin_Assistant.rbxm.Assistant.Tools.ExecuteLuauTool:66: AssistantCommand:1: boom",
+					text: [
+						"sabuiltin_Assistant.rbxm.Assistant.Packages._Index.AssistantUI.AssistantUI.Tools.ExecuteLuauTool:285:",
+						"sabuiltin_Assistant.rbxm.Assistant.Packages._Index.AssistantUI.AssistantUI.Util.CommandExecution:80:",
+						"AssistantCommand:1: boom",
+					].join(" "),
 				};
 			},
 		});

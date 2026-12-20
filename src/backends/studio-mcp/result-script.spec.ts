@@ -6,7 +6,7 @@ const SUB_CALL = /string\.sub\(_G\.__jestRobloxResult, (\d+), (\d+)\)/;
 
 function fakeStudio(
 	outputs: ReadonlyArray<string>,
-	{ quote = true, truncateFrom = Infinity }: { quote?: boolean; truncateFrom?: number } = {},
+	{ quote = false, truncateFrom = Infinity }: { quote?: boolean; truncateFrom?: number } = {},
 ) {
 	const encoded = JSON.stringify(outputs);
 	const codes: Array<string> = [];
@@ -64,10 +64,10 @@ describe(executeTestScriptAsync, () => {
 		expect(studio.codes.filter((code) => SUB_CALL.test(code))).toHaveLength(3);
 	});
 
-	it("should accept values the tool returns without quotes", async ({ expect }) => {
+	it("should accept values the tool returns in JSON quotes", async ({ expect }) => {
 		expect.assertions(1);
 
-		const studio = fakeStudio(["a", "b"], { quote: false });
+		const studio = fakeStudio(["a", "b"], { quote: true });
 
 		await expect(
 			executeTestScriptAsync({ execute: studio.execute, script: "" }),

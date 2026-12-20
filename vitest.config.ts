@@ -36,6 +36,7 @@ const setupFiles = ["./test/setup/enable-colors.ts"];
 
 const LIVE_DIRECTORY = "test/e2e/live";
 const STUDIO_SPEC = "test/e2e/cli/workspace-studio-cli.spec.ts";
+const STUDIO_MCP_SPEC = "test/e2e/cli/studio-mcp.spec.ts";
 
 const SANDBOX_EXCLUDE = ["**/.tmp", "**/.tmp/**"];
 
@@ -315,6 +316,7 @@ export default mergeConfig(
 							`${LIVE_DIRECTORY}/**`,
 							"test/e2e/fixtures/**",
 							STUDIO_SPEC,
+							STUDIO_MCP_SPEC,
 						],
 						include: ["test/e2e/**/*.spec.ts"],
 						pool: "forks",
@@ -327,6 +329,16 @@ export default mergeConfig(
 						name: "e2e-studio",
 						disableConsoleIntercept: true,
 						include: [STUDIO_SPEC],
+						testTimeout: 2 * e2eTest.testTimeout,
+					},
+				},
+				{
+					extends: true,
+					test: {
+						...e2eTest,
+						name: "e2e-studio-mcp",
+						disableConsoleIntercept: true,
+						include: [STUDIO_MCP_SPEC],
 						testTimeout: 2 * e2eTest.testTimeout,
 					},
 				},

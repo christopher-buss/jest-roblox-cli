@@ -21,7 +21,7 @@ function answer(queue: Array<Answer>): string {
 
 function scriptedClient({
 	lists,
-	pings = ['"jest-roblox-ready"'],
+	pings = ["jest-roblox-ready"],
 }: {
 	lists: ReadonlyArray<Answer>;
 	pings?: ReadonlyArray<Answer>;
@@ -79,7 +79,7 @@ async function waitAsync(
 }
 
 describe(waitForStudioAsync, () => {
-	it("should return the id of the Studio that opened the copy in Edit mode", async ({
+	it("should return the id of the Studio whose listed file is the copy in Edit mode", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -88,8 +88,14 @@ describe(waitForStudioAsync, () => {
 		const fake = scriptedClient({
 			lists: [
 				listing(
-					{ id: "desktop", name: "game.rbxl", mode: "Edit" },
-					{ id: "ours", name: "game-run1-0.rbxl", headless: true, mode: "Edit" },
+					{ id: "desktop", name: "game-run1-0.rbxl", mode: "Edit" },
+					{
+						id: "ours",
+						name: null,
+						file: "game-run1-0.rbxl",
+						headless: true,
+						mode: "Edit",
+					},
 				),
 			],
 		});
@@ -109,14 +115,9 @@ describe(waitForStudioAsync, () => {
 				"not json",
 				JSON.stringify({ unexpected: true }),
 				listing({ id: "ours", name: null, mode: "Edit" }),
-				listing({ id: "ours", name: "game-run1-0.rbxl", mode: "Play" }),
-				listing({ id: "desktop", name: "x", file: "C:\\work\\game.rbxl", mode: "Edit" }),
-				listing({
-					id: "ours",
-					name: "x",
-					file: "C:\\work\\game-run1-0.rbxl",
-					mode: "Edit",
-				}),
+				listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Play" }),
+				listing({ id: "desktop", file: "game.rbxl", mode: "Edit" }),
+				listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Edit" }),
 			],
 		});
 
@@ -131,8 +132,8 @@ describe(waitForStudioAsync, () => {
 		expect.assertions(2);
 
 		const fake = scriptedClient({
-			lists: [listing({ id: "ours", name: "game-run1-0.rbxl", mode: "Edit" })],
-			pings: [new Error("not ready"), '"nil"', '"jest-roblox-ready"'],
+			lists: [listing({ id: "ours", file: "game-run1-0.rbxl", mode: "Edit" })],
+			pings: [new Error("not ready"), "nil", "jest-roblox-ready"],
 		});
 
 		await expect(waitAsync(fake, { onTestFinished })).resolves.toBe("ours");

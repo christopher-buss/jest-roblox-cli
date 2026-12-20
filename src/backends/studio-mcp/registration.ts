@@ -12,7 +12,6 @@ const studioListSchema = type({
 		"id": "string",
 		"file?": "string | null",
 		"mode?": "string",
-		"name?": "string | null",
 	}).array(),
 });
 
@@ -64,8 +63,8 @@ function startFailure(
 		: undefined;
 }
 
-function opensFile({ name, file }: ListedStudio, fileName: string): boolean {
-	return name === fileName || (typeof file === "string" && path.basename(file) === fileName);
+function opensFile({ file }: ListedStudio, fileName: string): boolean {
+	return typeof file === "string" && path.basename(file) === fileName;
 }
 
 async function findStudioAsync(client: McpClient, fileName: string): Promise<string | undefined> {
