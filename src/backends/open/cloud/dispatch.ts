@@ -9,7 +9,6 @@ import type { JobBucket } from "./buckets.ts";
 import { bucketJobs, bucketScript, resolveBucketCount } from "./buckets.ts";
 import type { CollectedEntries, DispatchOutcome } from "./entries.ts";
 import { aggregateEntriesByJob, parseStealingEnvelope, toDispatchOutcome } from "./entries.ts";
-import type { VersionContext } from "./place-version.ts";
 import type { StreamingHooks } from "./pool.ts";
 import { drainDeferralsAsync, drainStealingPoolAsync } from "./pool.ts";
 import type { PreparedStealing } from "./work-stealing.ts";
@@ -57,15 +56,13 @@ export interface OpenCloudDispatch extends DispatchBase {
 export interface TaskRequest {
 	script: string;
 	timeout: number;
-	version: VersionContext;
 }
 
 type DispatchRequest = OpenCloudDispatch & {
 	readonly executeAsync: (request: TaskRequest) => Promise<ScriptResult>;
-	readonly prepareStealingAsync: (
+	readonly prepareStealingAsync?: (
 		request: StealingRequest,
 	) => Promise<PreparedStealing | undefined>;
-	readonly version: VersionContext;
 };
 
 export async function dispatchJobsAsync(request: DispatchRequest): Promise<DispatchOutcome> {
@@ -84,9 +81,8 @@ export async function dispatchJobsAsync(request: DispatchRequest): Promise<Dispa
 function runScriptWith({
 	executeAsync,
 	runSettings,
-	version,
 }: DispatchRequest): (script: string) => Promise<ScriptResult> {
-	return async (script) => executeAsync({ script, timeout: runSettings.timeout, version });
+	return async (script) => executeAsync({ script, timeout: runSettings.timeout });
 }
 
 async function runDeferrableAsync(
@@ -149,7 +145,7 @@ async function runWorkStealingAsync(
 	{ bail, onPackageResult, parallel }: Extract<OpenCloudSharding, { kind: "work-stealing" }>,
 ): Promise<DispatchOutcome> {
 	const { jobs } = request;
-	const prepared = await request.prepareStealingAsync({
+	const prepared = await request.prepareStealingAsync?.({
 		bail,
 		inputs: jobs.map((job, jobIndex) => toMaterializerEntry(job, jobIndex)),
 		onPackageResult,

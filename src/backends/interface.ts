@@ -128,7 +128,7 @@ export interface BackendResult {
 }
 
 /** Backend that runs the tests. */
-export type BackendKind = "open-cloud" | "r-engine" | "studio" | "studio-cli";
+export type BackendKind = "open-cloud" | "r-engine" | "studio" | "studio-cli" | "studio-mcp";
 
 /**
  * Runs test jobs in one execution environment, from its own request type.

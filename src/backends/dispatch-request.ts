@@ -17,7 +17,8 @@ export type Backend =
 	| BackendOf<"open-cloud", OpenCloudDispatch>
 	| BackendOf<"r-engine", DispatchBase>
 	| BackendOf<"studio", StudioDispatch>
-	| BackendOf<"studio-cli", StudioDispatch>;
+	| BackendOf<"studio-cli", StudioDispatch>
+	| BackendOf<"studio-mcp", DispatchBase>;
 
 /** What the run planned to dispatch, before it is fitted to one backend. */
 export interface DispatchPlan {
@@ -61,6 +62,10 @@ export async function dispatchAsync(backend: Backend, plan: DispatchPlan): Promi
 	}
 
 	if (backend.kind === "r-engine") {
+		return backend.runTestsAsync(base);
+	}
+
+	if (backend.kind === "studio-mcp") {
 		return backend.runTestsAsync(base);
 	}
 

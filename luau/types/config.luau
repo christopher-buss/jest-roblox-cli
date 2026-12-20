@@ -7,12 +7,12 @@
 ]=]
 
 --[=[
-	@type Backend "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli"
+	@type Backend "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli" | "studio-mcp"
 	@within JestRobloxConfig
 
 	Execution backend that runs the tests.
 ]=]
-export type Backend = "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli"
+export type Backend = "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli" | "studio-mcp"
 
 --[=[
 	@type CoverageReporter "clover" | "cobertura" | "html" | "html-spa" | "json" | "json-summary" | "lcov" | "lcovonly" | "none" | "teamcity" | "text" | "text-lcov" | "text-summary"
@@ -490,7 +490,7 @@ export type WorkspaceConfig = {
 	.rootDir string? -- Base directory for relative paths, relative to the config file.
 	.showLuau boolean? -- Include the translated Luau line in error output. Default `true`.
 	.sourceMap boolean? -- Map Luau stack traces back to TypeScript source. Default `true`.
-	.studioPath string? -- Roblox Studio executable for the `"studio-cli"` backend.
+	.studioPath string? -- Roblox Studio executable for the `"studio-cli"` and `"studio-mcp"` backends.
 	.test GlobalTestConfig? -- The Jest options block.
 	.timeout number? -- Deadline in ms Roblox is given to run the script. Default `300000`.
 	.universeId string? -- Open Cloud universe id that owns the place.

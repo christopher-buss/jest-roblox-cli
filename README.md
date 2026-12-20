@@ -253,6 +253,7 @@ while the first runs its tests.
 | Backend      | How it runs                                                 | Coverage |
 | ------------ | ----------------------------------------------------------- | -------- |
 | `studio-cli` | Starts a hidden Studio, runs the tests, and closes it       | yes      |
+| `studio-mcp` | Runs the tests in a Headless Studio place that it starts    | yes      |
 | `open-cloud` | Uploads the place to Roblox and runs it as a Luau task      | yes      |
 | `r-engine`   | Runs the built place locally with r-engine 0.30.0 or later  | yes      |
 | `studio`     | Connects to a Studio you have open, through a Studio plugin | no       |
@@ -277,6 +278,25 @@ keep the record in another folder.
 
 For the API key scopes, CI setup, timeouts, plugin install and the experimental
 VM parallelism, see [backends](skills/jest-roblox-cli/references/backends.md).
+
+### studio-mcp
+
+`studio-mcp` runs the tests in Headless Studio, a Roblox Early Access program,
+through Studio's own MCP server. It needs no API key and no upload. It needs:
+
+- Windows or macOS.
+- A Studio build from Roblox's Headless Studio channel, version
+  `0.752.400.7521754` or later.
+- Your account enrolled in the Headless Studio Early Access program.
+- Studio signed in as the same user.
+
+```bash
+npx jest-roblox --backend studio-mcp
+```
+
+The tests run in the Edit DataModel, not in a play session. In a test,
+`RunService:IsRunning()` is `false`, and `StudioTestService` does not work.
+`auto` never selects `studio-mcp`, and it does not support workspace runs.
 
 ### r-engine
 

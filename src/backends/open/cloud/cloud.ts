@@ -16,7 +16,12 @@ import { dispatchJobsAsync } from "./dispatch.ts";
 import type { DispatchOutcome } from "./entries.ts";
 import { resolveOpenCloudBaseUrl, resolveRunnerOptions } from "./environment.ts";
 import { rethrowOversizedResult } from "./failures.ts";
-import { PlaceVersionGate, toCacheTarget, type UploadOutcome } from "./place-version.ts";
+import {
+	PlaceVersionGate,
+	toCacheTarget,
+	type UploadOutcome,
+	type VersionContext,
+} from "./place-version.ts";
 import { type PreparedStealing, tryStealingDispatchAsync } from "./work-stealing.ts";
 
 /** Optional overrides and test seams for {@link OpenCloudBackend}. */
@@ -112,18 +117,23 @@ export class OpenCloudBackend implements BackendOf<"open-cloud", OpenCloudDispat
 		const done = progress.begin("tests", describeProjectCount(request.jobs.length));
 		const outcome = await dispatchJobsAsync({
 			...request,
-			executeAsync: async (task) => this.executeAsync(task),
-			prepareStealingAsync: async (stealing) => this.prepareStealingAsync(stealing),
-			version: {
-				bootProven: isBootProven,
-				versionNumber: upload.versionNumber,
+			executeAsync: async (task) => {
+				return this.executeAsync({
+					...task,
+					version: { bootProven: isBootProven, versionNumber: upload.versionNumber },
+				});
 			},
+			prepareStealingAsync: async (stealing) => this.prepareStealingAsync(stealing),
 		});
 		done();
 		return outcome;
 	}
 
-	private async executeAsync({ script, timeout, version }: TaskRequest): Promise<ScriptResult> {
+	private async executeAsync({
+		script,
+		timeout,
+		version,
+	}: TaskRequest & { version: VersionContext }): Promise<ScriptResult> {
 		return this.runner
 			.executeScriptAsync({
 				bootProven: version.bootProven,

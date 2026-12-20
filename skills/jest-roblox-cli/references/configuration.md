@@ -10,7 +10,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 
 | Field                  | Purpose                                                                                                     | Default                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `backend`              | `"auto"`, `"studio-cli"`, `"open-cloud"`, `"r-engine"`, or `"studio"`                                       | `"auto"`                                                                        |
+| `backend`              | `"auto"`, `"studio-cli"`, `"studio-mcp"`, `"open-cloud"`, `"r-engine"`, or `"studio"`                       | `"auto"`                                                                        |
 | `bootProbeTimeout`     | How long the Open Cloud boot probe may take to prove a place version starts (ms). `0` skips the probe       | `90000`                                                                         |
 | `color`                | Force colored output                                                                                        | `true`                                                                          |
 | `coverageCache`        | Reuse the instrumented coverage files between runs                                                          | `true`                                                                          |
@@ -32,7 +32,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 | `rootDir`              | Base folder for relative paths, relative to the config file                                                 | the current folder                                                              |
 | `showLuau`             | Show the Luau line in error output                                                                          | `true`                                                                          |
 | `sourceMap`            | Map Luau stack traces to your source                                                                        | `true`                                                                          |
-| `studioPath`           | Roblox Studio executable for `studio-cli` (also `JEST_ROBLOX_STUDIO_PATH`)                                  | found on your machine                                                           |
+| `studioPath`           | Roblox Studio executable for `studio-cli` and `studio-mcp` (also `JEST_ROBLOX_STUDIO_PATH`)                 | found on your machine                                                           |
 | `timeout`              | Max run time in Roblox (ms)                                                                                 | `300000`                                                                        |
 | `universeId`           | Open Cloud universe that owns the place (also `ROBLOX_UNIVERSE_ID`)                                         | -                                                                               |
 | `uploadCache`          | Skip the place upload when the place file did not change                                                    | `true`                                                                          |

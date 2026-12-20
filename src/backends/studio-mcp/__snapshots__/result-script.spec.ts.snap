@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`executeTestScriptAsync > should wrap the script so Studio stores its outputs as ASCII-only JSON 1`] = `
+"local __jestRobloxOutputs = table.pack((function(...)
+return 1
+end)())
+local __jestRobloxEncoded = game:GetService("HttpService"):JSONEncode({ table.unpack(__jestRobloxOutputs, 1, __jestRobloxOutputs.n) })
+__jestRobloxEncoded = string.gsub(__jestRobloxEncoded, "[\\194-\\244][\\128-\\191]*", function(sequence)
+	local ok, codepoint = pcall(utf8.codepoint, sequence)
+	if not ok then
+		return "\\\\ufffd"
+	end
+	if codepoint < 0x10000 then
+		return string.format("\\\\u%04x", codepoint)
+	end
+	local offset = codepoint - 0x10000
+	return string.format("\\\\u%04x\\\\u%04x", 0xD800 + offset // 0x400, 0xDC00 + offset % 0x400)
+end)
+__jestRobloxEncoded = string.gsub(__jestRobloxEncoded, "[\\128-\\255]", "\\\\ufffd")
+_G.__jestRobloxResult = __jestRobloxEncoded
+return "|" .. tostring(#__jestRobloxEncoded)"
+`;

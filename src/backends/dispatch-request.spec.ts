@@ -145,7 +145,7 @@ describe(dispatchAsync, () => {
 		});
 	});
 
-	it.for<[Backend["kind"]]>([["r-engine"]])(
+	it.for<[Backend["kind"]]>([["r-engine"], ["studio-mcp"]])(
 		"should hand %s only the jobs, progress and run settings",
 		async ([kind], { expect }) => {
 			expect.assertions(1);

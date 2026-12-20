@@ -14,6 +14,7 @@ import {
 
 const ENV_PREFIX = "JEST_";
 const STUDIO_CLI = "studio-cli" satisfies BackendKind;
+const STUDIO_MCP = "studio-mcp" satisfies BackendKind;
 
 /** Reports whether Roblox Studio is installed on this machine. */
 export type StudioInstalledCheck = () => boolean;
@@ -23,7 +24,8 @@ export type BackendSettings =
 	| OpenCloudBackendSettings
 	| RengineBackendSettings
 	| StudioBackendSettings
-	| StudioCliBackendSettings;
+	| StudioCliBackendSettings
+	| StudioMcpBackendSettings;
 
 /** The config fields backend settings read. */
 export type BackendConfigSource = Partial<ResolvedConfig> &
@@ -75,6 +77,14 @@ interface StudioCliBackendSettings {
 	readonly studioPath: string | undefined;
 }
 
+/** What a run in Headless Studio places needs. */
+interface StudioMcpBackendSettings {
+	/** The backend kind. */
+	readonly kind: "studio-mcp";
+	/** Path of the Studio executable, if not discovered. */
+	readonly studioPath: string | undefined;
+}
+
 export function isStudioDiscoverable(
 	discover: () => string = discoverStudioPath,
 	isDiscoveryOn: () => boolean = isStudioDiscoveryOn,
@@ -109,6 +119,10 @@ export function resolveBackendSettings({
 			pluginsDirectory: config.pluginsDirectory,
 			studioPath: config.studioPath,
 		};
+	}
+
+	if (kind === STUDIO_MCP) {
+		return { kind, studioPath: config.studioPath };
 	}
 
 	if (kind === "r-engine") {

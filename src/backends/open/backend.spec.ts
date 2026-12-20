@@ -526,6 +526,51 @@ describe(openBackend, () => {
 		}).toThrowWithMessage(Error, "The r-engine backend does not support workspace runs");
 	});
 
+	it("should reject the studio-mcp backend in a workspace run", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			openBackend({
+				cli: makeCli(),
+				config: makeConfig({ backend: "studio-mcp" }),
+				fileSystem: createMemoryFileSystem().fileSystem,
+				workspace: true,
+			});
+		}).toThrowWithMessage(Error, "The studio-mcp backend does not support workspace runs");
+	});
+
+	it("should reject --experimental-vm-parallel on the studio-mcp backend", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			openBackend({
+				cli: makeCli(),
+				config: makeConfig({ backend: "studio-mcp", experimentalVmParallel: 2 }),
+				fileSystem: createMemoryFileSystem().fileSystem,
+				workspace: false,
+			});
+		}).toThrowWithMessage(
+			Error,
+			"--experimental-vm-parallel needs the Studio plugin: the studio-mcp backend runs " +
+				"one Luau VM in each Headless Studio place.",
+		);
+	});
+
+	it("should run studio-mcp through the configured Studio path", async ({ expect }) => {
+		expect.assertions(2);
+
+		const rootDirectory = path.resolve("fixture");
+		const configuredPath = path.join(rootDirectory, "configured-studio.exe");
+		const config = makeConfig({ backend: "studio-mcp", studioPath: configuredPath });
+		const backend = await resolveBackendAsync({ cli: makeCli(), config });
+
+		expect(backend.kind).toBe("studio-mcp");
+		await expect(backend.runTestsAsync(oneJobRequest(config))).rejects.toThrowWithMessage(
+			Error,
+			`Roblox Studio not found at studioPath override: ${configuredPath}`,
+		);
+	});
+
 	it("should open a studio backend for a workspace run", ({ expect }) => {
 		expect.assertions(1);
 

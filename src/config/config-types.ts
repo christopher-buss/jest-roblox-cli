@@ -6,7 +6,13 @@ import type { TypecheckConfig } from "./resolve-typecheck-config.ts";
 import type { WorkersConfig } from "./workers-option.ts";
 
 /** Execution backend that runs the tests. */
-export type BackendName = "auto" | "open-cloud" | "r-engine" | "studio" | "studio-cli";
+export type BackendName =
+	| "auto"
+	| "open-cloud"
+	| "r-engine"
+	| "studio"
+	| "studio-cli"
+	| "studio-mcp";
 
 /** Name of an Istanbul coverage reporter. */
 export type CoverageReporter = keyof ReportOptions;
@@ -357,7 +363,10 @@ export interface Config {
 	showLuau?: boolean;
 	/** Map Luau stack traces back to TypeScript source. Default `true`. */
 	sourceMap?: boolean;
-	/** Roblox Studio executable for the `"studio-cli"` backend. */
+	/**
+	 * Roblox Studio executable for the `"studio-cli"` and `"studio-mcp"`
+	 * backends.
+	 */
 	studioPath?: string;
 	/** The Jest options block. */
 	test?: GlobalTestConfig;

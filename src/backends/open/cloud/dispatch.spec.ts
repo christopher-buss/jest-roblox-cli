@@ -65,7 +65,6 @@ async function dispatchAsync(stub: ExecuteStub, dispatchCase: DispatchCase) {
 		},
 		runSettings: dispatchCase.jobs[0].config,
 		sharding: shardingOf(dispatchCase),
-		version: { bootProven: true, versionNumber: 7 },
 	});
 }
 
@@ -128,19 +127,14 @@ function stepExecute(steps: Array<ExecuteStep>): ExecuteHandler {
 }
 
 describe(dispatchJobsAsync, () => {
-	it("should pin every task to the run's version and the run config's timeout", async ({
-		expect,
-	}) => {
+	it("should give every task the run config's timeout", async ({ expect }) => {
 		expect.assertions(1);
 
 		const stub = createExecuteStub(() => scriptResult(envelope([success(0)])));
 		await dispatchAsync(stub, { jobs: [job("alpha")] });
 
 		expect(stub.executeCalls.map(({ script: _script, ...call }) => call)).toStrictEqual([
-			{
-				timeout: createResolvedConfig().timeout,
-				version: { bootProven: true, versionNumber: 7 },
-			},
+			{ timeout: createResolvedConfig().timeout },
 		]);
 	});
 
@@ -233,6 +227,22 @@ describe(dispatchJobsAsync, () => {
 		expect(requestedNames(stub.executeCalls[0]!)).toStrictEqual(["alpha"]);
 	});
 
+	it("should run deferrable buckets when the executor cannot steal work", async ({ expect }) => {
+		expect.assertions(1);
+
+		const stub = createExecuteStub(() => scriptResult(envelope([packageEntry("alpha")])));
+		const jobs: [ConfiguredJob, ...Array<ConfiguredJob>] = [workspaceJob("alpha")];
+
+		await dispatchJobsAsync({
+			executeAsync: stub.executeAsync,
+			jobs,
+			runSettings: jobs[0].config,
+			sharding: { bail: false, kind: "work-stealing", parallel: 2 },
+		});
+
+		expect(requestedNames(stub.executeCalls[0]!)).toStrictEqual(["alpha"]);
+	});
+
 	it("should ask for the queue with every job and the task deadline", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -252,7 +262,6 @@ describe(dispatchJobsAsync, () => {
 			prepareStealingAsync,
 			runSettings: { ...jobs[0].config, timeout: 1234 },
 			sharding: { bail: true, kind: "work-stealing", parallel: 2 },
-			version: { bootProven: true, versionNumber: 7 },
 		});
 
 		expect(prepareStealingAsync).toHaveBeenCalledExactlyOnceWith({

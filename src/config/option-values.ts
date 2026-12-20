@@ -6,6 +6,7 @@ const BACKEND_NAMES = {
 	"r-engine": true,
 	"studio": true,
 	"studio-cli": true,
+	"studio-mcp": true,
 } satisfies Record<BackendName, true>;
 
 export const BACKENDS: ReadonlyArray<BackendName> =

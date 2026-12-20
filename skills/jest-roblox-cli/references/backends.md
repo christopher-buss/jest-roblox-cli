@@ -4,6 +4,7 @@
 | ---------- | ---------------------- | -------------------------------------------------------------------- | -------- |
 | Auto       | `--backend auto`       | (default) see below                                                  | -        |
 | studio-cli | `--backend studio-cli` | Roblox Studio installed and logged in, `rojo` on PATH                | yes      |
+| studio-mcp | `--backend studio-mcp` | Headless Studio (Early Access), signed in; `rojo` on PATH            | yes      |
 | Open Cloud | `--backend open-cloud` | `ROBLOX_OPEN_CLOUD_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID` | yes      |
 | r-engine   | `--backend r-engine`   | r-engine 0.30.0 or later and `rojo` on PATH                          | yes      |
 | Studio     | `--backend studio`     | Studio open with the jest-roblox plugin installed                    | no       |
@@ -22,7 +23,7 @@ are an error.
 
 The pick is made once, before the run. A failed `studio-cli` run fails the run,
 and a wrong `studioPath` fails at launch. In either case, the CLI does not try
-Open Cloud. `auto` never picks `studio` or `r-engine`.
+Open Cloud. `auto` never picks `studio`, `studio-mcp` or `r-engine`.
 
 ## studio-cli
 
@@ -52,6 +53,35 @@ Studio windows already open stay untouched.
   platforms reject the variable.
 - A CI machine with Studio installed would pick this backend; pass
   `--backend open-cloud` to keep CI remote.
+
+## studio-mcp
+
+Runs the tests in a **Headless Studio** place on this machine, through Studio's
+MCP server (`StudioMCP`, which ships beside the Studio executable). No API key,
+no upload and no plugin. Studio windows already open, and other Headless
+Studios, stay untouched.
+
+Requirements:
+
+- Windows or macOS, as Headless Studio supports.
+- A Studio build from Roblox's Headless Studio channel, `0.752.400.7521754` or
+  later. The CLI finds it as `studio-cli` does: `studioPath`, `--studioPath`,
+  `JEST_ROBLOX_STUDIO_PATH`, then discovery.
+- The account enrolled in the Headless Studio Early Access program.
+- Studio signed in as the same user.
+
+The run copies the built place into `.jest-roblox/studio-mcp/`, starts one
+Headless Studio on the copy, and closes it when the tests finish. The Studio
+process log sits beside the copy.
+
+- Tests run in the **Edit DataModel**, not in a play session. The place's own
+  scripts do not start, `RunService:IsRunning()` is `false`, and
+  `StudioTestService` does not work. A test that needs a running game or
+  `PlayerGui` fails here and passes on `studio-cli` or `open-cloud`.
+- Results, failures and the exit code match Open Cloud for the same outputs.
+- The run uses one place; `--parallel` does not shard it yet.
+- Workspace runs and `--experimental-vm-parallel` are refused. For workspace
+  runs, select `open-cloud` or `studio-cli`.
 
 ## Open Cloud
 

@@ -12,6 +12,7 @@ import { isStudioDiscoverable, resolveBackendSettings } from "../backend-setting
 import type { Backend } from "../dispatch-request.ts";
 import type { BackendKind, BackendOf, DispatchBase } from "../interface.ts";
 import { physicalCoreCount } from "../r-engine/physical-cores.ts";
+import { StudioMcpBackend } from "../studio-mcp/studio-mcp.ts";
 import { StudioBackend } from "../studio.ts";
 import { StudioCliBackend } from "../studio/cli/cli.ts";
 import {
@@ -75,6 +76,13 @@ export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilit
 	},
 	"studio": { opensPlaceFile: false },
 	"studio-cli": { opensPlaceFile: true },
+	"studio-mcp": {
+		opensPlaceFile: true,
+		vmParallelRefusal:
+			"--experimental-vm-parallel needs the Studio plugin: the studio-mcp backend runs " +
+			"one Luau VM in each Headless Studio place.",
+		workspaceRefusal: "The studio-mcp backend does not support workspace runs",
+	},
 };
 
 interface BackendDependencies extends LocalBackendDependencies {
@@ -150,6 +158,10 @@ function createBackend(
 			fileSystem,
 			webSocketServerFactory,
 		});
+	}
+
+	if (settings.kind === "studio-mcp") {
+		return new StudioMcpBackend({ childProcess, fileSystem, studioPath: settings.studioPath });
 	}
 
 	if (settings.kind === "r-engine") {
