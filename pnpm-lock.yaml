@@ -264,8 +264,8 @@ importers:
         specifier: 1.0.24
         version: 1.0.24
       '@isentinel/eslint-config':
-        specifier: 9.0.2
-        version: 9.0.2(7ceec401e824c83d8d009d656c2f0ad2)
+        specifier: 9.1.0
+        version: 9.1.0(7ceec401e824c83d8d009d656c2f0ad2)
       '@isentinel/luau-ast':
         specifier: workspace:*
         version: link:packages/luau-ast
@@ -415,8 +415,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.2
-        version: 9.0.2(7ceec401e824c83d8d009d656c2f0ad2)
+        specifier: 9.1.0
+        version: 9.1.0(7ceec401e824c83d8d009d656c2f0ad2)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -479,8 +479,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.2
-        version: 9.0.2(7ceec401e824c83d8d009d656c2f0ad2)
+        specifier: 9.1.0
+        version: 9.1.0(7ceec401e824c83d8d009d656c2f0ad2)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -549,8 +549,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.2
-        version: 9.0.2(7ceec401e824c83d8d009d656c2f0ad2)
+        specifier: 9.1.0
+        version: 9.1.0(7ceec401e824c83d8d009d656c2f0ad2)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -616,8 +616,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.0.2
-        version: 9.0.2(7ceec401e824c83d8d009d656c2f0ad2)
+        specifier: 9.1.0
+        version: 9.1.0(7ceec401e824c83d8d009d656c2f0ad2)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -680,8 +680,8 @@ importers:
         version: 4.80.1(patch_hash=62201b25a875454ac6771ad413fa3edaac84d720dcfee19a313d697b8ce09c32)
     devDependencies:
       '@isentinel/eslint-config':
-        specifier: 9.0.2
-        version: 9.0.2(7ceec401e824c83d8d009d656c2f0ad2)
+        specifier: 9.1.0
+        version: 9.1.0(7ceec401e824c83d8d009d656c2f0ad2)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -1681,8 +1681,8 @@ packages:
     resolution: {integrity: sha512-XikfdNx5F72xpv50QrFP4LpkbFFzdUqa0yTl2QFkaWctOlvM5v2RnbFrc4LBteaToqLzWS2icS/wQQ3sd423+w==}
     engines: {node: '>=20.18.0'}
 
-  '@isentinel/eslint-config@9.0.2':
-    resolution: {integrity: sha512-JOwksoQXXwDaRykhJQg2iNq5YjTBWWw+phwyQpTQ+6AcfNo+rYazrh4p2j0o561D7IxziMWFuo+x2ZIPGuCflA==}
+  '@isentinel/eslint-config@9.1.0':
+    resolution: {integrity: sha512-bi0/2kMRuvb6G7xACequOoW9QHuU26FSn3ja6YdHjINoTaMI6LgJXQKwQ6FasoJsI+TUC1sBMqvpzC3voJKA2w==}
     engines: {node: '>=26.0.0'}
     hasBin: true
     peerDependencies:
@@ -5464,8 +5464,8 @@ packages:
     resolution: {integrity: sha512-SxToR7P8Y2lWmv/kTzVLC1t/GDI2WGjMwNhLLE9qtH8Q13C+aEmuRlzDst4Up4s0Wc8sF2M+J57iB3cMLqftfg==}
     engines: {node: '>=6.0.0'}
 
-  prettier@3.10.2:
-    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -7199,7 +7199,7 @@ snapshots:
 
   '@isentinel/dict-roblox@1.0.24': {}
 
-  '@isentinel/eslint-config@9.0.2(7ceec401e824c83d8d009d656c2f0ad2)':
+  '@isentinel/eslint-config@9.1.0(7ceec401e824c83d8d009d656c2f0ad2)':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@clack/prompts': 1.9.0
@@ -7250,7 +7250,7 @@ snapshots:
       oxfmt: 0.81.0
       oxlint-plugin-eslint: 1.96.0
       oxlint-plugin-oxlint-comments: 0.1.0(oxlint-tsgolint@7.0.2009)
-      prettier: 3.10.2
+      prettier: 3.10.3
       semver: 7.8.6
       toml-eslint-parser: 1.0.3
       yaml-eslint-parser: 2.1.0
@@ -10957,7 +10957,7 @@ snapshots:
     dependencies:
       fast-diff: 1.3.0
 
-  prettier@3.10.2: {}
+  prettier@3.10.3: {}
 
   pretty-format@30.5.1:
     dependencies:
