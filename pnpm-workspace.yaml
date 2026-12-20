@@ -66,6 +66,7 @@ minimumReleaseAgeExclude:
   - eslint-plugin-flawless
   - eslint-plugin-roblox-ts@1.5.0
   - tsrs@7.1.0
+  - "@isentinel/weld@0.3.0"
 
 publicHoistPattern:
   - "*@rbxts*"
