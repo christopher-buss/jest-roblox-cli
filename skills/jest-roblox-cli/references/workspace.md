@@ -81,12 +81,16 @@ files its tests loaded, and probes everything under its `luauRoots`.
 
 ## Output files
 
-| Field                        | Writes                                                              |
-| ---------------------------- | ------------------------------------------------------------------- |
-| `gameOutput`                 | One grouped file at the root: `[{ package, project, entries }]`     |
-| `workspace.gameOutput: true` | One file per (package, project) under `.jest-roblox/output/`        |
-| `outputFile`                 | One merged Jest result at the root                                  |
-| `workspace.outputFile: true` | One result file per (package, project) under `.jest-roblox/output/` |
+| Field                        | Writes                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `gameOutput`                 | One grouped file at the root: `[{ package, project, entries }]`                        |
+| `workspace.gameOutput: true` | One file per (package, project) under `.jest-roblox/output/`                           |
+| `outputFile`                 | One merged Jest result at the root, with the run `timing`                              |
+| `workspace.outputFile: true` | One result file per (package, project) under `.jest-roblox/output/`, with its `timing` |
+
+Packages that share one session each get that whole session's `uploadMs` and
+residual phase (`environmentMs` or `startupMs`) in their per-package `timing`.
+Only `setupMs` and `testsMs` or `filesMs` are the package's own.
 
 A failing package also prints its game output under its own section of the
 terminal report.

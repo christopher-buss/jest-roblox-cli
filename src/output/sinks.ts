@@ -21,6 +21,7 @@ import {
 } from "../game-output/game-output.ts";
 import type {
 	OutputSettings,
+	PreDispatchTiming,
 	ProjectResult,
 	SinkUnit,
 	UnitTypecheckResult,
@@ -28,13 +29,15 @@ import type {
 import type { SourceMapper } from "../source-mapper/index.ts";
 import { mergeResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
+import type { TimingResult } from "../types/timing-types.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { WORK_DIRECTORY } from "../utils/work-directory.ts";
+import { addPreDispatchTiming } from "./run-timing.ts";
 
 const PER_UNIT_OUTPUT_DIRECTORY = path.join(WORK_DIRECTORY, "output");
 const FILESYSTEM_UNSAFE = /[^\w@.-]+/g;
 
-export interface RunSinks {
+export interface RunSinks extends PreDispatchTiming {
 	fileSystem: FileSystem;
 	mergedResult: JestResult;
 	projectResults: Array<ProjectResult>;
@@ -45,6 +48,7 @@ export interface RunSinks {
 
 interface UnitResult extends SinkUnit {
 	result: JestResult;
+	timing: TimingResult | undefined;
 }
 
 export async function writeRunSinksAsync(sinks: RunSinks): Promise<void> {
@@ -55,6 +59,10 @@ export async function writeRunSinksAsync(sinks: RunSinks): Promise<void> {
 			fileSystem,
 			result: sinks.mergedResult,
 			rootDir: settings.rootDir,
+			timing:
+				sinks.runtime === undefined
+					? undefined
+					: addPreDispatchTiming(sinks.runtime.timing, sinks),
 		});
 	}
 
@@ -134,16 +142,18 @@ function collectUnitResults(
 	const byKey = new Map<string, UnitResult>();
 	for (const { result, unit } of projectResults) {
 		if (unit !== undefined) {
-			byKey.set(unitKey(unit), { ...unit, result: result.result });
+			byKey.set(unitKey(unit), { ...unit, result: result.result, timing: result.timing });
 		}
 	}
 
 	for (const unit of typecheckUnits) {
 		const key = unitKey(unit);
+		const runtimeUnit = byKey.get(key);
 		byKey.set(key, {
 			pkg: unit.pkg,
 			project: unit.project,
-			result: mergeResults(unit.result, byKey.get(key)?.result),
+			result: mergeResults(unit.result, runtimeUnit?.result),
+			timing: runtimeUnit?.timing,
 		});
 	}
 
@@ -160,7 +170,7 @@ function writePerUnitResultFiles({
 	for (const entry of collectUnitResults(projectResults, typecheckUnits)) {
 		fileSystem.writeFileSync(
 			perUnitPath(entry, { rootDir, suffix: ".jest-output.log" }),
-			formatJson(entry.result, rootDir),
+			formatJson(entry.result, { rootDir, timing: entry.timing }),
 			"utf8",
 		);
 	}

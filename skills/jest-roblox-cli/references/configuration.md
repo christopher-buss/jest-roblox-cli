@@ -21,7 +21,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 | `hiddenDesktop`        | Run the `studio-cli` Studio hidden                                                                          | `true` on Windows and macOS                                                     |
 | `jestPath`             | DataModel path to the Jest module (e.g. `"ReplicatedStorage/Packages/Jest"`)                                | found in ReplicatedStorage                                                      |
 | `luauRoots`            | Compiled Luau folders to instrument for coverage                                                            | from Rojo mounts, then tsconfig `outDir`                                        |
-| `outputFile`           | Write the Jest result JSON: a path, or `true` for `jest-output.log`                                         | -                                                                               |
+| `outputFile`           | Write the Jest result JSON and a `timing` key: a path, or `true` for `jest-output.log`                      | -                                                                               |
 | `parallel`             | Concurrent Open Cloud sessions or `studio-mcp` places, or `"auto"` (= `min(jobs, 3)`)                       | one session or place                                                            |
 | `placeFile`            | Path to the `.rbxl` file                                                                                    | `"./game.rbxl"`                                                                 |
 | `placeId`              | Open Cloud place to run tests in (also `ROBLOX_PLACE_ID`)                                                   | -                                                                               |
@@ -40,7 +40,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 | `workers.max`          | r-engine worker count, a percentage such as `"50%"`, or `"auto"`                                            | `"auto"` (one worker per available physical core)                               |
 | `workspace.exclude`    | Globs of package folders that a `--workspace` run skips                                                     | -                                                                               |
 | `workspace.gameOutput` | `true` to write game output for each package under `.jest-roblox/output/`                                   | -                                                                               |
-| `workspace.outputFile` | `true` to write a result file for each package under `.jest-roblox/output/`                                 | -                                                                               |
+| `workspace.outputFile` | `true` to write a result file, with its `timing`, for each package under `.jest-roblox/output/`             | -                                                                               |
 | `workspace.packages`   | Globs of package folders. Needs `workspace.root`                                                            | -                                                                               |
 | `workspace.root`       | Workspace root, relative to this file. Needs `workspace.packages`                                           | -                                                                               |
 

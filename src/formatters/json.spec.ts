@@ -39,14 +39,76 @@ describe("formatJson with a root", () => {
 			],
 		} satisfies JestResult;
 
-		const json = formatJson(result, "/repo");
+		const json = formatJson(result, { rootDir: "/repo" });
 
 		expect(json).toContain('"testFilePath": "src/a.spec.luau"');
 		expect(json).toContain('"testFilePath": "/elsewhere/b.spec.luau"');
 	});
 });
 
+const RESULT: JestResult = {
+	numFailedTests: 0,
+	numPassedTests: 1,
+	numPendingTests: 0,
+	numTotalTests: 1,
+	startTime: 1000,
+	success: true,
+	testResults: [],
+};
+
+describe("formatJson with timing", () => {
+	it("should add the console duration breakdown as a timing key after the result", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const json = formatJson(RESULT, {
+			timing: {
+				executionMs: 500,
+				setupMs: 20,
+				startTime: 1000,
+				testsMs: 300,
+				totalMs: 700,
+			},
+		});
+
+		expect(JSON.parse(json)).toStrictEqual({
+			...RESULT,
+			timing: {
+				cliMs: 200,
+				environmentMs: 180,
+				setupMs: 20,
+				startTime: 1000,
+				testsMs: 300,
+				totalMs: 700,
+			},
+		});
+	});
+});
+
 describe(writeJsonFileAsync, () => {
+	it("should write the timing key when given timing", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const filePath = path.resolve("fixture", "results.json");
+		await writeJsonFileAsync({
+			filePath,
+			fileSystem,
+			result: RESULT,
+			rootDir: path.resolve("fixture"),
+			timing: { executionMs: 100, startTime: 1000, testsMs: 100, totalMs: 150 },
+		});
+
+		expect(JSON.parse(fileSystem.readFileSync(filePath, "utf8"))).toHaveProperty("timing", {
+			cliMs: 50,
+			environmentMs: 0,
+			startTime: 1000,
+			testsMs: 100,
+			totalMs: 150,
+		});
+	});
+
 	it("should write JSON to file", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -64,11 +126,17 @@ describe(writeJsonFileAsync, () => {
 		};
 
 		const filePath = path.join(temporaryDirectory, "results.json");
-		await writeJsonFileAsync({ filePath, fileSystem, result, rootDir: temporaryDirectory });
+		await writeJsonFileAsync({
+			filePath,
+			fileSystem,
+			result,
+			rootDir: temporaryDirectory,
+			timing: undefined,
+		});
 
 		const content = fileSystem.readFileSync(filePath, "utf8");
 
-		expect(content).toBe(formatJson(result, temporaryDirectory));
+		expect(content).toBe(formatJson(result, { rootDir: temporaryDirectory }));
 	});
 
 	it("should create parent directories if needed", async ({ expect }) => {
@@ -88,7 +156,13 @@ describe(writeJsonFileAsync, () => {
 		};
 
 		const filePath = path.join(temporaryDirectory, "nested", "deep", "results.json");
-		await writeJsonFileAsync({ filePath, fileSystem, result, rootDir: temporaryDirectory });
+		await writeJsonFileAsync({
+			filePath,
+			fileSystem,
+			result,
+			rootDir: temporaryDirectory,
+			timing: undefined,
+		});
 
 		expect(fileSystem.existsSync(filePath)).toBeTrue();
 	});

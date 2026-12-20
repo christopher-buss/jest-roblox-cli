@@ -179,7 +179,7 @@ describe(printRunResults, () => {
 		expect(output.stderr()).toBe("");
 	});
 
-	it("should render the merged result as JSON relative to the root", ({
+	it("should render the merged result as JSON relative to the root, with the run timing", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -194,6 +194,15 @@ describe(printRunResults, () => {
 			testResults: [
 				{ ...makeJestResult().testResults[0], testFilePath: "src/player.spec.ts" },
 			],
+			timing: {
+				cliMs: 90,
+				coverageMs: 7,
+				environmentMs: 5,
+				stagingMs: 3,
+				startTime: 0,
+				testsMs: 5,
+				totalMs: 110,
+			},
 		});
 	});
 

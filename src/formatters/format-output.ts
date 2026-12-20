@@ -58,7 +58,7 @@ export function formatExecuteOutput(options: FormatOutputOptions): string {
 	}
 
 	if (formatter.name === "json") {
-		return formatJson(result, config.rootDir);
+		return formatJson(result, { rootDir: config.rootDir, timing });
 	}
 
 	return formatResult({ options: buildResultOptions(options, paths), result, timing });

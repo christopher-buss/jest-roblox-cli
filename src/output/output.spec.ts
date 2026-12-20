@@ -31,8 +31,18 @@ import type {
 	RunResult,
 } from "../results/run-result-types.ts";
 import type { JestResult, TestCaseResult } from "../types/jest-result-types.ts";
+import type { TimingBreakdown } from "../types/timing-types.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { outputRunAsync } from "./output.ts";
+
+const RUN_TIMING_BREAKDOWN = {
+	cliMs: 50,
+	environmentMs: 50,
+	startTime: 1000,
+	testsMs: 50,
+	totalMs: 200,
+	uploadMs: 50,
+} satisfies TimingBreakdown;
 
 type OutputDependencies = NonNullable<Parameters<typeof outputRunAsync>[0]["dependencies"]>;
 
@@ -477,9 +487,10 @@ describe("a one-project run", () => {
 			result: makeSingleResult(),
 		});
 
-		expect(readSink(volume, "/tmp/results.json")).toBe(
-			JSON.stringify(makeJestResult(), null, 2),
-		);
+		expect(JSON.parse(readSink(volume, "/tmp/results.json"))).toStrictEqual({
+			...makeJestResult(),
+			timing: RUN_TIMING_BREAKDOWN,
+		});
 	});
 
 	it("should print typecheck-only when typecheckResult is present and runtime is undefined", async ({
@@ -754,9 +765,10 @@ describe(outputMultiResultAsync, () => {
 			rootConfig: makeOutputConfig({ outputFile: "/tmp/results.json" }),
 		});
 
-		expect(readSink(volume, "/tmp/results.json")).toBe(
-			JSON.stringify(makeJestResult(), null, 2),
-		);
+		expect(JSON.parse(readSink(volume, "/tmp/results.json"))).toStrictEqual({
+			...makeJestResult(),
+			timing: RUN_TIMING_BREAKDOWN,
+		});
 	});
 
 	it("should NOT write the result file for workspace results (the runner handles it)", async ({
@@ -973,9 +985,10 @@ describe(outputMultiResultAsync, () => {
 			rootConfig: makeOutputConfig({ formatters: ["json"] }),
 		});
 
-		expect(JSON.parse(String(spies.consoleLog.mock.calls[0]![0]))).toStrictEqual(
-			makeJestResult(),
-		);
+		expect(JSON.parse(String(spies.consoleLog.mock.calls[0]![0]))).toStrictEqual({
+			...makeJestResult(),
+			timing: RUN_TIMING_BREAKDOWN,
+		});
 	});
 
 	it("should print the type summary to stderr for a non-default formatter when typecheck present", async ({
@@ -1622,22 +1635,17 @@ describe("result file sink", () => {
 			rootConfig: makeOutputConfig({ outputFile: "/tmp/results.json" }),
 		});
 
-		expect(readSink(volume, "/tmp/results.json")).toBe(
-			JSON.stringify(
-				{
-					numFailedTests: 1,
-					numPassedTests: 4,
-					numPendingTests: 0,
-					numTodoTests: 0,
-					numTotalTests: 4,
-					startTime: 1000,
-					success: false,
-					testResults: [],
-				},
-				null,
-				2,
-			),
-		);
+		expect(JSON.parse(readSink(volume, "/tmp/results.json"))).toStrictEqual({
+			numFailedTests: 1,
+			numPassedTests: 4,
+			numPendingTests: 0,
+			numTodoTests: 0,
+			numTotalTests: 4,
+			startTime: 1000,
+			success: false,
+			testResults: [],
+			timing: RUN_TIMING_BREAKDOWN,
+		});
 	});
 });
 

@@ -13,7 +13,7 @@ export type { ExecuteResult } from "./executor/executor-types.ts";
 export type { ProjectInput, RunProjectsResult } from "./executor/executor.ts";
 export { formatFailure } from "./formatters/failure/failure.ts";
 export { formatResult } from "./formatters/formatter.ts";
-export { formatJson } from "./formatters/json.ts";
+export { formatJson, type FormatJsonOptions } from "./formatters/json.ts";
 // oxlint-disable-next-line oxc/no-barrel-file -- the ./api export re-exports its public API
 export * from "./index.ts";
 export type { InstrumentUniverse } from "./instrument/instrument-universe.ts";
@@ -29,3 +29,4 @@ export type { JestArgv, JestArgvInput } from "./runner-payload/jest-argv.ts";
 export { createStyles, type Styles } from "./terminal/palette.ts";
 export { runTypecheckAsync } from "./typecheck/runner.ts";
 export type { TypecheckOptions } from "./typecheck/runner.ts";
+export type { TimingBreakdown, TimingResult } from "./types/timing-types.ts";

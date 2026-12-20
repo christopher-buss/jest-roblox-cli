@@ -69,11 +69,13 @@ async function writeAsync({
 		givenMergedResult ?? typecheckResult ?? runtime?.result ?? makeJestResult();
 
 	await writeRunSinksAsync({
+		coverageMs: 30,
 		fileSystem,
 		mergedResult,
 		projectResults,
 		runtime,
 		settings,
+		stagingMs: 20,
 		typecheckUnits,
 	});
 
@@ -95,6 +97,66 @@ describe(writeRunSinksAsync, () => {
 			numFailedTests: 1,
 			numPassedTests: 3,
 			success: false,
+		});
+	});
+
+	it("should write the run timing, with pre-dispatch phases, to the result file", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { volume } = await writeAsync({
+			settings: makeSettings({ outputFile: "/workspace/all.json" }),
+		});
+
+		expect(JSON.parse(readSink(volume, "/workspace/all.json"))).toHaveProperty("timing", {
+			cliMs: 50,
+			coverageMs: 30,
+			environmentMs: 50,
+			stagingMs: 20,
+			startTime: 1000,
+			testsMs: 50,
+			totalMs: 250,
+			uploadMs: 50,
+		});
+	});
+
+	it("should omit timing from the result file of a run with no runtime job", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { volume } = await writeAsync({
+			projectResults: [],
+			settings: makeSettings({ outputFile: "/workspace/all.json" }),
+			typecheckResult: makeJestResult(),
+		});
+
+		expect(JSON.parse(readSink(volume, "/workspace/all.json"))).not.toHaveProperty("timing");
+	});
+
+	it("should write each pair's own timing to its result file", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { volume } = await writeAsync({
+			projectResults: [makeProject()],
+			settings: makeSettings({ perUnitOutputFile: true }),
+		});
+
+		expect(
+			JSON.parse(
+				readSink(
+					volume,
+					path.join(OUTPUT_DIRECTORY, "@halcyon-foo--client.jest-output.log"),
+				),
+			),
+		).toHaveProperty("timing", {
+			cliMs: 50,
+			environmentMs: 50,
+			startTime: 1000,
+			testsMs: 50,
+			totalMs: 200,
+			uploadMs: 50,
 		});
 	});
 

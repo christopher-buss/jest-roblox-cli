@@ -1,10 +1,9 @@
 import { formatDuration, type Styles } from "../terminal/palette.ts";
 import type { JestResult, TestFileResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import { buildDurationBreakdown } from "./duration-breakdown.ts";
-import { sumFileHostMs } from "./work-item.ts";
+import { measureRunPhases } from "./duration-breakdown.ts";
 
-export interface HostDurationOptions {
+export interface DurationLineOptions {
 	result: JestResult;
 	styles: Styles;
 	timing: TimingResult;
@@ -14,23 +13,8 @@ export function hostDisplayMs(entry: { hostMs?: number | undefined }): number | 
 	return entry.hostMs === undefined ? undefined : Math.round(entry.hostMs);
 }
 
-export function formatHostDurationLine({
-	result,
-	styles,
-	timing,
-}: HostDurationOptions): string | undefined {
-	const hostMs = sumFileHostMs(result.testResults);
-	if (hostMs === undefined) {
-		return undefined;
-	}
-
-	const parts = buildDurationBreakdown(
-		{ ...timing, filesMs: hostMs },
-		{
-			residual: "startup",
-			work: "files",
-		},
-	);
+export function formatDurationLine({ result, styles, timing }: DurationLineOptions): string {
+	const parts = measureRunPhases(timing, result).map(({ label, ms }) => `${label} ${ms}ms`);
 	const breakdown = styles.dim(`(${parts.join(", ")})`);
 	return `${styles.dim("   Duration")}  ${timing.totalMs}ms ${breakdown}`;
 }

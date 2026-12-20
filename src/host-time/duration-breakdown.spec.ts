@@ -1,7 +1,10 @@
+import { fromAny } from "@total-typescript/shoehorn";
+
 import { describe, it } from "vitest";
 
+import type { JestResult, TestFileResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import { buildDurationBreakdown } from "./duration-breakdown.ts";
+import { measureRunPhases, measureTimingBreakdown } from "./duration-breakdown.ts";
 
 const TIMING = {
 	coverageMs: 30,
@@ -14,7 +17,25 @@ const TIMING = {
 	uploadMs: 40,
 } satisfies TimingResult;
 
-describe(buildDurationBreakdown, () => {
+const TESTS_WINDOW = [undefined];
+const FILES_WINDOW = [75];
+
+function makeResult(hostTimes: Array<number | undefined>): JestResult {
+	return fromAny({
+		testResults: hostTimes.map((hostMs) => fromAny<TestFileResult, unknown>({ hostMs })),
+	});
+}
+
+function renderDurationParts(
+	timing: TimingResult,
+	hostTimes: Array<number | undefined>,
+): Array<string> {
+	return measureRunPhases(timing, makeResult(hostTimes)).map(
+		({ label, ms }) => `${label} ${ms}ms`,
+	);
+}
+
+describe(measureRunPhases, () => {
 	it("should account for queued work and share a capped execution window proportionally", ({
 		expect,
 	}) => {
@@ -30,9 +51,9 @@ describe(buildDurationBreakdown, () => {
 			slots: 2,
 		};
 
-		expect(buildDurationBreakdown(timing, { residual: "wait", work: "tests" })).toStrictEqual([
+		expect(renderDurationParts(timing, TESTS_WINDOW)).toStrictEqual([
 			"upload 40ms",
-			"wait 0ms",
+			"environment 0ms",
 			"setup 156ms",
 			"tests 344ms",
 			"cli 120ms",
@@ -48,13 +69,13 @@ describe(buildDurationBreakdown, () => {
 	])("should account for three items across $slots slots", ({ expected, slots }, { expect }) => {
 		expect.assertions(1);
 
-		const parts = buildDurationBreakdown(
+		const parts = renderDurationParts(
 			{
 				...TIMING,
 				items: [{ setupMs: 75, testsMs: 25 }, { testsMs: 100 }, { testsMs: 100 }],
 				slots,
 			},
-			{ residual: "environment", work: "tests" },
+			TESTS_WINDOW,
 		);
 
 		expect(parts.slice(1, 4)).toStrictEqual(expected);
@@ -63,7 +84,7 @@ describe(buildDurationBreakdown, () => {
 	it("should reconcile uneven fractional phases to whole milliseconds", ({ expect }) => {
 		expect.assertions(1);
 		expect(
-			buildDurationBreakdown(
+			renderDurationParts(
 				{
 					...TIMING,
 					coverageMs: 29.75,
@@ -76,7 +97,7 @@ describe(buildDurationBreakdown, () => {
 					stagingMs: 10.3,
 					uploadMs: 40.1,
 				},
-				{ residual: "environment", work: "tests" },
+				TESTS_WINDOW,
 			),
 		).toStrictEqual([
 			"upload 40ms",
@@ -92,27 +113,26 @@ describe(buildDurationBreakdown, () => {
 	it("should print zero work when the items have no measured time", ({ expect }) => {
 		expect.assertions(1);
 		expect(
-			buildDurationBreakdown(
+			renderDurationParts(
 				{ ...TIMING, items: [{ testsMs: 0 }, { testsMs: 0 }], slots: 2 },
-				{ residual: "wait", work: "tests" },
+				TESTS_WINDOW,
 			).slice(1, 3),
-		).toStrictEqual(["wait 500ms", "tests 0ms"]);
+		).toStrictEqual(["environment 500ms", "tests 0ms"]);
 	});
 
 	it("should count setup for parallel files without a host measurement", ({ expect }) => {
 		expect.assertions(1);
 
-		const parts = buildDurationBreakdown(
+		const parts = renderDurationParts(
 			{
 				...TIMING,
-				filesMs: 75,
 				items: [
 					{ filesMs: 75, setupMs: 25, testsMs: 1 },
 					{ setupMs: 10, testsMs: 900 },
 				],
 				slots: 2,
 			},
-			{ residual: "startup", work: "files" },
+			FILES_WINDOW,
 		);
 
 		expect(parts.slice(1, 4)).toStrictEqual(["startup 400ms", "setup 32ms", "files 68ms"]);
@@ -124,42 +144,42 @@ describe(buildDurationBreakdown, () => {
 			expected: ["startup 147ms", "setup 28ms", "files 325ms", "cli 200ms"],
 			scenario: "room for the measured span and setup",
 			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
-			work: "files" as const,
+			window: FILES_WINDOW,
 		},
 		{
 			executionMs: 330,
 			expected: ["startup 0ms", "setup 5ms", "files 325ms", "cli 370ms"],
 			scenario: "limited room for setup",
 			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
-			work: "files" as const,
+			window: FILES_WINDOW,
 		},
 		{
 			executionMs: 300,
 			expected: ["startup 0ms", "files 300ms", "cli 400ms"],
 			scenario: "file work longer than execution",
 			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
-			work: "files" as const,
+			window: FILES_WINDOW,
 		},
 		{
 			executionMs: 500,
 			expected: ["startup 297ms", "setup 28ms", "files 175ms", "cli 200ms"],
 			scenario: "missing intervals",
 			thirdItemIntervals: undefined,
-			work: "files" as const,
+			window: FILES_WINDOW,
 		},
 		{
 			executionMs: 500,
-			expected: ["startup 471ms", "setup 28ms", "tests 1ms", "cli 200ms"],
+			expected: ["environment 471ms", "setup 28ms", "tests 1ms", "cli 200ms"],
 			scenario: "test work",
 			thirdItemIntervals: [{ endMs: 350, startMs: 250 }],
-			work: "tests" as const,
+			window: TESTS_WINDOW,
 		},
 	])(
 		"should reconcile parallel file intervals with $scenario",
-		({ executionMs, expected, thirdItemIntervals, work }, { expect }) => {
+		({ executionMs, expected, thirdItemIntervals, window }, { expect }) => {
 			expect.assertions(1);
 
-			const parts = buildDurationBreakdown(
+			const parts = renderDurationParts(
 				{
 					executionMs,
 					items: [
@@ -187,7 +207,7 @@ describe(buildDurationBreakdown, () => {
 					testsMs: 3,
 					totalMs: 700,
 				},
-				{ residual: "startup", work },
+				window,
 			);
 
 			expect(parts).toStrictEqual(expected);
@@ -208,29 +228,18 @@ describe(buildDurationBreakdown, () => {
 				setupMs: 40,
 				testsMs: 10,
 			};
-			const parts = buildDurationBreakdown(
+			const parts = renderDurationParts(
 				{
 					...TIMING,
-					filesMs: 75,
 					items: [item, item].slice(0, itemCount),
 					slots,
 				},
-				{ residual: "startup", work: "files" },
+				FILES_WINDOW,
 			);
 
 			expect(parts.slice(1, 4)).toStrictEqual(["startup 405ms", "setup 20ms", "files 75ms"]);
 		},
 	);
-
-	it("should report zero file work when a serial sample has no host measurement", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const parts = buildDurationBreakdown(TIMING, { residual: "startup", work: "files" });
-
-		expect(parts.slice(1, 4)).toStrictEqual(["startup 480ms", "setup 20ms", "files 0ms"]);
-	});
 
 	it.for([
 		{ items: [{ setupMs: 40, testsMs: 200 }], slots: 3 },
@@ -240,18 +249,83 @@ describe(buildDurationBreakdown, () => {
 		expect.assertions(1);
 
 		expect(
-			buildDurationBreakdown(
-				{ ...TIMING, items, slots, testsMs: 100 },
-				{ residual: "wait", work: "tests" },
-			),
+			renderDurationParts({ ...TIMING, items, slots, testsMs: 100 }, TESTS_WINDOW),
 		).toStrictEqual([
 			"upload 40ms",
-			"wait 380ms",
+			"environment 380ms",
 			"setup 20ms",
 			"tests 100ms",
 			"cli 120ms",
 			"staging 10ms",
 			"coverage 30ms",
 		]);
+	});
+});
+
+describe(measureTimingBreakdown, () => {
+	it("should report the environment and tests phases in console order without host time", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const breakdown = measureTimingBreakdown(TIMING, makeResult([undefined]));
+
+		expect(breakdown).toStrictEqual({
+			cliMs: 120,
+			coverageMs: 30,
+			environmentMs: 180,
+			setupMs: 20,
+			stagingMs: 10,
+			startTime: 0,
+			testsMs: 300,
+			totalMs: 700,
+			uploadMs: 40,
+		});
+		expect(Object.keys(breakdown)).toStrictEqual([
+			"startTime",
+			"totalMs",
+			"uploadMs",
+			"environmentMs",
+			"setupMs",
+			"testsMs",
+			"cliMs",
+			"stagingMs",
+			"coverageMs",
+		]);
+	});
+
+	it("should report the startup and files phases when files carry host time", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(measureTimingBreakdown(TIMING, makeResult([100.4, 200.3, undefined]))).toStrictEqual(
+			{
+				cliMs: 120,
+				coverageMs: 30,
+				filesMs: 301,
+				setupMs: 20,
+				stagingMs: 10,
+				startTime: 0,
+				startupMs: 179,
+				totalMs: 700,
+				uploadMs: 40,
+			},
+		);
+	});
+
+	it("should omit the phases the console line omits", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			measureTimingBreakdown(
+				{ executionMs: 500, startTime: 9, testsMs: 450, totalMs: 600 },
+				makeResult([]),
+			),
+		).toStrictEqual({
+			cliMs: 100,
+			environmentMs: 50,
+			startTime: 9,
+			testsMs: 450,
+			totalMs: 600,
+		});
 	});
 });

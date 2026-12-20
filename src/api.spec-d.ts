@@ -9,6 +9,7 @@ import type {
 	ConfigInput,
 	CoverageManifest,
 	ExecuteResult,
+	FormatJsonOptions,
 	FormattedExecuteResult,
 	FormattedRunProjectsResult,
 	InstrumentedFileRecord,
@@ -22,6 +23,8 @@ import type {
 	TestCaseResult,
 	TestFileResult,
 	TestStatus,
+	TimingBreakdown,
+	TimingResult,
 	TypecheckOptions,
 } from "./api.ts";
 import {
@@ -158,6 +161,14 @@ describe("formatters", () => {
 
 	it("should return strings from formatJson", () => {
 		expectTypeOf(formatJson).returns.toBeString();
+	});
+
+	it("should type the JSON timing breakdown cliMs as always present", () => {
+		expectTypeOf<TimingBreakdown["cliMs"]>().toEqualTypeOf<number>();
+	});
+
+	it("should accept the exported TimingResult in formatJson", () => {
+		expectTypeOf<FormatJsonOptions["timing"]>().toEqualTypeOf<TimingResult | undefined>();
 	});
 });
 

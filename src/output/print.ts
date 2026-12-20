@@ -15,8 +15,8 @@ import type {
 import { createStyles, type Styles } from "../terminal/palette.ts";
 import type { BailSummary } from "../types/bail-summary-types.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
-import type { TimingResult } from "../types/timing-types.ts";
 import { VERSION } from "../version.ts";
+import { addPreDispatchTiming } from "./run-timing.ts";
 
 export interface RunPrintContext extends PreDispatchTiming {
 	affected?: AffectedSummary | undefined;
@@ -92,18 +92,6 @@ function toProjectEntries(projectResults: Array<ProjectResult>): Array<Formatter
 	});
 }
 
-function addPreDispatchTiming(
-	timing: TimingResult,
-	{ coverageMs, stagingMs }: PreDispatchTiming,
-): TimingResult {
-	return {
-		...timing,
-		coverageMs,
-		stagingMs,
-		totalMs: timing.totalMs + coverageMs + stagingMs,
-	};
-}
-
 function formatDefaultOutput(context: RuntimePrintContext): string {
 	const { projectResults, runtime, settings, typecheckResult } = context;
 	return formatMultiProjectResult({
@@ -138,7 +126,10 @@ function formatRuntimeOutput(context: RuntimePrintContext): string {
 	}
 
 	if (formatter.name === "json") {
-		return formatJson(runtime.result, settings.rootDir);
+		return formatJson(runtime.result, {
+			rootDir: settings.rootDir,
+			timing: addPreDispatchTiming(runtime.timing, context),
+		});
 	}
 
 	return formatDefaultOutput(context);

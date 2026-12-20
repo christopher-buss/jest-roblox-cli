@@ -46,3 +46,36 @@ export interface TimingResult {
 	/** Time spent uploading the place. */
 	uploadMs?: number | undefined;
 }
+
+/**
+ * A run's phases as the console `Duration` line prints them, in whole
+ * milliseconds. A phase key is present exactly when the line prints that
+ * phase, and keys follow the line's order.
+ */
+export interface TimingBreakdown {
+	/** Time in the CLI outside every other phase. */
+	cliMs: number;
+	/** Time processing coverage. */
+	coverageMs?: number;
+	/** Time outside the measured tests in the execution window. */
+	environmentMs?: number;
+	/** Time host-measured test files ran; replaces `testsMs`. */
+	filesMs?: number;
+	/** Time Jest spent in setup. */
+	setupMs?: number;
+	/** Time building stubs and the place. */
+	stagingMs?: number;
+	/** When the run started, as epoch milliseconds. */
+	startTime: number;
+	/**
+	 * Time outside the host-measured files in the execution window; replaces
+	 * `environmentMs`.
+	 */
+	startupMs?: number;
+	/** Time Jest spent running the tests. */
+	testsMs?: number;
+	/** Wall time of the whole run. */
+	totalMs: number;
+	/** Time uploading the place. */
+	uploadMs?: number;
+}

@@ -72,11 +72,13 @@ export async function outputRunAsync({
 	}
 
 	await writeRunSinksAsync({
+		coverageMs: result.coverageMs,
 		fileSystem,
 		mergedResult,
 		projectResults,
 		runtime,
 		settings,
+		stagingMs: result.stagingMs,
 		typecheckUnits: result.typecheckUnits ?? [],
 	});
 

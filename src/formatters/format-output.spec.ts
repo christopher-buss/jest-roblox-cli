@@ -98,12 +98,19 @@ describe(formatExecuteOutput, () => {
 		expect(format(makeConfig({ formatters: ["json"], silent: true }))).toBe("");
 	});
 
-	it("should render the JSON formatter as the raw result", ({ expect }) => {
+	it("should render the JSON formatter as the raw result with its timing", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(JSON.parse(format(makeConfig({ formatters: ["json"] })))).toStrictEqual(
-			PASSING_RESULT,
-		);
+		expect(JSON.parse(format(makeConfig({ formatters: ["json"] })))).toStrictEqual({
+			...PASSING_RESULT,
+			timing: {
+				cliMs: 100,
+				environmentMs: 50,
+				startTime: 0,
+				testsMs: 100,
+				totalMs: 250,
+			},
+		});
 	});
 
 	it("should render the agent formatter with resolved hint paths", ({ expect }) => {
