@@ -4,6 +4,7 @@ local _jest_globals = TS.import(script, game:GetService("ReplicatedStorage"), "r
 local describe = _jest_globals.describe
 local expect = _jest_globals.expect
 local it = _jest_globals.it
+local jest = _jest_globals.jest
 local _example = TS.import(script, game:GetService("ReplicatedStorage"), "PkgShared", "example")
 local add = _example.add
 local sign = _example.sign
@@ -18,7 +19,7 @@ it("subtracts at the top level", function()
 	expect(subtract(3, 1)).toBe(2)
 end)
 describe("shared example", function()
-	it("adds two numbers", function()
+	it("adds two numbers", TS.async(function()
 		-- Game-output regression marker. Asserted by the live e2e in
 		-- test/e2e/live/pipeline.spec.ts: native `warn` must land in
 		-- the `--gameOutput` JSON dump (LogService capture path).
@@ -26,7 +27,11 @@ describe("shared example", function()
 		expect(add(2, 3)).toBe(5)
 		-- Fails without the toStrictEqual patch in patches/@rbxts-js/expect.
 		expect("live").toStrictEqual("live")
-	end)
+		-- Fails without the mockResolvedValue patch in patches/@rbxts-js/jest-mock.
+		local resolved, resolve = jest.fn()
+		resolved.mockResolvedValue(1)
+		TS.await(expect(resolve()).resolves.toBe(1))
+	end))
 	-- One `%s` only: jest-roblox fills mixed `%i`/`%s` placeholders out of order.
 	it.each({ "negative", "positive" })("signs a %s number", function(kind)
 		expect(sign(if kind == "negative" then -1 else 1)).toBe(kind)

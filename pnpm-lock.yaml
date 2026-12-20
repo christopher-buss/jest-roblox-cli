@@ -188,7 +188,8 @@ patchedDependencies:
   '@jsonjoy.com/fs-fsa-to-node@4.80.1': 2af8aeaa183d3679e6f730ffbd760d674848eac50593fe72b42f2db96c3c7355
   '@jsonjoy.com/fs-node-utils@4.80.1': 039acb0661142a5d4992709e33a1629dd1a5163ca2e3735d5e3ecdd7c8a59d77
   '@jsonjoy.com/fs-node@4.80.1': e69d1176291110308150d787ce76f5ecee1f1a3bd58aaa7f550e7164defe21e6
-  '@rbxts-js/expect@3.21.0-ts.2': 5d797b61e7d8177fab367bf78438ec9ed63eea263d4a5165bab62f8d06c3c780
+  '@rbxts-js/expect@3.21.0-ts.2': d106a3dcbd95e9de786b7c71540a85acfd804415645f9b7e9fde6c527fc0efa2
+  '@rbxts-js/jest-mock@3.21.0-ts.2': 3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89
   '@stryker-mutator/core@10.1.1': 3cc89061f09ad2e62fbe1d6d05aa5d80d22517bb4e90423407a53390e5b8afb8
   '@stryker-mutator/typescript-checker@10.1.1': 8797e65b42814b503cf0c5ecc7c54358991999142436ed7d4d0055dd06c9b792
   '@stryker-mutator/vitest-runner@10.1.1': df9541bea8780f7c18bda5a216222950a28d1639cf4cde3f9e504ce8a3adb960
@@ -8045,7 +8046,7 @@ snapshots:
 
   '@rbxts-js/es7-types@1.2.5-ts.1': {}
 
-  '@rbxts-js/expect@3.21.0-ts.2(patch_hash=5d797b61e7d8177fab367bf78438ec9ed63eea263d4a5165bab62f8d06c3c780)':
+  '@rbxts-js/expect@3.21.0-ts.2(patch_hash=d106a3dcbd95e9de786b7c71540a85acfd804415645f9b7e9fde6c527fc0efa2)':
     dependencies:
       '@rbxts-js/jest-get-type': 3.21.0-ts.2
       '@rbxts-js/jest-matcher-utils': 3.21.0-ts.2
@@ -8063,7 +8064,7 @@ snapshots:
   '@rbxts-js/jest-circus@3.21.0-ts.2':
     dependencies:
       '@rbxts-js/chalk-lua': 0.3.2-ts.1
-      '@rbxts-js/expect': 3.21.0-ts.2(patch_hash=5d797b61e7d8177fab367bf78438ec9ed63eea263d4a5165bab62f8d06c3c780)
+      '@rbxts-js/expect': 3.21.0-ts.2(patch_hash=d106a3dcbd95e9de786b7c71540a85acfd804415645f9b7e9fde6c527fc0efa2)
       '@rbxts-js/jest-each': 3.21.0-ts.2
       '@rbxts-js/jest-environment': 3.21.0-ts.2
       '@rbxts-js/jest-matcher-utils': 3.21.0-ts.2
@@ -8099,7 +8100,7 @@ snapshots:
       '@rbxts-js/chalk-lua': 0.3.2-ts.1
       '@rbxts-js/jest-each': 3.21.0-ts.2
       '@rbxts-js/jest-message-util': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/jest-types': 3.21.0-ts.2
       '@rbxts-js/jest-util': 3.21.0-ts.2
       '@rbxts-js/luau-polyfill': 1.2.5-ts.1
@@ -8148,21 +8149,21 @@ snapshots:
     dependencies:
       '@rbxts-js/jest-environment': 3.21.0-ts.2
       '@rbxts-js/jest-fake-timers': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/jest-types': 3.21.0-ts.2
       '@rbxts-js/roblox-lua-promise': 3.5.2-ts.1
 
   '@rbxts-js/jest-environment@3.21.0-ts.2':
     dependencies:
       '@rbxts-js/jest-fake-timers': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/jest-mock-genv': 3.21.0-ts.2
       '@rbxts-js/jest-types': 3.21.0-ts.2
 
   '@rbxts-js/jest-fake-timers@3.21.0-ts.2':
     dependencies:
       '@rbxts-js/jest-get-type': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/luau-polyfill': 1.2.5-ts.1
 
   '@rbxts-js/jest-get-type@3.21.0-ts.2':
@@ -8172,7 +8173,7 @@ snapshots:
 
   '@rbxts-js/jest-globals@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/expect': 3.21.0-ts.2(patch_hash=5d797b61e7d8177fab367bf78438ec9ed63eea263d4a5165bab62f8d06c3c780)
+      '@rbxts-js/expect': 3.21.0-ts.2(patch_hash=d106a3dcbd95e9de786b7c71540a85acfd804415645f9b7e9fde6c527fc0efa2)
       '@rbxts-js/jest-environment': 3.21.0-ts.2
       '@rbxts-js/jest-types': 3.21.0-ts.2
       '@rbxts-js/luau-polyfill': 1.2.5-ts.1
@@ -8202,7 +8203,7 @@ snapshots:
       '@rbxts-js/jest-types': 3.21.0-ts.2
       '@rbxts-js/luau-polyfill': 1.2.5-ts.1
 
-  '@rbxts-js/jest-mock@3.21.0-ts.2':
+  '@rbxts-js/jest-mock@3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)':
     dependencies:
       '@rbxts-js/jest-mock-genv': 3.21.0-ts.2
       '@rbxts-js/jest-mock-rbx': 3.21.0-ts.2
@@ -8215,7 +8216,7 @@ snapshots:
       '@rbxts-js/chalk-lua': 0.3.2-ts.1
       '@rbxts-js/jest-console': 3.21.0-ts.2
       '@rbxts-js/jest-message-util': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/jest-test-result': 3.21.0-ts.2
       '@rbxts-js/jest-types': 3.21.0-ts.2
       '@rbxts-js/jest-util': 3.21.0-ts.2
@@ -8242,9 +8243,9 @@ snapshots:
 
   '@rbxts-js/jest-runtime@3.21.0-ts.2':
     dependencies:
-      '@rbxts-js/expect': 3.21.0-ts.2(patch_hash=5d797b61e7d8177fab367bf78438ec9ed63eea263d4a5165bab62f8d06c3c780)
+      '@rbxts-js/expect': 3.21.0-ts.2(patch_hash=d106a3dcbd95e9de786b7c71540a85acfd804415645f9b7e9fde6c527fc0efa2)
       '@rbxts-js/jest-fake-timers': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/jest-mock-genv': 3.21.0-ts.2
       '@rbxts-js/jest-snapshot': 3.21.0-ts.2
       '@rbxts-js/jest-types': 3.21.0-ts.2
@@ -8344,7 +8345,7 @@ snapshots:
   '@rbxts-js/roblox-shared@3.21.0-ts.2':
     dependencies:
       '@rbxts-js/jest-get-type': 3.21.0-ts.2
-      '@rbxts-js/jest-mock': 3.21.0-ts.2
+      '@rbxts-js/jest-mock': 3.21.0-ts.2(patch_hash=3b2672584d61da8e424111454627c16bf0b91703190b027ce3b5f67a52860a89)
       '@rbxts-js/luau-polyfill': 1.2.5-ts.1
 
   '@rbxts-js/safe-flags@17.3.14-ts.1': {}
