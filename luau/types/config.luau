@@ -167,8 +167,8 @@ export type TypecheckConfig = {
 	.resetModules boolean? -- Reset the module registry before each test. Default `false`.
 	.restoreMocks boolean? -- Restore `spyOn` mocks before each test. Default `false`.
 	.root string? -- Base path for this project's `include`, `exclude`, and `outDir`.
-	.setupFiles ({ string } | ((below: { string }) -> { string }))? -- Scripts run before the test framework is installed.
-	.setupFilesAfterEnv ({ string } | ((below: { string }) -> { string }))? -- Scripts run after the framework is installed, before each test file.
+	.setupFiles ({ string } | ((below: { string }) -> { string }))? -- Modules run before the test framework is installed: package specifiers such as `@scope/pkg/setup`, or paths relative to `rootDir` such as `./test/setup.ts`.
+	.setupFilesAfterEnv ({ string } | ((below: { string }) -> { string }))? -- Modules run after the framework is installed, before each test file. Takes the same entries as `setupFiles`.
 	.slowTestThreshold number? -- Seconds after which a single test is reported as slow. Default `5`.
 	.snapshotFormat SnapshotFormatOptions? -- Pretty-format options controlling how snapshots are serialized.
 	.snapshotSerializers ({ string } | ((below: { string }) -> { string }))? -- DataModel paths to custom snapshot serializer modules.
@@ -265,8 +265,8 @@ export type InlineProjectConfig = {
 	.roots ({ string } | ((below: { string }) -> { string }))? -- Root directories Jest scans for tests and modules.
 	.runInBand boolean? -- Run all tests serially in the current process instead of in workers.
 	.selectProjects ({ string } | ((below: { string }) -> { string }))? -- Run only the projects whose `displayName` is listed.
-	.setupFiles ({ string } | ((below: { string }) -> { string }))? -- Scripts run before the test framework is installed.
-	.setupFilesAfterEnv ({ string } | ((below: { string }) -> { string }))? -- Scripts run after the framework is installed, before each test file.
+	.setupFiles ({ string } | ((below: { string }) -> { string }))? -- Modules run before the test framework is installed: package specifiers such as `@scope/pkg/setup`, or paths relative to `rootDir` such as `./test/setup.ts`.
+	.setupFilesAfterEnv ({ string } | ((below: { string }) -> { string }))? -- Modules run after the framework is installed, before each test file. Takes the same entries as `setupFiles`.
 	.showConfig boolean? -- Print the resolved config and exit without running tests.
 	.silent boolean? -- Suppress test `print`/console output. Default `false`.
 	.slowTestThreshold number? -- Seconds after which a single test is reported as slow. Default `5`.

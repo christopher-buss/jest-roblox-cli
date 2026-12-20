@@ -285,7 +285,7 @@ const Jest = {
 	end,
 }
 
-const livePatches = { setupTiming = 0, snapshot = 0 }
+const livePatches = { packageRuntime = 0, setupTiming = 0, snapshot = 0 }
 local requireFails = false
 
 const stubs = {
@@ -326,6 +326,17 @@ const stubs = {
 		findCircusModule = function(circusPackage, name: string)
 			const circus = circusPackage:FindFirstChild("circus")
 			return if circus then circus:FindFirstChild(name) else nil
+		end,
+	},
+	["./package-runtime"] = {
+		patch = function()
+			livePatches.packageRuntime += 1
+			return {}
+		end,
+		unpatch = function(state)
+			if state ~= nil then
+				livePatches.packageRuntime -= 1
+			end
 		end,
 	},
 	["./phase-timing"] = {
@@ -429,6 +440,7 @@ const Runner = __MODULE__
 const function reset()
 	check(activeScheduling == 0, "finished, failed, or abandoned run retained scheduling")
 	check(livePatches.setupTiming == 0, "a run left setup timing patched")
+	check(livePatches.packageRuntime == 0, "a run left the package runtime patched")
 	check(livePatches.snapshot == 0, "a run left the snapshot mock patched")
 	requireFails = false
 	jestFails = {}
@@ -852,6 +864,7 @@ const function testFailedRunsUnpatch()
 	jestFails.alpha = true
 	Runner.runProjects({}, { configFor("alpha") })
 	check(livePatches.setupTiming == 0, "T10: a Jest rejection unpatches setup timing")
+	check(livePatches.packageRuntime == 0, "T10: a Jest rejection unpatches the package runtime")
 
 	reset()
 	requireFails = true

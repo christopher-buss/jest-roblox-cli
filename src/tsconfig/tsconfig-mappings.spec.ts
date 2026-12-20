@@ -13,6 +13,7 @@ import {
 	replacePrefix,
 	resolveAllTsconfigMappings,
 	resolveTsconfigDirectories,
+	toOutputStems,
 } from "./tsconfig-mappings.ts";
 
 const collator = new Intl.Collator("en");
@@ -494,5 +495,61 @@ describe(replacePrefix, () => {
 		expect(
 			replacePrefix({ filePath: "./src/server/foo.luau", from: ".", to: "out-test" }),
 		).toBe("out-test/src/server/foo.luau");
+	});
+});
+
+describe(toOutputStems, () => {
+	const root = path.resolve("/project");
+
+	it("should map a source under each owning rootDir to its outDir", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			toOutputStems({
+				mappings: [
+					{ outDir: "out", rootDir: "src" },
+					{ outDir: "out-test", rootDir: "." },
+					{ outDir: "out-other", rootDir: "other" },
+				],
+				projectRoot: root,
+				sourceFile: "./src/setup/index.ts",
+			}),
+		).toStrictEqual(["out/setup/init", "out-test/src/setup/init"]);
+	});
+
+	it("should map a source whose stem names the rootDir itself", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			toOutputStems({
+				mappings: [{ outDir: "out", rootDir: "src" }],
+				projectRoot: root,
+				sourceFile: path.join(root, "src.ts"),
+			}),
+		).toStrictEqual(["out"]);
+	});
+
+	it("should keep a mapping whose outDir equals its rootDir", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			toOutputStems({
+				mappings: [{ outDir: "src", rootDir: "src" }],
+				projectRoot: root,
+				sourceFile: "./src/setup.ts",
+			}),
+		).toStrictEqual(["src/setup"]);
+	});
+
+	it("should skip a rootDir of dot for a source outside the project root", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			toOutputStems({
+				mappings: [{ outDir: "out", rootDir: "." }],
+				projectRoot: root,
+				sourceFile: "../shared/setup.ts",
+			}),
+		).toStrictEqual([]);
 	});
 });

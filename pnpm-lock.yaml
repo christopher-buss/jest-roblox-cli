@@ -233,6 +233,9 @@ importers:
       picomatch:
         specifier: 4.0.7
         version: 4.0.7
+      resolve-pkg-maps:
+        specifier: 1.0.0
+        version: 1.0.0
       std-env:
         specifier: 4.1.0
         version: 4.1.0

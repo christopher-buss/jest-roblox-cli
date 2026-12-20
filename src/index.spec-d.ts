@@ -13,6 +13,7 @@ import {
 	defineProject,
 	type GapTally,
 	type GeneratedFileOwnership,
+	mergeConfig,
 	type NativeFileOwnership,
 	type OwnershipIssue,
 	type ResolvedConfig,
@@ -72,6 +73,14 @@ describe("package root entry types", () => {
 
 	it("should expose defineProject for per-project config files", () => {
 		expectTypeOf(defineProject).toBeFunction();
+	});
+
+	it("should type a merged config as a config input", () => {
+		const base = { test: {} } satisfies ConfigInput;
+
+		expectTypeOf(
+			defineConfig(mergeConfig(base, { test: { projects: ["packages/shared"] } })),
+		).toEqualTypeOf<ConfigInput>();
 	});
 
 	it("should keep the config key table private", () => {

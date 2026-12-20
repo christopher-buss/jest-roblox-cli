@@ -405,6 +405,12 @@ const stubs = {
 			emit("reset", WARNING)
 		end,
 	},
+	["../package-runtime"] = {
+		patch = function()
+			return nil
+		end,
+		unpatch = function() end,
+	},
 	["../phase-timing"] = {
 		build = function()
 			return nil

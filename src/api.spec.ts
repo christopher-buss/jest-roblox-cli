@@ -29,6 +29,7 @@ describe("api entry point", () => {
 				"formatJson",
 				"formatResult",
 				"hashFile",
+				"mergeConfig",
 				"loadConfig",
 				"normalizeRawCoverage",
 				"parseCoverageEnvelope",

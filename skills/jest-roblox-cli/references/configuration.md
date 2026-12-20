@@ -82,8 +82,8 @@ a project. A field marked "project only" is valid only inside a project.
 | `roots`                  | Folders Jest scans for tests and modules (root only)                           | -                                    |
 | `runInBand`              | Run all tests one after another in one process (root only)                     | -                                    |
 | `selectProjects`         | Run only the projects with these `displayName`s (root only)                    | -                                    |
-| `setupFiles`             | DataModel paths to scripts that run before the test framework                  | -                                    |
-| `setupFilesAfterEnv`     | DataModel paths to scripts that run after the framework, before each test file | -                                    |
+| `setupFiles`             | Package specifiers or relative paths of modules run before the test framework  | -                                    |
+| `setupFilesAfterEnv`     | Like `setupFiles`, but run after the framework, before each test file          | -                                    |
 | `showConfig`             | Print the config and exit (root only)                                          | -                                    |
 | `silent`                 | Hide `print` and console output from tests (root only)                         | `false`                              |
 | `slowTestThreshold`      | Seconds after which a test is reported as slow                                 | `5`                                  |

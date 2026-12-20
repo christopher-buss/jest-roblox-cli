@@ -18,6 +18,7 @@ describe("package root entry", () => {
 				"defineConfig",
 				"defineProject",
 				"hashFile",
+				"mergeConfig",
 				"parseVersionedManifest",
 				"readBuildManifest",
 				"readCoverageManifest",

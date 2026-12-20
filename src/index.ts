@@ -25,6 +25,7 @@ export type {
 	FormatterName,
 	GitHubActionsFormatterOptions,
 } from "./config/formatter-selection.ts";
+export { mergeConfig } from "./config/merge-config.ts";
 export type { CliOptions, ResolvedConfig } from "./config/resolved-config.ts";
 // oxlint-disable-next-line oxc/no-barrel-file -- the package root export re-exports its public API
 export * from "./coverage-data/artifacts.ts";

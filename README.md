@@ -207,10 +207,30 @@ it and replaces it; use one to remove an item. A `jest.config.luau` file can
 hold a function value too, at any table key but not inside an array. A config
 file exports one config, not an array of them.
 
+To merge configs inside one file, use `mergeConfig(defaults, overrides)`. It
+merges the way `mergeConfig` from `vitest/config` does.
+
+```typescript
+import { defineConfig, mergeConfig } from "@isentinel/jest-roblox";
+
+import base from "../../jest.shared.ts";
+
+export default defineConfig(
+	mergeConfig(base, {
+		test: {
+			projects: ["packages/shared"],
+		},
+	}),
+);
+```
+
 Root fields control the run: `backend`, `placeFile`, `timeout`, `formatters`.
 Jest fields go under `test`: `testMatch`, `setupFiles`, `collectCoverage`. Each
 field has a doc comment that your editor shows. For the list of fields, see
 [configuration](skills/jest-roblox-cli/references/configuration.md).
+
+jest-roblox runs the compiled Luau module of each `setupFiles` and
+`setupFilesAfterEnv` entry, so your Rojo project must hold that module.
 
 A project in `projects` can be a path or an object made with `defineProject`. A
 path is relative to `rootDir` (the package folder in workspace mode) and names a

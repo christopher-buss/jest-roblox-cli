@@ -1,14 +1,12 @@
 import * as path from "node:path";
 
-import { toInstanceStem } from "../discovery/instance-path.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import {
 	createTsconfigMappingCache,
-	replacePrefix,
 	resolveAllTsconfigMappings,
+	toOutputStems,
 } from "../tsconfig/tsconfig-mappings.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 
 export interface LuauOutputResolverOptions {
 	fileSystem: FileSystem;
@@ -31,25 +29,21 @@ export function createLuauOutputResolver({
 			return;
 		}
 
-		const stem = toInstanceStem(
-			normalizeWindowsPath(path.relative(packageDirectory, sourceFile)),
-		);
 		const mappings = resolveAllTsconfigMappings({
 			cache,
 			fileSystem,
 			projectRoot: packageDirectory,
 			tsconfigReader,
 		});
-		const outputs = mappings
-			.map((mapping) => {
-				return replacePrefix({ filePath: stem, from: mapping.rootDir, to: mapping.outDir });
-			})
-			.filter((output) => output !== stem)
-			.flatMap((output) => {
-				return LUAU_EXTENSIONS.map((extension) => {
-					return path.join(packageDirectory, output + extension);
-				});
+		const outputs = toOutputStems({
+			mappings,
+			projectRoot: packageDirectory,
+			sourceFile,
+		}).flatMap((output) => {
+			return LUAU_EXTENSIONS.map((extension) => {
+				return path.join(packageDirectory, output + extension);
 			});
+		});
 		return outputs.find((output) => fileSystem.existsSync(output));
 	};
 }

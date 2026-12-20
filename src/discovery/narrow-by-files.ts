@@ -1,6 +1,6 @@
 import type { ResolvedConfig } from "../config/resolved-config.ts";
+import { toInstanceStem } from "../tsconfig/tsconfig-mappings.ts";
 import type { InstancePathResolver } from "./instance-path.ts";
-import { toInstanceStem } from "./instance-path.ts";
 
 const REGEX_METACHARACTERS = /[.*+?^${}()|[\]\\]/g;
 

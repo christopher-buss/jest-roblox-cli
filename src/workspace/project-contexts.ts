@@ -103,6 +103,7 @@ async function resolvePackageProjectsAsync(
 	resolveAllSetupFilePaths({
 		configs: projects.map((project) => project.config),
 		createSetupResolver: readers.createSetupResolver,
+		readers: { fileSystem: readers.fileSystem, tsconfigReader: readers.tsconfigReader },
 		sourceOf: () => source,
 	});
 	return projects;

@@ -129,9 +129,16 @@ export interface SharedTestConfig {
 	resetModules?: boolean;
 	/** Restore `spyOn` mocks before each test. Default `false`. */
 	restoreMocks?: boolean;
-	/** Scripts run before the test framework is installed. */
+	/**
+	 * Modules run before the test framework is installed: package specifiers
+	 * such as `@scope/pkg/setup`, or paths relative to `rootDir` such as
+	 * `./test/setup.ts`.
+	 */
 	setupFiles?: Array<string>;
-	/** Scripts run after the framework is installed, before each test file. */
+	/**
+	 * Modules run after the framework is installed, before each test file.
+	 * Takes the same entries as `setupFiles`.
+	 */
 	setupFilesAfterEnv?: Array<string>;
 	/** Seconds after which a single test is reported as slow. Default `5`. */
 	slowTestThreshold?: number;

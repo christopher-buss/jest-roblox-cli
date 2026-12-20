@@ -1,7 +1,7 @@
 import { getTsconfig } from "get-tsconfig";
 import * as path from "node:path";
 
-import { isTsSource } from "../utils/extensions.ts";
+import { isTsSource, stripTsExtension } from "../utils/extensions.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 
@@ -19,6 +19,7 @@ interface TsconfigCompilerOptions {
 	rootDirs?: Array<string>;
 }
 
+const INDEX_STEM = /(^|\/)index(\.[^/]*)?$/;
 const TSCONFIG_FILENAME = /^tsconfig.*\.json$/i;
 
 /** How a tsconfig is located and parsed. */
@@ -48,6 +49,12 @@ export interface FindMappingOptions {
 	readonly key?: "outDir" | "rootDir";
 	readonly filePath: string;
 	readonly mappings: ReadonlyArray<TsconfigMapping>;
+}
+
+export interface SourceOutputOptions {
+	readonly mappings: ReadonlyArray<TsconfigMapping>;
+	readonly projectRoot: string;
+	readonly sourceFile: string;
 }
 
 export interface ReplacePrefixOptions {
@@ -163,6 +170,26 @@ export function replacePrefix({ filePath, from, to }: ReplacePrefixOptions): str
 	return filePath;
 }
 
+export function toInstanceStem(filePath: string): string {
+	const stripped = stripTsExtension(filePath);
+	return isTsSource(filePath) ? stripped.replace(INDEX_STEM, "$1init$2") : stripped;
+}
+
+export function toOutputStems({
+	mappings,
+	projectRoot,
+	sourceFile,
+}: SourceOutputOptions): Array<string> {
+	const stem = toInstanceStem(
+		normalizeWindowsPath(path.relative(projectRoot, path.resolve(projectRoot, sourceFile))),
+	);
+	return mappings
+		.filter((mapping) => isUnder(stem, mapping.rootDir))
+		.map((mapping) => {
+			return replacePrefix({ filePath: stem, from: mapping.rootDir, to: mapping.outDir });
+		});
+}
+
 function normalizeDirectoryPath(directory: string): string {
 	return normalizeWindowsPath(path.normalize(directory));
 }
@@ -241,4 +268,12 @@ function scanTsconfigMappings({
 	mappings.sort((a, b) => b.outDir.length - a.outDir.length);
 
 	return mappings;
+}
+
+function isUnder(filePath: string, directory: string): boolean {
+	if (directory === ".") {
+		return !filePath.startsWith("../");
+	}
+
+	return filePath === directory || filePath.startsWith(`${directory}/`);
 }

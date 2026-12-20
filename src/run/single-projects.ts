@@ -42,6 +42,10 @@ export async function resolveRunProjectsAsync(
 		resolveAllSetupFilePaths({
 			configs: projects.map((project) => project.config),
 			createSetupResolver: context.seams.createSetupResolver,
+			readers: {
+				fileSystem: context.fileSystem,
+				tsconfigReader: context.seams.tsconfigReader,
+			},
 			sourceOf: (config) => {
 				return {
 					configDirectory: config.rootDir,

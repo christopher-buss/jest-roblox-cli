@@ -6,6 +6,7 @@ const InfiniteYield = require("./infinite-yield")
 const InstanceResolver = require("./instance-resolver")
 const InterceptWriteable = require("./intercept-writeable")
 const LastSeen = require("./last-seen")
+const PackageRuntime = require("./package-runtime")
 const PhaseTiming = require("./phase-timing")
 const ProcessCapture = require("./process-capture")
 const PromiseError = require("./promise-error")
@@ -169,6 +170,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	local stopTestProgress: (() -> string?)? = nil
 	local stopScheduling: (() -> string?)? = nil
 	local setupTimingState: SetupTiming.PatchState? = nil
+	local packageRuntimeState: PackageRuntime.PatchState? = nil
 
 	const ok, value, abandonCode = InfiniteYield.guard(function()
 		const t_requireJest0 = os.clock()
@@ -195,6 +197,12 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		jestConfig.setupFilesAfterEnv = resolvePaths(config.setupFilesAfterEnv)
 		const t_resolveSetupFiles = os.clock()
 
+		packageRuntimeState = PackageRuntime.patch({
+			globals = _G,
+			jestModule = jestModule,
+			setupFiles = jestConfig.setupFiles,
+			setupFilesAfterEnv = jestConfig.setupFilesAfterEnv,
+		})
 		setupTimingState =
 			SetupTiming.patch(jestModule, jestConfig.setupFiles, jestConfig.setupFilesAfterEnv)
 
@@ -275,6 +283,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	end
 
 	SetupTiming.unpatch(setupTimingState)
+	PackageRuntime.unpatch(packageRuntimeState)
 	SnapshotPatch.unpatch(patchState)
 
 	const jestOutput = if ok
