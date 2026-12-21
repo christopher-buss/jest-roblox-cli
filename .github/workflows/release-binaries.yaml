@@ -44,13 +44,13 @@ jobs:
         run: git config --global core.autocrlf false
 
       - if: steps.asset.outputs.exists == 'false'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: refs/tags/${{ inputs.tag }}
 
       - if: steps.asset.outputs.exists == 'false'
-        uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - if: steps.asset.outputs.exists == 'false'
         name: Install
