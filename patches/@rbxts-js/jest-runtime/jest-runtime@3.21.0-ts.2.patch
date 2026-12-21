@@ -1,0 +1,16 @@
+diff --git a/src/init.lua b/src/init.lua
+index 18c2477f368fb0a5ffd9db736b6d859fb03986cb..06b51e0868e6684b97a5cc1814b197b033f135e5 100644
+--- a/src/init.lua
++++ b/src/init.lua
+@@ -1671,6 +1671,11 @@ function Runtime_private:teardown(): ()
+ 	for _, cleanup in ipairs(self._cleanupFns) do
+ 		cleanup()
+ 	end
++	if self._loadedModuleFns then
++		for _, loadedModule in self._loadedModuleFns do
++			setfenv(loadedModule[1], loadedModule[2])
++		end
++	end
+ 	-- ROBLOX deviation END
+ 	self.isTornDown = true
+ end

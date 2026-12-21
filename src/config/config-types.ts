@@ -344,6 +344,11 @@ export interface Config {
 	 * Run the `"studio-cli"` Studio hidden. Default `true` on Windows/macOS.
 	 */
 	hiddenDesktop?: boolean;
+	/**
+	 * Apply the Jest Patches, fixes and speed-ups for Jest that wait for an
+	 * upstream release, to the staged place. Default `false`.
+	 */
+	jestPatches?: boolean;
 	/** DataModel path to the Jest module. Auto-detected by default. */
 	jestPath?: string;
 	/** Compiled-Luau directories to instrument for coverage. */

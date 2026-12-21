@@ -1,5 +1,8 @@
+/// <reference path="./jest-patches/jest-patches-module.d.ts" />
+
 import * as path from "node:path";
 import { isDefined, pickBy } from "remeda";
+import JEST_PATCHES from "virtual:jest-patches";
 
 import type { BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
@@ -7,6 +10,7 @@ import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { hashFileAsync } from "../utils/hash.ts";
 import { buildWithRojoAsync } from "../utils/rojo-builder.ts";
+import { applyJestPatches, hashJestPatches } from "./jest-patches/jest-patches.ts";
 import { demotePinnedMountsAsync, PINNED_MOUNT_PASS_VERSION } from "./pinned/mounts.ts";
 import {
 	computePlaceInputsKeyAsync,
@@ -19,6 +23,7 @@ import type { PackageSynthesisInput } from "./synthesizer.ts";
 import { synthesize } from "./synthesizer.ts";
 
 const PINNED_SHADOW_DIR = "pinned-shadow";
+const JEST_PATCHES_DIR = "jest-patches";
 const STAGING_PASS_VERSIONS = [PINNED_MOUNT_PASS_VERSION, SHARED_POOL_PASS_VERSION];
 
 export interface PlaceReuseOptions {
@@ -36,6 +41,7 @@ interface BuildPlaceOptionsBase {
 	childProcess: ChildProcessRunner;
 	contentId?: string | undefined;
 	fileSystem: FileSystem;
+	jestPatches: boolean;
 	loadStringEnabled?: boolean | undefined;
 	placeFile: string;
 	projectFile: string;
@@ -51,6 +57,7 @@ interface PlaceArtifactOptions {
 	childProcess: ChildProcessRunner;
 	fileSystem: FileSystem;
 	forceRebuild?: boolean | undefined;
+	jestPatches: boolean;
 	placeFile: string;
 	plan: ReusePlan | undefined;
 	projectDirectory: string;
@@ -70,6 +77,7 @@ export async function buildPlaceAsync(options: BuildPlaceOptions): Promise<Place
 
 	const plan = await planReuseAsync({
 		fileSystem,
+		jestPatchesHash: options.jestPatches ? hashJestPatches(JEST_PATCHES) : undefined,
 		projectFile,
 		projectJson: relativizeProjectPaths(projectJson, projectDirectory),
 		reuse,
@@ -79,6 +87,7 @@ export async function buildPlaceAsync(options: BuildPlaceOptions): Promise<Place
 		childProcess,
 		fileSystem,
 		forceRebuild: reuse?.forceRebuild,
+		jestPatches: options.jestPatches,
 		placeFile,
 		plan,
 		projectDirectory,
@@ -89,21 +98,35 @@ export async function buildPlaceAsync(options: BuildPlaceOptions): Promise<Place
 	return { artifact: pickBy({ ...place, contentId }, isDefined), rebuilt: wasRebuilt };
 }
 
-async function stageAndBuildAsync({
-	childProcess,
-	fileSystem,
-	placeFile,
-	plan,
-	projectDirectory,
-	projectFile,
-	projectJson,
-}: PlaceArtifactOptions): Promise<BuildManifestArtifact & { rebuilt: boolean }> {
+function patchJestFiles(options: PlaceArtifactOptions): string {
+	const { fileSystem, projectDirectory, projectJson } = options;
+	if (!options.jestPatches) {
+		return projectJson;
+	}
+
+	return applyJestPatches({
+		fileSystem,
+		patches: JEST_PATCHES,
+		projectDirectory,
+		projectJson,
+		shadowDirectory: path.join(projectDirectory, JEST_PATCHES_DIR),
+	});
+}
+
+async function stageAndBuildAsync(
+	options: PlaceArtifactOptions,
+): Promise<BuildManifestArtifact & { rebuilt: boolean }> {
+	const { childProcess, fileSystem, placeFile, plan, projectDirectory, projectFile } = options;
 	const staged = relativizeProjectPaths(
 		await demotePinnedMountsAsync({
 			childProcess,
 			fileSystem,
 			projectDirectory,
-			projectJson: poolSharedMounts({ fileSystem, projectDirectory, projectJson }),
+			projectJson: poolSharedMounts({
+				fileSystem,
+				projectDirectory,
+				projectJson: patchJestFiles(options),
+			}),
 			shadowDirectory: path.join(projectDirectory, PINNED_SHADOW_DIR),
 		}),
 		projectDirectory,
@@ -169,12 +192,14 @@ async function reuseOrBuildPlaceAsync(
 
 async function planReuseAsync({
 	fileSystem,
+	jestPatchesHash,
 	projectFile,
 	projectJson,
 	reuse,
 	stagingVersions,
 }: {
 	fileSystem: FileSystem;
+	jestPatchesHash: string | undefined;
 	projectFile: string;
 	projectJson: string;
 	reuse: PlaceReuseOptions | undefined;
@@ -188,6 +213,7 @@ async function planReuseAsync({
 	const inputsKey = await computeInputsKey({
 		digestCacheFile: reuse.digestCacheFile,
 		fileSystem,
+		jestPatchesHash,
 		manifests: reuse.manifests ?? [],
 		projectFile,
 		projectJson,

@@ -477,6 +477,7 @@ export type WorkspaceConfig = {
 	.formatters ({ FormatterEntry } | ((below: { FormatterEntry }) -> { FormatterEntry }))? -- Output formatters. Default `["default"]`.
 	.gameOutput (string | true)? -- Where to write Game Output; `true` = `game-output.log`.
 	.hiddenDesktop boolean? -- Run the `"studio-cli"` Studio hidden. Default `true` on Windows/macOS.
+	.jestPatches boolean? -- Apply the Jest Patches, fixes and speed-ups for Jest that wait for an upstream release, to the staged place. Default `false`.
 	.jestPath string? -- DataModel path to the Jest module. Auto-detected by default.
 	.luauRoots ({ string } | ((below: { string }) -> { string }))? -- Compiled-Luau directories to instrument for coverage.
 	.outputFile (string | true)? -- Where to write the Jest result JSON; `true` = `jest-output.log`.
@@ -510,6 +511,7 @@ export type Config = {
 	formatters: ({ FormatterEntry } | ((below: { FormatterEntry }) -> { FormatterEntry }))?,
 	gameOutput: (string | true)?,
 	hiddenDesktop: boolean?,
+	jestPatches: boolean?,
 	jestPath: string?,
 	luauRoots: ({ string } | ((below: { string }) -> { string }))?,
 	outputFile: (string | true)?,

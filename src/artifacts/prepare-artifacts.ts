@@ -193,6 +193,7 @@ async function buildCleanPlaceAsync({
 		childProcess: seams.childProcess,
 		contentId,
 		fileSystem,
+		jestPatches: config.jestPatches,
 		packages: [descriptor],
 		placeFile: path.join(layout.placeDirectory, "clean.rbxl"),
 		projectFile: path.join(layout.placeDirectory, "clean.project.json"),

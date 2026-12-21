@@ -1,3 +1,4 @@
+import { ConfigError } from "../../config/errors.ts";
 import type { CliOptions, ParallelCount } from "../../config/resolved-config.ts";
 import { VM_HOST_POOL_SIZE } from "../../protocol/studio.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
@@ -95,6 +96,8 @@ interface BackendDependencies extends LocalBackendDependencies {
  * @returns The backend the run dispatches to.
  * @throws Error when the backend cannot serve the workspace or the VM
  *   parallelism, or its settings do not resolve.
+ * @throws ConfigError when jestPatches is on and the backend does not build the
+ *   place.
  */
 export function openBackend({
 	childProcess,
@@ -114,6 +117,13 @@ export function openBackend({
 	}
 
 	assertVmParallel(capabilities, config.experimentalVmParallel);
+	if (config.jestPatches === true && !capabilities.opensPlaceFile) {
+		throw new ConfigError(
+			`jestPatches needs a backend that builds the place, and the ${settings.kind} backend does not.`,
+			"Use a backend that builds the place, such as studio-cli, or turn jestPatches off.",
+		);
+	}
+
 	return createBackend(settings, {
 		childProcess,
 		countPhysicalCores,

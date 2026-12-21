@@ -109,6 +109,7 @@ describe(buildPlaceAsync, () => {
 		const result = await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -124,6 +125,27 @@ describe(buildPlaceAsync, () => {
 		});
 	});
 
+	it("should stop before the build when jestPatches finds no Jest in the tree", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const rojo = seed({ [PACKAGE_PROJECT]: NO_WRAP_PROJECT });
+
+		await expect(
+			buildPlaceAsync({
+				childProcess: rojo.childProcess,
+				fileSystem: rojo.fileSystem,
+				jestPatches: true,
+				packages: [makeUnwrappedDescriptor()],
+				placeFile: PLACE_FILE,
+				projectFile: PROJECT_FILE,
+				wrap: false,
+			}),
+		).rejects.toThrow(/^jestPatches: no folder named "expect"/);
+		expect(rojo.execFile).not.toHaveBeenCalled();
+	});
+
 	it("should stamp the content id into the place and record it on the artifact", async ({
 		expect,
 	}) => {
@@ -135,6 +157,7 @@ describe(buildPlaceAsync, () => {
 			childProcess: rojo.childProcess,
 			contentId: "deadbeef",
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -161,6 +184,7 @@ describe(buildPlaceAsync, () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -184,6 +208,7 @@ describe(buildPlaceAsync, () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -203,6 +228,7 @@ describe(buildPlaceAsync, () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			loadStringEnabled: true,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
@@ -226,6 +252,7 @@ describe(buildPlaceAsync, () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: "/fresh/nested/game.rbxl",
 			projectFile: PROJECT_FILE,
@@ -245,6 +272,7 @@ describe(buildPlaceAsync, () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [sharedDescriptor("a"), sharedDescriptor("b")],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -271,6 +299,7 @@ describe(buildPlaceAsync, () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [sharedDescriptor("a"), sharedDescriptor("b")],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -299,6 +328,7 @@ describe("place reuse", () => {
 		const options = {
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
 			reuse: {
@@ -426,6 +456,7 @@ describe("place reuse", () => {
 		await buildPlaceAsync({
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,
@@ -442,6 +473,7 @@ describe("place reuse", () => {
 		expect(computeInputsKey).toHaveBeenCalledExactlyOnceWith({
 			digestCacheFile: DIGEST_CACHE_FILE,
 			fileSystem: rojo.fileSystem,
+			jestPatchesHash: undefined,
 			manifests: [],
 			projectFile: PROJECT_FILE,
 			projectJson: JSON.stringify(
@@ -461,6 +493,7 @@ describe("place reuse", () => {
 		const options = {
 			childProcess: rojo.childProcess,
 			fileSystem: rojo.fileSystem,
+			jestPatches: false,
 			packages: [makeUnwrappedDescriptor()],
 			placeFile: PLACE_FILE,
 			projectFile: PROJECT_FILE,

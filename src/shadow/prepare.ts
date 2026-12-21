@@ -312,6 +312,7 @@ async function stageCoveragePlaceAsync({
 		cacheDirectory: layout.placeDirectory,
 		childProcess,
 		fileSystem,
+		jestPatches: config.jestPatches,
 		packages: [descriptor],
 		placeFile: layout.placeFile,
 		progress: NOOP_RUN_PROGRESS,

@@ -19,6 +19,7 @@ Root fields control the CLI and the runner. Jest fields go under `test:`.
 | `formatters`           | Output formatters (`"default"`, `"agent"`, `"json"`, `"github-actions"`)                                    | `["default"]`                                                                   |
 | `gameOutput`           | Write game print/warn/error to a file: a path, or `true` for `game-output.log`                              | -                                                                               |
 | `hiddenDesktop`        | Run the `studio-cli` Studio hidden                                                                          | `true` on Windows and macOS                                                     |
+| `jestPatches`          | Apply the [Jest Patches](#jest-patches) to the place before upload (also `--jestPatches`)                   | `false`                                                                         |
 | `jestPath`             | DataModel path to the Jest module (e.g. `"ReplicatedStorage/Packages/Jest"`)                                | found in ReplicatedStorage                                                      |
 | `luauRoots`            | Compiled Luau folders to instrument for coverage                                                            | from Rojo mounts, then tsconfig `outDir`                                        |
 | `outputFile`           | Write the Jest result JSON and a `timing` key: a path, or `true` for `jest-output.log`                      | -                                                                               |
@@ -120,6 +121,21 @@ Three budgets nest:
 under one project's `test` in `projects` to give a slow project more time. Set
 it to `0` to turn it off. A project that runs out of time is reported as timed
 out, and the run exits with code 1.
+
+## Jest Patches
+
+`jestPatches: true` applies fixes and speed-ups for Jest that wait for an
+upstream release. Each one has a record in [`patches/`](../../../patches/) that
+says what it fixes and when it goes.
+
+The CLI changes a copy of the Jest files in the built place. Your installed
+files do not change. It finds each package by its folder name, such as
+`jest-circus` or `JestCircus`, under the Rojo mounts, so npm, Wally and
+copied-in installs all work. The patches are written for Jest 3.21.
+
+If a patch does not apply to your Jest, or a patched package is not in the Rojo
+tree as source files, the run stops before upload and names the patch and the
+file. Turn `jestPatches` off to run without the patches.
 
 ## Coverage Fields
 

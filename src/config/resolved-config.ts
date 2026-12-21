@@ -57,6 +57,8 @@ export interface ResolvedConfig
 	forceRerunTriggers: Array<string>;
 	/** Game Output file path. */
 	gameOutput?: string | undefined;
+	/** Apply the Jest Patches to the staged place. */
+	jestPatches: boolean;
 	/** Jest result file path. */
 	outputFile?: string | undefined;
 	/** Exit `0` even when no tests are found. */
@@ -98,6 +100,7 @@ export interface WorkspaceRunOptions {
 	formatters: Array<FormatterEntry>;
 	gameOutput?: string;
 	hiddenDesktop?: boolean;
+	jestPatches: boolean;
 	outputFile?: string;
 	parallel?: "auto" | number;
 	placeId?: string;
@@ -143,6 +146,7 @@ export const DEFAULT_CONFIG: ResolvedConfig = {
 	],
 	coverageReporters: ["text", "lcov"],
 	forceRerunTriggers: [...LOCKFILES],
+	jestPatches: false,
 	passWithNoTests: false,
 	placeFile: "./game.rbxl",
 	port: DEFAULT_STUDIO_PORT,
@@ -216,6 +220,8 @@ export interface CliOptions {
 	hiddenDesktop?: boolean | undefined;
 	/** Give each test file a fresh realm on local emulator backends. */
 	isolate?: boolean | undefined;
+	/** Apply the Jest Patches to the staged place. */
+	jestPatches?: boolean | undefined;
 	/** Where to write the Jest result JSON. */
 	outputFile?: string | undefined;
 	/** Packages to select in workspace mode. */

@@ -18,6 +18,7 @@ const placeReuseSchema = type({ inputsKey: "string", placeHash: "string" });
 export interface PlaceInputsKeyOptions {
 	digestCacheFile: string;
 	fileSystem: FileSystem;
+	jestPatchesHash: string | undefined;
 	manifests: Array<CoverageManifest>;
 	projectFile: string;
 	projectJson: string;
@@ -42,6 +43,7 @@ export async function computePlaceInputsKeyAsync(
 
 	const digest = createHash("sha256").update(rojoHash);
 	digest.update(`s\0${options.stagingVersions.join("\0")}`);
+	digest.update(`j\0${options.jestPatchesHash ?? ""}`);
 	for (const line of manifestLines(options.manifests)) {
 		digest.update(line);
 	}

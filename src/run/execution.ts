@@ -29,6 +29,7 @@ export async function buildPlaceForBackendAsync({
 		cacheDirectory: staged.cacheRoot,
 		childProcess: seams.childProcess,
 		fileSystem,
+		jestPatches: rootConfig.jestPatches,
 		packages: [
 			{
 				rojoProjectPath: requireRojoProject(rootConfig),

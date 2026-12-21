@@ -39,6 +39,7 @@ async function buildAsync(harness: ReturnType<typeof seed>) {
 		cacheDirectory: CACHE,
 		childProcess: harness.childProcess,
 		fileSystem: harness.fileSystem,
+		jestPatches: false,
 		packages: [{ rojoProjectPath: PACKAGE_PROJECT }],
 		placeFile: PLACE_FILE,
 		progress: NOOP_PROGRESS,

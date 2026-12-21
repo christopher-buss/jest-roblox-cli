@@ -32,6 +32,9 @@ inside Roblox and get the results in your terminal.
 - Prints results for people, for AI agents, as JSON, or as GitHub Actions
   annotations.
 - Shows each step of a run as it happens, so a slow upload does not look stuck.
+- Can apply fixes and speed-ups for Jest that wait for an upstream release, with
+  `jestPatches: true`. They are off by default; see
+  [Jest Patches](skills/jest-roblox-cli/references/configuration.md#jest-patches).
 
 <!-- prettier-ignore -->
 > [!NOTE]

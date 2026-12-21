@@ -113,6 +113,7 @@ describe("synthesizer + rojo build integration", () => {
 			await buildPlaceAsync({
 				childProcess: nodeChildProcessRunner,
 				fileSystem: nodeFileSystem,
+				jestPatches: false,
 				packages: [
 					writePackage({ name: "foo", shared: VENDOR_SHARED, workspace }),
 					writePackage({ name: "bar", shared: VENDOR_SHARED, workspace }),
@@ -147,6 +148,7 @@ describe("synthesizer + rojo build integration", () => {
 			await buildPlaceAsync({
 				childProcess: nodeChildProcessRunner,
 				fileSystem: nodeFileSystem,
+				jestPatches: false,
 				packages: [
 					writePackage({ name: "foo", shared: RBXTS_INCLUDE, workspace }),
 					writePackage({ name: "bar", shared: RBXTS_INCLUDE, workspace }),

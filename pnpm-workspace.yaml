@@ -20,8 +20,6 @@ patchedDependencies:
     patches/@jsonjoy.com/fs-fsa-to-node/fs-fsa-to-node@4.80.1.patch
   "@jsonjoy.com/fs-node@4.80.1": patches/@jsonjoy.com/fs-node/fs-node@4.80.1.patch
   "@jsonjoy.com/fs-node-utils@4.80.1": patches/@jsonjoy.com/fs-node-utils/fs-node-utils@4.80.1.patch
-  "@rbxts-js/expect@3.21.0-ts.2": patches/@rbxts-js/expect/expect@3.21.0-ts.2.patch
-  "@rbxts-js/jest-mock@3.21.0-ts.2": patches/@rbxts-js/jest-mock/jest-mock@3.21.0-ts.2.patch
   "@stryker-mutator/core@10.1.1": patches/@stryker-mutator/core/core@10.1.1.patch
   "@stryker-mutator/typescript-checker@10.1.1": >-
     patches/@stryker-mutator/typescript-checker/typescript-checker@10.1.1.patch

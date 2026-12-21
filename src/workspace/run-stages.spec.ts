@@ -179,6 +179,7 @@ function makeRunOptions(overrides: Partial<WorkspaceRunOptions> = {}): Workspace
 		bootProbeTimeout: defaults.bootProbeTimeout,
 		color: defaults.color,
 		formatters: [],
+		jestPatches: defaults.jestPatches,
 		port: defaults.port,
 		showLuau: defaults.showLuau,
 		silent: defaults.silent,

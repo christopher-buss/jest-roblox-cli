@@ -50,6 +50,7 @@
 		"dist",
 		"lib",
 		"loaders",
+		"patches/@rbxts-js",
 		"skills",
 		"!bin/*.ts",
 		"!dist/sea",

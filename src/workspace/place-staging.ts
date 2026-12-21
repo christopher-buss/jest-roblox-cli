@@ -1,5 +1,6 @@
 import * as path from "node:path";
 
+import type { WorkspaceRunOptions } from "../config/resolved-config.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import type { StagedInputs } from "../run/pipeline.ts";
 import {
@@ -33,6 +34,7 @@ export interface StageWorkspacePlaceOptions {
 	loaded: Array<LoadedPackage>;
 	prepareCoverage: PrepareCoverage;
 	progress: RunProgress;
+	runOptions: Pick<WorkspaceRunOptions, "jestPatches">;
 	selection: WorkspaceTestSelection;
 	timing: TimingCollector;
 }
@@ -89,6 +91,7 @@ async function stageStubsAndBuildAsync({
 	coverageByPackage,
 	fileSystem,
 	progress,
+	runOptions,
 	selection,
 	timing,
 }: StageWorkspacePlaceOptions & {
@@ -107,6 +110,7 @@ async function stageStubsAndBuildAsync({
 		cacheDirectory,
 		childProcess,
 		fileSystem,
+		jestPatches: runOptions.jestPatches,
 		packages: descriptors,
 		placeFile,
 		progress,

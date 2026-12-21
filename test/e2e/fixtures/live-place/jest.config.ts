@@ -2,6 +2,7 @@ import { defineConfig } from "@isentinel/jest-roblox";
 
 export default defineConfig({
 	bootProbeTimeout: 90_000,
+	jestPatches: true,
 	placeFile: "game.rbxl",
 	rojoProject: "default.project.json",
 	test: {

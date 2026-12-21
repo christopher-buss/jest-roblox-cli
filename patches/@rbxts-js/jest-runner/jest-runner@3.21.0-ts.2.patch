@@ -1,0 +1,106 @@
+diff --git a/src/init.lua b/src/init.lua
+index a73d88fd5bae3f75dc76dda64b5d482912532cad..21226272c71419e4b3184bcd9b9e3f0e4dfc4f4f 100644
+--- a/src/init.lua
++++ b/src/init.lua
+@@ -11,8 +11,6 @@ local Packages = script.Parent
+ 
+ local Promise = require(Packages.Promise)
+ 
+-local throat = require(Packages.Throat)
+-type ThroatLateBound<TResult, TArgs> = throat.ThroatLateBound<TResult, TArgs>
+ local test_resultModule = require(Packages.JestTestResult)
+ export type Test = test_resultModule.Test
+ export type TestEvents = test_resultModule.TestEvents
+@@ -105,44 +103,41 @@ function TestRunner:_createInBandTestRun(
+ 	onFailure: OnTestFailure?
+ )
+ 	return Promise.resolve():andThen(function()
+-		local mutex = throat(1) :: ThroatLateBound<nil, nil>
+ 		local promise = Promise.resolve()
+ 		for _, test in tests do
+-			local currentPromise = promise
+-			promise = mutex(function()
+-				return (currentPromise :: any)
+-					:andThen(function()
+-						return Promise.resolve():andThen(function()
+-							if watcher:isInterrupted() then
+-								error(CancelRun.new())
+-							end
+-
+-							if onStart ~= nil then
+-								onStart(test):expect()
+-							end
+-							return runTest(
+-								test.script,
+-								self._globalConfig,
+-								test.context.config,
+-								nil,
+-								self._context,
+-								self._loadedModuleFns
+-							)
+-						end)
+-					end)
+-					:andThen(function(result: TestResult)
+-						if onResult ~= nil then
+-							return onResult(test, result)
++			promise = promise
++				:andThen(function()
++					return Promise.resolve():andThen(function()
++						if watcher:isInterrupted() then
++							error(CancelRun.new())
+ 						end
+-						return Promise.resolve()
+-					end)
+-					:catch(function(err)
+-						if onFailure ~= nil then
+-							return onFailure(test, err)
++
++						if onStart ~= nil then
++							onStart(test):expect()
+ 						end
+-						return Promise.resolve()
++						return runTest(
++							test.script,
++							self._globalConfig,
++							test.context.config,
++							nil,
++							self._context,
++							self._loadedModuleFns
++						)
+ 					end)
+-			end)
++				end)
++				:andThen(function(result: TestResult)
++					if onResult ~= nil then
++						return onResult(test, result)
++					end
++					return Promise.resolve()
++				end)
++				:catch(function(err)
++					if onFailure ~= nil then
++						return onFailure(test, err)
++					end
++					return Promise.resolve()
++				end)
++			promise:await()
+ 		end
+ 		return promise
+ 	end)
+diff --git a/src/runTest.lua b/src/runTest.lua
+index 1c444b84b0b03a4b2ec3e3783b11af1eb8c7c635..4405f9edf60a52a0b965d7a841754ffa531ec239 100644
+--- a/src/runTest.lua
++++ b/src/runTest.lua
+@@ -153,12 +153,7 @@ local function runTestInternal(
+ 			result.skipped = testCount == result.numPendingTests
+ 			result.displayName = projectConfig.displayName
+ 
+-			-- Delay the resolution to allow log messages to be output.
+-			return Promise.new(function(resolve)
+-				task.delay(0, function()
+-					resolve(result)
+-				end)
+-			end)
++			return result
+ 		end)
+ 		runtime:teardown()
+ 		environment:teardown():expect()

@@ -148,6 +148,7 @@ const it = baseIt.extend(
 				loaded: makeLoaded(context),
 				prepareCoverage: fakePrepareCoverage(makeCoverage()),
 				progress: NOOP_PROGRESS,
+				runOptions: { jestPatches: false },
 				selection: makeSelection(context, project),
 				timing: fakeTimingCollector(35),
 			});
@@ -179,6 +180,7 @@ describe(stageWorkspacePlaceAsync, () => {
 			loaded: makeLoaded(context),
 			prepareCoverage,
 			progress: NOOP_PROGRESS,
+			runOptions: { jestPatches: false },
 			selection: makeSelection(context, project),
 			timing,
 		});
@@ -230,6 +232,7 @@ describe(stageWorkspacePlaceAsync, () => {
 			loaded: makeLoaded(context),
 			prepareCoverage: fakePrepareCoverage(makeCoverage()),
 			progress: NOOP_PROGRESS,
+			runOptions: { jestPatches: false },
 			selection: makeSelection(context, project),
 			timing: fakeTimingCollector(0),
 		});
@@ -253,6 +256,7 @@ describe(stageWorkspacePlaceAsync, () => {
 				loaded: makeLoaded(context),
 				prepareCoverage: fakePrepareCoverage(coverage),
 				progress: NOOP_PROGRESS,
+				runOptions: { jestPatches: false },
 				selection: makeSelection(context, project),
 				timing: fakeTimingCollector(0),
 			});

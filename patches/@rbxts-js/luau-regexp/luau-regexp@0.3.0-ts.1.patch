@@ -1,0 +1,63 @@
+diff --git a/src/RegEx/init.lua b/src/RegEx/init.lua
+index 95fdc5533c3db03503a4788e7f48c424117c167c..9b8bea40ab29e393a32dfd13bc9afe60702273c7 100644
+--- a/src/RegEx/init.lua
++++ b/src/RegEx/init.lua
+@@ -339,11 +339,11 @@ local function tkn_char_match(tkn_part, str_arr, i, flags, verb_flags)
+ 	local chr = str_arr[i];
+ 	if not chr then
+ 		return false;
+-	elseif flags.ignoreCase and chr >= 0x61 and chr <= 0x7A then
++	elseif flags.caseless and chr >= 0x61 and chr <= 0x7A then
+ 		chr -= 0x20;
+ 	end;
+ 	if type(tkn_part) == "number" then
+-		return tkn_part == chr;
++		return tkn_part == chr or flags.caseless and tkn_part >= 0x61 and tkn_part <= 0x7A and tkn_part - 0x20 == chr;
+ 	elseif tkn_part[1] == "charset" then
+ 		for _, v in ipairs(tkn_part[3]) do
+ 			if tkn_char_match(v, str_arr, i, flags, verb_flags) then
+@@ -352,7 +352,7 @@ local function tkn_char_match(tkn_part, str_arr, i, flags, verb_flags)
+ 		end;
+ 		return tkn_part[2];
+ 	elseif tkn_part[1] == "range" then
+-		return chr >= tkn_part[2] and chr <= tkn_part[3] or flags.ignoreCase and chr >= 0x41 and chr <= 0x5A and (chr + 0x20) >= tkn_part[2] and (chr + 0x20) <= tkn_part[3];
++		return chr >= tkn_part[2] and chr <= tkn_part[3] or flags.caseless and chr >= 0x41 and chr <= 0x5A and (chr + 0x20) >= tkn_part[2] and (chr + 0x20) <= tkn_part[3];
+ 	elseif tkn_part[1] == "class" then
+ 		local char_class = tkn_part[2];
+ 		local negate = tkn_part[3];
+@@ -446,7 +446,7 @@ local function tkn_char_match(tkn_part, str_arr, i, flags, verb_flags)
+ 		end;
+ 		return tkn_part[2];
+ 	elseif tkn_part[1] == 0x2E then
+-		return flags.dotAll or not is_newline(str_arr, i, verb_flags);
++		return flags.dotall or not is_newline(str_arr, i, verb_flags);
+ 	elseif tkn_part[1] == 0x4E then
+ 		return not is_newline(str_arr, i, verb_flags);
+ 	elseif tkn_part[1] == 0x52 then
+@@ -1590,8 +1590,6 @@ local function tokenize_ptn(codes, flags)
+ 						local esc_char = escape_chars[codes[i]];
+ 						table.insert(ret, 1, type(esc_char) == "string" and { "class", esc_char, false } or esc_char or codes[i]);
+ 					end;
+-				elseif flags.ignoreCase and codes[i] >= 0x61 and codes[i] <= 0x7A then
+-					table.insert(ret, 1, codes[i] - 0x20);
+ 				else
+ 					table.insert(ret, 1, codes[i]);
+ 				end;
+@@ -1854,7 +1852,7 @@ local function tokenize_ptn(codes, flags)
+ 			until not v1;
+ 		elseif c == 0x24 or c == 0x5E then
+ 			table.insert(outln, c == 0x5E and beginning_str or end_str);
+-		elseif flags.ignoreCase and c >= 0x61 and c <= 0x7A then
++		elseif flags.caseless and c >= 0x61 and c <= 0x7A then
+ 			table.insert(outln, c - 0x20);
+ 		elseif flags.extended and (c >= 0x09 and c <= 0x0D or c == 0x20 or c == 0x23) then
+ 			if c == 0x23 then
+@@ -1951,7 +1949,7 @@ local function new_re(str_arr, flags, flag_repr, pattern_repr)
+ end;
+ 
+ local function escape_fslash(pre)
+-	return (#pre % 2 == 0 and '\\' or '') .. pre .. '.';
++	return (#pre % 2 == 0 and '\\' or '') .. pre .. '/';
+ end;
+ 
+ local function sort_flag_chr(a, b)

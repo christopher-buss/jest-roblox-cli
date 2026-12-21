@@ -457,6 +457,23 @@ describe(openBackend, () => {
 		expect(backend.kind).toBe("studio");
 	});
 
+	it("should reject jestPatches on a backend that does not build the place", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		await expect(
+			resolveBackendAsync({
+				cli: makeCli(),
+				config: makeConfig({ backend: "studio", jestPatches: true }),
+			}),
+		).rejects.toMatchObject({
+			hint: "Use a backend that builds the place, such as studio-cli, or turn jestPatches off.",
+			message:
+				"jestPatches needs a backend that builds the place, and the studio backend does not.",
+		});
+	});
+
 	it("should reject an explicit VM count above the hosts the plugin ships", async ({
 		expect,
 	}) => {

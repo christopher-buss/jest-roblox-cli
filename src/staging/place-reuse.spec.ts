@@ -46,11 +46,13 @@ function manifest(overrides: Partial<CoverageManifest> = {}): CoverageManifest {
 async function keyForAsync(
 	fileSystem: FileSystem,
 	{
+		jestPatchesHash,
 		manifests = [],
 		projectJson = project({ Assets: "assets" }),
 		shadowRoots = [],
 		stagingVersions = [1],
 	}: {
+		jestPatchesHash?: string;
 		manifests?: Array<CoverageManifest>;
 		projectJson?: string;
 		shadowRoots?: Array<string>;
@@ -60,6 +62,7 @@ async function keyForAsync(
 	return computePlaceInputsKeyAsync({
 		digestCacheFile: DIGEST_CACHE,
 		fileSystem,
+		jestPatchesHash,
 		manifests,
 		projectFile: PROJECT_FILE,
 		projectJson,
@@ -230,6 +233,20 @@ describe(computePlaceInputsKeyAsync, () => {
 		await expect(keyForAsync(fileSystem, { stagingVersions: [2] })).resolves.not.toBe(before);
 	});
 
+	it("should report a different key for each Jest Patches state", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+
+		volume.fromJSON({ "/cache/assets/model.txt": "one" });
+
+		const off = await keyForAsync(fileSystem);
+		const on = await keyForAsync(fileSystem, { jestPatchesHash: "a" });
+
+		expect(on).not.toBe(off);
+		await expect(keyForAsync(fileSystem, { jestPatchesHash: "b" })).resolves.not.toBe(on);
+	});
+
 	it("should report a different key when two pass versions concatenate the same", async ({
 		expect,
 	}) => {
@@ -278,6 +295,7 @@ describe(computePlaceInputsKeyAsync, () => {
 			return computePlaceInputsKeyAsync({
 				digestCacheFile: path.posix.join(checkout, "cache/input-digests"),
 				fileSystem,
+				jestPatchesHash: undefined,
 				manifests: [],
 				projectFile: path.posix.join(checkout, "cache/synthesized.project.json"),
 				projectJson: project({ Assets: "assets" }),
@@ -386,6 +404,7 @@ describe(computePlaceInputsKeyAsync, () => {
 		const key = await computePlaceInputsKeyAsync({
 			digestCacheFile: path.join(path.dirname(projectFile), "input-digests"),
 			fileSystem,
+			jestPatchesHash: undefined,
 			manifests: [],
 			projectFile,
 			projectJson,

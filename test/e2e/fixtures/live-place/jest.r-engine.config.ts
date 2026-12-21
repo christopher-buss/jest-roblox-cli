@@ -2,6 +2,7 @@ import { defineConfig } from "@isentinel/jest-roblox";
 
 export default defineConfig({
 	backend: "r-engine",
+	jestPatches: true,
 	placeFile: "r-engine.rbxl",
 	rojoProject: "r-engine.project.json",
 	test: {

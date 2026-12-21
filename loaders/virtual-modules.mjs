@@ -1,4 +1,5 @@
 import { buildIstanbulHtmlAssetsModule, ISTANBUL_HTML_ASSETS_ID } from "./istanbul-html-assets.mjs";
+import { buildJestPatchesModule, JEST_PATCHES_ID } from "./jest-patches.mjs";
 import {
 	buildRunnerPluginSourcesModule,
 	RUNNER_PLUGIN_SOURCES_ID,
@@ -6,6 +7,7 @@ import {
 
 const VIRTUAL_MODULES = {
 	[ISTANBUL_HTML_ASSETS_ID]: buildIstanbulHtmlAssetsModule,
+	[JEST_PATCHES_ID]: buildJestPatchesModule,
 	[RUNNER_PLUGIN_SOURCES_ID]: buildRunnerPluginSourcesModule,
 };
 

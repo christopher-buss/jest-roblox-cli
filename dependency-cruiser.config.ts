@@ -229,6 +229,7 @@ export default createDependencyCruiserConfig({
 	ambientModules: [
 		"@oxc-project/types",
 		"virtual:istanbul-html-assets",
+		"virtual:jest-patches",
 		"virtual:runner-plugin-sources",
 	],
 	exclude: [
@@ -239,6 +240,7 @@ export default createDependencyCruiserConfig({
 		"src/utils/file-system.ts",
 		"bin/jest-roblox.js",
 		"loaders/istanbul-html-assets.mjs",
+		"loaders/jest-patches.mjs",
 		"loaders/luau-raw.mjs",
 		"loaders/runner-plugin-sources.mjs",
 	].map((seam) => path.posix.join(PROJECT_ROOT, seam)),

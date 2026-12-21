@@ -14,6 +14,7 @@ export type StagedPlaceOptions = PackageSynthesisInput & {
 	cacheDirectory: string;
 	childProcess: ChildProcessRunner;
 	fileSystem: FileSystem;
+	jestPatches: boolean;
 	placeFile: string;
 	progress: RunProgress;
 	reuse?: Pick<PlaceReuseOptions, "forceRebuild" | "manifests" | "shadowRoots"> | undefined;
@@ -24,6 +25,7 @@ export async function buildStagedPlaceAsync({
 	cacheDirectory,
 	childProcess,
 	fileSystem,
+	jestPatches,
 	placeFile,
 	progress,
 	reuse,
@@ -41,6 +43,7 @@ export async function buildStagedPlaceAsync({
 				...synthesis,
 				childProcess,
 				fileSystem,
+				jestPatches,
 				loadStringEnabled: true,
 				placeFile,
 				projectFile: path.join(cacheDirectory, "synthesized.project.json"),

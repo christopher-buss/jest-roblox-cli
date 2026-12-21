@@ -95,6 +95,15 @@ const ROOT_OPTIONS = {
 		schema: isBoolean,
 		workspace: "custom",
 	},
+	jestPatches: {
+		cli: {
+			name: "jestPatches",
+			help: "Apply the Jest Patches to the staged place",
+			section: "Config",
+		},
+		schema: isBoolean,
+		workspace: "defaulted",
+	},
 	jestPath: { schema: isString },
 	luauRoots: { schema: type("string[]") },
 	outputFile: {
