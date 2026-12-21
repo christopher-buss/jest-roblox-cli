@@ -23,12 +23,16 @@ const WIDTH = 80;
 
 const HEADER = `Usage: jest-roblox [options] [files...]
        jest-roblox setup
+       jest-roblox studio-host [--pipe <name>] [--token-file <path>]
 
 Commands:
   setup                             Install the Luau Config type and add the
                                     "jest-roblox" alias to .config.luau or
                                     .luaurc. Write a test filter named setup
-                                    as ./setup`;
+                                    as ./setup
+  studio-host                       Windows only. Start Roblox Studio for
+                                    runs in session 0 (a Windows service);
+                                    run it in the desktop user's session`;
 
 const FOOTER = `Open Cloud credentials (open-cloud backend only):
   Sources, in precedence order:

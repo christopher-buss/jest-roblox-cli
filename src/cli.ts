@@ -14,6 +14,12 @@ import type { RunResult } from "./results/run-result-types.ts";
 import { runMergedJestRobloxAsync } from "./run-entry.ts";
 import { withRunLogAsync } from "./run/run-log.ts";
 import { aliasVersionWarning, formatSetupOutcome, runSetup, SETUP_COMMAND } from "./setup/setup.ts";
+import {
+	NODE_STUDIO_HOST_DEPENDENCIES,
+	runStudioHostCommandAsync,
+	STUDIO_HOST_COMMAND,
+	type StudioHostCommandDependencies,
+} from "./studio-host/command.ts";
 import type { FileSystem } from "./utils/file-system.ts";
 import { nodeFileSystem } from "./utils/file-system.ts";
 import {
@@ -34,6 +40,8 @@ export interface CliDependencies {
 	outputRun?: typeof outputRunAsync;
 	/** Runs the tests. */
 	runJestRoblox?: typeof runMergedJestRobloxAsync;
+	/** Machine access for the `studio-host` command. */
+	studioHost?: StudioHostCommandDependencies;
 }
 
 type ResolvedCliDependencies = Required<CliDependencies>;
@@ -49,6 +57,7 @@ const NODE_DEPENDENCIES = {
 	loadConfig,
 	outputRun: outputRunAsync,
 	runJestRoblox: runMergedJestRobloxAsync,
+	studioHost: NODE_STUDIO_HOST_DEPENDENCIES,
 } satisfies ResolvedCliDependencies;
 
 /**
@@ -175,6 +184,10 @@ async function runInnerAsync(
 	args: Array<string>,
 	dependencies: ResolvedCliDependencies,
 ): Promise<number> {
+	if (args[0] === STUDIO_HOST_COMMAND) {
+		return runStudioHostCommandAsync(args.slice(1), dependencies.studioHost);
+	}
+
 	const parsed = parseArgs(args);
 
 	if (parsed.help === true) {

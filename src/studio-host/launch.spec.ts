@@ -1,0 +1,224 @@
+import * as path from "node:path";
+import { assert, describe, it, vi } from "vitest";
+
+import {
+	CLIENT_SCRIPT,
+	fakeHostDependencies,
+	HOST_LOGS,
+	launchMessage,
+	RUN_DIRECTORY,
+	STATE_DIRECTORY,
+} from "#test/helpers/unit/studio-host.ts";
+import type { HostRun, StudioHostDependencies } from "./launch.ts";
+import { prepareHostRunAsync, startHostRun } from "./launch.ts";
+import type { LaunchMessage } from "./protocol.ts";
+
+function startedRun(dependencies: StudioHostDependencies, request: LaunchMessage): HostRun {
+	const run = startHostRun(dependencies, request);
+	assert(!(run instanceof Error), "expected a started run");
+	return run;
+}
+
+describe(prepareHostRunAsync, () => {
+	it("should report the plugin it installs from the host's state folder", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { dependencies } = fakeHostDependencies();
+
+		await expect(prepareHostRunAsync(dependencies)).resolves.toStrictEqual({
+			manualPlugins: ["Old.rbxm"],
+			pluginKey: "g2-key",
+			type: "prepared",
+		});
+		expect(dependencies.installPluginAsync).toHaveBeenCalledExactlyOnceWith(
+			path.join(STATE_DIRECTORY, "plugin"),
+		);
+	});
+
+	it("should report no key when no plugin directory exists", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies } = fakeHostDependencies({
+			installPluginAsync: vi
+				.fn<StudioHostDependencies["installPluginAsync"]>()
+				.mockResolvedValue(undefined),
+		});
+
+		await expect(prepareHostRunAsync(dependencies)).resolves.toStrictEqual({
+			manualPlugins: [],
+			type: "prepared",
+		});
+	});
+
+	it("should install the plugin for one connection at a time", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { promise: firstInstall, resolve } = Promise.withResolvers<undefined>();
+		const installPluginAsync = vi
+			.fn<StudioHostDependencies["installPluginAsync"]>()
+			.mockReturnValueOnce(firstInstall)
+			.mockResolvedValue(undefined);
+		const { dependencies } = fakeHostDependencies({ installPluginAsync });
+		const first = prepareHostRunAsync(dependencies);
+		const second = prepareHostRunAsync(dependencies);
+		await Promise.resolve();
+
+		expect(installPluginAsync).toHaveBeenCalledOnce();
+
+		resolve(undefined);
+		await Promise.all([first, second]);
+
+		expect(installPluginAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it("should install for the next connection after one fails", async ({ expect }) => {
+		expect.assertions(2);
+
+		const installPluginAsync = vi
+			.fn<StudioHostDependencies["installPluginAsync"]>()
+			.mockRejectedValueOnce(new Error("rojo failed"))
+			.mockResolvedValue(undefined);
+		const { dependencies } = fakeHostDependencies({ installPluginAsync });
+		const first = prepareHostRunAsync(dependencies);
+		const second = prepareHostRunAsync(dependencies);
+
+		await expect(first).rejects.toThrow("rojo failed");
+		await expect(second).resolves.toStrictEqual({ manualPlugins: [], type: "prepared" });
+	});
+});
+
+describe(startHostRun, () => {
+	it("should start Studio with fixed args on host copies of the run files", ({ expect }) => {
+		expect.assertions(6);
+
+		const { dependencies, launches, volume } = fakeHostDependencies();
+		const run = startedRun(dependencies, launchMessage());
+		const [request] = launches;
+		assert(request !== undefined);
+
+		expect(request.studioPath).toBe("C:/Roblox/RobloxStudioBeta.exe");
+		expect(request.hiddenDesktop).toBeTrue();
+		expect(request.args).toStrictEqual([
+			"--task",
+			"RunScript",
+			"--localPlaceFile",
+			expect.stringMatching(/runs\/run-1\/place\.rbxl$/u),
+			"--runScriptFile",
+			request.runScriptFile,
+			"--outputFile",
+			expect.stringMatching(/runs\/run-1\/output\.log$/u),
+			"--quitAfterExecution",
+		]);
+		expect(volume.readFileSync(path.join(RUN_DIRECTORY, "place.rbxl"), "utf8")).toBe(
+			"place-bytes",
+		);
+		expect(volume.readFileSync(request.runScriptFile, "utf8")).toBe("print('run')");
+
+		run.remove();
+
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
+	});
+
+	it("should not hide a headed Studio", ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies, launches } = fakeHostDependencies();
+		startHostRun(dependencies, { ...launchMessage(), headed: true });
+
+		expect(launches[0]!.hiddenDesktop).toBeFalse();
+	});
+
+	it.for([
+		["a relative path", { placeFile: "place.rbxl" }, "place.rbxl"],
+		["a missing file", { runScriptFile: "C:/ci/missing.luau" }, "C:/ci/missing.luau"],
+		["a directory", { placeFile: "C:/ci/work" }, "C:/ci/work"],
+	] as const)("should refuse %s", ([, fields, file], { expect }) => {
+		expect.assertions(2);
+
+		const { dependencies, launches } = fakeHostDependencies();
+
+		expect(startHostRun(dependencies, { ...launchMessage(), ...fields })).toStrictEqual(
+			new Error(`studio-host: ${file} is not an absolute path to a file.`),
+		);
+		expect(launches).toBeEmpty();
+	});
+
+	it("should remove the run folder when a copy fails", ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, fileSystem, launches, volume } = fakeHostDependencies();
+		const failingCopy = {
+			...dependencies,
+			fileSystem: {
+				...fileSystem,
+				copyFileSync: () => {
+					throw new Error("EACCES: permission denied");
+				},
+			},
+		};
+
+		const refusal = startHostRun(failingCopy, launchMessage());
+
+		expect(refusal).toStrictEqual(new Error("EACCES: permission denied"));
+		expect(refusal).toHaveProperty("cause", new Error("EACCES: permission denied"));
+		expect([launches, volume.existsSync(RUN_DIRECTORY)]).toStrictEqual([[], false]);
+	});
+
+	it("should remove the run folder when Studio fails to start", ({ expect }) => {
+		expect.assertions(2);
+
+		const { dependencies, volume } = fakeHostDependencies({
+			launch: () => {
+				throw new Error("spawn failed");
+			},
+		});
+
+		expect(startHostRun(dependencies, launchMessage())).toStrictEqual(
+			new Error("spawn failed"),
+		);
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
+	});
+
+	it("should relay output and the run's own Studio log once each change", ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, launches, volume } = fakeHostDependencies();
+		const run = startedRun(dependencies, launchMessage());
+		const [request] = launches;
+		assert(request !== undefined);
+		const hostScript = request.runScriptFile;
+		volume.writeFileSync(request.outputFile, "hello\n");
+		volume.writeFileSync(path.join(HOST_LOGS, "0.1_Studio_X_last.log"), `ran ${hostScript}\n`);
+
+		expect(run.poll()).toStrictEqual([
+			{ data: "hello\n", type: "output" },
+			{ name: "0.1_Studio_X_last.log", text: `ran ${CLIENT_SCRIPT}\n`, type: "log" },
+		]);
+		expect(run.poll()).toBeEmpty();
+
+		volume.writeFileSync(request.outputFile, "hello\nbye\n");
+
+		expect(run.poll()).toStrictEqual([{ data: "hello\nbye\n", type: "output" }]);
+	});
+
+	it("should remove a run whose folder is already gone", ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies, volume } = fakeHostDependencies();
+		const run = startedRun(dependencies, launchMessage());
+		volume.rmSync(RUN_DIRECTORY, { recursive: true });
+
+		expect(() => {
+			run.remove();
+		}).not.toThrow();
+	});
+
+	it("should relay nothing before Studio writes", ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies } = fakeHostDependencies({ studioLogDirectory: undefined });
+		const run = startedRun(dependencies, launchMessage());
+
+		expect(run.poll()).toBeEmpty();
+	});
+});

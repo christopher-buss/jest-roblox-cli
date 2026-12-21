@@ -126,8 +126,10 @@ describe(launchStudioProcess, () => {
 			fileSystem,
 			headed: false,
 			hiddenDesktop: false,
+			outputFile: "/repo/output.log",
 			placeFile: "/repo/place.rbxl",
 			platform: "linux",
+			runScriptFile: "/repo/bootstrap.server.luau",
 			studioPath: "/opt/studio",
 		});
 		const onExit = vi.fn<() => void>();
@@ -157,8 +159,10 @@ describe(launchStudioProcess, () => {
 			fileSystem,
 			headed: true,
 			hiddenDesktop: false,
+			outputFile: "/repo/output.log",
 			placeFile: "/repo/place.rbxl",
 			platform: "win32",
+			runScriptFile: "/repo/bootstrap.server.luau",
 			studioPath: "C:/Studio/RobloxStudioBeta.exe",
 		} satisfies StudioCliLaunchRequest;
 
@@ -201,8 +205,10 @@ describe(launchStudioProcess, () => {
 			fileSystem,
 			headed: false,
 			hiddenDesktop: false,
+			outputFile: "/repo/output.log",
 			placeFile: "/repo/place.rbxl",
 			platform: "linux",
+			runScriptFile: "/repo/bootstrap.server.luau",
 			studioPath: "/opt/studio",
 		});
 		void studio.kill();
@@ -242,8 +248,10 @@ describe(launchStudioProcess, () => {
 			fileSystem,
 			headed: true,
 			hiddenDesktop: false,
+			outputFile: "/repo/output.log",
 			placeFile: "/repo/place.rbxl",
 			platform: "win32",
+			runScriptFile: "/repo/bootstrap.server.luau",
 			studioPath: "C:/Studio/RobloxStudioBeta.exe",
 		});
 		void studio.kill();

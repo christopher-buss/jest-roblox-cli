@@ -1,5 +1,6 @@
 import { type } from "arktype";
 
+import { STUDIO_HOST_MODES } from "../studio-host/protocol.ts";
 import type { Config } from "./config-types.ts";
 import { formatterEntriesSchema } from "./formatter-selection.ts";
 import {
@@ -8,6 +9,7 @@ import {
 	parseFormatterNames,
 	parseParallel,
 	parsePositiveInteger,
+	parseStudioHost,
 } from "./option-parsers.ts";
 import type { ConfigRow, OptionRow } from "./option-row.ts";
 import { rowsOf } from "./option-row.ts";
@@ -174,6 +176,17 @@ const ROOT_OPTIONS = {
 			section: "Output",
 		},
 		schema: isBoolean,
+	},
+	studioHost: {
+		cli: {
+			name: "studioHost",
+			help: "Start the studio-cli Studio through `jest-roblox studio-host` in Windows session 0: auto or off (default: auto)",
+			parse: parseStudioHost,
+			section: "Backend",
+			value: "<mode>",
+		},
+		schema: type.enumerated(...STUDIO_HOST_MODES),
+		workspace: "optional",
 	},
 	studioPath: {
 		cli: {

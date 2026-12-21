@@ -174,6 +174,7 @@ describe(resolveBackendSettings, () => {
 			config: makeConfig({
 				hiddenDesktop: false,
 				pluginsDirectory: "plugins",
+				studioHost: "off",
 				studioPath: STUDIO_EXECUTABLE,
 			}),
 			isStudioInstalled: () => false,
@@ -184,6 +185,7 @@ describe(resolveBackendSettings, () => {
 			hiddenDesktop: false,
 			kind: "studio-cli",
 			pluginsDirectory: "plugins",
+			studioHost: "off",
 			studioPath: STUDIO_EXECUTABLE,
 		});
 	});

@@ -1,0 +1,163 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { createServer } from "node:net";
+import * as os from "node:os";
+import * as path from "node:path";
+import process from "node:process";
+import type { Duplex } from "node:stream";
+import { parseArgs } from "node:util";
+
+import { installRunnerPluginAsync } from "../backends/runner-plugin.ts";
+import { launchStudioProcess } from "../backends/studio/cli/process.ts";
+import { studioLogDirectory } from "../backends/studio/cli/studio-log.ts";
+import { configuredStudioPath, discoverStudioPath } from "../backends/studio/discovery.ts";
+import type { ChildProcessRunner } from "../utils/child-process.ts";
+import { nodeChildProcessRunner } from "../utils/child-process.ts";
+import type { FileSystem } from "../utils/file-system.ts";
+import { nodeFileSystem } from "../utils/file-system.ts";
+import { VERSION } from "../version.ts";
+import type { StudioHostDependencies } from "./launch.ts";
+import {
+	defaultStudioHostTokenFile,
+	STUDIO_HOST_PIPE_ENV,
+	STUDIO_HOST_TOKEN_FILE_ENV,
+	studioHostPipePath,
+} from "./protocol.ts";
+import { serveStudioHostConnection } from "./server.ts";
+
+export const STUDIO_HOST_COMMAND = "studio-host";
+
+const TOKEN_BYTES = 32;
+const TOKEN_PATTERN = /^[\da-f]{64}$/u;
+
+/** What the `studio-host` command reaches the machine through. */
+export interface StudioHostCommandDependencies {
+	/** Starts Studio and the helper processes. */
+	readonly childProcess: ChildProcessRunner;
+	/** Names the pipe, the token file and Studio's folders. */
+	readonly environment: NodeJS.ProcessEnv;
+	/** Holds the token, the run copies and the plugin. */
+	readonly fileSystem: FileSystem;
+	/** Starts listening on a pipe; resolves once the pipe closes. */
+	readonly listen: (pipe: string, onConnection: (socket: Duplex) => void) => Promise<void>;
+	/** The host's platform; the command runs on Windows only. */
+	readonly platform: NodeJS.Platform;
+	/** The folder that holds each run's copies. */
+	readonly stateDirectory: string;
+	/** Prints one status line. */
+	readonly writeLine: (line: string) => void;
+}
+
+export async function runStudioHostCommandAsync(
+	args: Array<string>,
+	dependencies: StudioHostCommandDependencies,
+): Promise<number> {
+	if (dependencies.platform !== "win32") {
+		dependencies.writeLine("studio-host is Windows only.");
+		return 1;
+	}
+
+	const { values } = parseArgs({
+		args,
+		options: { "pipe": { type: "string" }, "token-file": { type: "string" } },
+		strict: true,
+	});
+	const { environment, fileSystem } = dependencies;
+	const pipe = studioHostPipePath(values.pipe ?? environment[STUDIO_HOST_PIPE_ENV]);
+	const tokenFile =
+		values["token-file"] ??
+		environment[STUDIO_HOST_TOKEN_FILE_ENV] ??
+		defaultStudioHostTokenFile(environment);
+	const token = readOrCreateToken(fileSystem, tokenFile);
+	const connection = { dependencies: hostDependencies(dependencies), token, version: VERSION };
+	dependencies.writeLine(`studio-host ${VERSION} listening on ${pipe}`);
+	await dependencies.listen(pipe, (socket) => {
+		serveStudioHostConnection(socket, connection);
+	});
+	return 0;
+}
+
+function readOrCreateToken(fileSystem: FileSystem, tokenFile: string): string {
+	if (fileSystem.existsSync(tokenFile)) {
+		const token = fileSystem.readFileSync(tokenFile, "utf-8").trim();
+		if (!TOKEN_PATTERN.test(token)) {
+			throw new Error(
+				`studio-host: ${tokenFile} holds no valid token. Delete it to make a new one.`,
+			);
+		}
+
+		return token;
+	}
+
+	const token = randomBytes(TOKEN_BYTES).toHex();
+	fileSystem.mkdirSync(path.win32.dirname(tokenFile), { recursive: true });
+	fileSystem.writeFileSync(tokenFile, `${token}\n`, { flag: "wx" });
+	return token;
+}
+
+// Stryker disable all: the unit spec passes a fake listener
+/* v8 ignore start -- pipe and machine adapters. */
+function hostDependencies({
+	childProcess,
+	environment,
+	fileSystem,
+	stateDirectory,
+}: StudioHostCommandDependencies): StudioHostDependencies {
+	return {
+		childProcess,
+		discoverStudioPath: () => {
+			return discoverStudioPath({
+				environment,
+				fileSystem,
+				override: configuredStudioPath(undefined, environment),
+				platform: "win32",
+			});
+		},
+		environment,
+		fileSystem,
+		installPluginAsync: async (workDirectory) => {
+			return installRunnerPluginAsync({
+				childProcess,
+				environment,
+				fileSystem,
+				platform: "win32",
+				workDirectory,
+			});
+		},
+		launch: launchStudioProcess,
+		now: Date.now,
+		randomId: randomUUID,
+		stateDirectory,
+		studioLogDirectory: studioLogDirectory({ environment, platform: "win32" }),
+	};
+}
+
+async function listenOnPipeAsync(
+	pipe: string,
+	onConnection: (socket: Duplex) => void,
+): Promise<void> {
+	const server = createServer(onConnection);
+	await new Promise<void>((resolve, reject) => {
+		server.once("error", reject);
+		server.listen({ path: pipe, readableAll: true, writableAll: true }, () => {
+			server.off("error", reject);
+			resolve();
+		});
+	});
+	await new Promise<void>((resolve) => {
+		server.once("close", resolve);
+	});
+}
+
+export const NODE_STUDIO_HOST_DEPENDENCIES: StudioHostCommandDependencies = {
+	childProcess: nodeChildProcessRunner,
+	environment: process.env,
+	fileSystem: nodeFileSystem,
+	listen: listenOnPipeAsync,
+	platform: process.platform,
+	stateDirectory: path.join(os.tmpdir(), "jest-roblox-studio-host"),
+	writeLine: (line) => {
+		process.stderr.write(`${line}\n`);
+	},
+};
+/* v8 ignore stop -- end of the adapter. */
+// Stryker restore all

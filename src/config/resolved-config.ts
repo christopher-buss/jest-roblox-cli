@@ -10,6 +10,7 @@ import type {
 	CoverageReporter,
 	GlobalTestConfig,
 	ProjectEntry,
+	StudioHostMode,
 } from "./config-types.ts";
 import type { FormatterEntry, FormatterName } from "./formatter-selection.ts";
 import { LOCKFILES } from "./lockfiles.ts";
@@ -110,6 +111,7 @@ export interface WorkspaceRunOptions {
 	showLuau: boolean;
 	silent: boolean;
 	slowTestThreshold?: number;
+	studioHost?: StudioHostMode;
 	studioPath?: string;
 	timeout: number;
 	universeId?: string;
@@ -253,6 +255,8 @@ export interface CliOptions {
 	silent?: boolean | undefined;
 	/** Map Luau stack traces back to TypeScript source. */
 	sourceMap?: boolean | undefined;
+	/** Whether the `studio-cli` run may use `jest-roblox studio-host`. */
+	studioHost?: StudioHostMode | undefined;
 	/** Path to the Roblox Studio executable. */
 	studioPath?: string | undefined;
 	/** Run only tests whose full name matches this regex. */

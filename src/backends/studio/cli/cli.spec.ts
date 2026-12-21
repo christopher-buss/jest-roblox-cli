@@ -33,8 +33,9 @@ import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 import type { ManagedPluginInstall } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
-import type { StudioCliLauncher, StudioCliProcess } from "./cli-types.ts";
+import type { StudioCliLauncher, StudioCliProcess, StudioRunLauncher } from "./cli-types.ts";
 import { StudioCliBackend } from "./cli.ts";
+import type { StudioHostRun } from "./host-launcher.ts";
 
 interface FakeProcess extends StudioCliProcess {
 	emitError: (error: Error) => void;
@@ -354,6 +355,120 @@ const it = baseIt.extend(
 );
 
 describe(StudioCliBackend, () => {
+	it("should install the plugin and start Studio through a connected studio host", async ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { launch } = replyWith({ fileSystem, reply: {} });
+		const hostLaunch = vi.fn<StudioRunLauncher>((request) => {
+			return {
+				...launch({ ...request, studioPath: "C:/host/RobloxStudioBeta.exe" }),
+				studioLogDirectory: "/repo/studio-host-logs",
+			};
+		});
+		const localInstall = vi.fn<() => Promise<ManagedPluginInstall | undefined>>();
+		const hostInstall = vi
+			.fn<StudioHostRun["installPluginAsync"]>()
+			.mockResolvedValue({ key: PLUGIN_KEY, manualPlugins: [] });
+		const backend = makeBackend({
+			extra: {
+				connectStudioHostAsync: async () => {
+					return {
+						close: vi.fn<() => void>(),
+						installPluginAsync: hostInstall,
+						launch: hostLaunch,
+					};
+				},
+				installPluginAsync: localInstall,
+			},
+			fileSystem,
+			launch: vi.fn<StudioCliLauncher>(),
+		});
+
+		await backend.runTestsAsync(singleJob);
+
+		expect(hostInstall).toHaveBeenCalledOnce();
+		expect(localInstall).not.toHaveBeenCalled();
+		expect(hostLaunch).toHaveBeenCalledOnce();
+	});
+
+	it("should close the studio host connection after the run", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const close = vi.fn<() => void>();
+		const backend = makeBackend({
+			extra: {
+				connectStudioHostAsync: async () => {
+					return {
+						close,
+						installPluginAsync: vi
+							.fn<StudioHostRun["installPluginAsync"]>()
+							.mockRejectedValue(new Error("version mismatch")),
+						launch: vi.fn<StudioRunLauncher>(),
+					};
+				},
+			},
+			fileSystem,
+			launch: vi.fn<StudioCliLauncher>(),
+		});
+
+		await expect(backend.runTestsAsync(singleJob)).rejects.toThrow("version mismatch");
+		expect(close).toHaveBeenCalledOnce();
+	});
+
+	it("should read Studio's own log from the studio host's log folder", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		useResultDeadlineTimers(onTestFinished);
+		const studio = bootingStudio(fileSystem);
+		const hostLogs = path.resolve("/repo/studio-host-logs");
+		const ownLog = path.join(hostLogs, "0.1_Studio_X_last.log");
+		const backend = makeBackend({
+			extra: {
+				bootTimeout: 100,
+				connectStudioHostAsync: async () => {
+					return {
+						close: vi.fn<() => void>(),
+						installPluginAsync: vi
+							.fn<StudioHostRun["installPluginAsync"]>()
+							.mockResolvedValue({ key: PLUGIN_KEY, manualPlugins: [] }),
+						launch: (request) => {
+							fileSystem.mkdirSync(hostLogs, { recursive: true });
+							fileSystem.writeFileSync(
+								ownLog,
+								`--runScriptFile ${request.runScriptFile}\n`,
+							);
+							return {
+								...studio.launch({
+									...request,
+									studioPath: "C:/host/RobloxStudioBeta.exe",
+								}),
+								studioLogDirectory: hostLogs,
+							};
+						},
+					};
+				},
+			},
+			fileSystem,
+			launch: vi.fn<StudioCliLauncher>(),
+		});
+
+		const settled = backend.runTestsAsync(timed(singleJob, 400)).catch((err) => err);
+		await vi.advanceTimersByTimeAsync(100);
+		const caught = await settled;
+
+		assert(caught instanceof Error);
+
+		expect(caught.message).toContain(`Studio's own log: ${ownLog}`);
+	});
+
 	it("should run a single-project suite end-to-end and return one rawResult", async ({
 		expect,
 		onTestFinished,

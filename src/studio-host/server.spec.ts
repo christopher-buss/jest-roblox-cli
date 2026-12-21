@@ -1,0 +1,277 @@
+import { duplexPair } from "node:stream";
+import { assert, describe, it, type TestContext, vi } from "vitest";
+
+import {
+	fakeHostDependencies,
+	launchMessage,
+	lineClient,
+	RUN_DIRECTORY,
+} from "#test/helpers/unit/studio-host.ts";
+import type { StudioHostDependencies } from "./launch.ts";
+import { serveStudioHostConnection } from "./server.ts";
+
+const TOKEN = "a".repeat(64);
+
+async function settleAsync(): Promise<void> {
+	for (let index = 0; index < 5; index++) {
+		await new Promise((resolve) => {
+			setImmediate(resolve);
+		});
+	}
+}
+
+function connect(overrides: Partial<StudioHostDependencies> = {}) {
+	const host = fakeHostDependencies(overrides);
+	const [hostEnd, clientEnd] = duplexPair();
+	serveStudioHostConnection(hostEnd, {
+		dependencies: host.dependencies,
+		token: TOKEN,
+		version: "1.0.0",
+	});
+	const client = lineClient(clientEnd);
+	return { ...host, client, clientEnd, closed: client.closed, received: client.received };
+}
+
+async function launchedAsync(onTestFinished: TestContext["onTestFinished"]) {
+	vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+	const connection = connect();
+	connection.client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+	connection.client.send({ type: "prepare" });
+	await settleAsync();
+	connection.client.send(launchMessage());
+	await settleAsync();
+	return connection;
+}
+
+describe(serveStudioHostConnection, () => {
+	it("should refuse a wrong token and close", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { client, closed, received } = connect();
+		client.send({ token: "b".repeat(64), type: "hello", version: "1.0.0" });
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{
+				message: "studio-host: the token does not match the host's token file.",
+				type: "error",
+			},
+		]);
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it("should name both versions when they differ", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, received } = connect();
+		client.send({ token: TOKEN, type: "hello", version: "2.0.0" });
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{
+				message:
+					"studio-host: the host runs jest-roblox 1.0.0 and this run uses 2.0.0. Run the same version on both.",
+				type: "error",
+			},
+		]);
+	});
+
+	it("should refuse a launch before the handshake", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { client, launches, received } = connect();
+		client.send(launchMessage());
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{ message: "studio-host: unexpected launch message.", type: "error" },
+		]);
+		expect(launches).toBeEmpty();
+	});
+
+	it.for([
+		[
+			"a second hello",
+			[
+				{ token: TOKEN, type: "hello", version: "1.0.0" },
+				{ token: TOKEN, type: "hello", version: "1.0.0" },
+			],
+			[{ type: "ready" }],
+		],
+		["a prepare before the handshake", [{ type: "prepare" }], []],
+		[
+			"a launch before the plugin install",
+			[{ token: TOKEN, type: "hello", version: "1.0.0" }, launchMessage()],
+			[{ type: "ready" }],
+		],
+	] as const)("should refuse %s", async ([, messages, replies], { expect }) => {
+		expect.assertions(2);
+
+		const { client, dependencies, received } = connect();
+		for (const message of messages) {
+			client.send(message);
+		}
+
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			...replies,
+			{ message: `studio-host: unexpected ${messages.at(-1)!.type} message.`, type: "error" },
+		]);
+		expect(dependencies.installPluginAsync).not.toHaveBeenCalled();
+	});
+
+	it("should report a failed plugin install", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, received } = connect({
+			installPluginAsync: vi
+				.fn<StudioHostDependencies["installPluginAsync"]>()
+				.mockRejectedValue("rojo missing"),
+		});
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send({ type: "prepare" });
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{ type: "ready" },
+			{ message: "rojo missing", type: "error" },
+		]);
+	});
+
+	it("should refuse a kill while the plugin installs", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, received } = connect();
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send({ type: "prepare" });
+		client.send({ type: "kill" });
+		await settleAsync();
+
+		expect(received).toContainEqual({
+			message: "studio-host: unexpected kill message.",
+			type: "error",
+		});
+	});
+
+	it("should report a refused launch", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, received } = connect();
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send({ type: "prepare" });
+		await settleAsync();
+		client.send({ ...launchMessage(), placeFile: "place.rbxl" });
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({
+			message: "studio-host: place.rbxl is not an absolute path to a file.",
+			type: "error",
+		});
+	});
+
+	it("should report a launch that throws", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, received } = connect({
+			discoverStudioPath: () => {
+				throw new Error("Roblox Studio not found");
+			},
+		});
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send({ type: "prepare" });
+		await settleAsync();
+		client.send(launchMessage());
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({
+			message: "Roblox Studio not found",
+			type: "error",
+		});
+	});
+
+	it("should run one Studio and relay its life", async ({ expect, onTestFinished }) => {
+		expect.assertions(3);
+
+		const { closed, launches, received, studio, volume } = await launchedAsync(onTestFinished);
+		const [request] = launches;
+		assert(request !== undefined);
+		volume.writeFileSync(request.outputFile, "line\n");
+		vi.advanceTimersByTime(1000);
+		studio.events.emit("error", new Error("helper failed"));
+		studio.events.emit("studioExit");
+		studio.events.emit("exit");
+		studio.events.emit("exit");
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{ type: "ready" },
+			{ manualPlugins: ["Old.rbxm"], pluginKey: "g2-key", type: "prepared" },
+			{ type: "started" },
+			{ data: "line\n", type: "output" },
+			{ message: "helper failed", type: "error" },
+			{ type: "studio-exit" },
+			{ type: "exit" },
+		]);
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it("should send the output Studio wrote before it exited", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { launches, received, studio, volume } = await launchedAsync(onTestFinished);
+		volume.writeFileSync(launches[0]!.outputFile, "last\n");
+		studio.events.emit("exit");
+		await settleAsync();
+
+		expect(received.slice(-2)).toStrictEqual([
+			{ data: "last\n", type: "output" },
+			{ type: "exit" },
+		]);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("should kill and release only its own Studio", async ({ expect, onTestFinished }) => {
+		expect.assertions(3);
+
+		const { client, closed, studio } = await launchedAsync(onTestFinished);
+		client.send({ graceCapMs: 600_000, type: "release" });
+		client.send({ type: "kill" });
+		await settleAsync();
+
+		expect(studio.process.killOnLockRelease).toHaveBeenCalledExactlyOnceWith(60_000);
+		expect(studio.process.kill).toHaveBeenCalledOnce();
+		expect(closed).not.toHaveBeenCalled();
+	});
+
+	it("should refuse a second launch on one connection", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const { client, launches, received } = await launchedAsync(onTestFinished);
+		client.send(launchMessage());
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({
+			message: "studio-host: unexpected launch message.",
+			type: "error",
+		});
+		expect(launches).toHaveLength(1);
+	});
+
+	it("should kill Studio when the run disconnects", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const { clientEnd, studio } = await launchedAsync(onTestFinished);
+		clientEnd.end();
+		await settleAsync();
+
+		expect(studio.process.kill).toHaveBeenCalledOnce();
+	});
+});

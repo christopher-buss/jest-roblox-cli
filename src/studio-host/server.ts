@@ -1,0 +1,147 @@
+import type { Buffer } from "node:buffer";
+import { createHash, timingSafeEqual } from "node:crypto";
+import type { Duplex } from "node:stream";
+
+import { errorMessage } from "../utils/error-message.ts";
+import type { HostRun, StudioHostDependencies } from "./launch.ts";
+import { prepareHostRunAsync, startHostRun } from "./launch.ts";
+import type { HostSideChannel, LaunchMessage, StudioHostClientMessage } from "./protocol.ts";
+import { hostChannel } from "./protocol.ts";
+
+const POLL_INTERVAL_MS = 1000;
+const MAX_GRACE_MS = 60_000;
+
+export interface StudioHostConnectionOptions {
+	readonly dependencies: StudioHostDependencies;
+	readonly token: string;
+	readonly version: string;
+}
+
+interface Connection {
+	readonly channel: HostSideChannel;
+	readonly options: StudioHostConnectionOptions;
+	run: HostRun | undefined;
+	stage: "hello" | "launch" | "prepare" | "preparing" | "running";
+}
+
+export function serveStudioHostConnection(
+	socket: Duplex,
+	options: StudioHostConnectionOptions,
+): void {
+	const connection: Connection = {
+		channel: hostChannel(socket),
+		options,
+		run: undefined,
+		stage: "hello",
+	};
+	connection.channel.onMessage((message) => {
+		route(connection, message);
+	});
+	connection.channel.onClose(() => {
+		void connection.run?.process.kill();
+	});
+}
+
+function fail(channel: HostSideChannel, message: string): void {
+	channel.send({ message, type: "error" });
+	channel.close();
+}
+
+function digest(text: string): Buffer {
+	return createHash("sha256").update(text).digest();
+}
+
+function greet(
+	connection: Connection,
+	message: Extract<StudioHostClientMessage, { type: "hello" }>,
+): void {
+	const { channel, options } = connection;
+	if (!timingSafeEqual(digest(options.token), digest(message.token))) {
+		fail(channel, "studio-host: the token does not match the host's token file.");
+	} else if (message.version === options.version) {
+		connection.stage = "prepare";
+		channel.send({ type: "ready" });
+	} else {
+		fail(
+			channel,
+			`studio-host: the host runs jest-roblox ${options.version} and this run uses ${message.version}. Run the same version on both.`,
+		);
+	}
+}
+
+async function prepareAsync(connection: Connection): Promise<void> {
+	connection.stage = "preparing";
+	try {
+		connection.channel.send(await prepareHostRunAsync(connection.options.dependencies));
+		connection.stage = "launch";
+	} catch (err) {
+		fail(connection.channel, errorMessage(err));
+	}
+}
+
+function relay(channel: HostSideChannel, run: HostRun): void {
+	for (const message of run.poll()) {
+		channel.send(message);
+	}
+}
+
+function watch(connection: Connection, run: HostRun): void {
+	const { channel } = connection;
+	const timer = setInterval(() => {
+		relay(channel, run);
+	}, POLL_INTERVAL_MS);
+	run.process.onError((error) => {
+		channel.send({ message: error.message, type: "error" });
+	});
+	run.process.onStudioExit?.(() => {
+		channel.send({ type: "studio-exit" });
+	});
+	run.process.onExit(() => {
+		connection.run = undefined;
+		clearInterval(timer);
+		relay(channel, run);
+		run.remove();
+		channel.send({ type: "exit" });
+		channel.close();
+	});
+}
+
+function launch(connection: Connection, message: LaunchMessage): void {
+	const run = startHostRun(connection.options.dependencies, message);
+	if (run instanceof Error) {
+		fail(connection.channel, run.message);
+		return;
+	}
+
+	connection.run = run;
+	connection.stage = "running";
+	watch(connection, run);
+	connection.channel.send({ type: "started" });
+}
+
+function control(run: HostRun, message: StudioHostClientMessage): boolean {
+	if (message.type === "kill") {
+		void run.process.kill();
+		return true;
+	}
+
+	if (message.type === "release") {
+		run.process.killOnLockRelease(Math.min(message.graceCapMs, MAX_GRACE_MS));
+		return true;
+	}
+
+	return false;
+}
+
+function route(connection: Connection, message: StudioHostClientMessage): void {
+	const { stage } = connection;
+	if (stage === "hello" && message.type === "hello") {
+		greet(connection, message);
+	} else if (stage === "prepare" && message.type === "prepare") {
+		void prepareAsync(connection);
+	} else if (stage === "launch" && message.type === "launch") {
+		launch(connection, message);
+	} else if (connection.run === undefined || !control(connection.run, message)) {
+		fail(connection.channel, `studio-host: unexpected ${message.type} message.`);
+	}
+}

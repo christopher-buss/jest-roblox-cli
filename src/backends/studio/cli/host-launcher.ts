@@ -1,0 +1,248 @@
+import { createConnection } from "node:net";
+import * as path from "node:path";
+import type { Duplex } from "node:stream";
+import type { Except } from "type-fest";
+
+import type { StudioHostMode } from "../../../config/config-types.ts";
+import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/protocol.ts";
+import {
+	clientChannel,
+	defaultStudioHostTokenFile,
+	STUDIO_HOST_MODES,
+	STUDIO_HOST_PIPE_ENV,
+	STUDIO_HOST_TOKEN_FILE_ENV,
+	studioHostPipePath,
+} from "../../../studio-host/protocol.ts";
+import type { ChildProcessRunner } from "../../../utils/child-process.ts";
+import type { FileSystem } from "../../../utils/file-system.ts";
+import { VERSION } from "../../../version.ts";
+import type { ManagedPluginInstall } from "../../runner-plugin.ts";
+import type { StudioCliProcess, StudioRunLauncher } from "./cli-types.ts";
+import { HostReplies } from "./host-replies.ts";
+import { dropWhenSilent, type RemoteStudioOptions, remoteStudioProcess } from "./remote-studio.ts";
+
+const STUDIO_HOST_MODE_ENV = "JEST_ROBLOX_STUDIO_HOST";
+const LOG_DIRECTORY = "studio-host-logs";
+const SESSION_QUERY_TIMEOUT_MS = 30_000;
+
+export interface StudioHostRun {
+	readonly close: () => void;
+	readonly installPluginAsync: () => Promise<ManagedPluginInstall | undefined>;
+	readonly launch: StudioRunLauncher;
+}
+
+export interface StudioHostConnectOptions {
+	readonly childProcess: ChildProcessRunner;
+	readonly closeTimeoutMs: number;
+	readonly connect: (pipe: string) => Promise<Duplex | NodeJS.ErrnoException>;
+	readonly environment: NodeJS.ProcessEnv;
+	readonly fileSystem: FileSystem;
+	readonly logDirectory: string;
+	readonly mode: StudioHostMode | undefined;
+	readonly platform: NodeJS.Platform;
+	readonly replyTimeoutMs: number;
+	readonly version: string;
+}
+
+export type StudioHostConnector = (workDirectory: string) => Promise<StudioHostRun | undefined>;
+
+export function studioHostConnector(
+	options: Except<StudioHostConnectOptions, "connect" | "logDirectory" | "version"> &
+		Partial<Pick<StudioHostConnectOptions, "connect" | "version">>,
+): StudioHostConnector {
+	return async (workDirectory) => {
+		return connectStudioHostAsync({
+			...options,
+			connect: options.connect ?? connectToPipeAsync,
+			logDirectory: path.join(workDirectory, LOG_DIRECTORY),
+			version: options.version ?? VERSION,
+		});
+	};
+}
+
+function isPipeListed(fileSystem: FileSystem, pipe: string): boolean {
+	try {
+		return fileSystem.readdirSync(path.win32.dirname(pipe)).includes(path.win32.basename(pipe));
+	} catch {
+		return false;
+	}
+}
+
+function readToken({
+	environment,
+	fileSystem,
+}: Pick<StudioHostConnectOptions, "environment" | "fileSystem">): string {
+	const tokenFile =
+		environment[STUDIO_HOST_TOKEN_FILE_ENV] ?? defaultStudioHostTokenFile(environment);
+	try {
+		return fileSystem.readFileSync(tokenFile, "utf-8").trim();
+	} catch (err) {
+		throw new Error(
+			`studio-host is running, but this run cannot read its token file ${tokenFile}. Let the CI account read it, or set studioHost to "off".`,
+			{ cause: err },
+		);
+	}
+}
+
+function resolveMode({ environment, mode }: StudioHostConnectOptions): StudioHostMode {
+	const fromEnvironment = environment[STUDIO_HOST_MODE_ENV];
+	if (mode !== undefined || fromEnvironment === undefined || fromEnvironment === "") {
+		return mode ?? "auto";
+	}
+
+	const fromName = STUDIO_HOST_MODES.find((candidate) => candidate === fromEnvironment);
+	if (fromName === undefined) {
+		throw new Error(`${STUDIO_HOST_MODE_ENV} must be one of: ${STUDIO_HOST_MODES.join(", ")}`);
+	}
+
+	return fromName;
+}
+
+async function isSessionZeroAsync(childProcess: ChildProcessRunner): Promise<boolean> {
+	return new Promise((resolve) => {
+		childProcess.execFile(
+			"powershell.exe",
+			[
+				"-NoProfile",
+				"-NonInteractive",
+				"-Command",
+				"[Diagnostics.Process]::GetCurrentProcess().SessionId",
+			],
+			{ encoding: "utf8", timeout: SESSION_QUERY_TIMEOUT_MS, windowsHide: true },
+			(err, stdout) => {
+				resolve(err === null && stdout.trim() === "0");
+			},
+		);
+	});
+}
+
+function unexpected(message: StudioHostMessage, expected: string): Error {
+	return new Error(`studio-host sent ${message.type} where ${expected} was expected.`);
+}
+
+async function prepareAsync(
+	{ channel, replies }: { readonly channel: ClientSideChannel; readonly replies: HostReplies },
+	{
+		replyTimeoutMs,
+		token,
+		version,
+	}: Pick<StudioHostConnectOptions, "replyTimeoutMs" | "version"> & { readonly token: string },
+): Promise<ManagedPluginInstall | undefined> {
+	channel.send({ token, type: "hello", version });
+	const ready = await replies.nextAsync(replyTimeoutMs);
+	if (ready.type !== "ready") {
+		throw unexpected(ready, "ready");
+	}
+
+	channel.send({ type: "prepare" });
+	const prepared = await replies.nextAsync(replyTimeoutMs);
+	replies.stop();
+	if (prepared.type !== "prepared") {
+		throw unexpected(prepared, "prepared");
+	}
+
+	return prepared.pluginKey === undefined
+		? undefined
+		: { key: prepared.pluginKey, manualPlugins: prepared.manualPlugins };
+}
+
+function launchOnHost(
+	request: Parameters<StudioRunLauncher>[0],
+	host: Except<RemoteStudioOptions, "outputFile">,
+): StudioCliProcess {
+	host.fileSystem.mkdirSync(host.logDirectory, { recursive: true });
+	host.channel.send({
+		headed: request.headed,
+		hidden: request.hiddenDesktop,
+		placeFile: request.placeFile,
+		runScriptFile: request.runScriptFile,
+		type: "launch",
+	});
+	return remoteStudioProcess({ ...host, outputFile: request.outputFile });
+}
+
+function openStudioHostRun({
+	closeTimeoutMs,
+	fileSystem,
+	logDirectory,
+	replyTimeoutMs,
+	socket,
+	token,
+	version,
+}: Pick<
+	StudioHostConnectOptions,
+	"closeTimeoutMs" | "fileSystem" | "logDirectory" | "replyTimeoutMs" | "version"
+> & {
+	readonly socket: Duplex;
+	readonly token: string;
+}): StudioHostRun {
+	const channel = clientChannel(socket);
+	const replies = new HostReplies(channel);
+	let hasLaunched = false;
+	return {
+		close: () => {
+			if (hasLaunched) {
+				return;
+			}
+
+			channel.close();
+			dropWhenSilent(channel, closeTimeoutMs);
+		},
+		installPluginAsync: async () => {
+			return prepareAsync({ channel, replies }, { replyTimeoutMs, token, version });
+		},
+		launch: (request) => {
+			hasLaunched = true;
+			return launchOnHost(request, { channel, closeTimeoutMs, fileSystem, logDirectory });
+		},
+	};
+}
+
+async function connectStudioHostAsync(
+	options: StudioHostConnectOptions,
+): Promise<StudioHostRun | undefined> {
+	if (resolveMode(options) === "off" || options.platform !== "win32") {
+		return undefined;
+	}
+
+	const pipe = studioHostPipePath(options.environment[STUDIO_HOST_PIPE_ENV]);
+	if (
+		!isPipeListed(options.fileSystem, pipe) ||
+		!(await isSessionZeroAsync(options.childProcess))
+	) {
+		return undefined;
+	}
+
+	const socket = await options.connect(pipe);
+	if (socket instanceof Error) {
+		if (socket.code === "ENOENT") {
+			return undefined;
+		}
+
+		throw new Error(`studio-host pipe ${pipe} refused the connection: ${socket.message}`, {
+			cause: socket,
+		});
+	}
+
+	try {
+		return openStudioHostRun({ ...options, socket, token: readToken(options) });
+	} catch (err) {
+		socket.destroy();
+		throw err;
+	}
+}
+
+// Stryker disable all: unit specs pass their own connection
+/* v8 ignore start -- pipe adapter. */
+async function connectToPipeAsync(pipe: string): Promise<Duplex | NodeJS.ErrnoException> {
+	return new Promise((resolve) => {
+		const socket = createConnection(pipe);
+		socket.once("error", resolve);
+		socket.once("connect", () => {
+			socket.off("error", resolve);
+			resolve(socket);
+		});
+	});
+}
+/* v8 ignore stop -- end of the adapter. */
+// Stryker restore all

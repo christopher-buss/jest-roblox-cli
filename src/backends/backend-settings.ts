@@ -3,6 +3,7 @@ import type { RunnerCredentials } from "@isentinel/roblox-runner";
 
 import process from "node:process";
 
+import type { StudioHostMode } from "../config/config-types.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
 import { resolveWorkers, type WorkersConfig } from "../config/workers-option.ts";
 import type { BackendKind } from "./interface.ts";
@@ -73,6 +74,8 @@ interface StudioCliBackendSettings {
 	readonly kind: "studio-cli";
 	/** The Studio plugins directory, if not the default. */
 	readonly pluginsDirectory: string | undefined;
+	/** Whether the run may start Studio through `jest-roblox studio-host`. */
+	readonly studioHost: StudioHostMode | undefined;
 	/** Path of the Studio executable, if not discovered. */
 	readonly studioPath: string | undefined;
 }
@@ -117,6 +120,7 @@ export function resolveBackendSettings({
 			hiddenDesktop: config.hiddenDesktop,
 			kind,
 			pluginsDirectory: config.pluginsDirectory,
+			studioHost: config.studioHost,
 			studioPath: config.studioPath,
 		};
 	}

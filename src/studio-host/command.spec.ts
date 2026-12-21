@@ -1,0 +1,127 @@
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
+import { fromAny } from "@total-typescript/shoehorn";
+
+import * as path from "node:path";
+import { duplexPair } from "node:stream";
+import { describe, it, vi } from "vitest";
+
+import packageJson from "../../package.json" with { type: "json" };
+import type { ChildProcessRunner } from "../utils/child-process.ts";
+import { runStudioHostCommandAsync, type StudioHostCommandDependencies } from "./command.ts";
+
+const PROGRAM_DATA = String.raw`C:\ProgramData`;
+const TOKEN_FILE = String.raw`C:\ProgramData\jest-roblox\studio-host.token`;
+const FLAG_TOKEN_FILE = "C:/keys/flag/studio-host.token";
+const ENV_TOKEN_FILE = "C:/keys/env/studio-host.token";
+const TOKEN = "c".repeat(64);
+
+function commandDependencies(overrides: Partial<StudioHostCommandDependencies> = {}) {
+	const memory = createMemoryFileSystem();
+	const lines: Array<string> = [];
+	const listen = vi.fn<StudioHostCommandDependencies["listen"]>(async () => {});
+	const dependencies = {
+		childProcess: fromAny<ChildProcessRunner, unknown>({}),
+		environment: { ProgramData: PROGRAM_DATA },
+		fileSystem: memory.fileSystem,
+		listen,
+		platform: "win32" as NodeJS.Platform,
+		stateDirectory: "C:/host/state",
+		writeLine: (line) => {
+			lines.push(line);
+		},
+		...overrides,
+	} satisfies StudioHostCommandDependencies;
+	return { ...memory, dependencies, lines, listen };
+}
+
+describe(runStudioHostCommandAsync, () => {
+	it("should refuse to run off Windows", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, lines, listen } = commandDependencies({ platform: "linux" });
+
+		await expect(runStudioHostCommandAsync([], dependencies)).resolves.toBe(1);
+		expect(lines).toStrictEqual(["studio-host is Windows only."]);
+		expect(listen).not.toHaveBeenCalled();
+	});
+
+	it("should create a token file and listen on the default pipe", async ({ expect }) => {
+		expect.assertions(4);
+
+		const { dependencies, lines, listen, volume } = commandDependencies();
+
+		await expect(runStudioHostCommandAsync([], dependencies)).resolves.toBe(0);
+		expect(volume.readFileSync(TOKEN_FILE, "utf8")).toMatch(/^[\da-f]{64}\n$/u);
+		expect(listen.mock.calls[0]![0]).toBe(String.raw`\\.\pipe\jest-roblox-studio-host`);
+		expect(lines).toStrictEqual([
+			String.raw`studio-host ${packageJson.version} listening on \\.\pipe\jest-roblox-studio-host`,
+		]);
+	});
+
+	it("should not overwrite a token file that appears while it starts", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { dependencies, volume } = commandDependencies();
+		volume.mkdirSync(path.win32.dirname(TOKEN_FILE), { recursive: true });
+		volume.writeFileSync(TOKEN_FILE, TOKEN);
+		const racing = {
+			...dependencies,
+			fileSystem: { ...dependencies.fileSystem, existsSync: () => false },
+		};
+
+		await expect(runStudioHostCommandAsync([], racing)).rejects.toThrow("EEXIST");
+		expect(volume.readFileSync(TOKEN_FILE, "utf8")).toBe(TOKEN);
+	});
+
+	it("should prefer flags over the environment and reuse a token", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { dependencies, listen, volume } = commandDependencies({
+			environment: {
+				JEST_ROBLOX_STUDIO_HOST_PIPE: "from-env",
+				JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE: ENV_TOKEN_FILE,
+			},
+		});
+		volume.mkdirSync("C:/keys/flag", { recursive: true });
+		volume.writeFileSync(FLAG_TOKEN_FILE, `${TOKEN}\n`);
+		await runStudioHostCommandAsync(
+			["--pipe", "from-flag", "--token-file", FLAG_TOKEN_FILE],
+			dependencies,
+		);
+
+		expect(listen.mock.calls[0]![0]).toBe(String.raw`\\.\pipe\from-flag`);
+		expect(volume.existsSync(ENV_TOKEN_FILE)).toBeFalse();
+	});
+
+	it("should refuse a token file that holds no token", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies, volume } = commandDependencies();
+		volume.mkdirSync(path.win32.dirname(TOKEN_FILE), { recursive: true });
+		volume.writeFileSync(TOKEN_FILE, "short");
+
+		await expect(runStudioHostCommandAsync([], dependencies)).rejects.toThrow(
+			"holds no valid token",
+		);
+	});
+
+	it("should serve each connection with the token it holds", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies, listen, volume } = commandDependencies();
+		volume.mkdirSync(path.win32.dirname(TOKEN_FILE), { recursive: true });
+		volume.writeFileSync(TOKEN_FILE, TOKEN);
+		await runStudioHostCommandAsync([], dependencies);
+		const [hostEnd, clientEnd] = duplexPair();
+		listen.mock.calls[0]![1](hostEnd);
+		clientEnd.setEncoding("utf8");
+		const reply = new Promise((resolve) => {
+			clientEnd.once("data", resolve);
+		});
+		clientEnd.write(
+			`${JSON.stringify({ token: TOKEN, type: "hello", version: packageJson.version })}\n`,
+		);
+
+		await expect(reply).resolves.toBe('{"type":"ready"}\n');
+	});
+});

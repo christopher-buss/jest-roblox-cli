@@ -4,6 +4,7 @@ import process from "node:process";
 import type { Except } from "type-fest";
 import type { WebSocketServer } from "ws";
 
+import type { StudioHostMode } from "../../../config/config-types.ts";
 import { resolvePlaceFilePath } from "../../../config/resolved-config.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
 import { NOOP_RUN_PROGRESS } from "../../../progress/run-progress.ts";
@@ -30,8 +31,9 @@ import {
 	studioBootstrapFile,
 	studioOutputFile,
 } from "./bootstrap.ts";
-import type { StudioCliLauncher, StudioCliProcess } from "./cli-types.ts";
+import type { StudioCliLauncher, StudioCliProcess, StudioRunLauncher } from "./cli-types.ts";
 import type { ResultDeadline } from "./deadlines.ts";
+import { type StudioHostConnector, studioHostConnector } from "./host-launcher.ts";
 import {
 	hardTeardown,
 	launchStudioProcess,
@@ -39,6 +41,7 @@ import {
 	startGracefulTeardown,
 } from "./process.ts";
 import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./result-wait.ts";
+import { type RunLauncherOpener, runLauncherOpener } from "./run-launcher.ts";
 import { acquireSignInGateAsync, type ReleaseSignInGate } from "./sign-in-gate.ts";
 import { studioLogDirectory, type StudioLogSearch } from "./studio-log.ts";
 
@@ -49,6 +52,7 @@ export interface StudioCliOptions {
 	acquireSignInGateAsync?: typeof acquireSignInGateAsync | undefined;
 	bootTimeout?: number | undefined;
 	childProcess: ChildProcessRunner;
+	connectStudioHostAsync?: StudioHostConnector | undefined;
 	discover?: ((override: string | undefined) => string) | undefined;
 	environment?: NodeJS.ProcessEnv | undefined;
 	fileSystem: FileSystem;
@@ -61,18 +65,19 @@ export interface StudioCliOptions {
 	launch?: StudioCliLauncher | undefined;
 	platform?: NodeJS.Platform | undefined;
 	pluginsDirectory?: string | undefined;
+	studioHost?: StudioHostMode | undefined;
 	studioPath?: string | undefined;
 	webSocketServerFactory?: undefined | WebSocketServerFactory;
 }
 
 interface StudioCliDispatch {
 	jobs: StudioDispatch["jobs"];
+	launch: StudioRunLauncher;
 	place: RunPlace;
 	plugin: ManagedPluginInstall | undefined;
 	progress: RunProgress;
 	runRequest: Except<RunPayloadRequest, "jobs" | "runtimeStubs">;
 	server: WebSocketServer;
-	studioPath: string;
 }
 
 interface StudioCliSession {
@@ -85,18 +90,13 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	private readonly acquireSignInGateAsync: typeof acquireSignInGateAsync;
 	private readonly bootTimeout: number;
 	private readonly childProcess: ChildProcessRunner;
-	private readonly discover: (override: string | undefined) => string;
 	private readonly environment: NodeJS.ProcessEnv;
 	private readonly fileSystem: FileSystem;
 	private readonly gracefulShutdownTimeout: number;
 	private readonly headed: boolean;
 	private readonly hiddenDesktop: boolean;
-	private readonly installPluginAsync: (
-		workDirectory: string,
-	) => Promise<ManagedPluginInstall | undefined>;
-	private readonly launch: StudioCliLauncher;
+	private readonly openLauncherAsync: RunLauncherOpener;
 	private readonly platform: NodeJS.Platform;
-	private readonly studioPath: string | undefined;
 	private readonly webSocketServerFactory: WebSocketServerFactory;
 
 	public readonly kind = "studio-cli" as const;
@@ -104,11 +104,6 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	constructor(options: StudioCliOptions) {
 		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout(process.env);
 		const { fileSystem } = options;
-		this.discover =
-			options.discover ??
-			((override) => {
-				return discoverStudioPath({ fileSystem, override: configuredStudioPath(override) });
-			});
 		this.childProcess = options.childProcess;
 		this.fileSystem = fileSystem;
 		this.gracefulShutdownTimeout = options.gracefulShutdownTimeout ?? GRACEFUL_SHUTDOWN_CAP_MS;
@@ -116,18 +111,8 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		this.platform = options.platform ?? process.platform;
 		this.environment = launchEnvironment(options.environment ?? process.env, this.platform);
 		this.hiddenDesktop = resolveHiddenDesktop({ ...options, platform: this.platform });
-		this.installPluginAsync =
-			options.installPluginAsync ??
-			installPluginInto({
-				childProcess: this.childProcess,
-				environment: this.environment,
-				fileSystem,
-				platform: this.platform,
-				pluginsDirectory: options.pluginsDirectory,
-			});
-		this.launch = options.launch ?? launchStudioProcess;
+		this.openLauncherAsync = this.launcherOpener(options);
 		this.acquireSignInGateAsync = options.acquireSignInGateAsync ?? acquireSignInGateAsync;
-		this.studioPath = options.studioPath;
 		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
 	}
 
@@ -140,19 +125,18 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		workspace,
 	}: StudioDispatch): Promise<BackendResult> {
 		const place = this.prepareRunPlace(runSettings);
-		const studioPath = this.discover(this.studioPath);
-		const plugin = await this.installPluginAsync(place.workDirectory);
+		const launcher = await this.openLauncherAsync(place.workDirectory);
 		const server = this.webSocketServerFactory({ host: "127.0.0.1", port: 0 });
 		const session: StudioCliSession = { wasGracefulTeardownStarted: false };
 		try {
 			return await this.dispatchRunAsync(session, {
 				jobs,
+				launch: launcher.launch,
 				place,
-				plugin,
+				plugin: await launcher.installPluginAsync(),
 				progress,
 				runRequest: { bail, runBudgetMs: runSettings.timeout, vmParallel, workspace },
 				server,
-				studioPath,
 			});
 		} finally {
 			try {
@@ -161,6 +145,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 				}
 			} finally {
 				session.releaseSignInGate?.();
+				launcher.close();
 			}
 		}
 	}
@@ -169,14 +154,18 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		session: StudioCliSession,
 		dispatch: StudioCliDispatch,
 	): Promise<BackendResult> {
-		const { jobs, place, plugin, progress, runRequest, server, studioPath } = dispatch;
+		const { jobs, launch, place, plugin, progress, runRequest, server } = dispatch;
 		const { args, deadline, requestId } = await this.prepareLaunchAsync(session, dispatch);
 		const done = progress.begin("tests", describeProjectCount(jobs.length));
 		const executionStart = Date.now();
-		const child = this.launchStudio({ args, placeFile: place.placeFile, studioPath });
+		const child = this.launchStudio({ args, launch, place });
 		session.child = child;
 		const channel = { child, fileSystem: this.fileSystem, pluginKey: plugin?.key, server };
-		const studioLog = this.studioLogOf(place.workDirectory, executionStart);
+		const studioLog = this.studioLogOf({
+			child,
+			launchedAtMs: executionStart,
+			workDirectory: place.workDirectory,
+		});
 		const message = await waitForResultAsync({
 			...channel,
 			deadline: { ...deadline, studioLog },
@@ -197,25 +186,51 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		});
 	}
 
+	private launcherOpener(options: StudioCliOptions): RunLauncherOpener {
+		const { fileSystem } = options;
+		const machine = {
+			childProcess: this.childProcess,
+			environment: this.environment,
+			fileSystem,
+			platform: this.platform,
+		};
+		return runLauncherOpener({
+			connectStudioHostAsync:
+				options.connectStudioHostAsync ??
+				studioHostConnector({
+					...machine,
+					closeTimeoutMs: this.gracefulShutdownTimeout,
+					mode: options.studioHost,
+					replyTimeoutMs: this.bootTimeout,
+				}),
+			discover: () => (options.discover ?? discoverWith(fileSystem))(options.studioPath),
+			installPluginAsync:
+				options.installPluginAsync ??
+				installPluginInto({ ...machine, pluginsDirectory: options.pluginsDirectory }),
+			launch: options.launch ?? launchStudioProcess,
+		});
+	}
+
 	private launchStudio({
 		args,
-		placeFile,
-		studioPath,
+		launch,
+		place,
 	}: {
 		readonly args: Array<string>;
-		readonly placeFile: string;
-		readonly studioPath: string;
+		readonly launch: StudioRunLauncher;
+		readonly place: RunPlace;
 	}): StudioCliProcess {
-		return this.launch({
+		return launch({
 			args,
 			childProcess: this.childProcess,
 			environment: this.environment,
 			fileSystem: this.fileSystem,
 			headed: this.headed,
 			hiddenDesktop: this.hiddenDesktop,
-			placeFile,
+			outputFile: studioOutputFile(place.workDirectory),
+			placeFile: place.placeFile,
 			platform: this.platform,
-			studioPath,
+			runScriptFile: studioBootstrapFile(place.workDirectory),
 		});
 	}
 
@@ -264,16 +279,29 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 		return { placeFile: resolvePlaceFilePath(runSettings), workDirectory };
 	}
 
-	private studioLogOf(workDirectory: string, launchedAtMs: number): StudioLogSearch {
+	private studioLogOf({
+		child,
+		launchedAtMs,
+		workDirectory,
+	}: {
+		readonly child: StudioCliProcess;
+		readonly launchedAtMs: number;
+		readonly workDirectory: string;
+	}): StudioLogSearch {
 		return {
-			directory: studioLogDirectory({
-				environment: this.environment,
-				platform: this.platform,
-			}),
+			directory:
+				child.studioLogDirectory ??
+				studioLogDirectory({ environment: this.environment, platform: this.platform }),
 			launchedAtMs,
 			runScriptFile: studioBootstrapFile(workDirectory),
 		};
 	}
+}
+
+function discoverWith(fileSystem: FileSystem): (override: string | undefined) => string {
+	return (override) => {
+		return discoverStudioPath({ fileSystem, override: configuredStudioPath(override) });
+	};
 }
 
 function launchEnvironment(

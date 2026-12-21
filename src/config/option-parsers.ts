@@ -1,4 +1,5 @@
-import type { BackendName, CoverageReporter } from "./config-types.ts";
+import { STUDIO_HOST_MODES } from "../studio-host/protocol.ts";
+import type { BackendName, CoverageReporter, StudioHostMode } from "./config-types.ts";
 import { FORMATTER_NAMES, type FormatterName } from "./formatter-selection.ts";
 import {
 	BACKENDS,
@@ -29,6 +30,17 @@ export function parseBackend(raw: string): BackendName {
 	}
 
 	return raw;
+}
+
+export function parseStudioHost(raw: string): StudioHostMode {
+	const mode = STUDIO_HOST_MODES.find((candidate) => candidate === raw);
+	if (mode === undefined) {
+		throw new Error(
+			`Invalid studioHost "${raw}". Must be one of: ${STUDIO_HOST_MODES.join(", ")}`,
+		);
+	}
+
+	return mode;
 }
 
 export function parseCoverageReporters(values: Array<string>): Array<CoverageReporter> {

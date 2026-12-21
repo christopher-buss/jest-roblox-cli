@@ -44,7 +44,7 @@ describe(renderHelp, () => {
 		const help = renderHelp();
 
 		expect(help).toStartWith(
-			"\n\nUsage: jest-roblox [options] [files...]\n       jest-roblox setup\n\nCommands:\n",
+			"\n\nUsage: jest-roblox [options] [files...]\n       jest-roblox setup\n       jest-roblox studio-host [--pipe <name>] [--token-file <path>]\n\nCommands:\n",
 		);
 		expect(help).toContain(
 			"\n\n  --apiKey is visible in process listings; prefer env vars in CI.\n\nExamples:\n",

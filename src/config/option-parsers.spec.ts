@@ -7,6 +7,7 @@ import {
 	parseFormatterNames,
 	parseParallel,
 	parsePositiveInteger,
+	parseStudioHost,
 	parseVmParallel,
 } from "./option-parsers.ts";
 
@@ -37,6 +38,23 @@ describe(parseBackend, () => {
 		expect.assertions(1);
 
 		expect(() => parseBackend("nope")).toThrow('Invalid backend "nope"');
+	});
+});
+
+describe(parseStudioHost, () => {
+	it("should accept auto and off", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(parseStudioHost("auto")).toBe("auto");
+		expect(parseStudioHost("off")).toBe("off");
+	});
+
+	it("should reject another mode", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => parseStudioHost("on")).toThrow(
+			'Invalid studioHost "on". Must be one of: auto, off',
+		);
 	});
 });
 

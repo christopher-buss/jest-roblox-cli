@@ -140,6 +140,28 @@ export function studioOutputFile(workDirectory: string): string {
 	return path.join(workDirectory, OUTPUT_FILE);
 }
 
+export function studioRunArgs({
+	outputFile,
+	placeFile,
+	runScriptFile,
+}: {
+	readonly outputFile: string;
+	readonly placeFile: string;
+	readonly runScriptFile: string;
+}): Array<string> {
+	return [
+		"--task",
+		"RunScript",
+		"--localPlaceFile",
+		normalizeWindowsPath(placeFile),
+		"--runScriptFile",
+		runScriptFile,
+		"--outputFile",
+		normalizeWindowsPath(outputFile),
+		"--quitAfterExecution",
+	];
+}
+
 export function buildStudioArgs({
 	bail,
 	fileSystem,
@@ -167,17 +189,7 @@ export function buildStudioArgs({
 		}),
 	);
 
-	return [
-		"--task",
-		"RunScript",
-		"--localPlaceFile",
-		normalizeWindowsPath(placeFile),
-		"--runScriptFile",
-		bootstrapFile,
-		"--outputFile",
-		normalizeWindowsPath(outputFile),
-		"--quitAfterExecution",
-	];
+	return studioRunArgs({ outputFile, placeFile, runScriptFile: bootstrapFile });
 }
 
 function buildStudioCliPayload(

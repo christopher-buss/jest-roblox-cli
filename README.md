@@ -302,6 +302,31 @@ keep the record in another folder.
 For the API key scopes, CI setup, timeouts, plugin install and the experimental
 VM parallelism, see [backends](skills/jest-roblox-cli/references/backends.md).
 
+### Windows service runners
+
+A Windows service, such as a self-hosted GitHub Actions runner, runs in session
+0, where Studio cannot draw. Run `jest-roblox studio-host` in the desktop user's
+session, and `studio-cli` runs from the service start Studio through it. The
+host starts only Studio: it runs no command that a run sends.
+
+1. Install the CLI from a fixed folder, not from a project checkout, so a CI job
+   cannot change the code the host runs. Use the same version as your projects:
+   the host refuses a run from another version.
+2. Start `jest-roblox studio-host` at logon of the desktop user, for example
+   with a Task Scheduler task. Rojo must be on that user's `PATH`.
+3. On its first start the host writes a token to
+   `%ProgramData%\jest-roblox\studio-host.token`. Restrict that file's ACL to
+   the CI account and the desktop user.
+4. Let the desktop user read the folders where CI builds the place: the host
+   copies the place and the run script from there.
+
+`--pipe <name>` and `--token-file <path>` (or `JEST_ROBLOX_STUDIO_HOST_PIPE` and
+`JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE`) change the defaults; set the same
+environment variables for the CI account. With `studioHost: "auto"`, the
+default, a run uses the host only when it runs in session 0 and the host's pipe
+exists. Set `studioHost` to `"off"` (or `--studioHost off`, or
+`JEST_ROBLOX_STUDIO_HOST=off`) to never use it.
+
 ### studio-mcp
 
 `studio-mcp` runs the tests in Headless Studio, a Roblox Early Access program,

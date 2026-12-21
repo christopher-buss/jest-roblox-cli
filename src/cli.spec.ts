@@ -21,6 +21,8 @@ import { main, runAsync } from "./cli.ts";
 import { ConfigError } from "./config/errors.ts";
 import type { ResolvedConfig } from "./config/resolved-config.ts";
 import type { ProjectResult, RunResult } from "./results/run-result-types.ts";
+import type { StudioHostCommandDependencies } from "./studio-host/command.ts";
+import type { ChildProcessRunner } from "./utils/child-process.ts";
 
 function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
 	return {
@@ -102,6 +104,29 @@ function renderedStderr(spies: OutputSpies): string {
 }
 
 describe(runAsync, () => {
+	it("should hand studio-host to the host command", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, loadConfig } = setupDefaults();
+		const listen = vi.fn<StudioHostCommandDependencies["listen"]>(async () => {});
+		const exitCode = await runAsync(["studio-host", "--pipe", "x"], {
+			...dependencies,
+			studioHost: {
+				childProcess: fromAny<ChildProcessRunner, unknown>({}),
+				environment: { JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE: "C:/keys/studio-host.token" },
+				fileSystem: createMemoryFileSystem().fileSystem,
+				listen,
+				platform: "win32",
+				stateDirectory: "/state",
+				writeLine: vi.fn<(line: string) => void>(),
+			},
+		});
+
+		expect(exitCode).toBe(0);
+		expect(listen.mock.calls[0]![0]).toBe(String.raw`\\.\pipe\x`);
+		expect(loadConfig).not.toHaveBeenCalled();
+	});
+
 	it("should settle the active progress stage when execution throws", async ({ expect }) => {
 		expect.assertions(2);
 
