@@ -13,7 +13,7 @@ import type {
 } from "./config-types.ts";
 import type { FormatterEntry, FormatterName } from "./formatter-selection.ts";
 import { LOCKFILES } from "./lockfiles.ts";
-import type { WorkersMax } from "./workers-option.ts";
+import type { WorkersConfig, WorkersMax } from "./workers-option.ts";
 
 /**
  * Lets optional properties take `undefined`. Never on `Config`: its validation
@@ -103,6 +103,7 @@ export interface WorkspaceRunOptions {
 	placeId?: string;
 	pluginsDirectory?: string;
 	port: number;
+	rEnginePath?: string;
 	showLuau: boolean;
 	silent: boolean;
 	slowTestThreshold?: number;
@@ -111,6 +112,7 @@ export interface WorkspaceRunOptions {
 	universeId?: string;
 	uploadCache: boolean;
 	verbose: boolean;
+	workers?: WorkersConfig;
 	workspaceGameOutput: boolean;
 	workspaceOutputFile: boolean;
 }

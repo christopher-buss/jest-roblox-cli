@@ -7,13 +7,13 @@ across `--parallel` sessions.
 
 ## Selecting packages
 
-| Command                                                       | Runs                                           |
-| ------------------------------------------------------------- | ---------------------------------------------- |
-| `jest-roblox --workspace`                                     | Every package                                  |
-| `jest-roblox --workspace --packages @scope/a,@scope/b`        | Named packages                                 |
-| `jest-roblox --workspace --affected-since main`               | Packages changed since a git ref               |
-| `jest-roblox --workspace src/shared/dropdown.spec.ts`         | Only the package and projects owning that file |
-| `jest-roblox --workspace --packages @scope/a,@scope/b --bail` | Stops at the first failing package             |
+| Command                                                       | Runs                                              |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| `jest-roblox --workspace`                                     | Every package                                     |
+| `jest-roblox --workspace --packages @scope/a,@scope/b`        | Named packages                                    |
+| `jest-roblox --workspace --affected-since main`               | Packages changed since a git ref                  |
+| `jest-roblox --workspace src/shared/dropdown.spec.ts`         | Only the package and projects owning that file    |
+| `jest-roblox --workspace --packages @scope/a,@scope/b --bail` | Stops at the first failing package (not r-engine) |
 
 - `--packages`, `--affected-since`, and `--bail` require `--workspace`;
   `--packages` and `--affected-since` are mutually exclusive.
@@ -27,7 +27,7 @@ across `--parallel` sessions.
 - `workspace.exclude` (globs from the workspace root) skips packages during
   enumeration; `--packages` still runs a package it excludes.
 - `--bail` is not Jest's `test.bail`, which still counts failing suites inside
-  one package.
+  one package. r-engine ignores `--bail` and runs every package.
 
 ## Package discovery
 
@@ -59,9 +59,11 @@ this source.
 The workspace-root config is not a source of truth for package behavior.
 
 - **Run options** (`backend`, `color`, `formatters`, `gameOutput`, `outputFile`,
-  `parallel`, `placeId`, `pluginsDirectory`, `port`, `silent`, `studioPath`,
-  `universeId`, `workspace.*`) resolve as CLI flag > unanimous per-package
-  value > default. Packages that disagree fail the run.
+  `parallel`, `placeId`, `pluginsDirectory`, `port`, `rEnginePath`, `silent`,
+  `studioPath`, `universeId`, `workspace.*`) resolve as CLI flag > unanimous
+  per-package value > default. Packages that disagree fail the run.
+- **`workers`** needs a unanimous per-package value, else the run fails even
+  with `--workers`. `--workers` then overrides only `workers.max`.
 - **Everything else** (`placeFile`, `timeout`, `jestPath`, `luauRoots`, `test:`
   fields, …) is read from each package's own config or the shared config it
   extends.

@@ -8,6 +8,10 @@ import { LuauScriptError } from "../../jest-output/luau-script-error.ts";
 import type { EnvelopeEntry } from "../../protocol/envelope.ts";
 import { TestProgress, testProgressPrefix } from "../../protocol/test-progress.ts";
 import { indexArgv } from "../../runner-payload/jest-argv.ts";
+import {
+	generateMaterializerScript,
+	toMaterializerEntry,
+} from "../../runner-payload/materializer-script.ts";
 import { generateTestScript } from "../../runner-payload/test-script.ts";
 import { errorMessage } from "../../utils/error-message.ts";
 import { MissingGapRecordError } from "../../utils/infrastructure-failure.ts";
@@ -67,7 +71,6 @@ export function buildBatchRequest({
 	});
 	const batchJobs = preparedJobs.map(({ job, progressPrefix }, index) => {
 		const wallSeconds = (job.argv.runnerTimeoutMs ?? DEFAULT_CONFIG.projectTimeout) / 1000;
-		const argv = { ...indexArgv(job.argv, index), [TestProgress.ConfigKey]: progressPrefix };
 		return {
 			id: index.toString(),
 			args: [
@@ -79,7 +82,7 @@ export function buildBatchRequest({
 				"--max-wall-seconds",
 				wallSeconds.toString(),
 			],
-			harness: buildHarness(generateTestScript([argv])),
+			harness: buildHarness(jobScript(job, { index, progressPrefix })),
 		};
 	});
 	return { input: JSON.stringify({ jobs: batchJobs, workers }), preparedJobs };
@@ -110,6 +113,19 @@ export function readBatchResults({
 			jobIndex,
 		};
 	});
+}
+
+function jobScript(
+	job: ProjectJob,
+	{ index, progressPrefix }: { index: number; progressPrefix: string },
+): string {
+	const progress = { [TestProgress.ConfigKey]: progressPrefix };
+	if (job.pkg === undefined) {
+		return generateTestScript([{ ...indexArgv(job.argv, index), ...progress }]);
+	}
+
+	const entry = toMaterializerEntry(job, index);
+	return generateMaterializerScript([{ ...entry, config: { ...entry.config, ...progress } }]);
 }
 
 function fixedRunArgs(): Array<string> {

@@ -401,7 +401,7 @@ if testArgs.workspace ~= nil then
 	end
 
 	const runOk, entriesOrErr, outcome =
-		pcall(EmbeddedRunner.runEmbedded, script, testArgs.workspace, fanOut)
+		pcall(EmbeddedRunner.runEmbedded, script, testArgs.workspace, { fanOut = fanOut })
 	if not runOk then
 		endWithError(`EmbeddedRunner.runEmbedded threw: {tostring(entriesOrErr)}`)
 		return

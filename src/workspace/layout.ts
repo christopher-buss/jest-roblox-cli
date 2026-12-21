@@ -66,7 +66,14 @@ export function createWorkspaceLayout(
 		dispatchAsync: async (stage) => stage.selection.stages.dispatchAsync(stage),
 		noRuntime: (selection) => selection.stages.noRuntime(selection),
 		openBackend: ({ runOptions }) => {
-			return seams.openBackend({ cli, config: runOptions, fileSystem, workspace: true });
+			const { childProcess, openBackend } = seams;
+			return openBackend({
+				childProcess,
+				cli,
+				config: runOptions,
+				fileSystem,
+				workspace: true,
+			});
 		},
 		resolveUnitsAsync: async () => resolveUnitsAsync(input),
 		selectTests: async ({ stages }) => {

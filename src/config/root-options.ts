@@ -137,7 +137,7 @@ const ROOT_OPTIONS = {
 		schema: type("number"),
 		workspace: "defaulted",
 	},
-	rEnginePath: { schema: isString },
+	rEnginePath: { schema: isString, workspace: "consensus" },
 	rojoProject: {
 		cli: {
 			name: "rojoProject",
@@ -210,7 +210,7 @@ const ROOT_OPTIONS = {
 		schema: isBoolean,
 		workspace: "defaulted",
 	},
-	workers: { schema: workersConfigSchema },
+	workers: { schema: workersConfigSchema, workspace: "consensus" },
 	workspace: { schema: workspaceConfigSchema, workspace: "custom" },
 } satisfies { readonly [K in RootKey]-?: ConfigRow<K, Config[K]> };
 

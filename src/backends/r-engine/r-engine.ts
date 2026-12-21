@@ -99,7 +99,7 @@ export class RengineBackend implements BackendOf<"r-engine", DispatchBase> {
 		done();
 		const executionMs = Date.now() - start;
 		const raws = readBatchResults({ output, preparedJobs, version });
-		recordHostTimings({ ...cache, includeMissingSamples: false, jobs: groupJobs, raws });
+		recordGroupTimings({ cache, jobs: groupJobs, raws });
 		const rawResults = matchGroupResults(groups, raws);
 		return { rawResults, timing: { executionMs, slots } };
 	}
@@ -118,6 +118,23 @@ function matchGroupResults(
 			jobIndex: group.projectIndex,
 		};
 	});
+}
+
+function hostTimingKey({ displayName, pkg }: ProjectJob): string {
+	return pkg === undefined ? displayName : `${pkg}:${displayName}`;
+}
+
+function recordGroupTimings({
+	cache,
+	jobs,
+	raws,
+}: {
+	cache: Parameters<typeof readHostTimings>[0];
+	jobs: ReadonlyArray<ProjectJob>;
+	raws: ReadonlyArray<RawBackendEntry>;
+}): void {
+	const keyed = jobs.map((job) => ({ displayName: hostTimingKey(job) }));
+	recordHostTimings({ ...cache, includeMissingSamples: false, jobs: keyed, raws });
 }
 
 function narrowGroup(
@@ -241,6 +258,6 @@ function planFileGroups({
 
 	shareGroupSlots(projects, workers);
 	return projects.flatMap((project) => {
-		return groupProject(project, timings[project.job.displayName] ?? {});
+		return groupProject(project, timings[hostTimingKey(project.job)] ?? {});
 	});
 }

@@ -36,21 +36,33 @@ function projectWithFiles(files: number, index: number): ProjectJob {
 
 function launcher(
 	version: string,
-	outputs: ReadonlyArray<string> = ["{}"],
+	outputs: ReadonlyArray<string | { jestOutput: string; marks: Array<Array<unknown>> }> = ["{}"],
 ): RengineLauncher & { runs: Array<string> } {
 	const runs: Array<string> = [];
 	return {
 		readVersion: () => version,
 		runBatchAsync: async ({ input }) => {
 			runs.push(input);
+			const { jobs } = requestSchema.assert(JSON.parse(input));
 			const stdout = JSON.stringify({
-				results: outputs.map((jestOutput, jobIndex) => {
+				results: outputs.map((job, jobIndex) => {
+					const { jestOutput, marks } =
+						typeof job === "string" ? { jestOutput: job, marks: [] } : job;
 					const envelope = JSON.stringify({ entries: [{ jestOutput, jobIndex }] });
+					const prefix = /"runnerTestProgress":"([^"]+)"/u.exec(
+						jobs[jobIndex]!.harness,
+					)?.[1];
 					return {
 						id: jobIndex.toString(),
 						code: 0,
 						summary: {
 							output: [
+								...marks.map((fields) => {
+									return {
+										kind: "print",
+										message: `${prefix}${JSON.stringify(fields)}`,
+									};
+								}),
 								{ kind: "print", message: `@@jest-roblox-envelope@@${envelope}` },
 							],
 							status: "ok",
@@ -390,6 +402,110 @@ describe(RengineBackend, () => {
 			[1, 0],
 			[2, 1],
 		]);
+	});
+
+	it("should keep the host timings of two packages' same-named projects apart", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const fake = launcher("r-engine 0.30.0", ["{}", "{}", "{}", "{}"]);
+		const backend = new RengineBackend({
+			...settings({
+				"/p/.jest-roblox/r-engine-host-timings.json": JSON.stringify({
+					projects: {
+						"@scope/a:server": {
+							"server/0": { durationMs: 100, failed: false },
+							"server/1": { durationMs: 0, failed: false },
+							"server/2": { durationMs: 90, failed: false },
+							"server/3": { durationMs: 0, failed: false },
+						},
+					},
+					version: 1,
+				}),
+			}),
+			countPhysicalCores: () => 4,
+			launcher: fake,
+			workers: { isolate: false, max: 4 },
+		});
+		const server = { ...projectWithFiles(4, 0), displayName: "server" };
+		const paths = ["server/0", "server/1", "server/2", "server/3"];
+		const files = { runtimeTestPaths: paths, testFiles: paths.map((file) => `${file}.luau`) };
+		await backend.runTestsAsync({
+			jobs: [
+				{ ...server, ...files, pkg: "@scope/a" },
+				{ ...server, ...files, pkg: "@scope/b" },
+			],
+			runSettings: RUN_SETTINGS,
+		});
+
+		const request = requestSchema.assert(JSON.parse(fake.runs[0]!));
+
+		expect(request.jobs.map(({ harness }) => harness)).toStrictEqual([
+			expect.stringContaining('"testPathPattern":"^(server/0)$"'),
+			expect.stringContaining('"testPathPattern":"^(server/2|server/1|server/3)$"'),
+			expect.stringContaining('"testPathPattern":"^(server/0|server/2)$"'),
+			expect.stringContaining('"testPathPattern":"^(server/1|server/3)$"'),
+		]);
+	});
+
+	it("should write host timings under the workspace project key", async ({ expect }) => {
+		expect.assertions(1);
+
+		const options = settings();
+		const output = JSON.stringify({
+			numFailedTests: 0,
+			numPassedTests: 1,
+			numPendingTests: 0,
+			numTotalTests: 1,
+			startTime: 0,
+			success: true,
+			testResults: [
+				{
+					numFailingTests: 0,
+					numPassingTests: 1,
+					numPendingTests: 0,
+					testFilePath: "server/0",
+					testResults: [],
+				},
+			],
+		});
+		const backend = new RengineBackend({
+			...options,
+			launcher: launcher("r-engine 0.30.0", [
+				{
+					jestOutput: output,
+					marks: [
+						["file-start", "server/0", 0],
+						["file-end", 0.025],
+					],
+				},
+			]),
+		});
+		await backend.runTestsAsync({
+			jobs: [
+				{
+					...JOB,
+					displayName: "server",
+					pkg: "@scope/a",
+					runtimeTestPaths: ["server/0"],
+					testFiles: ["server/0.luau"],
+				},
+			],
+			runSettings: RUN_SETTINGS,
+		});
+
+		expect(
+			JSON.parse(
+				options.fileSystem.readFileSync(
+					"/p/.jest-roblox/r-engine-host-timings.json",
+					"utf8",
+				),
+			),
+		).toStrictEqual({
+			projects: { "@scope/a:server": { "server/0": { durationMs: 25, failed: false } } },
+			version: 1,
+		});
 	});
 
 	it("should end the progress stage and time the batch", async ({ expect }) => {

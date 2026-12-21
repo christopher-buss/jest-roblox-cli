@@ -21,14 +21,17 @@ import type { Backend } from "../dispatch-request.ts";
 import { openBackend, type OpenBackendRequest } from "./backend.ts";
 import type { LocalBackendLoader } from "./local-backend.ts";
 
-type SingleRequest = Except<OpenBackendRequest, "fileSystem" | "workspace"> &
-	Partial<Pick<OpenBackendRequest, "fileSystem">>;
+type SingleRequest = Except<OpenBackendRequest, "childProcess" | "fileSystem" | "workspace"> &
+	Partial<Pick<OpenBackendRequest, "childProcess" | "fileSystem">>;
+
+const noChildProcess = fromAny<ChildProcessRunner, unknown>({});
 
 type RojoCallback = (error: Error | null, stdout: string, stderr: string) => void;
 
 // oxlint-disable-next-line typescript/require-await -- a throw becomes a rejection, as the pipeline sees it
 async function resolveBackendAsync(request: SingleRequest): Promise<Backend> {
 	return openBackend({
+		childProcess: noChildProcess,
 		fileSystem: createMemoryFileSystem().fileSystem,
 		workspace: false,
 		...request,
@@ -513,24 +516,12 @@ describe(openBackend, () => {
 		},
 	);
 
-	it("should reject the r-engine backend in a workspace run", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(() => {
-			openBackend({
-				cli: makeCli(),
-				config: makeConfig({ backend: "r-engine" }),
-				fileSystem: createMemoryFileSystem().fileSystem,
-				workspace: true,
-			});
-		}).toThrowWithMessage(Error, "The r-engine backend does not support workspace runs");
-	});
-
 	it("should reject the studio-mcp backend in a workspace run", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => {
 			openBackend({
+				childProcess: noChildProcess,
 				cli: makeCli(),
 				config: makeConfig({ backend: "studio-mcp" }),
 				fileSystem: createMemoryFileSystem().fileSystem,
@@ -544,6 +535,7 @@ describe(openBackend, () => {
 
 		expect(() => {
 			openBackend({
+				childProcess: noChildProcess,
 				cli: makeCli(),
 				config: makeConfig({ backend: "studio-mcp", experimentalVmParallel: 2 }),
 				fileSystem: createMemoryFileSystem().fileSystem,
@@ -575,6 +567,7 @@ describe(openBackend, () => {
 		expect.assertions(1);
 
 		const opened = openBackend({
+			childProcess: noChildProcess,
 			cli: makeCli(),
 			config: makeConfig({ backend: "studio" }),
 			fileSystem: createMemoryFileSystem().fileSystem,

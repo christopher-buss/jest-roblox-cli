@@ -1,7 +1,6 @@
 import type { CliOptions, ParallelCount } from "../../config/resolved-config.ts";
 import { VM_HOST_POOL_SIZE } from "../../protocol/studio.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import { nodeChildProcessRunner } from "../../utils/child-process.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
 import type {
 	BackendConfigSource,
@@ -35,7 +34,7 @@ export interface BackendCapabilities {
 /** Inputs of {@link openBackend}. */
 export interface OpenBackendRequest {
 	/** Runs subprocess commands for local backends. */
-	readonly childProcess?: ChildProcessRunner;
+	readonly childProcess: ChildProcessRunner;
 	/** Parsed command-line options. */
 	readonly cli: CliOptions;
 	/** The config of the run's mode. */
@@ -72,7 +71,6 @@ export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilit
 		opensPlaceFile: true,
 		vmParallelRefusal:
 			"--experimental-vm-parallel is Studio-only: use --workers to size the r-engine batch.",
-		workspaceRefusal: "The r-engine backend does not support workspace runs",
 	},
 	"studio": { opensPlaceFile: false },
 	"studio-cli": { opensPlaceFile: true },
@@ -99,7 +97,7 @@ interface BackendDependencies extends LocalBackendDependencies {
  *   parallelism, or its settings do not resolve.
  */
 export function openBackend({
-	childProcess = nodeChildProcessRunner,
+	childProcess,
 	cli,
 	config,
 	countPhysicalCores = physicalCoreCount,

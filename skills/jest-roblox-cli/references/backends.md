@@ -146,7 +146,8 @@ holds the evidence to report to Roblox, without the API key.
 Runs a built place locally with
 [r-engine](https://github.com/Anime-Vanguards/r-engine). Set `rEnginePath` when
 the executable is outside `PATH`. The backend runs server tests and supports
-coverage and snapshots. For workspace runs, select `open-cloud` or `studio-cli`.
+coverage, snapshots and workspace runs. In a workspace run, r-engine does not
+stream results and ignores `--bail`.
 
 By default the worker count uses the available physical cores. Set `workers.max`
 or pass `--workers` to choose a count or a percentage. Test files run in groups

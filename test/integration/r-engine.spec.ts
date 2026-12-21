@@ -5,8 +5,8 @@ import { type } from "arktype";
 import { describe, it, vi } from "vitest";
 
 import { outputRunAsync } from "#src/output/output.ts";
-import { nodeRunSeams } from "#src/run/seams.ts";
-import { createFakeRengine, type FakeJob } from "#test/helpers/integration/fake-r-engine.ts";
+import type { FakeJob } from "#test/helpers/integration/fake-r-engine.ts";
+import { fakeRengineSeams, passingResult } from "#test/helpers/integration/r-engine-run.ts";
 
 type RunOptions = Parameters<typeof runJestRobloxAsync>[0];
 
@@ -17,38 +17,7 @@ const requestSchema = type({
 });
 const SNAPSHOT_DIRECTORY = `${ROOT}/out/client/__snapshots__`;
 
-const PASSING_RESULT = {
-	numFailedTests: 0,
-	numPassedTests: 2,
-	numPendingTests: 0,
-	numTotalTests: 2,
-	startTime: 0,
-	success: true,
-	testResults: [
-		{
-			numFailingTests: 0,
-			numPassingTests: 2,
-			numPendingTests: 0,
-			testFilePath: "ReplicatedStorage/client/math.spec",
-			testResults: [
-				{
-					ancestorTitles: [],
-					failureMessages: [],
-					fullName: "adds",
-					status: "passed",
-					title: "adds",
-				},
-				{
-					ancestorTitles: [],
-					failureMessages: [],
-					fullName: "subtracts",
-					status: "passed",
-					title: "subtracts",
-				},
-			],
-		},
-	],
-};
+const PASSING_RESULT = passingResult("ReplicatedStorage/client/math.spec", ["adds", "subtracts"]);
 const PASSING_RUN = JSON.stringify(PASSING_RESULT);
 
 function startRun(
@@ -96,14 +65,7 @@ function startRun(
 			),
 			...files,
 		}).fileSystem;
-	const fake = createFakeRengine({
-		jobs,
-		version,
-		writeFile: (path, contents) => {
-			fileSystem.writeFileSync(path, contents);
-		},
-	});
-	const seams = nodeRunSeams();
+	const { fake, seams } = fakeRengineSeams({ fileSystem, jobs, version });
 	const run = runJestRobloxAsync({
 		cli: { ...cli, collectCoverage: coverage, updateSnapshot },
 		config: {
@@ -126,14 +88,7 @@ function startRun(
 			...(workers === undefined ? {} : { workers }),
 		},
 		fileSystem,
-		seams: {
-			...seams,
-			childProcess: fake.childProcess,
-			openBackend: (options) => {
-				return seams.openBackend({ ...options, countPhysicalCores: () => 2 });
-			},
-			tsconfigReader: () => null,
-		},
+		seams,
 	});
 	return { fake, fileSystem, run };
 }

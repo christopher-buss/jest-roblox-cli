@@ -27,6 +27,8 @@ describe(buildWorkspaceRunOptions, () => {
 		["hiddenDesktop", { hiddenDesktop: true }, { hiddenDesktop: false }],
 		["pluginsDirectory", { pluginsDirectory: "/a" }, { pluginsDirectory: "/b" }],
 		["universeId", { universeId: "1" }, { universeId: "2" }],
+		["rEnginePath", { rEnginePath: "a/r-engine" }, { rEnginePath: "b/r-engine" }],
+		["workers", { workers: { max: 2 } }, { workers: { max: 4 } }],
 		["bootProbeTimeout", { bootProbeTimeout: 1 }, { bootProbeTimeout: 2 }],
 		["uploadCache", { uploadCache: true }, { uploadCache: false }],
 		["showLuau", { showLuau: true }, { showLuau: false }],
@@ -541,6 +543,20 @@ describe(buildWorkspaceRunOptions, () => {
 
 			expect(result).not.toHaveProperty("pluginsDirectory");
 		});
+	});
+
+	it("should carry the r-engine path and workers every package agrees on", ({ expect }) => {
+		expect.assertions(1);
+
+		const result = buildWorkspaceRunOptions({
+			cli: {},
+			perPackageConfigs: [
+				{ name: "alpha", config: { rEnginePath: "tools/r-engine", workers: { max: 3 } } },
+				{ name: "beta", config: { rEnginePath: "tools/r-engine", workers: { max: 3 } } },
+			],
+		});
+
+		expect(result).toMatchObject({ rEnginePath: "tools/r-engine", workers: { max: 3 } });
 	});
 
 	describe("optional-field consensus", () => {

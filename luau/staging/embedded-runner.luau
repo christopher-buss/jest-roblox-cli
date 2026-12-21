@@ -64,6 +64,7 @@ export type ResultEntry = {
 	jobIndex: number?,
 	pkg: string,
 	project: string,
+	timedOut: boolean?,
 }
 
 type StreamingSummary = {
@@ -150,17 +151,18 @@ const function stageFailure(entry: EntryPayload, err: unknown, elapsedMs: number
 	}
 end
 
-type EntryPlacement = {
+type EntryContext = {
 	hosted: boolean,
+	hostElapsedSeconds: (() -> number)?,
 	prevPkg: string?,
 }
 
 const function executeEntry(
 	callingScript: LuaSourceContainer,
 	entry: EntryPayload,
-	placement: EntryPlacement
+	context: EntryContext
 ): (ResultEntry, string?)
-	const hosted, prevPkg = placement.hosted, placement.prevPkg
+	const hosted, prevPkg = context.hosted, context.prevPkg
 	const changingPackage = entry.pkg ~= prevPkg
 
 	-- Tear down the previous package before this entry's capture opens.
@@ -171,6 +173,7 @@ const function executeEntry(
 
 	const outcome = RunOnce.runEntry(callingScript, entry.config, {
 		capture = not hosted,
+		hostElapsedSeconds = context.hostElapsedSeconds,
 		-- Reset inside this package's capture window, before it closes.
 		cleanUp = function(run: RunOnce.Outcome?)
 			if run ~= nil and run.timedOut and not hosted then
@@ -196,6 +199,7 @@ const function executeEntry(
 		jestOutput = outcome.jestOutput,
 		gameOutput = outcome.gameOutput,
 		bannerOutput = outcome.bannerOutput,
+		timedOut = if outcome.timedOut then true else nil,
 	}
 
 	return result, if outcome.timedOut then nil else entry.pkg
@@ -278,6 +282,11 @@ end
 
 export type FanOut = (entries: { EntryPayload }) -> { ResultEntry }
 
+export type EmbeddedHooks = {
+	fanOut: FanOut?,
+	hostElapsedSeconds: (() -> number)?,
+}
+
 const function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
 	const batches: { { EntryPayload } } = {}
 	local current: { EntryPayload }? = nil
@@ -358,8 +367,9 @@ end
 function module.runEmbedded(
 	callingScript: LuaSourceContainer,
 	payload: Payload,
-	fanOut: FanOut?
+	hooks: EmbeddedHooks?
 ): ({ ResultEntry }, RunOutcome)
+	const fanOut = if hooks then hooks.fanOut else nil
 	if fanOut ~= nil then
 		return runFannedOut(payload, fanOut)
 	end
@@ -374,8 +384,11 @@ function module.runEmbedded(
 			break
 		end
 
-		const result, stagedPkg =
-			executeEntry(callingScript, entry, { hosted = false, prevPkg = prevPkg })
+		const result, stagedPkg = executeEntry(callingScript, entry, {
+			hostElapsedSeconds = if hooks then hooks.hostElapsedSeconds else nil,
+			hosted = false,
+			prevPkg = prevPkg,
+		})
 		prevPkg = stagedPkg
 
 		if not commitEntry(run, result) then

@@ -1118,7 +1118,7 @@ const function runFannedOut(entries, payload)
 		full[key] = value
 	end
 
-	return EmbeddedRunner.runEmbedded({}, full, fanOut)
+	return EmbeddedRunner.runEmbedded({}, full, { fanOut = fanOut })
 end
 
 const function testFanOutStagesEachPackageOnce()
@@ -1202,6 +1202,41 @@ const function testAbandonedStagedEntryLeavesTheStage()
 	check(#stagingCalls == 0, "T36: the host does not tear the stage down")
 end
 
+const function testTimedOutEntryIsMarked()
+	jestParks.a = true
+
+	const outcome = runInThread(function()
+		return EmbeddedRunner.runEmbedded({}, {
+			entries = { budgetedEntryFor("a", 5000), budgetedEntryFor("b", 5000) },
+		})
+	end)
+
+	elapse()
+	jestParks.a = nil
+
+	check(outcome.results[1].timedOut == true, "T37: the abandoned entry is marked timed out")
+	check(outcome.results[2].timedOut == nil, "T37: the finished entry is not")
+end
+
+const function testHostClockReachesTheEntry()
+	const RunOnce = stubs["../run-once"]
+	const runEntry = RunOnce.runEntry
+	local seen = nil
+	RunOnce.runEntry = function(callingScript, config, hooks)
+		seen = hooks.hostElapsedSeconds
+		return runEntry(callingScript, config, hooks)
+	end
+
+	const hostElapsedSeconds = function()
+		return 0
+	end
+
+	EmbeddedRunner.runEmbedded({}, payloadFor({ "a" }), { hostElapsedSeconds = hostElapsedSeconds })
+	RunOnce.runEntry = runEntry
+
+	check(seen == hostElapsedSeconds, "T38: the host clock reaches the entry run")
+end
+
 testResultsNameTheirJob()
 testWindowAndNoBleedAcrossPackages()
 testRecordShape()
@@ -1240,6 +1275,8 @@ testFanOutStageFailureFailsThePackage()
 testFanOutBailStopsAtThePackage()
 testStagedEntryLeavesStagingAlone()
 testAbandonedStagedEntryLeavesTheStage()
+testTimedOutEntryIsMarked()
+testHostClockReachesTheEntry()
 
 check(activeScheduling == 0, "finished, failed, or abandoned package retained scheduling")
 writeStdout("ALL OK")

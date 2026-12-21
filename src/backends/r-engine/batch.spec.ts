@@ -133,9 +133,57 @@ describe(buildBatchRequest, () => {
 		expect(harness).toContain('"runnerJobIndex":1');
 		expect(harness).toContain('"runnerTimeoutMs":5000');
 	});
+
+	it("should name a workspace job's package, project and progress prefix in its harness", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { input, preparedJobs } = buildBatchRequest({
+			jobs: [job(), { ...job(), displayName: "core", pkg: "@scope/core" }],
+			placeFile: "game.rbxl",
+			workers: 2,
+		});
+		const [project, workspace] = requestSchema.assert(JSON.parse(input)).jobs;
+
+		expect(project!.harness).not.toContain('"pkg"');
+		expect(
+			[
+				'"pkg":"@scope/core"',
+				'"project":"core"',
+				'"runnerJobIndex":1',
+				`"runnerTestProgress":"${preparedJobs[1]!.progressPrefix}"`,
+			].filter((part) => !workspace!.harness.includes(part)),
+		).toStrictEqual([]);
+	});
 });
 
 describe(readBatchResults, () => {
+	it("should read a workspace job's entry and its runner timeout", ({ expect }) => {
+		expect.assertions(1);
+
+		const stdout = batch({
+			output: [
+				envelopeLine([
+					{
+						elapsedMs: 4,
+						gameOutput: "[]",
+						jestOutput: '{"err":"abandoned","success":false}',
+						jobIndex: 0,
+						pkg: "@scope/core",
+						project: "core",
+						timedOut: true,
+					},
+				]),
+			],
+			status: "ok",
+		});
+
+		expect(read(stdout)[0]).toMatchObject({
+			entry: { gameOutput: "[]", jestOutput: expect.stringContaining("Timed out") },
+		});
+	});
+
 	it("should carry a completed job's file intervals through to its raw result", ({ expect }) => {
 		expect.assertions(1);
 
