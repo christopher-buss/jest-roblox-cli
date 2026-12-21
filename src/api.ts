@@ -18,6 +18,7 @@ export { formatJson, type FormatJsonOptions } from "./formatters/json.ts";
 export * from "./index.ts";
 export type { InstrumentUniverse } from "./instrument/instrument-universe.ts";
 export { runJestRobloxAsync } from "./run-entry.ts";
+export { RUN_ONCE_SOURCE as runOnceSource } from "./run-once-source.ts";
 export { runProjectsAsync } from "./run-projects.ts";
 export type {
 	FormattedExecuteResult,

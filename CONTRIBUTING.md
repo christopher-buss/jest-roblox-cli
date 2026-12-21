@@ -19,7 +19,7 @@ pnpm typecheck     # Check types
 The bin uses the TypeScript source when it is present. Run
 `node --conditions=source bin/jest-roblox.js` to also load workspace
 dependencies from source. Run `pnpm build:bundle` first: the source imports the
-Luau runner and materializer it generates.
+Luau runner, materializer and run-once bundles it generates.
 
 A source consumer of `@isentinel/jest-roblox/api` registers the synchronous Node
 hooks from `@isentinel/jest-roblox/loader` before it imports the API. The hooks

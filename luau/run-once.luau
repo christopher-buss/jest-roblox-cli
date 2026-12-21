@@ -84,7 +84,9 @@ export type EntryOutcome = {
 	timedOut: boolean,
 }
 
-const module = {}
+const module = {
+	errorCodes = Protocol.errorCodes,
+}
 
 const function resolvePaths(paths: { string }?): { Instance }?
 	if paths == nil then

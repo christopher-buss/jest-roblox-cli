@@ -18,4 +18,10 @@ export default defineConfig([
 		entry: "luau/staging/entry.luau",
 		output: "src/materializer.bundled.luau",
 	},
+	{
+		...shared,
+		name: "run-once",
+		entry: "luau/run-once.luau",
+		output: "src/run-once.bundled.luau",
+	},
 ]);

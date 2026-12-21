@@ -236,6 +236,42 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 	}
 end
 
+const CIRCULAR = "[Circular]"
+
+const function rawCopy(source: { [unknown]: unknown }): { [unknown]: unknown }
+	const copy = {}
+	for key, child in next, source do
+		copy[key] = child
+	end
+
+	return copy
+end
+
+const function acyclic(value: unknown, ancestors: { [unknown]: true }): unknown
+	if type(value) ~= "table" then
+		return value
+	end
+
+	if ancestors[value] then
+		return CIRCULAR
+	end
+
+	ancestors[value] = true
+	const source = value :: { [unknown]: unknown }
+	local copy: { [unknown]: unknown }? = nil
+	for key, child in next, source do
+		const safe = acyclic(child, ancestors)
+		if safe ~= child then
+			const target = copy or rawCopy(source)
+			target[key] = safe
+			copy = target
+		end
+	end
+
+	ancestors[value] = nil
+	return copy or value
+end
+
 function module.build(value: unknown, dimensions: Dimensions): Payload
 	const runner: RunnerFields = {}
 
@@ -272,7 +308,7 @@ function module.build(value: unknown, dimensions: Dimensions): Payload
 
 	const payload: Payload = {
 		success = true,
-		value = value,
+		value = acyclic(value, {}),
 	}
 
 	if next((runner :: unknown) :: { [string]: unknown }) then

@@ -41,6 +41,7 @@ import {
 	readCoverageManifest,
 	resolveConfig,
 	resolveLayoutProject,
+	runOnceSource,
 	runProjectsAsync,
 	runTypecheckAsync,
 } from "./api.ts";
@@ -176,6 +177,12 @@ describe(runTypecheckAsync, () => {
 	it("should accept TypecheckOptions and return a Promise of JestResult", () => {
 		expectTypeOf(runTypecheckAsync).parameter(0).toExtend<TypecheckOptions>();
 		expectTypeOf(runTypecheckAsync).returns.toEqualTypeOf<Promise<JestResult>>();
+	});
+});
+
+describe("runOnceSource", () => {
+	it("should be the runner module source text", () => {
+		expectTypeOf(runOnceSource).toEqualTypeOf<string>();
 	});
 });
 

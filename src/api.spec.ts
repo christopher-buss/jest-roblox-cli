@@ -40,6 +40,7 @@ describe("api entry point", () => {
 				"resolveConfig",
 				"resolveLayoutProject",
 				"runJestRobloxAsync",
+				"runOnceSource",
 			].sort(),
 		);
 	});

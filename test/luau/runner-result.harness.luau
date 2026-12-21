@@ -398,6 +398,56 @@ const function testFailureEnvelope()
 	check(payload.runner == nil, "T11: no dimensions means no runner key")
 end
 
+const function hasCycle(value: unknown, ancestors: { [unknown]: true }): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+
+	if ancestors[value] then
+		return true
+	end
+
+	ancestors[value] = true
+	for _, child in next, value do
+		if hasCycle(child, ancestors) then
+			return true
+		end
+	end
+
+	ancestors[value] = nil
+	return false
+end
+
+const function testCyclicFailureStaysEncodable()
+	reset()
+	const class = {}
+	class.__index = class
+	const shared = { name = "shared" }
+	const failed = {
+		failureDetails = { { matcherResult = { expected = class, pass = false } } },
+		failureMessages = { "expect(received).toBe(expected)" },
+		status = "failed",
+		pair = { shared, shared },
+	}
+	const result = { success = false, testResults = { { testResults = { failed } } } }
+	const payload = RunnerResult.build(result, {})
+
+	check(not hasCycle(payload.value, {}), "T21: the payload holds no cycle to stop its encode")
+	const test = payload.value.testResults[1].testResults[1]
+	check(test.status == "failed", "T21: the test still reads as failed")
+	check(
+		test.failureMessages[1] == "expect(received).toBe(expected)",
+		"T21: with its failure messages"
+	)
+	const expected = test.failureDetails[1].matcherResult.expected
+	check(expected.__index == "[Circular]", "T21: the back-reference becomes a marker")
+	check(
+		test.pair[1].name == "shared" and test.pair[2].name == "shared",
+		"T21: a shared table is no cycle"
+	)
+	check(class.__index == class, "T21: Jest's own result is left as it was")
+end
+
 const function testAbandonReason()
 	reset()
 	const payload = RunnerResult.fail("Timed out after 5s, aborting tests", {
@@ -499,5 +549,6 @@ testAbandonReason()
 testFailureWithoutAbandon()
 testPhaseAndCaptureState()
 testEachDimensionRidesAlone()
+testCyclicFailureStaysEncodable()
 
 print("ALL OK")
