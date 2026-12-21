@@ -1,3 +1,4 @@
+import { PermissionError } from "@bedrock-rbx/ocale";
 import type { ScriptResult } from "@isentinel/roblox-runner";
 import { fromAny } from "@total-typescript/shoehorn";
 
@@ -343,7 +344,6 @@ describe(drainStealingPoolAsync, () => {
 	}) => {
 		expect.assertions(2);
 
-		const { PermissionError } = await import("@bedrock-rbx/ocale");
 		const writes = await drainWithFailingReaderAsync(() => {
 			throw new Error("Failed to read streaming results: forbidden", {
 				cause: new PermissionError("forbidden", {
@@ -365,7 +365,6 @@ describe(drainStealingPoolAsync, () => {
 	}) => {
 		expect.assertions(1);
 
-		const { PermissionError } = await import("@bedrock-rbx/ocale");
 		const writes = await drainWithFailingReaderAsync(() => {
 			throw new Error("forbidden", {
 				cause: new PermissionError("forbidden", {

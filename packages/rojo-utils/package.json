@@ -49,8 +49,9 @@
 		"arktype": "3.0.2"
 	},
 	"devDependencies": {
+		"@interfere/landmines": "0.4.0",
 		"@isentinel/dev-vitest-utils": "workspace:*",
-		"@isentinel/eslint-config": "9.1.0",
+		"@isentinel/eslint-config": "9.2.0",
 		"@isentinel/tsconfig": "3.0.0",
 		"@stryker-mutator/core": "10.1.1",
 		"@stryker-mutator/typescript-checker": "10.1.1",
