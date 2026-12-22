@@ -3,29 +3,49 @@ import type { Except } from "type-fest";
 import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 
+/** A started Studio that the caller can stop and watch. */
 export interface StudioCliProcess {
+	/** Stops Studio now. */
 	kill: () => Promise<void> | void;
+	/** Stops Studio when it frees its place lock or `graceCapMs` runs out. */
 	killOnLockRelease: (graceCapMs: number) => void;
+	/** Calls back when the launch fails or its host connection is lost. */
 	onError: (listener: (error: Error) => void) => void;
+	/** Calls back when the launch ends, after any updated Studio exits. */
 	onExit: (listener: () => void) => void;
+	/** Calls back once when the first Studio exits, if the launch can tell. */
 	onStudioExit?: ((listener: () => void) => void) | undefined;
+	/** The folder with this Studio's logs, when it is not the local default. */
 	studioLogDirectory?: string | undefined;
 }
 
+/** What a launcher needs to start one Studio. */
 export interface StudioCliLaunchRequest {
+	/** Command-line arguments for Studio. */
 	args: Array<string>;
+	/** Starts Studio and its helper processes. */
 	childProcess: ChildProcessRunner;
+	/** Environment variables for Studio. */
 	environment: NodeJS.ProcessEnv;
+	/** Reads and clears the place lock. */
 	fileSystem: FileSystem;
+	/** Shows the Studio window. */
 	headed: boolean;
+	/** Keeps Studio off the desktop, on Windows and macOS. */
 	hiddenDesktop: boolean;
+	/** The run's output file; Studio writes it only if `args` names it. */
 	outputFile: string;
+	/** The run's place; Studio opens it only if `args` names it. */
 	placeFile: string;
+	/** The platform Studio starts on. */
 	platform: NodeJS.Platform;
+	/** The run's Luau script; Studio runs it only if `args` names it. */
 	runScriptFile: string;
+	/** The Studio executable. */
 	studioPath: string;
 }
 
+/** Starts Studio and returns the process to stop and watch. */
 export type StudioCliLauncher = (request: StudioCliLaunchRequest) => StudioCliProcess;
 
 export type StudioRunLauncher = (

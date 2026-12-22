@@ -4,13 +4,25 @@ import process from "node:process";
 const GATE_ADDRESS = { exclusive: true, host: "127.0.0.1", port: 31_981 };
 const POLL_INTERVAL_MS = 100;
 
+/** Lets the next Studio launch sign in. */
 export type ReleaseSignInGate = () => void;
 
+/** How to wait for the sign-in gate. */
 interface SignInGateOptions {
+	/**
+	 * Creates the server that holds the gate; the default is a Node TCP
+	 * server.
+	 */
 	readonly createGateServer?: () => Server;
+	/** The longest wait for another launch to release the gate. */
 	readonly maxWaitMs: number;
 }
 
+/**
+ * Wait for the gate that lets one Studio launch sign in at a time.
+ * @param options - The wait limit and the gate server.
+ * @returns The function that releases the gate, or the error that stopped the wait.
+ */
 export async function acquireSignInGateAsync({
 	createGateServer = createServer,
 	maxWaitMs,
