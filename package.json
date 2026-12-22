@@ -99,7 +99,7 @@
 		"resolve-pkg-maps": "1.0.0",
 		"std-env": "4.1.0",
 		"tinyrainbow": "3.1.1",
-		"ws": "8.23.0"
+		"ws": "8.23.4"
 	},
 	"devDependencies": {
 		"@cspell/parser-typescript": "1.3.1",
@@ -129,7 +129,7 @@
 		"@types/istanbul-reports": "3.0.4",
 		"@types/node": "26.6.6",
 		"@types/picomatch": "4.0.3",
-		"@types/ws": "8.18.1",
+		"@types/ws": "8.18.2",
 		"@typescript/native": "npm:tsrs@7.1.0",
 		"@vitest/coverage-v8": "5.1.2",
 		"@vitest/eslint-plugin": "1.6.27",
