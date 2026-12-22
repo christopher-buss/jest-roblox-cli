@@ -5,6 +5,7 @@ import { type } from "arktype";
 import { assert, describe, it, vi } from "vitest";
 
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
+import { stubPlatform } from "#test/helpers/unit/stub-platform.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { installRunnerPluginAsync } from "./runner-plugin.ts";
@@ -53,12 +54,40 @@ function rojoChildProcess(fileSystem: FileSystem) {
 }
 
 function rojoBuilding(buildAsync: BuildAsync): ChildProcessRunner {
-	const execFile = vi.fn<RojoExec>((...[, args, , callback]) => {
+	const execFile = vi.fn<RojoExec>((...[file, args, , callback]) => {
+		if (file !== "rojo") {
+			callback(null, "", "");
+			return;
+		}
+
 		void buildAsync(args[1]!, args[3]!).then(() => {
 			callback(null, "", "");
 		});
 	});
 	return fromAny<ChildProcessRunner, unknown>({ execFile });
+}
+
+function childAnswering({
+	answers,
+	fileSystem,
+}: {
+	readonly answers: Record<string, string>;
+	readonly fileSystem: FileSystem;
+}) {
+	const buildWithRojo = writingRojoExec({ bytes: "rbxm-bytes", fileSystem });
+	const execFile = vi.fn<RojoExec>((...[file, args, execOptions, callback]) => {
+		if (file === "rojo") {
+			buildWithRojo(file, args, execOptions, callback);
+			return;
+		}
+
+		callback(null, answers[args.at(-1)!] ?? "", "");
+	});
+	return { childProcess: fromAny<ChildProcessRunner, unknown>({ execFile }), execFile };
+}
+
+function checkedDirectories(execFile: ReturnType<typeof childAnswering>["execFile"]) {
+	return execFile.mock.calls.filter(([file]) => file !== "rojo").map(([, args]) => args.at(-1));
 }
 
 function options(
@@ -377,6 +406,91 @@ describe("managed plugin install", () => {
 });
 
 describe(installRunnerPluginAsync, () => {
+	it("should create a missing plugins folder on macOS after it checks the parent", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { childProcess, execFile } = childAnswering({
+			answers: { "/home/me/Documents/Roblox/Plugins": "ENOENT" },
+			fileSystem,
+		});
+
+		const { key } = await installManagedPluginAsync(
+			options(fileSystem, { childProcess, pluginsDirectory: undefined }),
+		);
+
+		expect(checkedDirectories(execFile)).toStrictEqual([
+			"/home/me/Documents/Roblox/Plugins",
+			"/home/me/Documents/Roblox",
+		]);
+		expect(fileSystem.readdirSync("/home/me/Documents/Roblox/Plugins")).toStrictEqual([
+			`JestRobloxRunner.cli-${key}.rbxm`,
+		]);
+	});
+
+	it("should touch no file when macOS refuses the plugins folder", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { childProcess, execFile } = childAnswering({
+			answers: { [PLUGINS]: "EPERM" },
+			fileSystem,
+		});
+
+		await expect(
+			installRunnerPluginAsync(options(fileSystem, { childProcess })),
+		).rejects.toThrow(`Access to the Studio plugins folder ${PLUGINS} was refused (EPERM).`);
+
+		expect(execFile).toHaveBeenCalledOnce();
+		expect(fileSystem.readdirSync("/")).toStrictEqual([]);
+	});
+
+	it("should check the plugins folder on each macOS install", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { childProcess, execFile } = childAnswering({ answers: {}, fileSystem });
+
+		await installRunnerPluginAsync(options(fileSystem, { childProcess }));
+		await installRunnerPluginAsync(options(fileSystem, { childProcess }));
+
+		expect(checkedDirectories(execFile)).toStrictEqual([PLUGINS, PLUGINS]);
+	});
+
+	it("should check the plugins folder when the host is macOS and no platform is given", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		stubPlatform("darwin", onTestFinished);
+		const { fileSystem } = createMemoryFileSystem();
+		const { childProcess, execFile } = childAnswering({ answers: {}, fileSystem });
+
+		await installRunnerPluginAsync(options(fileSystem, { childProcess, platform: undefined }));
+
+		expect(checkedDirectories(execFile)).toStrictEqual([PLUGINS]);
+	});
+
+	it("should start no check child on Windows", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { childProcess, execFile } = childAnswering({ answers: {}, fileSystem });
+
+		await installRunnerPluginAsync(
+			options(fileSystem, {
+				childProcess,
+				environment: { LOCALAPPDATA: "/local" },
+				platform: "win32",
+			}),
+		);
+
+		expect(execFile.mock.calls.map(([file]) => file)).toStrictEqual(["rojo"]);
+	});
+
 	it("should install nothing where the OS has no known plugins folder", async ({ expect }) => {
 		expect.assertions(2);
 

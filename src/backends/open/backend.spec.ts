@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
 import type { Except } from "type-fest";
-import { describe, it, type TestContext, vi } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import {
@@ -15,6 +15,7 @@ import {
 	mockWebSocketServerFactory as webSocketServerFactory,
 } from "#test/helpers/unit/mock-web-socket-server.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
+import { stubPlatform } from "#test/helpers/unit/stub-platform.ts";
 import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
@@ -42,19 +43,13 @@ function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
 	return { ...createResolvedConfig(), ...overrides };
 }
 
-function makeCli(overrides: Partial<CliOptions> = {}): CliOptions {
-	return overrides;
+function execWithoutRojo(...args: [string, Array<string>, object, RojoCallback]): void {
+	const missing = Object.assign(new Error("spawn rojo ENOENT"), { code: "ENOENT" });
+	args[3](args[0] === "rojo" ? missing : null, "", "");
 }
 
-function stubPlatform(
-	platform: NodeJS.Platform,
-	onTestFinished: TestContext["onTestFinished"],
-): void {
-	const original = Object.getOwnPropertyDescriptor(process, "platform")!;
-	Object.defineProperty(process, "platform", { value: platform });
-	onTestFinished(() => {
-		Object.defineProperty(process, "platform", original);
-	});
+function makeCli(overrides: Partial<CliOptions> = {}): CliOptions {
+	return overrides;
 }
 
 function stubNoCredentials(): void {
@@ -302,15 +297,7 @@ describe(openBackend, () => {
 		const { fileSystem } = createMemoryFileSystem({ [studioPath]: "" });
 		stubPlatform("darwin", onTestFinished);
 		vi.stubEnv("JEST_ROBLOX_PLUGINS_DIR", "environment-plugins");
-		const rojoMissing: ChildProcessRunner = fromAny({
-			execFile: (...execFileArguments: [string, Array<string>, object, RojoCallback]) => {
-				execFileArguments[3](
-					Object.assign(new Error("spawn rojo ENOENT"), { code: "ENOENT" }),
-					"",
-					"",
-				);
-			},
-		});
+		const rojoMissing: ChildProcessRunner = fromAny({ execFile: execWithoutRojo });
 
 		async function runAsync(pluginsDirectory: string | undefined): Promise<void> {
 			const config = makeConfig({

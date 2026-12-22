@@ -19,7 +19,12 @@ export function writingRojoExec({
 	};
 	onBuild?: () => void;
 }): RojoExec {
-	return (...[, args, , callback]) => {
+	return (...[file, args, , callback]) => {
+		if (file !== "rojo") {
+			callback(null, "", "");
+			return;
+		}
+
 		onBuild?.();
 		const outputPath = String(args[3]);
 		fileSystem.mkdirSync(path.dirname(outputPath), { recursive: true });

@@ -2,6 +2,7 @@
 import { parseRojoProject } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
+import process from "node:process";
 import runnerPluginSources from "virtual:runner-plugin-sources";
 
 import { PLUGIN_KEY_MODULE, PLUGIN_VERSION_MODULE } from "../protocol/studio.ts";
@@ -11,6 +12,7 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { hashString } from "../utils/hash.ts";
 import { buildWithRojoAsync } from "../utils/rojo-builder.ts";
 import { VERSION } from "../version.ts";
+import { checkPluginsAccessAsync } from "./studio/directory-access.ts";
 import type { UserDirectoryOptions } from "./studio/discovery.ts";
 import { discoverUserDirectories } from "./studio/discovery.ts";
 
@@ -60,14 +62,19 @@ export async function installRunnerPluginAsync({
 	childProcess,
 	fileSystem,
 	now = Date.now(),
+	platform = process.platform,
 	sources = runnerPluginSources,
 	version = VERSION,
 	workDirectory,
 	...discovery
 }: RunnerPluginInstallOptions): Promise<ManagedPluginInstall | undefined> {
-	const directories = discoverUserDirectories(discovery);
+	const directories = discoverUserDirectories({ ...discovery, platform });
 	if (directories === undefined) {
 		return undefined;
+	}
+
+	if (platform === "darwin") {
+		await checkPluginsAccessAsync({ childProcess, directory: directories.plugins });
 	}
 
 	return installManagedPluginAsync({

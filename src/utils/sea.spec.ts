@@ -1,6 +1,6 @@
 import { describe, it, vi } from "vitest";
 
-import { isSeaBuild, markSeaBuild } from "./sea.ts";
+import { isSeaBuild, isSeaExecutable, markSeaBuild } from "./sea.ts";
 
 describe(isSeaBuild, () => {
 	it.for([
@@ -24,5 +24,15 @@ describe(markSeaBuild, () => {
 		markSeaBuild();
 
 		expect(isSeaBuild()).toBeTrue();
+	});
+});
+
+describe(isSeaExecutable, () => {
+	it("should be false for the SEA build under plain node", ({ expect }) => {
+		expect.assertions(1);
+
+		vi.stubEnv("JEST_ROBLOX_SEA", "true");
+
+		expect(isSeaExecutable()).toBeFalse();
 	});
 });

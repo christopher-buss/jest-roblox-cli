@@ -1,6 +1,18 @@
+import process from "node:process";
+
+import { answerDirectoryCheck } from "../src/backends/studio/directory-access.ts";
 import { main } from "../src/cli.ts";
+import { nodeFileSystem } from "../src/utils/file-system.ts";
 import { markSeaBuild } from "../src/utils/sea.ts";
 
-markSeaBuild();
+if (
+	!answerDirectoryCheck({
+		args: process.argv.slice(2),
+		fileSystem: nodeFileSystem,
+		stdout: process.stdout,
+	})
+) {
+	markSeaBuild();
 
-void main();
+	void main();
+}
