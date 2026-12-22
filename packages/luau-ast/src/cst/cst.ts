@@ -33,6 +33,7 @@ import type { Token } from "./token.ts";
 export type * from "./cst-types.ts";
 export type * from "./expression-types.ts";
 export type * from "./statement-types.ts";
+export { wouldJoin } from "./token-join.ts";
 export type { Token, Trivia } from "./token.ts";
 export { isToken } from "./token.ts";
 

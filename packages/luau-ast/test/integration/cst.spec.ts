@@ -35,10 +35,12 @@ function reverseKeys<T>(value: T): unknown {
 }
 
 describe(parseCst, () => {
-	it("should print a zero-edit tree byte-identical to its source", ({ expect }) => {
+	it.for([
+		"local x = 1 -- note\nreturn x\n",
+		"local s = `{ {1} }`\n",
+		"local s = `{--[[c]]{1}}`\n",
+	])("should print the zero-edit tree byte-identical to its source %j", (source, { expect }) => {
 		expect.assertions(1);
-
-		const source = "local x = 1 -- note\nreturn x\n";
 
 		expect(printCst(parseCst(source))).toBe(source);
 	});

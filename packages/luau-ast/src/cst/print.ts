@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 
 import type { SourceBytes } from "../source-bytes.ts";
-import type { CstNode, CstRoot, CstValue, Token, TokenBounds, Trivia } from "./cst.ts";
-import { isCstNode, tokenBounds, walkCst } from "./cst.ts";
+import type {
+	CstBlock,
+	CstInterpString,
+	CstNode,
+	CstRoot,
+	CstValue,
+	Token,
+	TokenBounds,
+	Trivia,
+} from "./cst.ts";
+import { isCstNode, isToken, tokenBounds, walkCst } from "./cst.ts";
 import type { CstEdits, Removal, Replacement } from "./edit.ts";
+import { INTERPOLATION_OPEN, wouldJoin } from "./token-join.ts";
 
 /**
  * A position in printed or original text: 1-based line, 0-based UTF-16
@@ -42,9 +52,18 @@ export interface PrintOptions {
 	source?: SourceBytes;
 }
 
-interface Writer {
+interface Output {
+	append: (text: string) => void;
 	code: () => string;
 	position: () => CstPosition;
+}
+
+interface Writer {
+	code: () => string;
+	follow: (text: string | undefined) => void;
+	position: () => CstPosition;
+	separate: (next: string) => void;
+	space: (text: string) => void;
 	write: (text: string) => void;
 }
 
@@ -69,7 +88,9 @@ interface Replaced {
  * Print a tree back to source: for each token in lexical order, its leading
  * trivia, its text, then its trailing trivia. A tree straight from the parser
  * prints byte-identical to its source. Before printing a node the printer
- * consults `edits` and prints the registered replacement in its place.
+ * consults `edits` and prints the registered replacement in its place. Where
+ * an edit would join two tokens or two statements, the printer adds a
+ * separator: a space, or a `;` before a parenthesis.
  *
  * @param root - The tree to print.
  * @param edits - Replacements to print in place of nodes.
@@ -97,15 +118,13 @@ export function printCstMapped(
 	return print(root, options);
 }
 
-function createWriter(): Writer {
+function createOutput(): Output {
 	let code = "";
 	let line = 1;
 	let column = 0;
 
 	return {
-		code: () => code,
-		position: () => ({ column, line }),
-		write: (text) => {
+		append: (text) => {
 			code += text;
 			let lastNewline = -1;
 			for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) {
@@ -114,6 +133,42 @@ function createWriter(): Writer {
 			}
 
 			column = lastNewline === -1 ? column + text.length : text.length - lastNewline - 1;
+		},
+		code: () => code,
+		position: () => ({ column, line }),
+	};
+}
+
+function createWriter(): Writer {
+	const { append, code, position } = createOutput();
+	let previous: string | undefined;
+
+	function space(text: string): void {
+		append(text);
+		previous = text === "" ? previous : undefined;
+	}
+
+	function separate(next: string): void {
+		if (previous === undefined || next === "") {
+			return;
+		}
+
+		append(wouldJoin(previous, next) ? " " : "");
+		previous = undefined;
+	}
+
+	return {
+		code,
+		follow: (text) => {
+			previous = text;
+		},
+		position,
+		separate,
+		space,
+		write: (text) => {
+			separate(text);
+			append(text);
+			previous = text === "" ? previous : text;
 		},
 	};
 }
@@ -132,7 +187,12 @@ function print(root: CstNode, options: PrintOptions): PrintedCst {
 
 function writeTrivia(printer: Printer, items: Array<Trivia>): void {
 	for (const trivia of items) {
-		printer.writer.write(trivia.text);
+		// Stryker disable next-line ConditionalExpression: whitespace joins nothing, so the check only costs time
+		if (trivia.kind === "whitespace") {
+			printer.writer.space(trivia.text);
+		} else {
+			printer.writer.write(trivia.text);
+		}
 	}
 }
 
@@ -162,6 +222,7 @@ function emitToken(printer: Printer, token: Token): void {
 	const tokenText = printer.edits?.tokenTextFor(token) ?? token.text;
 	const text = startCode(printer, tokenText);
 	if (printer.source !== undefined && token.origin !== undefined && tokenText.length > 0) {
+		printer.writer.separate(text);
 		const { beginColumn, beginLine } = token.origin;
 		printer.segments.push({
 			generated: printer.writer.position(),
@@ -182,34 +243,52 @@ function emitToken(printer: Printer, token: Token): void {
 	writeTrivia(printer, token.trailing);
 }
 
+function printBlock(printer: Printer, block: CstBlock): void {
+	const enclosing = printer.statement;
+	const isPreceded = enclosing !== undefined && !enclosing.started && enclosing.preceded;
+	let hasPrinted = false;
+	for (const statement of block.body) {
+		const current: StatementPrint = { preceded: isPreceded || hasPrinted, started: false };
+		printer.statement = current;
+		walk(printer, statement);
+		hasPrinted ||= current.started;
+	}
+
+	if (enclosing !== undefined) {
+		enclosing.started ||= hasPrinted;
+	}
+
+	printer.statement = enclosing;
+}
+
+function printInterpolation(printer: Printer, { parts }: CstInterpString): void {
+	for (const part of parts) {
+		const isOpened = !isToken(part) && printer.lastCode === "{";
+		printer.writer.follow(isOpened ? INTERPOLATION_OPEN : undefined);
+		walk(printer, part);
+	}
+}
+
 function walk(printer: Printer, value: CstValue): void {
 	walkCst(value, {
 		onNode: (target) => {
 			const replacement = printer.edits?.replacementFor(target);
-			if (replacement === undefined) {
-				if (target.type !== "Block") {
-					return;
-				}
-
-				const enclosing = printer.statement;
-				let hasPredecessor = false;
-				for (const statement of target.body) {
-					const current: StatementPrint = { preceded: hasPredecessor, started: false };
-					printer.statement = current;
-					walk(printer, statement);
-					hasPredecessor ||= current.started;
-				}
-
-				if (enclosing !== undefined) {
-					enclosing.started ||= hasPredecessor;
-				}
-
-				printer.statement = enclosing;
+			if (replacement !== undefined) {
+				printReplacement(printer, { replacement, target });
 				return true;
 			}
 
-			printReplacement(printer, { replacement, target });
-			return true;
+			if (target.type === "Block") {
+				printBlock(printer, target);
+				return true;
+			}
+
+			if (target.type === "InterpString") {
+				printInterpolation(printer, target);
+				return true;
+			}
+
+			return false;
 		},
 		onToken: (token) => {
 			emitToken(printer, token);
@@ -261,6 +340,7 @@ function printTextReplacement(
 	const code = startedText.trimStart();
 	printer.writer.write(startedText.slice(0, startedText.length - code.length));
 	if (printer.source !== undefined && first.origin !== undefined && code.length > 0) {
+		printer.writer.separate(code);
 		const { beginColumn, beginLine } = first.origin;
 		const generatedBy = printer.edits?.callerFor(target);
 		printer.segments.push({

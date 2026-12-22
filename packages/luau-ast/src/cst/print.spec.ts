@@ -6,7 +6,7 @@ import cst from "#test/fixtures/trees/cst.json" with { type: "json" };
 import { numberNode } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
 import type { SourceBytes } from "../source-bytes.ts";
-import type { CstIndexName, CstNode, CstRoot, Token } from "./cst.ts";
+import type { CstBlock, CstIndexName, CstNode, CstRoot, CstStat, Token } from "./cst.ts";
 import type { CstEdits, Replacement } from "./edit.ts";
 import { printCst, printCstMapped } from "./print.ts";
 
@@ -464,4 +464,233 @@ describe("printer state across empty tokens", () => {
 			).toBe(expected);
 		},
 	);
+});
+
+function editsFor(replacements: ReadonlyMap<CstNode, Replacement>): CstEdits {
+	return fromPartial<CstEdits>({
+		replacementFor: (node: CstNode) => replacements.get(node),
+		tokenTextFor: () => {},
+	});
+}
+
+function blockOf(...body: Array<CstStat>): CstBlock {
+	return { body, location: numberNode().location, type: "Block" };
+}
+
+describe("block replacement boundaries", () => {
+	it("should separate a parenthesized statement that opens a block from the statement before the block", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const root = cstTree("f()\n_G.cfg.x = 1\n");
+		const inner = cstTree("_G.cfg.x = 1\n").body.body[0]!;
+		const edits = editsFor(
+			new Map<CstNode, Replacement>([
+				[inner, { preserveTrailing: false, text: "(c)()" }],
+				[root.body.body[1]!, blockOf(inner)],
+			]),
+		);
+
+		expect(printCst(root, edits)).toBe("f()\n;(c)()\n");
+	});
+
+	it("should carry the preceding statement through nested block replacements", ({ expect }) => {
+		expect.assertions(1);
+
+		const root = cstTree("f()\n_G.cfg.x = 1\n");
+		const middle = cstTree("_G.cfg.x = 1\n").body.body[0]!;
+		const inner = cstTree("_G.cfg.x = 1\n").body.body[0]!;
+		const edits = editsFor(
+			new Map<CstNode, Replacement>([
+				[inner, { preserveTrailing: false, text: "(c)()" }],
+				[middle, blockOf(inner)],
+				[root.body.body[1]!, blockOf(middle)],
+			]),
+		);
+
+		expect(printCst(root, edits)).toBe("f()\n;(c)()\n\n");
+	});
+
+	it("should not separate a block that replaces the first statement", ({ expect }) => {
+		expect.assertions(1);
+
+		const root = cstTree("_G.cfg.x = 1\n");
+		const inner = cstTree("_G.cfg.x = 1\n").body.body[0]!;
+		const edits = editsFor(
+			new Map<CstNode, Replacement>([
+				[inner, { preserveTrailing: false, text: "(c)()" }],
+				[root.body.body[0]!, blockOf(inner)],
+			]),
+		);
+
+		expect(printCst(root, edits)).toBe("(c)()\n");
+	});
+
+	it("should not separate the first statement after then and else", ({ expect }) => {
+		expect.assertions(1);
+
+		const root = cstTree(
+			"local x = 1\nif local x = f() then\n\tprint(x)\nelse\n\tprint(x)\nend\n",
+		);
+		const branch = root.body.body[1]!;
+		assert(branch.type === "If");
+		const edits = editsFor(
+			new Map<CstNode, Replacement>([
+				[branch.body.body[0]!, { text: "(c)()" }],
+				[branch.elseBody!.body[0]!, { text: "(d)()" }],
+			]),
+		);
+
+		expect(printCst(root, edits)).toBe(
+			"local x = 1\nif local x = f() then\n\t(c)()\nelse\n\t(d)()\nend\n",
+		);
+	});
+
+	it("should not separate the first statement after do", ({ expect }) => {
+		expect.assertions(1);
+
+		const root = cstTree("local x = 1\ndo\n\tlocal x = 2\n\tprint(x)\nend\nreturn x + x\n");
+		const block = root.body.body[1]!;
+		assert(block.type === "Do");
+
+		expect(printCst(root, editFor(block.body.body[0]!, { text: "(c)()" }))).toBe(
+			"local x = 1\ndo\n\t(c)()\n\tprint(x)\nend\nreturn x + x\n",
+		);
+	});
+
+	it.for([
+		{
+			expected: "f()\n\n;(c)()\n",
+			index: 1,
+			source: "f()\nlocal y = 1\n_G.cfg.x = 1\n",
+		},
+		{ expected: "\n(c)()\n", index: 0, source: "local y = 1\n_G.cfg.x = 1\n" },
+	])(
+		"should not count an empty block as a preceding statement %#",
+		({ expected, index, source }, { expect }) => {
+			expect.assertions(1);
+
+			const root = cstTree(source);
+			const edits = editsFor(
+				new Map<CstNode, Replacement>([
+					[root.body.body[index + 1]!, { text: "(c)()" }],
+					[root.body.body[index]!, blockOf()],
+				]),
+			);
+
+			expect(printCst(root, edits)).toBe(expected);
+		},
+	);
+});
+
+function numberToken(text: string): Token {
+	return { ...numberNode().token, text };
+}
+
+function touchingTokens(left: string, right: string) {
+	const root = cstTree("return value\n");
+	const statement = root.body.body[0]!;
+	assert(statement.type === "Return");
+	const value = statement.values[0]!.node;
+	assert(value.type === "Global");
+	statement.keyword.text = left;
+	statement.keyword.trailing = [];
+	value.name.leading = [];
+	value.name.text = right;
+	value.name.trailing = [];
+	return { left: statement.keyword, right: value.name, root, value };
+}
+
+describe("touching tokens", () => {
+	it.for([
+		{ expected: "nil then", left: "nil", right: "then" },
+		{ expected: "- -", left: "-", right: "-" },
+		{ expected: "a..b", left: "a..", right: "b" },
+	])("should print $left and $right as $expected", ({ expected, left, right }, { expect }) => {
+		expect.assertions(1);
+
+		expect(printCst(touchingTokens(left, right).root)).toBe(expected);
+	});
+
+	it.for([
+		{ close: "`", expected: "`a{ {`", expression: "{", open: "`a{" },
+		{ close: "}`", expected: "`a{x}`", expression: "x", open: "`a{" },
+		{ close: "}`", expected: " b{ {}`", expression: "{", open: " b{" },
+		{ close: "}`", expected: "`a{ {}`", expression: "{", open: "`a{ " },
+		{ close: "}`", expected: "`{--[[c]]{}`", expression: "{", open: "`{--[[c]]" },
+	])(
+		"should print the interpolation $expected",
+		({ close, expected, expression, open }, { expect }) => {
+			expect.assertions(1);
+
+			const { value } = touchingTokens("", expression);
+			const interpolation = {
+				location: value.location,
+				parts: [numberToken(open), value, numberToken(close)],
+				type: "InterpString",
+			} satisfies CstNode;
+
+			expect(printCst(interpolation)).toBe(expected);
+		},
+	);
+
+	it("should leave folded interpolation text touching its segments", ({ expect }) => {
+		expect.assertions(1);
+
+		const { value } = touchingTokens("", "");
+		const interpolation = {
+			location: value.location,
+			parts: ["`a", "5", "s-", "-", "`"].map(numberToken),
+			type: "InterpString",
+		} satisfies CstNode;
+
+		expect(printCst(interpolation)).toBe("`a5s--`");
+	});
+
+	it("should keep a minus apart from a comment", ({ expect }) => {
+		expect.assertions(1);
+
+		const { right, root } = touchingTokens("-", "a");
+		right.leading = [{ kind: "blockComment", text: "--[[c]]" }];
+
+		expect(printCst(root)).toBe("- --[[c]]a");
+	});
+
+	it("should keep words apart across an empty token", ({ expect }) => {
+		expect.assertions(1);
+
+		const { left, right, root } = touchingTokens("nil", "");
+		left.trailing = [{ kind: "whitespace", text: "" }];
+		right.trailing = [{ kind: "whitespace", text: "" }];
+		const following = cstTree("return value\n").body.body[0]!;
+		root.body.body.push(following);
+
+		expect(printCst(root)).toBe("nil return value\n");
+	});
+
+	it("should map a separated token past the inserted space", ({ expect }) => {
+		expect.assertions(2);
+
+		const { source } = sourceIndex();
+		const { code, segments } = printCstMapped(touchingTokens("nil", "then").root, { source });
+
+		expect(code).toBe("nil then");
+		expect(segments.map(({ generated }) => generated)).toStrictEqual([
+			{ column: 0, line: 1 },
+			{ column: 4, line: 1 },
+		]);
+	});
+
+	it("should map separated replacement text past the inserted space", ({ expect }) => {
+		expect.assertions(2);
+
+		const { source } = sourceIndex();
+		const { root, value } = touchingTokens("return", "value");
+		const edits = editFor(value, { text: "nil" });
+		const { code, segments } = printCstMapped(root, { edits, source });
+
+		expect(code).toBe("return nil");
+		expect(segments[1]!.generated).toStrictEqual({ column: 7, line: 1 });
+	});
 });

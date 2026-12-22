@@ -215,6 +215,33 @@ describe("fidelity fixtures", () => {
 	});
 });
 
+function tokenTexts(root: CstRoot): Array<string> {
+	const texts: Array<string> = [];
+	forEachToken(root, ({ text }) => {
+		texts.push(text);
+	});
+	return texts.filter((text) => text !== "" && text !== ";");
+}
+
+describe("fixtures without trivia", () => {
+	it.for(fixtures)(
+		"should keep every token of $fileName apart",
+		({ fileName, source }, { expect }) => {
+			expect.assertions(1);
+
+			const root = parseFixture(fileName, source);
+			forEachToken(root, (token) => {
+				token.leading = [];
+				token.trailing = [];
+			});
+
+			expect(tokenTexts(parseFixture(fileName, printCst(root)))).toStrictEqual(
+				tokenTexts(root),
+			);
+		},
+	);
+});
+
 describe("fidelity fixtures through the edit printer", () => {
 	it.for(fixtures)(
 		"should print $fileName byte-identical with an empty edit ledger and a map",
