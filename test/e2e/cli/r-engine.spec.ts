@@ -373,9 +373,7 @@ end)
 			const first = path.join(cwd, "out/r-engine/gap.spec.luau");
 			const fixture = readFileSync(first, "utf8");
 			const imports = fixture.slice(0, fixture.indexOf('describe("r-engine gap"'));
-			writeFileSync(
-				first,
-				`${imports}
+			const budgetSpec = `${imports}
 it("spends the budget", function()
 	local sum = 0
 	while true do
@@ -385,13 +383,10 @@ it("spends the budget", function()
 		task.wait()
 	end
 end, 10000000)
-`,
-			);
+`;
+			writeFileSync(first, budgetSpec);
 			writeFileSync(path.join(cwd, "src/r-engine/queued.spec.ts"), "");
-			writeFileSync(
-				path.join(cwd, "out/r-engine/queued.spec.luau"),
-				`${imports}\nit("runs if given a fresh budget", function() end)\n`,
-			);
+			writeFileSync(path.join(cwd, "out/r-engine/queued.spec.luau"), budgetSpec);
 
 			const result = await runCliAsync(
 				[
@@ -413,9 +408,7 @@ end, 10000000)
 			expect(output).toContain(
 				"Last seen: ServerScriptService/PkgREngine/gap.spec > spends the budget",
 			);
-			expect(output).toContain(
-				"Timed out before ServerScriptService/PkgREngine/queued.spec started",
-			);
+			expect(output).toMatch(/PkgREngine\/queued\.spec[^\n]*\n\s*Timed out after 5s/);
 		},
 	);
 
