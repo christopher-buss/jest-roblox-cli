@@ -46,7 +46,7 @@
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
-		"arktype": "3.0.2"
+		"arktype": "3.0.11"
 	},
 	"devDependencies": {
 		"@interfere/landmines": "0.4.0",
