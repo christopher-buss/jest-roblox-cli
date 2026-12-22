@@ -44,12 +44,20 @@ describe(renderHelp, () => {
 		const help = renderHelp();
 
 		expect(help).toStartWith(
-			"\n\nUsage: jest-roblox [options] [files...]\n       jest-roblox setup\n       jest-roblox studio-host [--pipe <name>] [--token-file <path>]\n\nCommands:\n",
+			"\n\nUsage: jest-roblox [options] [files...]\n       jest-roblox setup\n       jest-roblox studio-host [--pipe <name>] [--token-file <path>]\n       jest-roblox studio-sign-in [--timeout <ms>] [--pipe <name>]\n                                  [--token-file <path>]\n\nCommands:\n",
 		);
 		expect(help).toContain(
 			"\n\n  --apiKey is visible in process listings; prefer env vars in CI.\n\nExamples:\n",
 		);
 		expect(help).toEndWith("Skip coverage instrumentation for this run\n\n");
+	});
+
+	it("should describe the studio-sign-in command", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(renderHelp()).toContain(
+			"  studio-sign-in                    Windows or macOS. Start Studio, print its\n                                    Quick Sign-In code and wait until the\n                                    code is approved. Uses the studio-host\n                                    when run in session 0\n",
+		);
 	});
 
 	it("should list the sections in order", ({ expect }) => {

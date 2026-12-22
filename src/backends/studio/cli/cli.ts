@@ -298,13 +298,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	}
 }
 
-function discoverWith(fileSystem: FileSystem): (override: string | undefined) => string {
-	return (override) => {
-		return discoverStudioPath({ fileSystem, override: configuredStudioPath(override) });
-	};
-}
-
-function launchEnvironment(
+export function launchEnvironment(
 	environment: NodeJS.ProcessEnv,
 	platform: NodeJS.Platform,
 ): NodeJS.ProcessEnv {
@@ -312,6 +306,12 @@ function launchEnvironment(
 	return studioHome === undefined
 		? environment
 		: { ...environment, CFFIXED_USER_HOME: studioHome };
+}
+
+function discoverWith(fileSystem: FileSystem): (override: string | undefined) => string {
+	return (override) => {
+		return discoverStudioPath({ fileSystem, override: configuredStudioPath(override) });
+	};
 }
 
 function installPluginInto(

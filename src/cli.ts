@@ -20,6 +20,12 @@ import {
 	STUDIO_HOST_COMMAND,
 	type StudioHostCommandDependencies,
 } from "./studio-host/command.ts";
+import {
+	NODE_SIGN_IN_DEPENDENCIES,
+	runStudioSignInCommandAsync,
+	type SignInCommandDependencies,
+	STUDIO_SIGN_IN_COMMAND,
+} from "./studio-sign-in/command.ts";
 import type { FileSystem } from "./utils/file-system.ts";
 import { nodeFileSystem } from "./utils/file-system.ts";
 import {
@@ -42,6 +48,8 @@ export interface CliDependencies {
 	runJestRoblox?: typeof runMergedJestRobloxAsync;
 	/** Machine access for the `studio-host` command. */
 	studioHost?: StudioHostCommandDependencies;
+	/** Machine access for the `studio-sign-in` command. */
+	studioSignIn?: SignInCommandDependencies;
 }
 
 type ResolvedCliDependencies = Required<CliDependencies>;
@@ -58,6 +66,7 @@ const NODE_DEPENDENCIES = {
 	outputRun: outputRunAsync,
 	runJestRoblox: runMergedJestRobloxAsync,
 	studioHost: NODE_STUDIO_HOST_DEPENDENCIES,
+	studioSignIn: NODE_SIGN_IN_DEPENDENCIES,
 } satisfies ResolvedCliDependencies;
 
 /**
@@ -71,7 +80,8 @@ export async function runAsync(
 	dependencies?: CliDependencies,
 ): Promise<number> {
 	try {
-		return await runInnerAsync(args, { ...NODE_DEPENDENCIES, ...dependencies });
+		const resolved = { ...NODE_DEPENDENCIES, ...dependencies };
+		return await (runStudioCommandAsync(args, resolved) ?? runInnerAsync(args, resolved));
 	} catch (err) {
 		printError(err);
 		return isInfrastructureFailure(err) ? INFRASTRUCTURE_EXIT_CODE : 2;
@@ -90,6 +100,21 @@ export async function main(dependencies?: CliDependencies): Promise<void> {
 	} else {
 		process.exit(process.exitCode);
 	}
+}
+
+function runStudioCommandAsync(
+	args: Array<string>,
+	dependencies: ResolvedCliDependencies,
+): Promise<number> | undefined {
+	if (args[0] === STUDIO_HOST_COMMAND) {
+		return runStudioHostCommandAsync(args.slice(1), dependencies.studioHost);
+	}
+
+	if (args[0] === STUDIO_SIGN_IN_COMMAND) {
+		return runStudioSignInCommandAsync(args.slice(1), dependencies.studioSignIn);
+	}
+
+	return undefined;
 }
 
 function runSetupCommand({ fileSystem, homeDirectory }: ResolvedCliDependencies): number {
@@ -184,10 +209,6 @@ async function runInnerAsync(
 	args: Array<string>,
 	dependencies: ResolvedCliDependencies,
 ): Promise<number> {
-	if (args[0] === STUDIO_HOST_COMMAND) {
-		return runStudioHostCommandAsync(args.slice(1), dependencies.studioHost);
-	}
-
 	const parsed = parseArgs(args);
 
 	if (parsed.help === true) {

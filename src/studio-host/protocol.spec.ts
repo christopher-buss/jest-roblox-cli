@@ -5,7 +5,9 @@ import {
 	clientChannel,
 	defaultStudioHostTokenFile,
 	hostChannel,
+	isSignInEvent,
 	type StudioHostClientMessage,
+	type StudioHostMessage,
 	studioHostPipePath,
 } from "./protocol.ts";
 
@@ -13,6 +15,19 @@ async function settleAsync(): Promise<void> {
 	await new Promise((resolve) => {
 		setImmediate(resolve);
 	});
+}
+
+function connectedChannels() {
+	const [hostEnd, clientEnd] = duplexPair();
+	const host = hostChannel(hostEnd);
+	const client = clientChannel(clientEnd);
+	const received: Array<StudioHostClientMessage> = [];
+	host.onMessage((message) => {
+		received.push(message);
+	});
+	const replies = vi.fn<(message: unknown) => void>();
+	client.onMessage(replies);
+	return { client, clientEnd, host, received, replies };
 }
 
 describe(studioHostPipePath, () => {
@@ -44,19 +59,28 @@ describe(defaultStudioHostTokenFile, () => {
 	});
 });
 
+describe(isSignInEvent, () => {
+	it.for([
+		[{ code: "42V7DB", expiresAt: 1, type: "sign-in-code" }, true],
+		[{ type: "expired" }, true],
+		[{ type: "signed-in" }, true],
+		[{ type: "timed-out" }, true],
+		[{ type: "started" }, false],
+	] as const satisfies ReadonlyArray<readonly [StudioHostMessage, boolean]>)(
+		"should tell whether %o is a sign-in event",
+		([message, expected], { expect }) => {
+			expect.assertions(1);
+
+			expect(isSignInEvent(message)).toBe(expected);
+		},
+	);
+});
+
 describe(hostChannel, () => {
 	it("should pass messages both ways, split across chunks", async ({ expect }) => {
 		expect.assertions(2);
 
-		const [hostEnd, clientEnd] = duplexPair();
-		const host = hostChannel(hostEnd);
-		const client = clientChannel(clientEnd);
-		const received: Array<StudioHostClientMessage> = [];
-		host.onMessage((message) => {
-			received.push(message);
-		});
-		const replies = vi.fn<(message: unknown) => void>();
-		client.onMessage(replies);
+		const { clientEnd, host, received, replies } = connectedChannels();
 		clientEnd.write('{"type":"pre');
 		clientEnd.write('pare"}\n{"type":"kill"}\n');
 		host.send({ type: "ready" });
@@ -64,6 +88,26 @@ describe(hostChannel, () => {
 
 		expect(received).toStrictEqual([{ type: "prepare" }, { type: "kill" }]);
 		expect(replies).toHaveBeenCalledExactlyOnceWith({ type: "ready" });
+	});
+
+	it("should pass a sign-in and its replies", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { client, host, received, replies } = connectedChannels();
+		client.send({ type: "sign-in" });
+		host.send({ code: "42V7DB", expiresAt: 5, type: "sign-in-code" });
+		host.send({ type: "signed-in" });
+		host.send({ type: "expired" });
+		host.send({ type: "timed-out" });
+		await settleAsync();
+
+		expect(received).toStrictEqual([{ type: "sign-in" }]);
+		expect(replies.mock.calls).toStrictEqual([
+			[{ code: "42V7DB", expiresAt: 5, type: "sign-in-code" }],
+			[{ type: "signed-in" }],
+			[{ type: "expired" }],
+			[{ type: "timed-out" }],
+		]);
 	});
 
 	it.for([

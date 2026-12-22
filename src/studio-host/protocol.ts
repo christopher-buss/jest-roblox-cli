@@ -2,6 +2,8 @@ import { type } from "arktype";
 import type { Duplex } from "node:stream";
 import type { WritableDeep } from "type-fest";
 
+import type { SignInEvent } from "../studio-sign-in/sign-in.ts";
+
 /** The `studioHost` values. */
 export const STUDIO_HOST_MODES = ["auto", "off"] as const;
 
@@ -27,9 +29,11 @@ export type StudioHostClientMessage =
 	  }
 	| { readonly token: string; readonly type: "hello"; readonly version: string }
 	| { readonly type: "kill" }
-	| { readonly type: "prepare" };
+	| { readonly type: "prepare" }
+	| { readonly type: "sign-in" };
 
 export type StudioHostMessage =
+	| SignInEvent
 	| { readonly data: string; readonly type: "output" }
 	| {
 			readonly manualPlugins: ReadonlyArray<string>;
@@ -64,6 +68,7 @@ const clientMessageSchema = type.declare<StudioHostClientMessage>().type(
 		version: "string",
 	})
 		.or({ type: "'prepare'" })
+		.or({ type: "'sign-in'" })
 		.or({
 			headed: "boolean",
 			hidden: "boolean",
@@ -85,8 +90,31 @@ const hostMessageSchema = type
 			.or({ data: "string", type: "'output'" })
 			.or({ name: "string", text: "string", type: "'log'" })
 			.or({ type: "'studio-exit'" })
-			.or({ type: "'exit'" }),
+			.or({ type: "'exit'" })
+			.or({ code: "string", expiresAt: "number", type: "'sign-in-code'" })
+			.or({ type: "'signed-in' | 'expired' | 'timed-out'" }),
 	);
+
+export function isSignInEvent(message: StudioHostMessage): message is SignInEvent {
+	switch (message.type) {
+		case "error":
+		case "exit":
+		case "log":
+		case "output":
+		case "prepared":
+		case "ready":
+		case "started":
+		case "studio-exit": {
+			return false;
+		}
+		case "expired":
+		case "sign-in-code":
+		case "signed-in":
+		case "timed-out": {
+			return true;
+		}
+	}
+}
 
 export function studioHostPipePath(name: string | undefined): string {
 	if (name === undefined || name === "") {

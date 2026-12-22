@@ -22,6 +22,7 @@ import { ConfigError } from "./config/errors.ts";
 import type { ResolvedConfig } from "./config/resolved-config.ts";
 import type { ProjectResult, RunResult } from "./results/run-result-types.ts";
 import type { StudioHostCommandDependencies } from "./studio-host/command.ts";
+import type { SignInCommandDependencies } from "./studio-sign-in/command.ts";
 import type { ChildProcessRunner } from "./utils/child-process.ts";
 
 function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
@@ -124,6 +125,27 @@ describe(runAsync, () => {
 
 		expect(exitCode).toBe(0);
 		expect(listen.mock.calls[0]![0]).toBe(String.raw`\\.\pipe\x`);
+		expect(loadConfig).not.toHaveBeenCalled();
+	});
+
+	it("should hand studio-sign-in to the sign-in command", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, loadConfig } = setupDefaults();
+		const lines: Array<string> = [];
+		const exitCode = await runAsync(["studio-sign-in"], {
+			...dependencies,
+			studioSignIn: fromAny<SignInCommandDependencies, unknown>({
+				environment: {},
+				platform: "linux",
+				writeLine: (line: string) => {
+					lines.push(line);
+				},
+			}),
+		});
+
+		expect(exitCode).toBe(1);
+		expect(lines).toStrictEqual(["studio-sign-in needs Windows or macOS."]);
 		expect(loadConfig).not.toHaveBeenCalled();
 	});
 

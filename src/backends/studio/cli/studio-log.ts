@@ -48,6 +48,26 @@ export function studioLogDirectory({
 	return undefined;
 }
 
+export function listStudioLogs(
+	fileSystem: FileSystem,
+	directory: string | undefined,
+): Array<string> {
+	if (directory === undefined) {
+		return [];
+	}
+
+	let names: Array<string>;
+	try {
+		names = fileSystem.readdirSync(directory);
+	} catch {
+		return [];
+	}
+
+	return names
+		.filter((name) => STUDIO_LOG_NAME_PATTERN.test(name))
+		.map((name) => path.join(directory, name));
+}
+
 export function findStudioLog(
 	fileSystem: FileSystem,
 	search: StudioLogSearch,
@@ -102,20 +122,7 @@ function unreadLogsSince(
 	fileSystem: FileSystem,
 	{ directory, launchedAtMs, read }: StudioLogSearch & { read: ReadonlySet<string> },
 ): Array<string> {
-	if (directory === undefined) {
-		return [];
-	}
-
-	let names: Array<string>;
-	try {
-		names = fileSystem.readdirSync(directory);
-	} catch {
-		return [];
-	}
-
-	return names
-		.filter((name) => STUDIO_LOG_NAME_PATTERN.test(name))
-		.map((name) => path.join(directory, name))
+	return listStudioLogs(fileSystem, directory)
 		.filter((logPath) => !read.has(logPath))
 		.map((logPath) => statLog(fileSystem, logPath))
 		.filter((log): log is { mtimeMs: number; path: string } => {

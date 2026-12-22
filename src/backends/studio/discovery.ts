@@ -116,6 +116,15 @@ export function discoverStudioPath({
 	);
 }
 
+export function discoverEnvironmentStudioPath(
+	options: Required<Pick<StudioDiscoveryOptions, "environment" | "fileSystem" | "platform">>,
+): string {
+	return discoverStudioPath({
+		...options,
+		override: configuredStudioPath(undefined, options.environment),
+	});
+}
+
 export function discoverUserDirectories({
 	environment = process.env,
 	homeDirectory = os.homedir(),

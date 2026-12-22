@@ -10,7 +10,7 @@ import {
 	STATE_DIRECTORY,
 } from "#test/helpers/unit/studio-host.ts";
 import type { HostRun, StudioHostDependencies } from "./launch.ts";
-import { prepareHostRunAsync, startHostRun } from "./launch.ts";
+import { prepareHostRunAsync, signInOnHostAsync, startHostRun } from "./launch.ts";
 import type { LaunchMessage } from "./protocol.ts";
 
 function startedRun(dependencies: StudioHostDependencies, request: LaunchMessage): HostRun {
@@ -84,6 +84,22 @@ describe(prepareHostRunAsync, () => {
 
 		await expect(first).rejects.toThrow("rojo failed");
 		await expect(second).resolves.toStrictEqual({ manualPlugins: [], type: "prepared" });
+	});
+});
+
+describe(signInOnHostAsync, () => {
+	it("should not hold up a run's prepare while it waits for the gate", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies } = fakeHostDependencies({
+			acquireSignInGateAsync: async () => new Promise(() => {}),
+		});
+		const controller = new AbortController();
+		void signInOnHostAsync(dependencies, { onEvent: () => {}, signal: controller.signal });
+
+		await expect(prepareHostRunAsync(dependencies)).resolves.toMatchObject({
+			type: "prepared",
+		});
 	});
 });
 

@@ -3,6 +3,8 @@ import * as path from "node:path";
 import type { Except } from "type-fest";
 
 import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/protocol.ts";
+import { isSignInEvent } from "../../../studio-host/protocol.ts";
+import type { SignInEvent } from "../../../studio-sign-in/sign-in.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
 
@@ -42,7 +44,9 @@ export function remoteStudioProcess({
 		hasExited = true;
 	});
 	channel.onMessage((message) => {
-		mirror(message, { ...files, events });
+		if (!isSignInEvent(message)) {
+			mirror(message, { ...files, events });
+		}
 	});
 	channel.onClose(() => {
 		if (hasExited) {
@@ -59,7 +63,7 @@ export function remoteStudioProcess({
 }
 
 function mirror(
-	message: StudioHostMessage,
+	message: Exclude<StudioHostMessage, SignInEvent>,
 	{
 		events,
 		fileSystem,

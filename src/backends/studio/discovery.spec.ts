@@ -3,7 +3,11 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import { describe, it, vi } from "vitest";
 
-import { discoverStudioPath, discoverUserDirectories } from "./discovery.ts";
+import {
+	discoverEnvironmentStudioPath,
+	discoverStudioPath,
+	discoverUserDirectories,
+} from "./discovery.ts";
 
 const WIN_ENV = { LOCALAPPDATA: "C:/Users/dev/AppData/Local" };
 const MACOS_EXE = "/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio";
@@ -289,6 +293,38 @@ describe(discoverStudioPath, () => {
 					"Set studioPath to point at your Roblox Studio executable.",
 			),
 		);
+	});
+});
+
+describe(discoverEnvironmentStudioPath, () => {
+	it("should prefer JEST_ROBLOX_STUDIO_PATH to the default install", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({
+			"C:/custom/RobloxStudioBeta.exe": "binary",
+			[versionExe("version-abc")]: "binary",
+		});
+
+		expect(
+			discoverEnvironmentStudioPath({
+				environment: {
+					...WIN_ENV,
+					JEST_ROBLOX_STUDIO_PATH: "C:/custom/RobloxStudioBeta.exe",
+				},
+				fileSystem,
+				platform: "win32",
+			}),
+		).toBe("C:/custom/RobloxStudioBeta.exe");
+	});
+
+	it("should find the default install without it", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [versionExe("version-abc")]: "binary" });
+
+		expect(
+			discoverEnvironmentStudioPath({ environment: WIN_ENV, fileSystem, platform: "win32" }),
+		).toBe(versionExe("version-abc"));
 	});
 });
 

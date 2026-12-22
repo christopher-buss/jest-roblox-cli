@@ -4,12 +4,14 @@ import * as os from "node:os";
 import * as path from "node:path";
 import process from "node:process";
 import type { Duplex } from "node:stream";
+import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
 import { installRunnerPluginAsync } from "../backends/runner-plugin.ts";
 import { launchStudioProcess } from "../backends/studio/cli/process.ts";
+import { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
 import { studioLogDirectory } from "../backends/studio/cli/studio-log.ts";
-import { configuredStudioPath, discoverStudioPath } from "../backends/studio/discovery.ts";
+import { discoverEnvironmentStudioPath } from "../backends/studio/discovery.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { nodeChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
@@ -103,14 +105,10 @@ function hostDependencies({
 	stateDirectory,
 }: StudioHostCommandDependencies): StudioHostDependencies {
 	return {
+		acquireSignInGateAsync,
 		childProcess,
 		discoverStudioPath: () => {
-			return discoverStudioPath({
-				environment,
-				fileSystem,
-				override: configuredStudioPath(undefined, environment),
-				platform: "win32",
-			});
+			return discoverEnvironmentStudioPath({ environment, fileSystem, platform: "win32" });
 		},
 		environment,
 		fileSystem,
@@ -126,6 +124,7 @@ function hostDependencies({
 		launch: launchStudioProcess,
 		now: Date.now,
 		randomId: randomUUID,
+		sleepAsync: delay,
 		stateDirectory,
 		studioLogDirectory: studioLogDirectory({ environment, platform: "win32" }),
 	};

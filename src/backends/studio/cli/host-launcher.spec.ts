@@ -369,6 +369,24 @@ describe(studioHostConnector, () => {
 		]);
 	});
 
+	it("should greet with the package version by default", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { host, options } = setup();
+		const { version: _version, ...withoutVersion } = options;
+		const run = await connectStudioHostAsync(withoutVersion);
+		assert(run !== undefined);
+		host.reply({ type: "ready" });
+		host.reply({ manualPlugins: [], type: "prepared" });
+		await run.installPluginAsync();
+
+		expect(host.received[0]).toStrictEqual({
+			token: TOKEN,
+			type: "hello",
+			version: expect.stringMatching(/^\d+\.\d+\.\d+/u),
+		});
+	});
+
 	it("should report no plugin when the host has no plugins folder", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -440,6 +458,7 @@ describe(studioHostConnector, () => {
 		host.reply({ type: "ready" });
 		host.reply({ manualPlugins: [], type: "prepared" });
 		host.reply({ type: "started" });
+		host.reply({ type: "signed-in" });
 		host.reply({ data: "output line\n", type: "output" });
 		host.reply({ name: "0.1_Studio_X_last.log", text: "log text", type: "log" });
 		host.reply({ type: "studio-exit" });

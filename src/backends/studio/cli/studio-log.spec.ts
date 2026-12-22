@@ -5,6 +5,7 @@ import { describe, it, vi } from "vitest";
 
 import {
 	findStudioLog,
+	listStudioLogs,
 	readLoggedInBootStep,
 	readUpdateExit,
 	studioLogDirectory,
@@ -152,6 +153,32 @@ describe(findStudioLog, () => {
 		expect(findStudioLog(fileSystem, search())).toBeUndefined();
 		expect(findStudioLog(fileSystem, { ...search(), directory: undefined })).toBeUndefined();
 		expect(reads).not.toHaveBeenCalled();
+	});
+});
+
+describe(listStudioLogs, () => {
+	it("should list only Studio logs, whatever their age", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = createMemoryFileSystem();
+		writeLog(volume, { name: "0.1_Studio_a_last.log", mtimeMs: 1, text: "" });
+		writeLog(volume, { name: "0.1_Player_b_last.log", mtimeMs: 1, text: "" });
+		writeLog(volume, { name: "0.1_Studio_c.log", mtimeMs: 1, text: "" });
+
+		expect(listStudioLogs(fileSystem, LOGS)).toStrictEqual([
+			path.join(LOGS, "0.1_Studio_a_last.log"),
+		]);
+	});
+
+	it.for([
+		["no folder", undefined],
+		["a missing folder", path.resolve("/missing")],
+	] as const)("should list nothing for %s", ([, directory], { expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+
+		expect(listStudioLogs(fileSystem, directory)).toBeEmpty();
 	});
 });
 

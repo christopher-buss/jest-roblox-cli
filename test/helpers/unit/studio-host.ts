@@ -91,6 +91,7 @@ export function fakeHostDependencies(overrides: Partial<StudioHostDependencies> 
 	const studio = fakeStudio();
 	const launches: Array<StudioCliLaunchRequest> = [];
 	const dependencies = {
+		...signInFakes(),
 		childProcess: fromAny<ChildProcessRunner, unknown>({}),
 		discoverStudioPath: () => "C:/Roblox/RobloxStudioBeta.exe",
 		environment: {},
@@ -109,6 +110,15 @@ export function fakeHostDependencies(overrides: Partial<StudioHostDependencies> 
 		...overrides,
 	} satisfies StudioHostDependencies;
 	return { ...memory, dependencies, launches, studio };
+}
+
+function signInFakes(): Pick<StudioHostDependencies, "acquireSignInGateAsync" | "sleepAsync"> {
+	return {
+		acquireSignInGateAsync: vi
+			.fn<StudioHostDependencies["acquireSignInGateAsync"]>()
+			.mockResolvedValue(vi.fn<() => void>()),
+		sleepAsync: vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(),
+	};
 }
 
 function fakeStudio(): FakeStudio {

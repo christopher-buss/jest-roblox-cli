@@ -1,27 +1,35 @@
+import * as path from "node:path";
 import { duplexPair } from "node:stream";
 import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import {
 	fakeHostDependencies,
+	HOST_LOGS,
 	launchMessage,
 	lineClient,
 	RUN_DIRECTORY,
+	STATE_DIRECTORY,
 } from "#test/helpers/unit/studio-host.ts";
 import type { StudioHostDependencies } from "./launch.ts";
 import { serveStudioHostConnection } from "./server.ts";
 
 const TOKEN = "a".repeat(64);
+const STUDIO_LOG = path.join(HOST_LOGS, "0.1_Studio_new_last.log");
+const CODE_LINE = `QR Create returned error: body=${JSON.stringify({
+	code: "42V7DB",
+	expirationTime: "2026-12-12T10:05:00.000Z",
+	privateKey: "k",
+})}`;
 
-async function settleAsync(): Promise<void> {
-	for (let index = 0; index < 5; index++) {
+async function settleAsync(rounds = 5): Promise<void> {
+	for (let index = 0; index < rounds; index++) {
 		await new Promise((resolve) => {
 			setImmediate(resolve);
 		});
 	}
 }
 
-function connect(overrides: Partial<StudioHostDependencies> = {}) {
-	const host = fakeHostDependencies(overrides);
+function connectTo(host: ReturnType<typeof fakeHostDependencies>) {
 	const [hostEnd, clientEnd] = duplexPair();
 	serveStudioHostConnection(hostEnd, {
 		dependencies: host.dependencies,
@@ -30,6 +38,10 @@ function connect(overrides: Partial<StudioHostDependencies> = {}) {
 	});
 	const client = lineClient(clientEnd);
 	return { ...host, client, clientEnd, closed: client.closed, received: client.received };
+}
+
+function connect(overrides: Partial<StudioHostDependencies> = {}) {
+	return connectTo(fakeHostDependencies(overrides));
 }
 
 async function launchedAsync(onTestFinished: TestContext["onTestFinished"]) {
@@ -102,6 +114,7 @@ describe(serveStudioHostConnection, () => {
 			[{ type: "ready" }],
 		],
 		["a prepare before the handshake", [{ type: "prepare" }], []],
+		["a sign-in before the handshake", [{ type: "sign-in" }], []],
 		[
 			"a launch before the plugin install",
 			[{ token: TOKEN, type: "hello", version: "1.0.0" }, launchMessage()],
@@ -273,5 +286,108 @@ describe(serveStudioHostConnection, () => {
 		await settleAsync();
 
 		expect(studio.process.kill).toHaveBeenCalledOnce();
+	});
+});
+
+describe("studio-host sign-in", () => {
+	function signInHost(
+		logs: ReadonlyArray<string>,
+		overrides: Partial<StudioHostDependencies> = {},
+	) {
+		let polls = 0;
+		let time = 0;
+		const host = fakeHostDependencies({
+			now: () => time,
+			sleepAsync: async (ms) => {
+				time += ms;
+				const text = logs[polls];
+				polls++;
+				if (text !== undefined) {
+					host.volume.writeFileSync(STUDIO_LOG, text);
+				}
+			},
+			...overrides,
+		});
+		return signInOn(host);
+	}
+
+	function signInOn(host: ReturnType<typeof fakeHostDependencies>) {
+		const connection = connectTo(host);
+		connection.client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		connection.client.send({ type: "sign-in" });
+		return connection;
+	}
+
+	it("should start a plain Studio, relay the code and close once signed in", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const { closed, launches, received, studio } = signInHost([
+			CODE_LINE,
+			`${CODE_LINE}\nAuthenticated : YES`,
+		]);
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{ type: "ready" },
+			{ code: "42V7DB", expiresAt: Date.UTC(2026, 11, 12, 10, 5), type: "sign-in-code" },
+			{ type: "signed-in" },
+		]);
+		expect(
+			launches.map(({ args, hiddenDesktop, placeFile, studioPath }) => {
+				return { args, hiddenDesktop, placeFile, studioPath };
+			}),
+		).toStrictEqual([
+			{
+				args: [],
+				hiddenDesktop: true,
+				placeFile: path.join(STATE_DIRECTORY, "sign-in", "sign-in.rbxl"),
+				studioPath: "C:/Roblox/RobloxStudioBeta.exe",
+			},
+		]);
+		expect(studio.process.kill).toHaveBeenCalledOnce();
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it("should ignore a log that was there before Studio started", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { received, volume } = signInHost([]);
+		volume.writeFileSync(STUDIO_LOG, "Authenticated : YES");
+		await settleAsync(400);
+
+		expect(received.at(-1)).toStrictEqual({ type: "timed-out" });
+	});
+
+	it("should stop Studio when the client leaves", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { clientEnd, received, studio } = signInHost([], {
+			sleepAsync: async () => {
+				clientEnd.end();
+				await settleAsync();
+			},
+		});
+		await settleAsync(20);
+
+		expect(received).toStrictEqual([{ type: "ready" }]);
+		expect(studio.process.kill).toHaveBeenCalledOnce();
+	});
+
+	it("should report a Studio that cannot be found", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { received } = signInHost([], {
+			discoverStudioPath: () => {
+				throw new Error("Roblox Studio not found");
+			},
+		});
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({
+			message: "Roblox Studio not found",
+			type: "error",
+		});
 	});
 });

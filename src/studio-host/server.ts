@@ -4,7 +4,7 @@ import type { Duplex } from "node:stream";
 
 import { errorMessage } from "../utils/error-message.ts";
 import type { HostRun, StudioHostDependencies } from "./launch.ts";
-import { prepareHostRunAsync, startHostRun } from "./launch.ts";
+import { prepareHostRunAsync, signInOnHostAsync, startHostRun } from "./launch.ts";
 import type { HostSideChannel, LaunchMessage, StudioHostClientMessage } from "./protocol.ts";
 import { hostChannel } from "./protocol.ts";
 
@@ -21,7 +21,7 @@ interface Connection {
 	readonly channel: HostSideChannel;
 	readonly options: StudioHostConnectionOptions;
 	run: HostRun | undefined;
-	stage: "hello" | "launch" | "prepare" | "preparing" | "running";
+	stage: "hello" | "launch" | "prepare" | "preparing" | "running" | "signing-in";
 }
 
 export function serveStudioHostConnection(
@@ -76,6 +76,26 @@ async function prepareAsync(connection: Connection): Promise<void> {
 		connection.stage = "launch";
 	} catch (err) {
 		fail(connection.channel, errorMessage(err));
+	}
+}
+
+async function signInAsync(connection: Connection): Promise<void> {
+	const { channel } = connection;
+	connection.stage = "signing-in";
+	const controller = new AbortController();
+	channel.onClose(() => {
+		controller.abort();
+	});
+	try {
+		await signInOnHostAsync(connection.options.dependencies, {
+			onEvent: (event) => {
+				channel.send(event);
+			},
+			signal: controller.signal,
+		});
+		channel.close();
+	} catch (err) {
+		fail(channel, errorMessage(err));
 	}
 }
 
@@ -139,6 +159,8 @@ function route(connection: Connection, message: StudioHostClientMessage): void {
 		greet(connection, message);
 	} else if (stage === "prepare" && message.type === "prepare") {
 		void prepareAsync(connection);
+	} else if (stage === "prepare" && message.type === "sign-in") {
+		void signInAsync(connection);
 	} else if (stage === "launch" && message.type === "launch") {
 		launch(connection, message);
 	} else if (connection.run === undefined || !control(connection.run, message)) {

@@ -24,6 +24,8 @@ const WIDTH = 80;
 const HEADER = `Usage: jest-roblox [options] [files...]
        jest-roblox setup
        jest-roblox studio-host [--pipe <name>] [--token-file <path>]
+       jest-roblox studio-sign-in [--timeout <ms>] [--pipe <name>]
+                                  [--token-file <path>]
 
 Commands:
   setup                             Install the Luau Config type and add the
@@ -32,7 +34,11 @@ Commands:
                                     as ./setup
   studio-host                       Windows only. Start Roblox Studio for
                                     runs in session 0 (a Windows service);
-                                    run it in the desktop user's session`;
+                                    run it in the desktop user's session
+  studio-sign-in                    Windows or macOS. Start Studio, print its
+                                    Quick Sign-In code and wait until the
+                                    code is approved. Uses the studio-host
+                                    when run in session 0`;
 
 const FOOTER = `Open Cloud credentials (open-cloud backend only):
   Sources, in precedence order:

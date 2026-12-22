@@ -327,6 +327,13 @@ default, a run uses the host only when it runs in session 0 and the host's pipe
 exists. Set `studioHost` to `"off"` (or `--studioHost off`, or
 `JEST_ROBLOX_STUDIO_HOST=off`) to never use it.
 
+To sign Studio in on a machine that you reach only over SSH, run
+`jest-roblox studio-sign-in`. It starts Studio, through the host when it runs in
+session 0, and prints Studio's Quick Sign-In code. Approve the code from a
+Roblox app or browser that is signed in to the account Studio should use. The
+command exits 0 when Studio is signed in, and 1 when the code expires or
+`--timeout <ms>` passes.
+
 ### studio-mcp
 
 `studio-mcp` runs the tests in Headless Studio, a Roblox Early Access program,

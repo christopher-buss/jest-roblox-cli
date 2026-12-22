@@ -11,13 +11,18 @@ import type {
 	StudioCliLaunchRequest,
 	StudioCliProcess,
 } from "../backends/studio/cli/cli-types.ts";
+import type { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
 import { findStudioLog } from "../backends/studio/cli/studio-log.ts";
+import type { SignInEvent } from "../studio-sign-in/sign-in.ts";
+import { SIGN_IN_TIMING, signInStudioAsync } from "../studio-sign-in/sign-in.ts";
+import { studioSignInIo } from "../studio-sign-in/studio-io.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { errorMessage } from "../utils/error-message.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { LaunchMessage, StudioHostMessage } from "./protocol.ts";
 
 export interface StudioHostDependencies {
+	readonly acquireSignInGateAsync: typeof acquireSignInGateAsync;
 	readonly childProcess: ChildProcessRunner;
 	readonly discoverStudioPath: () => string;
 	readonly environment: NodeJS.ProcessEnv;
@@ -28,6 +33,7 @@ export interface StudioHostDependencies {
 	readonly launch: StudioCliLauncher;
 	readonly now: () => number;
 	readonly randomId: () => string;
+	readonly sleepAsync: (ms: number) => Promise<void>;
 	readonly stateDirectory: string;
 	readonly studioLogDirectory: string | undefined;
 }
@@ -54,6 +60,23 @@ export async function prepareHostRunAsync(
 	const current = installAfterAsync(preparing.get(dependencies), dependencies);
 	preparing.set(dependencies, current);
 	return current;
+}
+
+export async function signInOnHostAsync(
+	dependencies: StudioHostDependencies,
+	{
+		onEvent,
+		signal,
+	}: { readonly onEvent: (event: SignInEvent) => void; readonly signal: AbortSignal },
+): Promise<SignInEvent | undefined> {
+	const io = studioSignInIo({
+		...dependencies,
+		logDirectory: dependencies.studioLogDirectory,
+		platform: "win32",
+		stateDirectory: path.join(dependencies.stateDirectory, "sign-in"),
+		studioPath: dependencies.discoverStudioPath(),
+	});
+	return signInStudioAsync({ io, onEvent, signal, timing: SIGN_IN_TIMING });
 }
 
 export function startHostRun(

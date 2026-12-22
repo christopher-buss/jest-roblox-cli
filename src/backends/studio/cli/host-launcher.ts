@@ -44,7 +44,81 @@ export interface StudioHostConnectOptions {
 	readonly version: string;
 }
 
+export type StudioHostSelectOptions = Pick<
+	StudioHostConnectOptions,
+	"childProcess" | "connect" | "environment" | "fileSystem" | "mode" | "platform"
+>;
+
+export interface StudioHostSocket {
+	readonly socket: Duplex;
+	readonly token: string;
+}
+
 export type StudioHostConnector = (workDirectory: string) => Promise<StudioHostRun | undefined>;
+
+export async function greetStudioHostAsync(
+	{ channel, replies }: { readonly channel: ClientSideChannel; readonly replies: HostReplies },
+	{
+		replyTimeoutMs,
+		token,
+		version,
+	}: Pick<StudioHostConnectOptions, "replyTimeoutMs" | "version"> & { readonly token: string },
+): Promise<void> {
+	channel.send({ token, type: "hello", version });
+	const ready = await replies.nextAsync(replyTimeoutMs);
+	if (ready.type !== "ready") {
+		throw unexpected(ready, "ready");
+	}
+}
+
+export async function openStudioHostSocketAsync(
+	options: StudioHostSelectOptions,
+): Promise<StudioHostSocket | undefined> {
+	if (resolveMode(options) === "off" || options.platform !== "win32") {
+		return undefined;
+	}
+
+	const pipe = studioHostPipePath(options.environment[STUDIO_HOST_PIPE_ENV]);
+	if (
+		!isPipeListed(options.fileSystem, pipe) ||
+		!(await isSessionZeroAsync(options.childProcess))
+	) {
+		return undefined;
+	}
+
+	const socket = await options.connect(pipe);
+	if (socket instanceof Error) {
+		if (socket.code === "ENOENT") {
+			return undefined;
+		}
+
+		throw new Error(`studio-host pipe ${pipe} refused the connection: ${socket.message}`, {
+			cause: socket,
+		});
+	}
+
+	try {
+		return { socket, token: readToken(options) };
+	} catch (err) {
+		socket.destroy();
+		throw err;
+	}
+}
+
+// Stryker disable all: unit specs pass their own connection
+/* v8 ignore start -- pipe adapter. */
+export async function connectToPipeAsync(pipe: string): Promise<Duplex | NodeJS.ErrnoException> {
+	return new Promise((resolve) => {
+		const socket = createConnection(pipe);
+		socket.once("error", resolve);
+		socket.once("connect", () => {
+			socket.off("error", resolve);
+			resolve(socket);
+		});
+	});
+}
+/* v8 ignore stop -- end of the adapter. */
+// Stryker restore all
 
 export function studioHostConnector(
 	options: Except<StudioHostConnectOptions, "connect" | "logDirectory" | "version"> &
@@ -60,6 +134,10 @@ export function studioHostConnector(
 	};
 }
 
+function unexpected(message: StudioHostMessage, expected: string): Error {
+	return new Error(`studio-host sent ${message.type} where ${expected} was expected.`);
+}
+
 function isPipeListed(fileSystem: FileSystem, pipe: string): boolean {
 	try {
 		return fileSystem.readdirSync(path.win32.dirname(pipe)).includes(path.win32.basename(pipe));
@@ -71,7 +149,7 @@ function isPipeListed(fileSystem: FileSystem, pipe: string): boolean {
 function readToken({
 	environment,
 	fileSystem,
-}: Pick<StudioHostConnectOptions, "environment" | "fileSystem">): string {
+}: Pick<StudioHostSelectOptions, "environment" | "fileSystem">): string {
 	const tokenFile =
 		environment[STUDIO_HOST_TOKEN_FILE_ENV] ?? defaultStudioHostTokenFile(environment);
 	try {
@@ -84,7 +162,7 @@ function readToken({
 	}
 }
 
-function resolveMode({ environment, mode }: StudioHostConnectOptions): StudioHostMode {
+function resolveMode({ environment, mode }: StudioHostSelectOptions): StudioHostMode {
 	const fromEnvironment = environment[STUDIO_HOST_MODE_ENV];
 	if (mode !== undefined || fromEnvironment === undefined || fromEnvironment === "") {
 		return mode ?? "auto";
@@ -116,26 +194,16 @@ async function isSessionZeroAsync(childProcess: ChildProcessRunner): Promise<boo
 	});
 }
 
-function unexpected(message: StudioHostMessage, expected: string): Error {
-	return new Error(`studio-host sent ${message.type} where ${expected} was expected.`);
-}
-
 async function prepareAsync(
-	{ channel, replies }: { readonly channel: ClientSideChannel; readonly replies: HostReplies },
-	{
-		replyTimeoutMs,
-		token,
-		version,
-	}: Pick<StudioHostConnectOptions, "replyTimeoutMs" | "version"> & { readonly token: string },
+	host: { readonly channel: ClientSideChannel; readonly replies: HostReplies },
+	options: Pick<StudioHostConnectOptions, "replyTimeoutMs" | "version"> & {
+		readonly token: string;
+	},
 ): Promise<ManagedPluginInstall | undefined> {
-	channel.send({ token, type: "hello", version });
-	const ready = await replies.nextAsync(replyTimeoutMs);
-	if (ready.type !== "ready") {
-		throw unexpected(ready, "ready");
-	}
-
+	const { channel, replies } = host;
+	await greetStudioHostAsync(host, options);
 	channel.send({ type: "prepare" });
-	const prepared = await replies.nextAsync(replyTimeoutMs);
+	const prepared = await replies.nextAsync(options.replyTimeoutMs);
 	replies.stop();
 	if (prepared.type !== "prepared") {
 		throw unexpected(prepared, "prepared");
@@ -201,48 +269,6 @@ function openStudioHostRun({
 async function connectStudioHostAsync(
 	options: StudioHostConnectOptions,
 ): Promise<StudioHostRun | undefined> {
-	if (resolveMode(options) === "off" || options.platform !== "win32") {
-		return undefined;
-	}
-
-	const pipe = studioHostPipePath(options.environment[STUDIO_HOST_PIPE_ENV]);
-	if (
-		!isPipeListed(options.fileSystem, pipe) ||
-		!(await isSessionZeroAsync(options.childProcess))
-	) {
-		return undefined;
-	}
-
-	const socket = await options.connect(pipe);
-	if (socket instanceof Error) {
-		if (socket.code === "ENOENT") {
-			return undefined;
-		}
-
-		throw new Error(`studio-host pipe ${pipe} refused the connection: ${socket.message}`, {
-			cause: socket,
-		});
-	}
-
-	try {
-		return openStudioHostRun({ ...options, socket, token: readToken(options) });
-	} catch (err) {
-		socket.destroy();
-		throw err;
-	}
+	const host = await openStudioHostSocketAsync(options);
+	return host === undefined ? undefined : openStudioHostRun({ ...options, ...host });
 }
-
-// Stryker disable all: unit specs pass their own connection
-/* v8 ignore start -- pipe adapter. */
-async function connectToPipeAsync(pipe: string): Promise<Duplex | NodeJS.ErrnoException> {
-	return new Promise((resolve) => {
-		const socket = createConnection(pipe);
-		socket.once("error", resolve);
-		socket.once("connect", () => {
-			socket.off("error", resolve);
-			resolve(socket);
-		});
-	});
-}
-/* v8 ignore stop -- end of the adapter. */
-// Stryker restore all
