@@ -35,7 +35,7 @@ live alongside the compiled output so both can be rebuilt out-of-band.
 
 ## Versions baked into the committed `game.rbxl`
 
-- Rojo: `7.7.0-rc.1`
+- Rojo: `7.7.0`
 - `@rbxts/jest` runtime: `catalog:test` (see `pnpm-workspace.yaml`)
 
 ## How to rebuild

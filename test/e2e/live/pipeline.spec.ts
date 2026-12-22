@@ -41,6 +41,10 @@ const gameOutputSchema = type({
 	"project": "string",
 }).array();
 
+const resultSchema = type({
+	testResults: type({ testResults: type({ fullName: "string" }).array() }).array(),
+});
+
 const placeProjectSchema = type({
 	tree: { ReplicatedStorage: { "PkgShared?": "object" } },
 });
@@ -55,7 +59,7 @@ describe("live pipeline", () => {
 	it.runIf(IS_LIVE)(
 		"should run both mounts, capture game output, and report coverage in one run",
 		async ({ expect, skip }) => {
-			expect.assertions(11);
+			expect.assertions(12);
 
 			const credentials = liveCredentials();
 			assert(credentials !== undefined, "the live run has no credentials");
@@ -77,6 +81,8 @@ describe("live pipeline", () => {
 					"--coverage",
 					"--coverageReporters",
 					"json",
+					"--outputFile",
+					"results.json",
 				],
 				{
 					cwd: sandbox,
@@ -105,6 +111,16 @@ describe("live pipeline", () => {
 				fs.existsSync(path.join(sandbox, ".jest-roblox/cache/out/shared/jest.config.luau")),
 				"cache stub generated",
 			).toBeTrue();
+
+			const testNames = resultSchema
+				.assert(JSON.parse(fs.readFileSync(path.join(sandbox, "results.json"), "utf-8")))
+				.testResults.flatMap((file) => file.testResults)
+				.map((test) => test.fullName);
+
+			expect(testNames, "each title filled in placeholder order").toIncludeAllMembers([
+				"shared example signs -1 as negative",
+				"shared example signs 1 as positive",
+			]);
 
 			const gameOutput = gameOutputSchema.assert(
 				JSON.parse(fs.readFileSync(gameOutputPath, "utf-8")),

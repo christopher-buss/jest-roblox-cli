@@ -27,8 +27,7 @@ describe("shared example", () => {
 		await expect(resolve()).resolves.toBe(1);
 	});
 
-	// One `%s` only: jest-roblox fills mixed `%i`/`%s` placeholders out of order.
-	it.each(["negative", "positive"])("signs a %s number", (kind) => {
-		expect(sign(kind === "negative" ? -1 : 1)).toBe(kind);
+	it.each([[-1, "negative"], [1, "positive"]])("signs %i as %s", (value, kind) => {
+		expect(sign(value)).toBe(kind);
 	});
 });

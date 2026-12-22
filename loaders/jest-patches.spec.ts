@@ -27,6 +27,7 @@ describe("jest patches module", () => {
 			"@rbxts-js/expect/expect@3.21.0-ts.2.patch",
 			"@rbxts-js/jest-circus/jest-circus@3.21.0-ts.2.patch",
 			"@rbxts-js/jest-console/jest-console@3.21.0-ts.2.patch",
+			"@rbxts-js/jest-each/jest-each@3.21.0-ts.2.patch",
 			"@rbxts-js/jest-mock/jest-mock@3.21.0-ts.2.patch",
 			"@rbxts-js/jest-runner/jest-runner@3.21.0-ts.2.patch",
 			"@rbxts-js/jest-runtime/jest-runtime@3.21.0-ts.2.patch",
