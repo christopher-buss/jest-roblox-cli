@@ -46,6 +46,7 @@ packageExtensions:
       "@jsonjoy.com/fs-fsa-to-node": ^4
 
 minimumReleaseAgeExclude:
+  - "@ark/aot@3.0.2"
   - "@bedrock-rbx/ocale"
   - "@isentinel/eslint-config"
   - "@rbxts/jest@3.21.0-ts.1"
