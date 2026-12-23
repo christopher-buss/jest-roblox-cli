@@ -23,7 +23,7 @@ function luauRawPlugin() {
 const ENTRY_NAMES = ["index", "api", "cli"];
 
 // cspell:disable-next-line
-const SEA_STUB_MODULES = new Set(["@typescript/native", "giget", "oxc-parser"]);
+const SEA_STUB_MODULES = new Set(["@typescript/native", "giget", "koffi", "oxc-parser"]);
 
 type ExportsMap = Parameters<
 	Extract<NonNullable<ExportsOptions["customExports"]>, (...args: never) => void>
