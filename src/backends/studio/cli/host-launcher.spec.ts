@@ -509,11 +509,12 @@ describe(studioHostConnector, () => {
 	it("should send an .rbxlx place under its own extension", async ({ expect }) => {
 		expect.assertions(1);
 
+		const place = "C:/repo/game.RBXLX";
 		const { host, options, volume } = setup();
-		volume.writeFileSync("/repo/game.RBXLX", "<roblox/>");
+		volume.writeFileSync(place, "<roblox/>");
 		const run = await connectStudioHostAsync(options);
 		assert(run !== undefined);
-		run.launch(launchRequest("C:/repo/game.RBXLX"));
+		run.launch(launchRequest(place));
 		await settleAsync();
 
 		expect(host.received.at(-1)).toMatchObject({
