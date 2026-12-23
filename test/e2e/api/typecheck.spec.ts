@@ -281,6 +281,32 @@ test.each([1, 2])("adds", () => { const value: number = "text"; });`,
 		).toStrictEqual([["a.spec-d.ts", 1]]);
 	});
 
+	it.for([false, true])(
+		"should check the types when noCheck is true and composite is %s",
+		async (composite, { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			const compilerOptions = {
+				composite,
+				noCheck: true,
+				outDir: "dist",
+				strict: true,
+				types: [],
+			};
+			const rootDirectory = createProject(onTestFinished, {
+				"a.spec-d.ts": FAILING_TEST,
+				"tsconfig.json": { compilerOptions },
+			});
+
+			await expect(
+				runTypecheckAsync({
+					files: [path.join(rootDirectory, "a.spec-d.ts")],
+					rootDir: rootDirectory,
+				}),
+			).resolves.toMatchObject({ numFailedTests: 1, success: false });
+		},
+	);
+
 	it("should reject and name a type test that the tsconfig does not include", async ({
 		expect,
 		onTestFinished,

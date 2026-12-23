@@ -247,6 +247,8 @@ describe(runTypecheckAsync, () => {
 		expect(posixPath(tsgoScript!)).toEndWith("/bin/tsc");
 		expect(callArgs).toStrictEqual([
 			"--noEmit",
+			"--noCheck",
+			"false",
 			"--pretty",
 			"false",
 			"-p",
@@ -306,7 +308,14 @@ describe(runTypecheckAsync, () => {
 		const [, ...callArgs] = invocations[0]!.arguments;
 
 		expect(result.success).toBeTrue();
-		expect(callArgs).toStrictEqual(["--build", "--emitDeclarationOnly", "--pretty", "false"]);
+		expect(callArgs).toStrictEqual([
+			"--build",
+			"--emitDeclarationOnly",
+			"--noCheck",
+			"false",
+			"--pretty",
+			"false",
+		]);
 	});
 
 	it("should pass tsconfig as positional arg for composite --build", async ({ expect }) => {
@@ -333,6 +342,8 @@ describe(runTypecheckAsync, () => {
 		expect(callArgs).toStrictEqual([
 			"--build",
 			"--emitDeclarationOnly",
+			"--noCheck",
+			"false",
 			"--pretty",
 			"false",
 			path.resolve("/project", "tsconfig.test.json"),

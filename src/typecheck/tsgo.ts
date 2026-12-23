@@ -191,7 +191,7 @@ function buildTsgoArgs(options: TypecheckOptions, isComposite: boolean): Array<s
 		args.push("--noEmit");
 	}
 
-	args.push("--pretty", "false");
+	args.push("--noCheck", "false", "--pretty", "false");
 
 	if (options.tsconfig !== undefined) {
 		const resolvedTsconfig = path.resolve(options.rootDir, options.tsconfig);

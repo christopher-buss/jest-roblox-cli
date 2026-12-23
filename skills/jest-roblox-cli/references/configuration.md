@@ -200,7 +200,7 @@ The checker is the first usable one of `tsrs`, `@typescript/native` 7 or later,
 and `typescript` 5.6 or later. It checks the whole tsconfig program; the Type
 Test globs only select which files are collected as Type Tests and how
 diagnostics are attributed. The run fails and names each Type Test file that the
-tsconfig does not include.
+tsconfig does not include. It ignores `noCheck` in the tsconfig.
 
 The `--typecheck`, `--typecheckOnly`, and `--typecheckTsconfig` CLI flags map
 onto `enabled`, `only`, and `tsconfig`.
