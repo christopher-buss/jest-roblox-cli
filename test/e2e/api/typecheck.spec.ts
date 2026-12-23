@@ -87,6 +87,54 @@ describe("typecheck integration", () => {
 		expect(result.numFailedTests).toBe(1);
 	});
 
+	it("should fail only the test with the error when two suites use its name", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const rootDirectory = createProject(onTestFinished, {
+			"a.spec-d.ts": `
+declare function describe(name: string, body: () => void): void;
+describe("first", () => { it("adds", () => { const value: number = 1; }); });
+describe("second", () => { it("adds", () => { const value: number = "text"; }); });`,
+			"tsconfig.json": { compilerOptions: { noEmit: true, strict: true, types: [] } },
+		});
+		const result = await runTypecheckAsync({
+			files: [path.join(rootDirectory, "a.spec-d.ts")],
+			rootDir: rootDirectory,
+		});
+
+		expect(
+			result.testResults[0]!.testResults.map(({ fullName, status }) => [fullName, status]),
+		).toStrictEqual([
+			["first > adds", "passed"],
+			["second > adds", "failed"],
+		]);
+	});
+
+	it("should report the error of an it.each test on that test", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const rootDirectory = createProject(onTestFinished, {
+			"a.spec-d.ts": `
+declare const test: { each(rows: Array<number>): (name: string, body: () => void) => void };
+test.each([1, 2])("adds", () => { const value: number = "text"; });`,
+			"tsconfig.json": { compilerOptions: { noEmit: true, strict: true, types: [] } },
+		});
+		const result = await runTypecheckAsync({
+			files: [path.join(rootDirectory, "a.spec-d.ts")],
+			rootDir: rootDirectory,
+		});
+
+		expect(
+			result.testResults[0]!.testResults.map(({ status, title }) => [title, status]),
+		).toStrictEqual([["adds", "failed"]]);
+	});
+
 	it("should include TS error code in failure message", async ({ expect }) => {
 		expect.assertions(1);
 

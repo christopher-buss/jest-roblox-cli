@@ -172,6 +172,47 @@ describe(mapErrorsToTests, () => {
 		expect(test!.status).toBe("passed");
 	});
 
+	it("should fail only the test that holds the error when names repeat", ({ expect }) => {
+		expect.assertions(1);
+
+		const source = 'it("adds", () => {});\nit("adds", () => { bad; });';
+		const secondStart = source.indexOf("\n") + 1;
+		const errors: RawErrorsMap = new Map([
+			[
+				"/test.ts",
+				[
+					{
+						code: "TS2322",
+						column: 20,
+						filePath: "/test.ts",
+						line: 2,
+						message: "Mismatch",
+					},
+				],
+			],
+		]);
+		const definitions: Array<TestDefinition> = [
+			{ name: "adds", ancestorNames: [], end: 20, start: 0, type: "test" },
+			{
+				name: "adds",
+				ancestorNames: [],
+				end: source.length - 1,
+				start: secondStart,
+				type: "test",
+			},
+		];
+		const files = new Map<string, FileInfo>([
+			["/test.ts", { definitions, locations: createLocationsIndexMap(source) }],
+		]);
+
+		const result = mapErrorsToTests({ errors, files, startTime: 123 });
+
+		expect(result.testResults[0]!.testResults.map(({ status }) => status)).toStrictEqual([
+			"passed",
+			"failed",
+		]);
+	});
+
 	it("should collect multiple errors in the same test", ({ expect }) => {
 		expect.assertions(1);
 

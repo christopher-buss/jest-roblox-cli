@@ -11,6 +11,34 @@ describe(collectTestDefinitions, () => {
 		expect(definitions).toStrictEqual([]);
 	});
 
+	it.for([
+		['it.each([1, 2])("adds", () => {});', "test"],
+		['it.for([1, 2])("adds", () => {});', "test"],
+		['it.each`a | b`("adds", () => {});', "test"],
+		['it.skip.each([1, 2])("adds", () => {});', "test"],
+		['test.skipIf(true)("adds", () => {});', "test"],
+		['test.runIf(true)("adds", () => {});', "test"],
+		['it.concurrent.skip("adds", () => {});', "test"],
+		['describe.each([1, 2])("adds", () => {});', "suite"],
+	] as const)("should collect one definition from %s", ([source, type], { expect }) => {
+		expect.assertions(1);
+
+		expect(collectTestDefinitions(source)).toStrictEqual([
+			{ name: "adds", ancestorNames: [], end: source.length - 1, start: 0, type },
+		]);
+	});
+
+	it.for([
+		"test.extend({ user: 1 });",
+		"test.override({ user: 1 });",
+		"test.scoped({ user: 1 });",
+		"it.each([1, 2]);",
+	])("should collect nothing from %s", (source, { expect }) => {
+		expect.assertions(1);
+
+		expect(collectTestDefinitions(source)).toBeEmpty();
+	});
+
 	it("should normalize carriage returns in a template literal name", ({ expect }) => {
 		expect.assertions(1);
 

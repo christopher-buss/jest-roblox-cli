@@ -15,6 +15,15 @@ import type { RawTestDefinition, TestDefinition } from "./typecheck-types.ts";
 const TEST_FUNCTIONS = new Set(["it", "test"]);
 const SUITE_FUNCTIONS = new Set(["describe", "suite"]);
 const ALL_FUNCTIONS = new Set([...SUITE_FUNCTIONS, ...TEST_FUNCTIONS]);
+const FACTORY_MODIFIERS = new Set([
+	"each",
+	"extend",
+	"for",
+	"override",
+	"runIf",
+	"scoped",
+	"skipIf",
+]);
 
 export function collectTestDefinitions(source: string): Array<TestDefinition> {
 	const result = parseSync("test.ts", source);
@@ -67,24 +76,29 @@ function isStaticMemberExpression(node: Expression): node is StaticMemberExpress
 }
 
 function getCalleeName(callee: Expression): string | undefined {
-	if (isIdentifier(callee)) {
-		return callee.name;
+	let current = callee;
+	while (!isIdentifier(current)) {
+		if (isStaticMemberExpression(current)) {
+			current = current.object;
+		} else if (current.type === "CallExpression") {
+			current = current.callee;
+		} else if (current.type === "TaggedTemplateExpression") {
+			current = current.tag;
+		} else {
+			return undefined;
+		}
 	}
 
-	if (
-		isStaticMemberExpression(callee) &&
-		isIdentifier(callee.object) &&
-		ALL_FUNCTIONS.has(callee.object.name)
-	) {
-		return callee.object.name;
-	}
+	return current.name;
+}
 
-	return undefined;
+function isFactory(callee: Expression): boolean {
+	return isStaticMemberExpression(callee) && FACTORY_MODIFIERS.has(callee.property.name);
 }
 
 function extractDefinition(node: CallExpression, source: string): RawTestDefinition | undefined {
 	const name = getCalleeName(node.callee);
-	if (name === undefined || !ALL_FUNCTIONS.has(name)) {
+	if (name === undefined || !ALL_FUNCTIONS.has(name) || isFactory(node.callee)) {
 		return undefined;
 	}
 

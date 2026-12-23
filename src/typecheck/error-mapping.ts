@@ -7,7 +7,7 @@ export interface FileInfo {
 }
 
 interface PartitionedErrors {
-	errorsByTest: Map<string, Array<string>>;
+	errorsByTest: Map<TestDefinition, Array<string>>;
 	fileErrors: Array<string>;
 }
 
@@ -126,7 +126,7 @@ function partitionErrors({
 	indexMap: Map<string, number>;
 	sortedDefinitions: Array<TestDefinition>;
 }): PartitionedErrors {
-	const errorsByTest = new Map<string, Array<string>>();
+	const errorsByTest = new Map<TestDefinition, Array<string>>();
 	const fileErrors: Array<string> = [];
 
 	for (const error of errors) {
@@ -139,7 +139,7 @@ function partitionErrors({
 		const message = `${error.code}: ${error.message}`;
 
 		if (definition) {
-			const existing = errorsByTest.getOrInsert(definition.name, []);
+			const existing = errorsByTest.getOrInsert(definition, []);
 			existing.push(message);
 		} else {
 			fileErrors.push(message);
@@ -154,7 +154,7 @@ function buildTestCases(
 	{ errorsByTest, fileErrors }: PartitionedErrors,
 ): Array<TestCaseResult> {
 	const testCases: Array<TestCaseResult> = testDefinitions.map((definition) => {
-		const failures = errorsByTest.get(definition.name) ?? [];
+		const failures = errorsByTest.get(definition) ?? [];
 		return {
 			ancestorTitles: definition.ancestorNames,
 			failureMessages: failures,
