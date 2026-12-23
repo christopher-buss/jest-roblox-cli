@@ -18,6 +18,7 @@ function buildResult({
 	captureInstalled,
 	entry = ENTRY,
 	gameOutput = "[]",
+	hookCauses,
 	message = "failure",
 	phase,
 	timedOut,
@@ -26,6 +27,7 @@ function buildResult({
 	captureInstalled?: boolean | undefined;
 	entry?: ExecErrorEntry | undefined;
 	gameOutput?: string | undefined;
+	hookCauses?: Array<string> | undefined;
 	message?: string | undefined;
 	phase?: string | undefined;
 	timedOut?: boolean | undefined;
@@ -34,6 +36,7 @@ function buildResult({
 		bannerOutput,
 		captureInstalled,
 		gameOutput,
+		hookCauses,
 		phase,
 		timedOut,
 	});
@@ -61,6 +64,14 @@ function encodeOutput(...messages: Array<string>): string {
 }
 
 describe(buildExecutionErrorResult, () => {
+	it("should carry the hook causes of the failed run on its result", ({ expect }) => {
+		expect.assertions(1);
+
+		const hookCauses = ["could not find Jest's jest-circus module"];
+
+		expect(buildResult({ hookCauses }).result.hookCauses).toStrictEqual(hookCauses);
+	});
+
 	it("should preserve the complete deferred failure contract", ({ expect }) => {
 		expect.assertions(1);
 

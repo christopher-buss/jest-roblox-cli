@@ -644,6 +644,72 @@ describe(outputMultiResultAsync, () => {
 		);
 	});
 
+	it("should print one setup warning naming each hook cause once", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { dependencies, volume } = setupOutput(onTestFinished);
+		const spies = setupOutputSpies();
+		const circus = "could not find Jest's jest-circus module";
+		const core = "could not find Jest's jest-core module";
+
+		await outputMultiResultAsync({
+			dependencies,
+			result: makeMultiResult({
+				projectResults: [
+					makeProjectResult("client", {
+						result: makeJestResult({ hookCauses: [circus] }),
+					}),
+					makeProjectResult("server", {
+						result: makeJestResult({ hookCauses: [circus, core] }),
+					}),
+				],
+			}),
+			rootConfig: makeOutputConfig({ outputFile: "/tmp/results.json" }),
+		});
+
+		expect(
+			spies.consoleError.mock.calls.filter(([line]) => String(line).includes("set up")),
+		).toStrictEqual([
+			[
+				"Warning: jest-roblox could not set up the test runner fully, so some reports are " +
+					"not available. Cause: could not find Jest's jest-circus module; could not " +
+					"find Jest's jest-core module.",
+			],
+		]);
+		expect(JSON.parse(readSink(volume, "/tmp/results.json"))).toHaveProperty("hookCauses", [
+			circus,
+			core,
+		]);
+	});
+
+	it.for([
+		{ hookCauses: undefined, silent: false },
+		{ hookCauses: ["could not find Jest's jest-circus module"], silent: true },
+	])(
+		"should print no setup warning (%j)",
+		async ({ hookCauses, silent }, { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			const { dependencies } = setupOutput(onTestFinished);
+			const spies = setupOutputSpies();
+
+			await outputMultiResultAsync({
+				dependencies,
+				result: makeMultiResult({
+					projectResults: [
+						makeProjectResult("client", { result: makeJestResult({ hookCauses }) }),
+					],
+				}),
+				rootConfig: makeOutputConfig({ silent }),
+			});
+
+			expect(spies.consoleError).not.toHaveBeenCalledWith(expect.stringContaining("set up"));
+		},
+	);
+
 	it("should return 1 when any project result fails", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 

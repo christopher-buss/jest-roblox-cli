@@ -1,6 +1,6 @@
 --!strict
 const CircusHook = require("./circus-hook")
-const InstanceResolver = require("./instance-resolver")
+const JestPackages = require("./jest-packages")
 const dataModelPath = require("./data-model-path")
 
 type CircusFn = (...unknown) -> ...unknown
@@ -13,32 +13,21 @@ type Circus = { runner: Runner }
 const module = {}
 
 function module.arm(
-	jestModule: ModuleScript,
+	packages: JestPackages.Packages,
 	install: CircusHook.Installer,
 	startFile: (string) -> (),
 	finishFile: () -> ()
 ): () -> string?
-	const circusModule = InstanceResolver.findSiblingPackageWithChild(
-		jestModule,
-		{ child = "circus", names = { "JestCircus", "jest-circus" } }
-	)
-	const runtimeModule =
-		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
-	assert(
-		circusModule and runtimeModule,
-		"could not resolve the jest-circus / jest-runtime packages"
-	)
-
-	const state = InstanceResolver.findCircusModule(circusModule, "state")
-	assert(state and state:IsA("ModuleScript"), "jest-circus exposes no circus/state module")
+	const state = JestPackages.circusState(packages)
+	const runtimeModule = JestPackages.runtime(packages)
 
 	const requireModule = require :: (unknown) -> unknown
-	const circus = requireModule(circusModule) :: Circus
+	const circus = requireModule(JestPackages.circus(packages)) :: Circus
 	const original = circus.runner
 	assert(typeof(original) == "function", "jest-circus exposes no runner")
 	const report: CircusHook.Report = {}
 	CircusHook.arm({
-		circusState = state :: ModuleScript,
+		circusState = state,
 		install = install,
 		report = report,
 		runtimeClass = requireModule(runtimeModule),

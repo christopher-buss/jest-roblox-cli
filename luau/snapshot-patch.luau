@@ -1,6 +1,6 @@
 --!strict
 const CoreScriptSyncService = require("./mock/CoreScriptSyncService")
-const InstanceResolver = require("./instance-resolver")
+const JestPackages = require("./jest-packages")
 const createFileSystemService = require("./mock/FileSystemService")
 
 const module = {}
@@ -43,16 +43,12 @@ export type PatchState = {
 }
 
 function module.patch(
-	jestModule: ModuleScript,
+	packages: JestPackages.Packages,
 	capture: createFileSystemService.Capture
-): PatchState?
+): PatchState
 	const mockGetDataModelService = createMockGetDataModelService(capture)
 
-	const robloxSharedInstance = InstanceResolver.findRobloxShared(jestModule)
-	if not robloxSharedInstance then
-		warn("Could not find RobloxShared; snapshot support unavailable")
-		return nil
-	end
+	const robloxSharedInstance = JestPackages.robloxShared(packages)
 
 	const robloxSharedExports = (require :: (unknown) -> unknown)(
 			robloxSharedInstance
@@ -72,14 +68,9 @@ function module.patch(
 	const ok, err = pcall(function()
 		const getDataModelServiceChild = robloxSharedInstance:FindFirstChild("getDataModelService")
 
-		const jestRuntimeModule =
-			InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
-		if not jestRuntimeModule then
-			warn("Could not find JestRuntime; snapshot interception unavailable")
-			return
-		end
-
-		const Runtime = (require :: (unknown) -> unknown)(jestRuntimeModule) :: RuntimeClass
+		const Runtime = (require :: (unknown) -> unknown)(
+				JestPackages.runtime(packages)
+			) :: RuntimeClass
 		const originalRequireInternalModule = Runtime.requireInternalModule
 
 		Runtime.requireInternalModule = function(

@@ -90,11 +90,15 @@ export function withoutJestFeatureProbes(unattributed: GapTally): GapTally {
 
 export function applyGapRecord(result: JestResult, record: GapRecord): void {
 	const byFile = groupByFile(record);
+	const isAttributed = record.attributed.length > 0;
 	for (const file of result.testResults) {
 		const reported = byFile.get(file.testFilePath);
 		byFile.delete(file.testFilePath);
 		file.gaps = addGaps(withoutJestFeatureProbes(record.unattributed), reported?.gaps ?? {});
-		applyTestGaps(file, reported?.tests ?? new Map());
+		applyTestGaps(file, {
+			mayLackTests: reported === undefined ? !isAttributed : reported.tests.size === 0,
+			reported: reported?.tests ?? new Map(),
+		});
 	}
 
 	const [lostFile] = byFile.keys();
@@ -146,7 +150,10 @@ function groupByFile(record: GapRecord): Map<string, FileGaps> {
 	return byFile;
 }
 
-function applyTestGaps(file: TestFileResult, reported: Map<number, TestGaps>): void {
+function applyTestGaps(
+	file: TestFileResult,
+	{ mayLackTests, reported }: { mayLackTests: boolean; reported: Map<number, TestGaps> },
+): void {
 	for (const [index, test] of file.testResults.entries()) {
 		const position = index + 1;
 		const entry = reported.get(position);
@@ -157,7 +164,7 @@ function applyTestGaps(file: TestFileResult, reported: Map<number, TestGaps>): v
 			);
 		}
 
-		if (entry === undefined && RAN.has(test.status)) {
+		if (entry === undefined && !mayLackTests && RAN.has(test.status)) {
 			throw new MissingGapRecordError(
 				`The run has no gap record for "${test.fullName}" in ${file.testFilePath}`,
 			);

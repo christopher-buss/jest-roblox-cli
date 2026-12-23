@@ -1,5 +1,5 @@
 --!strict
-const InstanceResolver = require("./instance-resolver")
+const JestPackages = require("./jest-packages")
 
 const module = {}
 
@@ -33,7 +33,7 @@ end
 
 type PatchOptions = {
 	globals: { [unknown]: unknown },
-	jestModule: ModuleScript,
+	packages: JestPackages.Packages,
 	setupFiles: { Instance }?,
 	setupFilesAfterEnv: { Instance }?,
 }
@@ -53,14 +53,9 @@ function module.patch(options: PatchOptions): PatchState?
 		return nil
 	end
 
-	const jestRuntimeModule =
-		InstanceResolver.findSiblingPackage(options.jestModule, "JestRuntime", "jest-runtime")
-	if not jestRuntimeModule then
-		warn("Could not find JestRuntime; package setup files run without RuntimeLib")
-		return nil
-	end
-
-	const Runtime = (require :: (unknown) -> unknown)(jestRuntimeModule) :: RuntimeClass
+	const Runtime = (require :: (unknown) -> unknown)(
+			JestPackages.runtime(options.packages)
+		) :: RuntimeClass
 	const originalRequireModule = Runtime.requireModule
 	const state: PatchState = {
 		bound = {},

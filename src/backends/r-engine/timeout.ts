@@ -25,7 +25,7 @@ export function timedOutJob({
 	progress: JobProgress;
 	reason?: string | undefined;
 }): Pick<RawBackendEntry, "entry" | "gaps" | "hostTime"> {
-	const { parsed, runnerMessage } = readFinalResult(entry);
+	const { hookCauses, parsed, runnerMessage } = readFinalResult(entry);
 	const result = parsed?.result ?? mergeJestResults(progress.files.map(suiteResult));
 	const finished = new Set(result.testResults.map(({ testFilePath }) => testFilePath));
 	const unfinished = new Set(paths.filter((path) => !finished.has(path)));
@@ -38,7 +38,7 @@ export function timedOutJob({
 		entry: {
 			...entry,
 			jestOutput: JSON.stringify({
-				runner: runnerFields({ entry, files: progress.files, result: parsed }),
+				runner: runnerFields({ entry, files: progress.files, hookCauses, result: parsed }),
 				success: true,
 				value: {
 					...result,
@@ -101,6 +101,7 @@ function timeoutFile(
 }
 
 function readFinalResult(entry: EnvelopeEntry | undefined): {
+	hookCauses?: Array<string> | undefined;
 	parsed?: FinalResult;
 	runnerMessage?: string | undefined;
 } {
@@ -112,7 +113,10 @@ function readFinalResult(entry: EnvelopeEntry | undefined): {
 		return { parsed: parseJestOutput(entry.jestOutput) };
 	} catch (err) {
 		if (err instanceof LuauScriptError) {
-			return { runnerMessage: err.timedOut === true ? err.message : undefined };
+			return {
+				hookCauses: err.hookCauses,
+				runnerMessage: err.timedOut === true ? err.message : undefined,
+			};
 		}
 
 		throw err;
@@ -122,14 +126,19 @@ function readFinalResult(entry: EnvelopeEntry | undefined): {
 function runnerFields({
 	entry,
 	files,
+	hookCauses,
 	result,
 }: {
 	entry: EnvelopeEntry | undefined;
 	files: JobProgress["files"];
+	hookCauses: Array<string> | undefined;
 	result: FinalResult | undefined;
 }): Record<string, unknown> {
 	if (entry === undefined || result === undefined) {
-		return { snapshotWrites: Object.assign({}, ...files.map((file) => file.snapshotWrites)) };
+		return {
+			hookCauses,
+			snapshotWrites: Object.assign({}, ...files.map((file) => file.snapshotWrites)),
+		};
 	}
 
 	return {

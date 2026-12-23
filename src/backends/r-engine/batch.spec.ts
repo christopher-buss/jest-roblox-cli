@@ -418,6 +418,28 @@ describe(readBatchResults, () => {
 		},
 	);
 
+	it("should leave every gap unattributed when the job printed no file windows", ({ expect }) => {
+		expect.assertions(1);
+
+		const stdout = batch({
+			output: [
+				{ kind: "missing", message: "Stats.GetTotalMemoryUsageMb is not emulated" },
+				{ kind: "missing", message: "BasePart.GetTouchingParts is not emulated" },
+				envelopeLine([{ jestOutput: JEST_OUTPUT, jobIndex: 0 }]),
+			],
+			status: "ok",
+			unemulated: [
+				{ count: 1, member: "Stats.GetTotalMemoryUsageMb" },
+				{ count: 1, member: "BasePart.GetTouchingParts" },
+			],
+		});
+
+		expect(read(stdout)[0]!.gaps).toStrictEqual({
+			attributed: [],
+			unattributed: { "BasePart.GetTouchingParts": 1, "Stats.GetTotalMemoryUsageMb": 1 },
+		});
+	});
+
 	it("should give a job with no unemulated member no gaps", ({ expect }) => {
 		expect.assertions(1);
 

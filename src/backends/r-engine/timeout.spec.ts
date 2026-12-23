@@ -125,6 +125,25 @@ describe(timedOutJob, () => {
 		});
 	});
 
+	it("should keep the hook causes of a runner error", ({ expect }) => {
+		expect.assertions(1);
+
+		const hookCauses = ["could not find Jest's jest-circus module"];
+		const { entry } = timedOutJob({
+			entry: {
+				jestOutput: JSON.stringify({
+					err: "run abandoned",
+					runner: { hookCauses },
+					success: false,
+				}),
+			},
+			paths: ["stuck"],
+			progress: { files: [], fileWindows: [], gaps: undefined, windows: [] },
+		});
+
+		expect(JSON.parse(entry.jestOutput)).toMatchObject({ runner: { hookCauses } });
+	});
+
 	it("should name the running file when it stops in beforeAll", ({ expect }) => {
 		expect.assertions(2);
 

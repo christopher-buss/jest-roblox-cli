@@ -13,6 +13,14 @@ describe(runnerFieldsSchema, () => {
 		});
 	});
 
+	it("should reject hook causes that are not a list of strings", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			runnerFieldsSchema({ hookCauses: "could not find Jest's jest-circus module" }),
+		).toBeInstanceOf(type.errors);
+	});
+
 	it("should reject a runner value that is not an object", ({ expect }) => {
 		expect.assertions(1);
 

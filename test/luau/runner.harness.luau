@@ -216,6 +216,8 @@ const RobloxSharedExports = {
 }
 
 local sharedIsMissing = false
+local circusIsMissing = false
+const NO_CIRCUS = "could not find Jest's jest-circus module"
 
 const writeStdout = print
 local deferredMessages = {}
@@ -250,7 +252,10 @@ end
 
 const Jest = {
 	runCLI = function(_, config, projects)
-		check(activeScheduling == 1, "Jest starts with one scheduling owner")
+		check(
+			activeScheduling == (if circusIsMissing then 0 else 1),
+			"Jest starts with one scheduling owner"
+		)
 		const project = projects[1]
 		return {
 			expect = function()
@@ -317,7 +322,9 @@ const stubs = {
 			return if sharedIsMissing then nil else RobloxSharedModule
 		end,
 		findSiblingPackageWithChild = function(_module, options)
-			return if options.child == "circus" and options.names[1] == "JestCircus" then CircusModule else nil
+			return if not circusIsMissing and options.child == "circus" and options.names[1] == "JestCircus"
+				then CircusModule
+				else nil
 		end,
 		findSiblingPackage = function(_module, name)
 			if name == "JestCircus" then
@@ -384,7 +391,11 @@ const stubs = {
 		disarm = function() end,
 	},
 	["./r-engine-test-progress"] = {
-		arm = function()
+		arm = function(packages)
+			if packages.circus == nil then
+				error(NO_CIRCUS, 0)
+			end
+
 			return function()
 				return nil
 			end
@@ -452,6 +463,7 @@ const function reset()
 	jestMissing = {}
 	jestBanners = {}
 	jestSawConfig = nil
+	circusIsMissing = false
 	armed = {}
 	deferredMessages = {}
 	flushedPrints = {}
@@ -525,6 +537,48 @@ const function testEveryConfigGetsItsOwnEntry()
 	check(not has(messagesOf(entries[1]), "jest:beta"), "T1: and none of the next config's")
 end
 
+const function testMissingCircusOnlyWarnsOnEveryBackend()
+	reset()
+	const armedEverything = outputOf(Runner.runProjects({}, { configFor("alpha") })[1])
+	check(
+		armedEverything.runner == nil or armedEverything.runner.hookCauses == nil,
+		"a run whose hooks all arm carries no cause"
+	)
+
+	const rEngine = configFor("alpha")
+	rEngine.runnerTestProgress = "progress:"
+	const configs = { configFor("alpha"), rEngine }
+	for _, config in configs do
+		reset()
+		circusIsMissing = true
+		const entry = Runner.runProjects({}, { config })[1]
+		const output = outputOf(entry)
+
+		check(output.success == true, "a run with no jest-circus runs to completion")
+		check(output.value.project == "alpha", "and returns Jest's result")
+		check(
+			#output.runner.hookCauses == 1 and output.runner.hookCauses[1] == NO_CIRCUS,
+			"and carries the one plain cause of every hook that could not arm"
+		)
+		check(not hasPart(messagesOf(entry), "Warning"), "no warning goes to Game Output")
+	end
+end
+
+const function testMissingCircusStopsPerTestCoverage()
+	reset()
+	circusIsMissing = true
+	const config = configFor("alpha")
+	config.runnerCoverage = true
+	config.runnerPerTestCoverage = true
+	const output = outputOf(Runner.runProjects({}, { config })[1])
+
+	check(output.success == false, "per-test coverage with no jest-circus stops the run")
+	check(
+		tostring(output.err) == `Per-test coverage attribution failed: {NO_CIRCUS}`,
+		`and names the missing package, got {tostring(output.err)}`
+	)
+end
+
 const function testJestRejectionIsAFailureEnvelope()
 	reset()
 	jestFails.alpha = true
@@ -540,6 +594,25 @@ const function testJestRejectionIsAFailureEnvelope()
 	check(failed.runner.phase == "run", "T2: it names the phase it failed in")
 	check(failed.runner.captureInstalled == true, "T2: and says its stdout was being watched")
 	check(outputOf(entries[2]).success == true, "T2: the batch runs on past it")
+end
+
+const function testFailedRunCarriesItsCauses()
+	reset()
+	circusIsMissing = true
+	sharedIsMissing = true
+	jestFails.alpha = true
+	const failed = outputOf(Runner.runProjects({}, { configFor("alpha") })[1])
+	sharedIsMissing = false
+
+	check(failed.success == false, "a run Jest rejected is a failure")
+	check(
+		table.concat(failed.runner.hookCauses, "; ")
+			== `could not find Jest's jest-roblox-shared module; {NO_CIRCUS}`,
+		`and carries the causes of hooks set up before and inside the guard, got {table.concat(
+			failed.runner.hookCauses or {},
+			"; "
+		)}`
+	)
 end
 
 const function testMissingJestFailsBeforeTheRun()
@@ -894,7 +967,10 @@ const function testNoProjectsIsRefused()
 end
 
 testEveryConfigGetsItsOwnEntry()
+testMissingCircusOnlyWarnsOnEveryBackend()
+testMissingCircusStopsPerTestCoverage()
 testJestRejectionIsAFailureEnvelope()
+testFailedRunCarriesItsCauses()
 testMissingJestFailsBeforeTheRun()
 testJestStdoutReachesBannerOutput()
 testElapsedBudgetAbandonsOnlyItsConfig()

@@ -143,6 +143,7 @@ function buildExecErrorJestResult({
 	startTime: number;
 }): JestResult {
 	return {
+		...(error.hookCauses === undefined ? {} : { hookCauses: error.hookCauses }),
 		numFailedTests: 0,
 		numPassedTests: 0,
 		numPendingTests: 0,

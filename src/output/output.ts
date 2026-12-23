@@ -71,6 +71,8 @@ export async function outputRunAsync({
 		printGapSummary(settings, runtime);
 	}
 
+	printHookWarning(settings, mergedResult);
+
 	await writeRunSinksAsync({
 		coverageMs: result.coverageMs,
 		fileSystem,
@@ -122,6 +124,15 @@ function printGapSummary(settings: OutputSettings, runtime: ExecuteResult): void
 		if (runtime.blockedNotice !== undefined) {
 			console.error(runtime.blockedNotice);
 		}
+	}
+}
+
+function printHookWarning(settings: OutputSettings, { hookCauses }: JestResult): void {
+	if (hookCauses !== undefined && !settings.silent) {
+		console.error(
+			"Warning: jest-roblox could not set up the test runner fully, so some reports are " +
+				`not available. Cause: ${hookCauses.join("; ")}.`,
+		);
 	}
 }
 

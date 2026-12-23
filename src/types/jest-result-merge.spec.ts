@@ -133,6 +133,21 @@ describe(mergeJestResults, () => {
 			testResults: [firstFile, secondFile],
 		});
 	});
+
+	it("should keep each hook cause of every result once, in order", ({ expect }) => {
+		expect.assertions(2);
+
+		const circus = "could not find Jest's jest-circus module";
+		const core = "could not find Jest's jest-core module";
+		const merged = mergeJestResults([
+			makeJestResult({ hookCauses: [circus] }),
+			makeJestResult(),
+			makeJestResult({ hookCauses: [core, circus] }),
+		]);
+
+		expect(merged.hookCauses).toStrictEqual([circus, core]);
+		expect(mergeJestResults([makeJestResult()])).not.toHaveProperty("hookCauses");
+	});
 });
 
 describe(mergeResults, () => {

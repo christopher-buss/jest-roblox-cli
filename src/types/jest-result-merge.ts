@@ -15,7 +15,13 @@ export function mergeJestResults(results: Array<JestResult>): JestResult {
 		.map((result) => result.snapshot)
 		.filter((snapshot) => snapshot !== undefined);
 
-	return { ...mergeJestTotals(results), snapshot: mergeSnapshotSummaries(snapshots) };
+	const hookCauses = [...new Set(results.flatMap((result) => result.hookCauses ?? []))];
+
+	return {
+		...mergeJestTotals(results),
+		...(hookCauses.length > 0 ? { hookCauses } : {}),
+		snapshot: mergeSnapshotSummaries(snapshots),
+	};
 }
 
 export function mergeResults(

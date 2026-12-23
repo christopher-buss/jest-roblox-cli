@@ -44,6 +44,7 @@ export const testFileResultSchema: Type<(In: TestFileResult) => Out<TestFileResu
 export const jestResultSchema: Type<(In: UnparsedJestResult) => Out<UnparsedJestResult>> = type
 	.declare<UnparsedJestResult, { side: "out" }>()
 	.type({
+		"hookCauses?": "string[] | undefined",
 		"numFailedTests": "number",
 		"numPassedTests": "number",
 		"numPendingTests": "number",

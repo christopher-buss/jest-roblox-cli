@@ -1,5 +1,5 @@
 --!strict
-const InstanceResolver = require("./instance-resolver")
+const JestPackages = require("./jest-packages")
 
 const module = {}
 
@@ -14,7 +14,7 @@ export type PatchState = {
 }
 
 function module.patch(
-	jestModule: ModuleScript,
+	packages: JestPackages.Packages,
 	setupFiles: { Instance }?,
 	setupFilesAfterEnv: { Instance }?
 ): PatchState?
@@ -36,14 +36,9 @@ function module.patch(
 		return nil
 	end
 
-	const jestRuntimeModule =
-		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
-	if not jestRuntimeModule then
-		warn("Could not find JestRuntime; setup timing unavailable")
-		return nil
-	end
-
-	const Runtime = (require :: (unknown) -> unknown)(jestRuntimeModule) :: RuntimeClass
+	const Runtime = (require :: (unknown) -> unknown)(
+			JestPackages.runtime(packages)
+		) :: RuntimeClass
 	const originalRequireModule = Runtime.requireModule
 	const accumulated = { value = 0 }
 	local insideSetupRequire = false

@@ -94,6 +94,40 @@ describe(extractLuauTimingFromOutput, () => {
 });
 
 describe(parseJestOutput, () => {
+	it.for<{ expected: Array<[string, unknown]>; hookCauses: unknown }>([
+		{
+			expected: [["hookCauses", ["could not find Jest's jest-circus module"]]],
+			hookCauses: ["could not find Jest's jest-circus module"],
+		},
+		{ expected: [], hookCauses: [] },
+		{ expected: [], hookCauses: "could not find Jest's jest-circus module" },
+	])(
+		"should carry the runner's hook causes on the result (%j)",
+		({ expected, hookCauses }, { expect }) => {
+			expect.assertions(1);
+
+			const { result } = parseJestOutput(
+				JSON.stringify({
+					runner: { hookCauses },
+					success: true,
+					value: {
+						numFailedTests: 0,
+						numPassedTests: 0,
+						numPendingTests: 0,
+						numTotalTests: 0,
+						startTime: 0,
+						success: true,
+						testResults: [],
+					},
+				}),
+			);
+
+			expect(Object.entries(result).filter(([key]) => key === "hookCauses")).toStrictEqual(
+				expected,
+			);
+		},
+	);
+
 	it("should use the outer Jest result when the nested result is null", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1717,6 +1751,15 @@ describe("the phase and capture state a failed run reports", () => {
 			);
 		},
 	);
+
+	it("should carry the hook causes the runner named", ({ expect }) => {
+		expect.assertions(2);
+
+		const causes = ["could not find Jest's jest-circus module"];
+
+		expect(thrownFrom(failureWith({ hookCauses: causes })).hookCauses).toStrictEqual(causes);
+		expect(thrownFrom(failureWith({ hookCauses: [] })).hookCauses).toBeUndefined();
+	});
 
 	it.for([undefined, "yes"] as const)(
 		"should drop a capture state of %j",

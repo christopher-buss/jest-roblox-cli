@@ -3,7 +3,7 @@ const HttpService = game:GetService("HttpService")
 const CircusFileRunner = require("./circus-file-runner")
 const CircusHook = require("./circus-hook")
 const CircusTestIndex = require("./circus-test-index")
-const InstanceResolver = require("./instance-resolver")
+const JestPackages = require("./jest-packages")
 const Progress = require("./r-engine-protocol")
 const dataModelPath = require("./data-model-path")
 
@@ -45,20 +45,11 @@ const function install(addEventHandler: CircusHook.AddEventHandler, emit: ({ unk
 end
 
 const function armResults(
-	jestModule: ModuleScript,
+	packages: JestPackages.Packages,
 	emit: ({ unknown }) -> (),
 	fileSnapshotWrites: { [string]: string }?
 ): () -> ()
-	const core = InstanceResolver.findSiblingPackageWithChild(
-		jestModule,
-		{ child = "ReporterDispatcher", names = { "JestCore", "jest-core" } }
-	)
-	const dispatcherModule = if core then core:FindFirstChild("ReporterDispatcher") else nil
-	assert(
-		dispatcherModule and dispatcherModule:IsA("ModuleScript"),
-		"could not resolve Jest's ReporterDispatcher"
-	)
-
+	const dispatcherModule = JestPackages.reporterDispatcher(packages)
 	const dispatcher = (
 		(require :: (unknown) -> unknown)(dispatcherModule) :: { default: Dispatcher }
 	).default
@@ -85,7 +76,7 @@ const function armResults(
 	end
 end
 
-function module.arm(jestModule: ModuleScript, options: Options): () -> string?
+function module.arm(packages: JestPackages.Packages, options: Options): () -> string?
 	local readClock = options.hostElapsedSeconds
 	const function emit(fields: { unknown })
 		print(options.prefix .. HttpService:JSONEncode(fields))
@@ -104,14 +95,14 @@ function module.arm(jestModule: ModuleScript, options: Options): () -> string?
 		emit(fields)
 	end
 
-	const stopRunner = CircusFileRunner.arm(jestModule, function(addEventHandler)
+	const stopRunner = CircusFileRunner.arm(packages, function(addEventHandler)
 		install(addEventHandler, emitBoundary)
 	end, function(file)
 		emitBoundary({ Progress.FileStart, file })
 	end, function()
 		emitBoundary({ Progress.FileEnd })
 	end)
-	const ok, stopResults = pcall(armResults, jestModule, emit, options.fileSnapshotWrites)
+	const ok, stopResults = pcall(armResults, packages, emit, options.fileSnapshotWrites)
 	if not ok then
 		stopRunner()
 		error(stopResults, 0)

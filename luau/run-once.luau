@@ -2,9 +2,11 @@
 const HttpService = game:GetService("HttpService")
 
 const GameOutputCapture = require("./game-output-capture")
+const HookPolicy = require("./hook-policy")
 const InfiniteYield = require("./infinite-yield")
 const InstanceResolver = require("./instance-resolver")
 const InterceptWriteable = require("./intercept-writeable")
+const JestPackages = require("./jest-packages")
 const LastSeen = require("./last-seen")
 const PackageRuntime = require("./package-runtime")
 const PhaseTiming = require("./phase-timing")
@@ -154,23 +156,47 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 	-- the guard so the unpatches run, or the next run saves this mock as original.
 	const snapshotWrites: { [string]: string } = {}
 	const fileSnapshotWrites: { [string]: string }? = if testProgress then {} else nil
+	const packages = JestPackages.resolve(jestModule)
+	const hookCauses: HookPolicy.Causes = {}
 	const t_patchSnapshot0 = os.clock()
-	const patchState = SnapshotPatch.patch(jestModule, {
-		writes = snapshotWrites,
+	const patchState = HookPolicy.optional(hookCauses, function()
+		return SnapshotPatch.patch(packages, {
+			writes = snapshotWrites,
 
-		fileWrites = fileSnapshotWrites,
-	})
+			fileWrites = fileSnapshotWrites,
+		})
+	end)
 	const t_patchSnapshot = os.clock()
 
 	const capturedMessages: { CapturedMessage } = {}
-	const restoreCapture = ProcessCapture.install(jestModule, capturedMessages)
+	const restoreCapture = HookPolicy.optional(hookCauses, function()
+		return ProcessCapture.install(packages, capturedMessages)
+	end)
 	progress.captureInstalled = restoreCapture ~= nil
 
 	local pending: JestRun? = nil
 	local lastSeen: LastSeen.Watch? = nil
 
-	local stopTestProgress: (() -> string?)? = nil
-	local stopScheduling: (() -> string?)? = nil
+	const stops: { () -> string? } = {}
+
+	const function armOptional(arm: () -> () -> string?)
+		const stop = HookPolicy.optional(hookCauses, arm)
+		if stop ~= nil then
+			table.insert(stops, stop)
+		end
+	end
+
+	const function stopHooks()
+		-- Last armed, first stopped: hooks that wrap one function unwrap in reverse.
+		for index = #stops, 1, -1 do
+			const stop = stops[index]
+			stops[index] = nil
+			HookPolicy.addCause(hookCauses, stop())
+		end
+
+		HookPolicy.addCause(hookCauses, if lastSeen then lastSeen.failure else nil)
+	end
+
 	local setupTimingState: SetupTiming.PatchState? = nil
 	local packageRuntimeState: PackageRuntime.PatchState? = nil
 
@@ -199,30 +225,38 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		jestConfig.setupFilesAfterEnv = resolvePaths(config.setupFilesAfterEnv)
 		const t_resolveSetupFiles = os.clock()
 
-		packageRuntimeState = PackageRuntime.patch({
-			globals = _G,
-			jestModule = jestModule,
-			setupFiles = jestConfig.setupFiles,
-			setupFilesAfterEnv = jestConfig.setupFilesAfterEnv,
-		})
-		setupTimingState =
-			SetupTiming.patch(jestModule, jestConfig.setupFiles, jestConfig.setupFilesAfterEnv)
+		packageRuntimeState = HookPolicy.optional(hookCauses, function()
+			return PackageRuntime.patch({
+				globals = _G,
+				packages = packages,
+				setupFiles = jestConfig.setupFiles,
+				setupFilesAfterEnv = jestConfig.setupFilesAfterEnv,
+			})
+		end)
+		setupTimingState = HookPolicy.optional(hookCauses, function()
+			return SetupTiming.patch(packages, jestConfig.setupFiles, jestConfig.setupFilesAfterEnv)
+		end)
 
 		progress.phase = Protocol.phases.Run
-		stopScheduling = RunnerResult.beginScheduling(jestModule)
-		lastSeen = RunnerResult.beginLastSeen(jestModule)
-		const coverage = RunnerResult.beginCoverage(jestModule, {
+		armOptional(function()
+			return RunnerResult.beginScheduling(packages)
+		end)
+		lastSeen = RunnerResult.beginLastSeen(packages)
+		const coverage = RunnerResult.beginCoverage(packages, {
 			coverage = runnerCoverage,
 			perTest = runnerPerTestCoverage,
 		})
 
-		stopTestProgress = if testProgress
-			then RengineTestProgress.arm(jestModule, {
-				fileSnapshotWrites = fileSnapshotWrites,
-				hostElapsedSeconds = progress.hostElapsedSeconds,
-				prefix = testProgress,
-			})
-			else nil
+		if testProgress then
+			armOptional(function()
+				return RengineTestProgress.arm(packages, {
+					fileSnapshotWrites = fileSnapshotWrites,
+					hostElapsedSeconds = progress.hostElapsedSeconds,
+					prefix = testProgress,
+				})
+			end)
+		end
+
 
 		const t_jestRunCLI0 = os.clock()
 		const runOk, result = pcall(function()
@@ -232,11 +266,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		end)
 		const t_jestRunCLI = os.clock()
 
-		const progressFailure = if stopTestProgress then stopTestProgress() else nil
-		stopTestProgress = nil
-		if progressFailure ~= nil then
-			error(`Test progress hook failed: {progressFailure}`, 0)
-		end
+		stopHooks()
 
 		if not runOk then
 			error(result, 0)
@@ -245,6 +275,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 
 		return HttpService:JSONEncode(RunnerResult.build(result.results, {
 			coverage = coverage,
+			hookCauses = hookCauses,
 			setupSeconds = SetupTiming.getSeconds(setupTimingState),
 			snapshotWrites = snapshotWrites,
 			timing = PhaseTiming.build(timingEnabled, {
@@ -273,12 +304,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 		timeoutMs = if rEngineWithoutHostClock then nil else budgetMs,
 	})
 	const timedOut = abandonCode == Protocol.errorCodes.Timeout
-	RunnerResult.finishScheduling(stopScheduling)
-
-
-	if stopTestProgress then
-		stopTestProgress()
-	end
+	stopHooks()
 
 	if restoreCapture then
 		restoreCapture()
@@ -294,6 +320,7 @@ function module.run(callingScript: LuaSourceContainer, config: Config, progress:
 			abandon = if timedOut then Protocol.abandons.Timeout else nil,
 			captureInstalled = progress.captureInstalled,
 			code = abandonCode or RunnerError.codeOf(value),
+			hookCauses = hookCauses,
 			phase = progress.phase,
 		}))
 

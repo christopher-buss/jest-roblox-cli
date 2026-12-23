@@ -2,7 +2,8 @@
 const CooperativeScheduler = require("./cooperative-scheduler")
 const Envelope = require("./envelope")
 const GameOutputCapture = require("./game-output-capture")
-const InstanceResolver = require("./instance-resolver")
+const HookPolicy = require("./hook-policy")
+const JestPackages = require("./jest-packages")
 const LastSeen = require("./last-seen")
 const PerTestCoverage = require("./per-test-coverage")
 const Protocol = require("./protocol")
@@ -20,6 +21,7 @@ export type CoverageOptions = {
 
 export type Dimensions = {
 	coverage: CoverageState?,
+	hookCauses: HookPolicy.Causes?,
 	setupSeconds: number?,
 	snapshotWrites: { [string]: string }?,
 	timing: { [string]: number }?,
@@ -33,6 +35,7 @@ export type FailureDimensions = {
 	abandon: Abandon?,
 	captureInstalled: boolean?,
 	code: string?,
+	hookCauses: HookPolicy.Causes?,
 	phase: Phase?,
 }
 
@@ -41,6 +44,7 @@ export type RunnerFields = {
 	captureInstalled: boolean?,
 	code: string?,
 	coverage: PerTestCoverage.HitTable?,
+	hookCauses: HookPolicy.Causes?,
 	perTestCoverage: { PerTestCoverage.Record }?,
 	phase: Phase?,
 	setup: number?,
@@ -57,69 +61,54 @@ export type Payload = {
 
 const module = {}
 
-const function findCircusState(circusModule: Instance): ModuleScript
-	const state = InstanceResolver.findCircusModule(circusModule, "state")
-	assert(
-		state and state:IsA("ModuleScript"),
-		"jest-circus exposes no circus/state module to register the coverage hook on"
-	)
-
-	return state :: ModuleScript
-end
-
 type HookModules = {
 	circusState: ModuleScript,
-	getMatcherState: () -> LastSeen.MatcherState,
 	runtimeClass: unknown,
 }
 
--- Never memoized: a cache would answer for a torn-down jest clone.
-const function resolveHookModules(jestModule: ModuleScript): HookModules
-	const circusModule = InstanceResolver.findSiblingPackageWithChild(
-		jestModule,
-		{ child = "circus", names = { "JestCircus", "jest-circus" } }
-	)
-	const expectModule = InstanceResolver.findSiblingPackage(jestModule, "Expect", "expect")
-	const runtimeModule =
-		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
-	assert(
-		circusModule and expectModule and runtimeModule,
-		"could not resolve the jest-circus / Expect / jest-runtime packages"
-	)
-
+const function hookModules(packages: JestPackages.Packages): HookModules
 	return {
-		circusState = findCircusState(circusModule),
-		getMatcherState = ((require :: (unknown) -> unknown)(expectModule) :: {
-			getState: () -> LastSeen.MatcherState,
-		}).getState,
-		runtimeClass = (require :: (unknown) -> unknown)(runtimeModule),
+		circusState = JestPackages.circusState(packages),
+		runtimeClass = (require :: (unknown) -> unknown)(JestPackages.runtime(packages)),
 	}
 end
 
--- Not pcall-guarded: a silent attribution failure reads as a real answer.
-const function armPerTestCoverage(
-	jestModule: ModuleScript,
-	hits: PerTestCoverage.HitTable
-): PerTestCoverage.Installation
-	const hooks = resolveHookModules(jestModule)
-
-	return PerTestCoverage.arm({
-		circusState = hooks.circusState,
-		getCoverage = function()
-			return hits
-		end,
-		getMatcherState = hooks.getMatcherState,
-		runtimeClass = hooks.runtimeClass,
-	})
+const function matcherStateGetter(packages: JestPackages.Packages): () -> LastSeen.MatcherState
+	return ((require :: (unknown) -> unknown)(JestPackages.expect(packages)) :: {
+		getState: () -> LastSeen.MatcherState,
+	}).getState
 end
 
-function module.beginLastSeen(jestModule: ModuleScript): LastSeen.Watch
+const function armPerTestCoverage(
+	packages: JestPackages.Packages,
+	hits: PerTestCoverage.HitTable
+): PerTestCoverage.Installation
+	const ok, installation = pcall(function()
+		const hooks = hookModules(packages)
+
+		return PerTestCoverage.arm({
+			circusState = hooks.circusState,
+			getCoverage = function()
+				return hits
+			end,
+			getMatcherState = matcherStateGetter(packages),
+			runtimeClass = hooks.runtimeClass,
+		})
+	end)
+	if not ok then
+		error(`Per-test coverage attribution failed: {installation}`, 0)
+	end
+
+	return installation
+end
+
+function module.beginLastSeen(packages: JestPackages.Packages): LastSeen.Watch
 	const armed, watch = pcall(function()
-		const hooks = resolveHookModules(jestModule)
+		const hooks = hookModules(packages)
 
 		return LastSeen.arm({
 			circusState = hooks.circusState,
-			getMatcherState = hooks.getMatcherState,
+			getMatcherState = matcherStateGetter(packages),
 			now = os.clock,
 			runtimeClass = hooks.runtimeClass,
 		})
@@ -128,40 +117,17 @@ function module.beginLastSeen(jestModule: ModuleScript): LastSeen.Watch
 	return if armed then watch else LastSeen.unarmed(tostring(watch))
 end
 
-function module.beginScheduling(jestModule: ModuleScript): () -> string?
-	const ok, result = pcall(function()
-		const hooks = resolveHookModules(jestModule)
-		return CooperativeScheduler.arm({
-			circusState = hooks.circusState,
-			runtimeClass = hooks.runtimeClass,
-			now = os.clock,
-			yield = function()
-				task.wait()
-			end,
-			cancel = task.cancel,
-		})
-	end)
-	if ok then
-		return result
-	end
-
-	local failure: string? = tostring(result)
-	return function()
-		const message = failure
-		failure = nil
-		return message
-	end
-end
-
-function module.finishScheduling(stop: (() -> string?)?)
-	if stop == nil then
-		return
-	end
-
-	const failure = stop()
-	if failure ~= nil then
-		GameOutputCapture.note(`Warning: cooperative test scheduling unavailable: {failure}`)
-	end
+function module.beginScheduling(packages: JestPackages.Packages): () -> string?
+	const hooks = hookModules(packages)
+	return CooperativeScheduler.arm({
+		circusState = hooks.circusState,
+		runtimeClass = hooks.runtimeClass,
+		now = os.clock,
+		yield = function()
+			task.wait()
+		end,
+		cancel = task.cancel,
+	})
 end
 
 function module.noteAbandon(watch: LastSeen.Watch?): string
@@ -211,7 +177,10 @@ const function zeroCounts(counts: { [number]: unknown })
 end
 
 -- Call immediately before `Jest.runCLI`: it resets the global probe sink.
-function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions): CoverageState
+function module.beginCoverage(
+	packages: JestPackages.Packages,
+	options: CoverageOptions
+): CoverageState
 	-- Before the early return: the hook patch outlives the run that armed it.
 	PerTestCoverage.disarm()
 
@@ -234,7 +203,7 @@ function module.beginCoverage(jestModule: ModuleScript, options: CoverageOptions
 	return {
 		hits = hits,
 		inherited = inherited,
-		perTest = if options.perTest then armPerTestCoverage(jestModule, hits) else nil,
+		perTest = if options.perTest then armPerTestCoverage(packages, hits) else nil,
 	}
 end
 
@@ -274,6 +243,10 @@ const function acyclic(value: unknown, ancestors: { [unknown]: true }): unknown
 	return copy or value
 end
 
+const function reportedCauses(causes: HookPolicy.Causes?): HookPolicy.Causes?
+	return if causes ~= nil and #causes > 0 then causes else nil
+end
+
 function module.build(value: unknown, dimensions: Dimensions): Payload
 	const runner: RunnerFields = {}
 
@@ -295,6 +268,8 @@ function module.build(value: unknown, dimensions: Dimensions): Payload
 			end
 		end
 	end
+
+	runner.hookCauses = reportedCauses(dimensions.hookCauses)
 
 	const setupSeconds = dimensions.setupSeconds
 	if setupSeconds ~= nil and setupSeconds > 0 then
@@ -331,6 +306,7 @@ function module.fail(err: unknown, dimensions: FailureDimensions?): Payload
 		abandon = dimensions.abandon,
 		captureInstalled = dimensions.captureInstalled,
 		code = dimensions.code,
+		hookCauses = reportedCauses(dimensions.hookCauses),
 		phase = dimensions.phase,
 	}
 	if next((fields :: unknown) :: { [string]: unknown }) then

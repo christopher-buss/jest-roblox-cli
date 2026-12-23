@@ -7,6 +7,7 @@ export class LuauScriptError extends Error {
 	public captureInstalled: boolean | undefined;
 	public code: RunnerErrorCode | undefined;
 	public gameOutput: string | undefined;
+	public hookCauses: Array<string> | undefined;
 	public phase: string | undefined;
 	public timedOut: boolean | undefined;
 

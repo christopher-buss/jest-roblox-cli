@@ -7,6 +7,7 @@ export interface RunnerFields {
 	captureInstalled?: unknown;
 	code?: unknown;
 	coverage?: JSONValue;
+	hookCauses?: Array<string>;
 	perTestCoverage?: unknown;
 	phase?: unknown;
 	setup?: unknown;
@@ -19,6 +20,7 @@ export const runnerFieldsSchema: Type<RunnerFields> = type({
 	"captureInstalled?": "unknown",
 	"code?": "unknown",
 	"coverage?": type("unknown").as<JSONValue>(),
+	"hookCauses?": "string[]",
 	"perTestCoverage?": "unknown",
 	"phase?": "unknown",
 	"setup?": "unknown",

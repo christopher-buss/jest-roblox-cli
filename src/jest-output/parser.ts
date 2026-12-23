@@ -216,6 +216,10 @@ function stringifyError(err: JSONValue): string {
 	return JSON.stringify(err);
 }
 
+function extractHookCauses({ hookCauses }: RunnerFields): Array<string> | undefined {
+	return hookCauses === undefined || hookCauses.length === 0 ? undefined : hookCauses;
+}
+
 function unwrapResult(parsed: JestEnvelope, runner: RunnerFields): JestEnvelope {
 	if (parsed.err !== undefined && parsed.success === false) {
 		const error = new LuauScriptError(stringifyError(parsed.err));
@@ -226,6 +230,7 @@ function unwrapResult(parsed: JestEnvelope, runner: RunnerFields): JestEnvelope 
 			typeof runner.captureInstalled === "boolean" ? runner.captureInstalled : undefined;
 		const code = runnerErrorCodeSchema(runner.code);
 		error.code = code instanceof type.errors ? undefined : code;
+		error.hookCauses = extractHookCauses(runner);
 		throw error;
 	}
 
@@ -307,12 +312,14 @@ function parseParsedOutput(parsed: JestEnvelope): ParseResult {
 	}
 
 	const { results } = unwrapped;
+	const result = buildJestResult(
+		results !== null && typeof results === "object" ? results : unwrapped,
+	);
+	const hookCauses = extractHookCauses(runner);
 	return {
 		coverageData,
 		perTestCoverage,
-		result: buildJestResult(
-			results !== null && typeof results === "object" ? results : unwrapped,
-		),
+		result: hookCauses === undefined ? result : { ...result, hookCauses },
 		setupSeconds,
 		snapshotWrites,
 	};

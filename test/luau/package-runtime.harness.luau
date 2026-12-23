@@ -28,7 +28,8 @@ const function makeInstance(name: string, parent: FakeInstance?): FakeInstance
 end
 
 const JestRuntimeModule = makeInstance("JestRuntime", nil)
-local jestRuntimeFound = true
+const PACKAGES = { runtime = JestRuntimeModule }
+const NO_RUNTIME = "could not find Jest's jest-runtime module"
 const RuntimeClass = {}
 
 const function typeof(value)
@@ -39,12 +40,14 @@ const function typeof(value)
 	return type(value)
 end
 
-const function warn() end
-
 const stubs = {
-	["./instance-resolver"] = {
-		findSiblingPackage = function()
-			return if jestRuntimeFound then JestRuntimeModule else nil
+	["./jest-packages"] = {
+		runtime = function(packages)
+			if packages.runtime == nil then
+				error(NO_RUNTIME, 0)
+			end
+
+			return packages.runtime
 		end,
 	},
 }
@@ -87,7 +90,7 @@ do
 	const other = makeInstance("other", nil)
 	const runtime = {}
 	const state =
-		PackageRuntime.patch({ globals = globals, jestModule = {}, setupFiles = { setup } })
+		PackageRuntime.patch({ globals = globals, packages = PACKAGES, setupFiles = { setup } })
 
 	check(state ~= nil, "patches when a setup file sits under node_modules")
 	RuntimeClass.requireModule(runtime, setup)
@@ -117,7 +120,7 @@ do
 	const vendor = makeInstance("vendor", makeInstance("node_modules", outer))
 	const setup = makeInstance("setup", makeInstance("node_modules", vendor))
 	const state =
-		PackageRuntime.patch({ globals = globals, jestModule = {}, setupFilesAfterEnv = { setup } })
+		PackageRuntime.patch({ globals = globals, packages = PACKAGES, setupFilesAfterEnv = { setup } })
 
 	RuntimeClass.requireModule({}, setup)
 	check(
@@ -135,7 +138,7 @@ do
 	const parentless = makeInstance("setup", makeInstance("node_modules", nil))
 	const state = PackageRuntime.patch({
 		globals = {},
-		jestModule = {},
+		packages = PACKAGES,
 		setupFiles = { outside },
 		setupFilesAfterEnv = { parentless },
 	})
@@ -149,15 +152,11 @@ end
 do
 	const _, original = installRecorder()
 	const setup = makePackageTree()
-	jestRuntimeFound = false
-	const state = PackageRuntime.patch({ globals = {}, jestModule = {}, setupFiles = { setup } })
-	jestRuntimeFound = true
+	const ok, err =
+		pcall(PackageRuntime.patch, { globals = {}, packages = {}, setupFiles = { setup } })
 
-	check(
-		state == nil and RuntimeClass.requireModule == original,
-		"does not patch without JestRuntime"
-	)
-	PackageRuntime.unpatch(state)
+	check(not ok and err == NO_RUNTIME, "raises the plain cause without JestRuntime")
+	check(RuntimeClass.requireModule == original, "and patches nothing")
 end
 
 print("ALL OK")

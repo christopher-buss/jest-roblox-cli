@@ -26,12 +26,14 @@ const function makeInstance(name: string, children: { [string]: unknown }?)
 	return instance
 end
 
-const JestModule = makeInstance("Jest")
 const CircusStateModule = makeInstance("state")
 const CircusModule =
 	makeInstance("JestCircus", { circus = makeInstance("circus", { state = CircusStateModule }) })
 const ExpectModule = makeInstance("Expect")
 const RuntimeModule = makeInstance("JestRuntime")
+const PACKAGES = { circus = CircusModule, expect = ExpectModule, runtime = RuntimeModule }
+const NO_PACKAGES = {}
+const NO_CIRCUS = "could not find Jest's jest-circus module"
 
 local notedMessages: { string } = {}
 local schedulingArmedWith = nil
@@ -44,7 +46,6 @@ const task = {
 		waited += 1
 	end,
 }
-local siblingsResolve = true
 local armedWith: { [string]: unknown }? = nil
 local lastSeenArmedWith: { [string]: unknown }? = nil
 local lastSeenArmThrows = false
@@ -68,22 +69,6 @@ const stubs = {
 		end,
 	},
 	["./instance-resolver"] = {
-		findSiblingPackageWithChild = function(_module, options)
-			return if siblingsResolve and options.child == "circus" and options.names[1] == "JestCircus"
-				then CircusModule
-				else nil
-		end,
-		findSiblingPackage = function(_module: unknown, name: string)
-			if not siblingsResolve then
-				return nil
-			end
-
-			if name == "JestCircus" then
-				return CircusModule
-			end
-
-			return if name == "JestRuntime" then RuntimeModule else ExpectModule
-		end,
 		findCircusModule = function(circusPackage, name: string)
 			const circus = circusPackage:FindFirstChild("circus")
 			return if circus then circus:FindFirstChild(name) else nil
@@ -168,7 +153,6 @@ const function reset()
 	disarms = 0
 	nextInstallation = nil
 	notedMessages = {}
-	siblingsResolve = true
 end
 
 const function testBareRunHasNoRunnerKey()
@@ -182,7 +166,7 @@ end
 
 const function testLastSeenArmsAgainstThisRunsJest()
 	reset()
-	const watch = RunnerResult.beginLastSeen(JestModule)
+	const watch = RunnerResult.beginLastSeen(PACKAGES)
 
 	check(watch.failure == nil, "T1b: a resolvable jest arms the record")
 	check(lastSeenArmedWith ~= nil, "T1b: the hook is armed")
@@ -193,21 +177,20 @@ end
 
 const function testUnresolvableJestStillWatches()
 	reset()
-	siblingsResolve = false
-	const watch = RunnerResult.beginLastSeen(JestModule)
+	const watch = RunnerResult.beginLastSeen(NO_PACKAGES)
 
 	check(lastSeenArmedWith == nil, "T1c: nothing is armed")
 	check(watch ~= nil, "T1c: the run still gets a record to read")
 	check(
-		string.find(tostring(watch.failure), "could not resolve", 1, true) ~= nil,
-		"T1c: carrying why it will name no test"
+		watch.failure == NO_CIRCUS,
+		"T1c: carrying the plain cause of why it will name no test"
 	)
 end
 
 const function testAThrowingArmStillWatches()
 	reset()
 	lastSeenArmThrows = true
-	const ok, watch = pcall(RunnerResult.beginLastSeen, JestModule)
+	const ok, watch = pcall(RunnerResult.beginLastSeen, PACKAGES)
 
 	check(ok, "T1d: a throwing arm does not fail the run")
 	check(
@@ -231,7 +214,7 @@ end
 
 const function testCoverageAttachesTheSink()
 	reset()
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = true })
 	const armed = state.hits
 	_G.__jest_roblox_cov = { ["Foo/later"] = { 1 } }
 	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
@@ -245,7 +228,7 @@ end
 const function testCoverageOffAttachesNothing()
 	reset()
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { 1 } }
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = false })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = false })
 	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(state.hits == nil, "T3: the state holds no sink")
@@ -255,7 +238,7 @@ end
 
 const function testBeginCoverageResetsTheSink()
 	reset()
-	RunnerResult.beginCoverage(JestModule, { coverage = true })
+	RunnerResult.beginCoverage(PACKAGES, { coverage = true })
 
 	check(next(_G.__jest_roblox_cov) == nil, "T4: a fresh sink starts empty")
 end
@@ -265,7 +248,7 @@ const function testBeginCoverageZeroesLoadedFiles()
 	const statements = { 3, 0 }
 	const branches = { { 1, 4 } }
 	_G.__jest_roblox_cov = { ["Foo/bar"] = { b = branches, f = { 2 }, s = statements } }
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = true })
 	const hits = state.hits :: { [string]: { b: { { number } }, f: { number }, s: { number } } }
 	const entry = hits["Foo/bar"]
 
@@ -282,7 +265,7 @@ const function testBuildOmitsFilesThisRunDidNotHit()
 		["Foo/stale"] = { b = { { 2, 0 } }, f = { 1 }, s = { 5 } },
 		["Foo/cached"] = { b = {}, f = { 1 }, s = { 3, 1 } },
 	}
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = true })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = true })
 	const hits = state.hits :: { [string]: { s: { number } } }
 	hits["Foo/cached"].s[2] = 1
 	hits["Foo/new"] = { s = { 0 } }
@@ -301,7 +284,7 @@ const function testPerTestCoverageAttaches()
 		failure = nil,
 		records = { { delta = {}, testCaseId = "adds", testFilePath = "Foo/bar.spec" } },
 	}
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = true, perTest = true })
 	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(armedWith ~= nil, "T5: the hook is armed")
@@ -315,7 +298,7 @@ end
 
 const function testPerTestCoverageResolvesCircusState()
 	reset()
-	RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	RunnerResult.beginCoverage(PACKAGES, { coverage = true, perTest = true })
 
 	check(armedWith ~= nil, "T5b: the hook is armed")
 	check(armedWith.circusState == CircusStateModule, "T5b: circus/state is the target module")
@@ -331,12 +314,12 @@ end
 
 const function testPerTestCoverageAbsentCases()
 	reset()
-	RunnerResult.beginCoverage(JestModule, { coverage = true })
+	RunnerResult.beginCoverage(PACKAGES, { coverage = true })
 	check(armedWith == nil, "T6: coverage alone does not arm the hook")
 	check(disarms == 1, "T6: a run without attribution disarms the standing patch")
 
 	reset()
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = true, perTest = true })
 	const payload = RunnerResult.build(JEST_RESULT, { coverage = state })
 
 	check(armedWith ~= nil, "T6: the hook is armed")
@@ -345,16 +328,19 @@ end
 
 const function testUnresolvableJestFailsTheRun()
 	reset()
-	siblingsResolve = false
-	const ok = pcall(RunnerResult.beginCoverage, JestModule, { coverage = true, perTest = true })
+	const ok, err = pcall(RunnerResult.beginCoverage, NO_PACKAGES, { coverage = true, perTest = true })
 
 	check(not ok, "T7: unresolvable attribution fails the run")
+	check(
+		err == `Per-test coverage attribution failed: {NO_CIRCUS}`,
+		`T7: naming the missing package, got {tostring(err)}`
+	)
 end
 
 const function testFailedInstallFailsTheRun()
 	reset()
 	nextInstallation = { failure = "attempt to call a nil value", records = {} }
-	const state = RunnerResult.beginCoverage(JestModule, { coverage = true, perTest = true })
+	const state = RunnerResult.beginCoverage(PACKAGES, { coverage = true, perTest = true })
 	const ok, err = pcall(RunnerResult.build, JEST_RESULT, { coverage = state })
 
 	check(not ok, "T7b: a failed install fails the run")
@@ -495,7 +481,7 @@ end
 
 const function testSchedulingLifecycleAndFailures()
 	reset()
-	const stop = RunnerResult.beginScheduling(JestModule)
+	const stop = RunnerResult.beginScheduling(PACKAGES)
 	check(schedulingArmedWith.circusState == CircusStateModule, "scheduler uses this run's circus")
 	check(
 		typeof(schedulingArmedWith.runtimeClass.setGlobalsForRuntime) == "function",
@@ -505,32 +491,43 @@ const function testSchedulingLifecycleAndFailures()
 	schedulingArmedWith.yield()
 	check(waited == 1, "scheduler yields to the engine")
 	check(schedulingArmedWith.cancel == task.cancel, "scheduler owns engine wait cancellation")
-	RunnerResult.finishScheduling(stop)
-	RunnerResult.finishScheduling(stop)
-	RunnerResult.finishScheduling(nil)
+	check(stop() == nil and stop() == nil, "successful stop reports nothing")
 	check(schedulingStops == 1 and #notedMessages == 0, "successful stop is silent and idempotent")
 
 	reset()
-	siblingsResolve = false
-	const unavailable = RunnerResult.beginScheduling(JestModule)
-	RunnerResult.finishScheduling(unavailable)
-	RunnerResult.finishScheduling(unavailable)
-	check(#notedMessages == 1, "unavailable scheduling is reported once")
-	check(
-		string.find(notedMessages[1], "cooperative test scheduling unavailable", 1, true),
-		"warning names unavailable feature"
-	)
+	const ok, err = pcall(RunnerResult.beginScheduling, NO_PACKAGES)
+	check(not ok and err == NO_CIRCUS, "unavailable scheduling raises the plain cause")
+	check(#notedMessages == 0, "nothing goes to Game Output")
 
 	reset()
 	schedulingFailure = "circus registry rejected the handler"
-	RunnerResult.finishScheduling(RunnerResult.beginScheduling(JestModule))
 	check(
-		string.find(notedMessages[1], schedulingFailure, 1, true),
-		"per-file installation failure remains observable"
+		RunnerResult.beginScheduling(PACKAGES)() == schedulingFailure,
+		"per-file installation failure is reported by the stop"
+	)
+end
+
+const function testCausesReachTheRunnerKey()
+	reset()
+	const causes = { NO_CIRCUS }
+
+	const payload = RunnerResult.build(JEST_RESULT, { hookCauses = causes })
+	check(payload.runner.hookCauses == causes, "T23: the causes reach the runner key")
+	check(
+		RunnerResult.build(JEST_RESULT, { hookCauses = {} }).runner == nil,
+		"T23: a run whose hooks all armed carries no causes"
+	)
+
+	const failed = RunnerResult.fail("boom", { hookCauses = causes })
+	check(failed.runner.hookCauses == causes, "T23: a failed run carries its causes too")
+	check(
+		RunnerResult.fail("boom", { hookCauses = {} }).runner == nil,
+		"T23: and a failed run whose hooks all armed carries none"
 	)
 end
 
 testSchedulingLifecycleAndFailures()
+testCausesReachTheRunnerKey()
 testBareRunHasNoRunnerKey()
 testLastSeenArmsAgainstThisRunsJest()
 testUnresolvableJestStillWatches()

@@ -24,7 +24,14 @@ const dispatcherModule = {
 		return className == "ModuleScript"
 	end,
 }
+const core = {
+	FindFirstChild = function(_self, name)
+		assert(name == "ReporterDispatcher")
+		return dispatcherModule
+	end,
+}
 local runFile
+local runnerStops = 0
 const function require(target)
 	if target == "./circus-file-runner" then
 		return {
@@ -44,23 +51,15 @@ const function require(target)
 					endFile()
 				end
 
-				return function() end
+				return function()
+					runnerStops += 1
+				end
 			end,
 		}
 	end
 
 	if target == "./instance-resolver" then
-		return {
-			findSiblingPackageWithChild = function(_jest, options)
-				assert(options.child == "ReporterDispatcher")
-				return {
-					FindFirstChild = function(_self, name)
-						assert(name == "ReporterDispatcher")
-						return dispatcherModule
-					end,
-				}
-			end,
-		}
+		return {}
 	end
 
 	if target == dispatcherModule then
@@ -74,7 +73,7 @@ const RengineTestProgress = __MODULE__
 
 const function checkRun(clock, firstSample)
 	table.clear(markers)
-	const stop = RengineTestProgress.arm({}, { hostElapsedSeconds = clock, prefix = "progress" })
+	const stop = RengineTestProgress.arm({ core = core }, { hostElapsedSeconds = clock, prefix = "progress" })
 	runFile()
 	const result = { perfStats = { runtime = 5000 }, testResults = { { duration = 5000 } } }
 	dispatcher:onTestFileResult({ script = { Name = "suite", Parent = game } }, result, {})
@@ -104,5 +103,10 @@ checkRun(function()
 	return 12
 end, 12)
 assert(reads == 2)
+
+runnerStops = 0
+const armed, cause = pcall(RengineTestProgress.arm, {}, { prefix = "progress" })
+assert(not armed and cause == "could not find Jest's jest-core module")
+assert(runnerStops == 1)
 
 printResult("ALL OK")

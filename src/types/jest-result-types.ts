@@ -91,6 +91,12 @@ export interface SnapshotSummary {
 
 /** Jest's aggregated result for a run. */
 export interface JestResult {
+	/**
+	 * Why the test runner could not set up a Runtime Hook that only adds a
+	 * feature, one plain cause each, such as "could not find Jest's jest-circus
+	 * module". The run continued without that hook.
+	 */
+	hookCauses?: Array<string> | undefined;
 	/** Count of failed tests. */
 	numFailedTests: number;
 	/** Count of passed tests. */

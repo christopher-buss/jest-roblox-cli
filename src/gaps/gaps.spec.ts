@@ -142,6 +142,55 @@ describe(applyGapRecord, () => {
 		]);
 	});
 
+	it("should block every test that ran when the run attributed no gap to a file", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const other = "ServerScriptService/PkgLute/other.spec";
+		const jest = result(file([testCase("a")]), file([testCase("b", "failed")], other));
+		applyGapRecord(jest, gapRecord([], { "BasePart.GetTouchingParts": 1 }));
+
+		expect(listBlocked(jest).map((blocked) => blocked.test!.fullName)).toStrictEqual([
+			"a",
+			"b",
+		]);
+		expect(jest.success).toBeFalse();
+	});
+
+	it("should give a file's gaps to each test when the run attributed none to its tests", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const jest = result(file([testCase("a"), testCase("b")]));
+		applyGapRecord(jest, gapRecord([{ file: FILE, gaps: { "Sound.Pitch": 1 } }]));
+
+		expect(
+			listBlocked(jest).map((blocked) => [blocked.test!.fullName, blocked.gaps]),
+		).toStrictEqual([
+			["a", { "Sound.Pitch": 1 }],
+			["b", { "Sound.Pitch": 1 }],
+		]);
+	});
+
+	it("should refuse a file with no record when the run attributed other files", ({ expect }) => {
+		expect.assertions(1);
+
+		const other = "ServerScriptService/PkgLute/other.spec";
+		const jest = result(file([testCase("a")]), file([testCase("b")], other));
+
+		expect(() => {
+			applyGapRecord(
+				jest,
+				gapRecord([
+					{ file: FILE, gaps: {} },
+					{ file: FILE, gaps: {}, position: 1, test: "a" },
+				]),
+			);
+		}).toThrow(new MissingGapRecordError(`The run has no gap record for "b" in ${other}`));
+	});
+
 	it("should not block on the one ResolveModulePath raise of the Jest feature probe", ({
 		expect,
 	}) => {
