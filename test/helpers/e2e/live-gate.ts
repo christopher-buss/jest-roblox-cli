@@ -4,13 +4,23 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import type { TestContext } from "vitest";
 
-export const IS_LIVE = process.env["JEST_ROBLOX_LIVE"] === "1";
+const IS_LIVE = process.env["JEST_ROBLOX_LIVE"] === "1";
 
 export interface LiveCredentials {
 	apiKey: string;
 	placeId: string;
 	universeId: string;
+}
+
+export function skipUnlessLive({ skip }: Pick<TestContext, "skip">): void {
+	if (IS_LIVE) {
+		return;
+	}
+
+	process.stderr.write("Skip reason: set JEST_ROBLOX_LIVE=1 to run the live tests\n");
+	skip();
 }
 
 export function liveCredentials(): LiveCredentials | undefined {

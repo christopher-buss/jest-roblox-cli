@@ -6,10 +6,10 @@ import { assert, describe, it } from "vitest";
 import { createFixtureSandbox, runCliAsync } from "#test/helpers/e2e/helpers.ts";
 import { LIVE_STARTUP_BUDGET_MS, MAXIMUM_SUBMIT_MS } from "#test/helpers/e2e/live-budgets.ts";
 import {
-	IS_LIVE,
 	liveCredentials,
 	liveEnvironment,
 	liveQuotaLockout,
+	skipUnlessLive,
 } from "#test/helpers/e2e/live-gate.ts";
 import { quotaSkipNote, skipWhileQuotaLocked } from "#test/setup/quota-skip.ts";
 
@@ -56,11 +56,12 @@ function readSharedMount(sandbox: string): object | undefined {
 }
 
 describe("live pipeline", () => {
-	it.runIf(IS_LIVE)(
+	it(
 		"should run both mounts, capture game output, and report coverage in one run",
 		async ({ expect, skip }) => {
 			expect.assertions(12);
 
+			skipUnlessLive({ skip });
 			const credentials = liveCredentials();
 			assert(credentials !== undefined, "the live run has no credentials");
 			skipWhileQuotaLocked(
