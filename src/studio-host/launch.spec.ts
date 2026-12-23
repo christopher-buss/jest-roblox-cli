@@ -88,6 +88,22 @@ describe(prepareHostRunAsync, () => {
 });
 
 describe(signInOnHostAsync, () => {
+	it("should give the sign-in gate the line writer of the host", ({ expect }) => {
+		expect.assertions(1);
+
+		const acquireSignInGateAsync = vi
+			.fn<StudioHostDependencies["acquireSignInGateAsync"]>()
+			.mockReturnValue(new Promise(() => {}));
+		const { dependencies } = fakeHostDependencies({ acquireSignInGateAsync });
+		const controller = new AbortController();
+		void signInOnHostAsync(dependencies, { onEvent: () => {}, signal: controller.signal });
+
+		expect(acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({
+			maxWaitMs: 120_000,
+			writeLine: dependencies.writeLine,
+		});
+	});
+
 	it("should not hold up a run's prepare while it waits for the gate", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -133,6 +149,15 @@ describe(startHostRun, () => {
 		run.remove();
 
 		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
+	});
+
+	it("should give Studio the line writer of the host", ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies, launches } = fakeHostDependencies();
+		startHostRun(dependencies, launchMessage());
+
+		expect(launches[0]!.writeLine).toBe(dependencies.writeLine);
 	});
 
 	it("should not hide a headed Studio", ({ expect }) => {

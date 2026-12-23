@@ -16,6 +16,8 @@ interface SignInGateOptions {
 	readonly createGateServer?: () => Server;
 	/** The longest wait for another launch to release the gate. */
 	readonly maxWaitMs: number;
+	/** Prints the line about the wait; stderr by default. */
+	readonly writeLine?: (line: string) => void;
 }
 
 /**
@@ -26,6 +28,9 @@ interface SignInGateOptions {
 export async function acquireSignInGateAsync({
 	createGateServer = createServer,
 	maxWaitMs,
+	writeLine = (line) => {
+		process.stderr.write(`${line}\n`);
+	},
 }: SignInGateOptions): Promise<Error | ReleaseSignInGate> {
 	const deadline = performance.now() + maxWaitMs;
 	let isWaiting = false;
@@ -49,7 +54,7 @@ export async function acquireSignInGateAsync({
 		}
 
 		if (!isWaiting) {
-			process.stderr.write("studio-cli: Waiting for another Studio launch to sign in.\n");
+			writeLine("studio-cli: Waiting for another Studio launch to sign in.");
 			isWaiting = true;
 		}
 

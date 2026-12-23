@@ -166,6 +166,7 @@ export function launchOnHiddenDesktop(request: HiddenLaunchRequest): StudioCliPr
 				environment: request.environment,
 				pid,
 				studioPath: request.studioPath,
+				writeLine: request.writeLine,
 			});
 		},
 		label: "hidden desktop",

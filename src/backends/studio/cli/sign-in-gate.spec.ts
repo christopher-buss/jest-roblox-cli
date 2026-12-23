@@ -102,6 +102,25 @@ describe(acquireSignInGateAsync, () => {
 		expect(server.listening).toBeTrue();
 	});
 
+	it("should give the caller's writer the line about the wait", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const stderr = useFakeTimers(onTestFinished);
+		const createGateServer = vi.fn<() => Server>().mockImplementation(occupied);
+		const writeLine = vi.fn<(line: string) => void>();
+		const pending = acquireSignInGateAsync({ createGateServer, maxWaitMs: 200, writeLine });
+		await vi.advanceTimersByTimeAsync(200);
+		await pending;
+
+		expect(writeLine).toHaveBeenCalledExactlyOnceWith(
+			"studio-cli: Waiting for another Studio launch to sign in.",
+		);
+		expect(stderr).not.toHaveBeenCalled();
+	});
+
 	it("should time out without stealing a later launch's gate", async ({
 		expect,
 		onTestFinished,

@@ -12,6 +12,8 @@ const PROCESS_PREFIX = /^(\d+) +(\d+) +(\d+) +[^Z\s]\S* +(?=\S)/u;
 const TASKKILL_PID = /\d+/u;
 const taskkillErrorSchema = type({ "status?": "number | null", "stdout?": "string" });
 
+type LineWriter = (line: string) => void;
+
 interface ProcessRow {
 	command: string;
 	group: number;
@@ -39,7 +41,11 @@ export function killWindowsStudio(
 		environment,
 		pid,
 		studioPath,
-	}: Pick<PosixStudioTarget, "pid" | "studioPath"> & { readonly environment: NodeJS.ProcessEnv },
+		writeLine = writeStderrLine,
+	}: Pick<PosixStudioTarget, "pid" | "studioPath"> & {
+		readonly environment: NodeJS.ProcessEnv;
+		readonly writeLine?: LineWriter | undefined;
+	},
 ): void {
 	try {
 		const output = childProcess.execFileSync(
@@ -54,9 +60,9 @@ export function killWindowsStudio(
 			],
 			{ encoding: "latin1", stdio: "pipe", timeout: COMMAND_TIMEOUT_MS, windowsHide: true },
 		);
-		reportWindowsOutput(output);
+		reportWindowsOutput(output, writeLine);
 	} catch (err) {
-		reportWindowsFailure(pid, err);
+		reportWindowsFailure(err, { pid, writeLine });
 	}
 }
 
@@ -90,33 +96,40 @@ export function killPosixStudio(target: PosixStudioTarget): void {
 		reportUnlistedStudio(pid, { ended, hasStoppedGroup });
 	}
 
-	reportEnded(ended);
+	reportEnded(ended, writeStderrLine);
 }
 
-function reportEnded(ended: ReadonlyArray<number>): void {
+function writeStderrLine(line: string): void {
+	process.stderr.write(`${line}\n`);
+}
+
+function reportEnded(ended: ReadonlyArray<number>, writeLine: LineWriter): void {
 	if (ended.length > 0) {
-		process.stderr.write(`studio-cli: Terminated PIDs ${ended.join(", ")}.\n`);
+		writeLine(`studio-cli: Terminated PIDs ${ended.join(", ")}.`);
 	}
 }
 
-function reportWindowsOutput(output: string): void {
+function reportWindowsOutput(output: string, writeLine: LineWriter): void {
 	const ended = output.split("\n").flatMap((line) => TASKKILL_PID.exec(line) ?? []);
-	reportEnded(ended.map(Number));
+	reportEnded(ended.map(Number), writeLine);
 }
 
-function reportWindowsFailure(pid: number, error: unknown): void {
+function reportWindowsFailure(
+	error: unknown,
+	{ pid, writeLine }: { pid: number; writeLine: LineWriter },
+): void {
 	const failure = taskkillErrorSchema(error);
 	if (failure instanceof type.errors) {
-		process.stderr.write(`studio-cli: taskkill failed for Studio PID ${pid.toString()}.\n`);
+		writeLine(`studio-cli: taskkill failed for Studio PID ${pid.toString()}.`);
 		return;
 	}
 
 	if (failure.stdout !== undefined) {
-		reportWindowsOutput(failure.stdout);
+		reportWindowsOutput(failure.stdout, writeLine);
 	}
 
-	process.stderr.write(
-		`studio-cli: taskkill could not stop the full process tree for Studio PID ${pid.toString()} (status ${String(failure.status ?? "unavailable")}).\n`,
+	writeLine(
+		`studio-cli: taskkill could not stop the full process tree for Studio PID ${pid.toString()} (status ${String(failure.status ?? "unavailable")}).`,
 	);
 }
 

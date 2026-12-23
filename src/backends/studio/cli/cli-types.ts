@@ -43,6 +43,8 @@ export interface StudioCliLaunchRequest {
 	runScriptFile: string;
 	/** The Studio executable. */
 	studioPath: string;
+	/** Prints each line about stopping Studio on Windows; stderr by default. */
+	writeLine?: ((line: string) => void) | undefined;
 }
 
 /** Starts Studio and returns the process to stop and watch. */

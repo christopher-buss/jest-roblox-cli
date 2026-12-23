@@ -8,6 +8,7 @@ import { describe, it, vi } from "vitest";
 
 import { MockWebSocketServer } from "#test/helpers/unit/mock-web-socket-server.ts";
 import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
+import { FakeHelper } from "#test/helpers/unit/spec-fake-helper.ts";
 import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { StudioCliLaunchRequest, StudioCliProcess } from "./cli-types.ts";
 import {
@@ -182,6 +183,52 @@ describe(launchStudioProcess, () => {
 		);
 		expect(child.unref).toHaveBeenCalledOnce();
 	});
+
+	it.for([
+		{ name: "hidden", hiddenDesktop: true },
+		{ name: "headed", hiddenDesktop: false },
+	])(
+		"should give the caller's writer the failed stop of a $name Studio",
+		({ hiddenDesktop }, { expect, onTestFinished }) => {
+			expect.assertions(2);
+
+			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+			onTestFinished(() => {
+				vi.useRealTimers();
+			});
+			const { fileSystem } = createMemoryFileSystem();
+			const helper = Object.assign(new FakeHelper(), {
+				pid: 4321,
+				unref: vi.fn<ChildProcess["unref"]>(),
+			});
+			const stderr = vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
+			const writeLine = vi.fn<(line: string) => void>();
+			const studio = launchStudioProcess({
+				args: [],
+				childProcess: fromAny<ChildProcessRunner, unknown>({
+					execFileSync: vi.fn<() => string>().mockThrow("taskkill failed"),
+					spawn: () => helper,
+				}),
+				environment: {},
+				fileSystem,
+				headed: !hiddenDesktop,
+				hiddenDesktop,
+				outputFile: "/repo/output.log",
+				placeFile: "/repo/place.rbxl",
+				platform: "win32",
+				runScriptFile: "/repo/bootstrap.server.luau",
+				studioPath: "C:/Studio/RobloxStudioBeta.exe",
+				writeLine,
+			});
+			helper.stdout.emit("data", "4321\n");
+			void studio.kill();
+
+			expect(writeLine).toHaveBeenCalledExactlyOnceWith(
+				"studio-cli: taskkill failed for Studio PID 4321.",
+			);
+			expect(stderr).not.toHaveBeenCalled();
+		},
+	);
 
 	it("should stop the detached group after its Studio leader exits", ({ expect }) => {
 		expect.assertions(3);

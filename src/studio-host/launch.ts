@@ -76,6 +76,13 @@ export async function signInOnHostAsync(
 ): Promise<SignInEvent | undefined> {
 	const io = studioSignInIo({
 		...dependencies,
+		acquireSignInGateAsync: async (gate) => {
+			return dependencies.acquireSignInGateAsync({
+				...gate,
+				writeLine: dependencies.writeLine,
+			});
+		},
+		launch: hostLauncher(dependencies),
 		logDirectory: dependencies.studioLogDirectory,
 		platform: "win32",
 		stateDirectory: path.join(dependencies.stateDirectory, "sign-in"),
@@ -119,6 +126,10 @@ async function installAfterAsync(
 	}
 
 	return installPluginAsync(dependencies);
+}
+
+function hostLauncher({ launch, writeLine }: StudioHostDependencies): StudioCliLauncher {
+	return (request) => launch({ ...request, writeLine });
 }
 
 async function removeRunDirectoryAsync(
@@ -229,7 +240,7 @@ function launchRun({ dependencies, request, runDirectory }: HostRunRequest): Hos
 		dependencies,
 		launchedAtMs: dependencies.now(),
 	});
-	const studio = dependencies.launch({
+	const studio = hostLauncher(dependencies)({
 		...base,
 		...files,
 		args: studioRunArgs(files),

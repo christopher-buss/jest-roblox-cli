@@ -19,6 +19,7 @@ export interface HiddenLaunchRequest {
 	fileSystem: FileSystem;
 	placeFile: string;
 	studioPath: string;
+	writeLine?: ((line: string) => void) | undefined;
 }
 
 export interface HiddenHelperLaunch {

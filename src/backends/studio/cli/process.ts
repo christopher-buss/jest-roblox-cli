@@ -68,7 +68,11 @@ export function terminateDirectStudio(
 		environment,
 		platform,
 		studioPath,
-	}: Pick<StudioCliLaunchRequest, "childProcess" | "environment" | "platform" | "studioPath">,
+		writeLine,
+	}: Pick<
+		StudioCliLaunchRequest,
+		"childProcess" | "environment" | "platform" | "studioPath" | "writeLine"
+	>,
 ): void {
 	const { pid } = child;
 	if (pid === undefined) {
@@ -78,7 +82,7 @@ export function terminateDirectStudio(
 	const isRunning = child.exitCode === null && child.signalCode === null;
 	if (platform === "win32") {
 		if (isRunning) {
-			killWindowsStudio(childProcess, { environment, pid, studioPath });
+			killWindowsStudio(childProcess, { environment, pid, studioPath, writeLine });
 		}
 	} else {
 		killPosixStudio({

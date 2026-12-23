@@ -516,7 +516,7 @@ describe("studio-host sign-in", () => {
 	}) => {
 		expect.assertions(4);
 
-		const { closed, launches, received, studio } = signInHost([
+		const { closed, dependencies, launches, received, studio } = signInHost([
 			CODE_LINE,
 			`${CODE_LINE}\nAuthenticated : YES`,
 		]);
@@ -528,8 +528,8 @@ describe("studio-host sign-in", () => {
 			{ type: "signed-in" },
 		]);
 		expect(
-			launches.map(({ args, hiddenDesktop, placeFile, studioPath }) => {
-				return { args, hiddenDesktop, placeFile, studioPath };
+			launches.map(({ args, hiddenDesktop, placeFile, studioPath, writeLine }) => {
+				return { args, hiddenDesktop, placeFile, studioPath, writeLine };
 			}),
 		).toStrictEqual([
 			{
@@ -537,6 +537,7 @@ describe("studio-host sign-in", () => {
 				hiddenDesktop: true,
 				placeFile: path.join(STATE_DIRECTORY, "sign-in", "sign-in.rbxl"),
 				studioPath: "C:/Roblox/RobloxStudioBeta.exe",
+				writeLine: dependencies.writeLine,
 			},
 		]);
 		expect(studio.process.kill).toHaveBeenCalledOnce();
