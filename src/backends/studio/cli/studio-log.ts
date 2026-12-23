@@ -114,8 +114,12 @@ function statLog(
 	fileSystem: FileSystem,
 	logPath: string,
 ): undefined | { mtimeMs: number; path: string } {
-	const stat = fileSystem.statSync(logPath, { throwIfNoEntry: false });
-	return stat === undefined ? undefined : { mtimeMs: stat.mtimeMs, path: logPath };
+	try {
+		const stat = fileSystem.statSync(logPath, { throwIfNoEntry: false });
+		return stat === undefined ? undefined : { mtimeMs: stat.mtimeMs, path: logPath };
+	} catch {
+		return undefined;
+	}
 }
 
 function unreadLogsSince(

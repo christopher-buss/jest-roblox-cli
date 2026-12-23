@@ -123,6 +123,7 @@ function hostDependencies({
 	environment,
 	fileSystem,
 	stateDirectory,
+	writeLine,
 }: StudioHostCommandDependencies): StudioHostDependencies {
 	return {
 		acquireSignInGateAsync,
@@ -147,6 +148,7 @@ function hostDependencies({
 		sleepAsync: delay,
 		stateDirectory,
 		studioLogDirectory: studioLogDirectory({ environment, platform: "win32" }),
+		writeLine,
 	};
 }
 

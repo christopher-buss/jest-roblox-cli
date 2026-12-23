@@ -76,8 +76,10 @@ describe(findStudioLog, () => {
 		expect(findStudioLog(fileSystem, search())).toStrictEqual({ path: logPath, text });
 	});
 
-	it("should skip a matching name it cannot read", ({ expect }) => {
-		expect.assertions(1);
+	it("should skip a matching name it cannot read, with no thrown error for a missing file", ({
+		expect,
+	}) => {
+		expect.assertions(2);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
 		volume.mkdirSync(path.join(LOGS, "0.1_Studio_folder_last.log"), { recursive: true });
@@ -85,8 +87,10 @@ describe(findStudioLog, () => {
 			path.join(LOGS, "gone"),
 			path.join(LOGS, "0.1_Studio_dangling_last.log"),
 		);
+		const stats = vi.spyOn(fileSystem, "statSync");
 
 		expect(findStudioLog(fileSystem, { ...search(), launchedAtMs: 0 })).toBeUndefined();
+		expect(stats).toHaveReturnedTimes(2);
 	});
 
 	it("should read only the logs written since the launch, however many old logs exist", ({

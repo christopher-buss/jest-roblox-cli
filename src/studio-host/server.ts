@@ -5,7 +5,12 @@ import type { Duplex } from "node:stream";
 import { errorMessage } from "../utils/error-message.ts";
 import type { HostRun, StudioHostDependencies } from "./launch.ts";
 import { prepareHostRunAsync, signInOnHostAsync, startHostRun } from "./launch.ts";
-import type { HostSideChannel, LaunchMessage, StudioHostClientMessage } from "./protocol.ts";
+import type {
+	HostSideChannel,
+	LaunchMessage,
+	StudioHostClientMessage,
+	StudioHostMessage,
+} from "./protocol.ts";
 import { hostChannel } from "./protocol.ts";
 
 const POLL_INTERVAL_MS = 1000;
@@ -118,19 +123,30 @@ function watch(connection: Connection, run: HostRun): void {
 	const timer = setInterval(() => {
 		relay(channel, run);
 	}, POLL_INTERVAL_MS);
+	function finish(lastMessages: ReadonlyArray<StudioHostMessage>): void {
+		if (connection.run === undefined) {
+			return;
+		}
+
+		connection.run = undefined;
+		clearInterval(timer);
+		relay(channel, run);
+		run.remove();
+		for (const message of lastMessages) {
+			channel.send(message);
+		}
+
+		channel.close();
+	}
+
 	run.process.onError((error) => {
-		channel.send({ message: error.message, type: "error" });
+		finish([{ message: error.message, type: "error" }, { type: "exit" }]);
 	});
 	run.process.onStudioExit?.(() => {
 		channel.send({ type: "studio-exit" });
 	});
 	run.process.onExit(() => {
-		connection.run = undefined;
-		clearInterval(timer);
-		relay(channel, run);
-		run.remove();
-		channel.send({ type: "exit" });
-		channel.close();
+		finish([{ type: "exit" }]);
 	});
 }
 

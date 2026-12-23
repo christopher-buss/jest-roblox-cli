@@ -105,6 +105,7 @@ export function fakeHostDependencies(overrides: Partial<StudioHostDependencies> 
 		randomId: () => "run-1",
 		stateDirectory: STATE_DIRECTORY,
 		studioLogDirectory: HOST_LOGS,
+		writeLine: vi.fn<StudioHostDependencies["writeLine"]>(),
 		...overrides,
 	} satisfies StudioHostDependencies;
 	return { ...memory, dependencies, launches, studio };

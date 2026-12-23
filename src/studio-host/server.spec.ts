@@ -31,6 +31,10 @@ async function settleAsync(rounds = 5): Promise<void> {
 	}
 }
 
+function refuseAccess(): never {
+	throw Object.assign(new Error("EPERM, Permission denied"), { code: "EPERM" });
+}
+
 function connectTo(host: ReturnType<typeof fakeHostDependencies>) {
 	const [hostEnd, clientEnd] = duplexPair();
 	serveStudioHostConnection(hostEnd, {
@@ -298,7 +302,6 @@ describe(serveStudioHostConnection, () => {
 		assert(request !== undefined);
 		volume.writeFileSync(request.outputFile, "line\n");
 		vi.advanceTimersByTime(1000);
-		studio.events.emit("error", new Error("helper failed"));
 		studio.events.emit("studioExit");
 		studio.events.emit("exit");
 		studio.events.emit("exit");
@@ -309,7 +312,6 @@ describe(serveStudioHostConnection, () => {
 			{ manualPlugins: ["Old.rbxm"], pluginKey: "g2-key", type: "prepared" },
 			{ type: "started" },
 			{ data: "line\n", type: "output" },
-			{ message: "helper failed", type: "error" },
 			{ type: "studio-exit" },
 			{ type: "exit" },
 		]);
@@ -333,6 +335,113 @@ describe(serveStudioHostConnection, () => {
 			{ type: "exit" },
 		]);
 		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("should report the exit and stay up while Windows holds the run folder", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(4);
+
+		const { closed, dependencies, received, studio, volume } =
+			await launchedAsync(onTestFinished);
+		const remove = vi
+			.spyOn(dependencies.fileSystem, "rmSync")
+			.mockImplementationOnce(refuseAccess)
+			.mockImplementationOnce(refuseAccess);
+
+		expect(() => studio.events.emit("exit")).not.toThrow();
+
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({ type: "exit" });
+		expect(closed).toHaveBeenCalledOnce();
+		expect({
+			attempts: remove.mock.calls.length,
+			isLeft: volume.existsSync(RUN_DIRECTORY),
+		}).toStrictEqual({ attempts: 3, isLeft: false });
+	});
+
+	it("should leave a run folder that Windows never releases", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(5);
+
+		const { dependencies, received, studio, volume } = await launchedAsync(onTestFinished);
+		const remove = vi.spyOn(dependencies.fileSystem, "rmSync").mockImplementation(refuseAccess);
+		studio.events.emit("exit");
+		await settleAsync(40);
+
+		expect(received.at(-1)).toStrictEqual({ type: "exit" });
+		expect(remove).toHaveBeenCalledTimes(30);
+		expect(vi.mocked(dependencies.sleepAsync).mock.calls).toStrictEqual(
+			Array.from({ length: 29 }, () => [1000]),
+		);
+		expect(dependencies.writeLine).toHaveBeenCalledExactlyOnceWith(
+			`studio-host: left ${RUN_DIRECTORY} on the disk: EPERM, Permission denied`,
+		);
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeTrue();
+	});
+
+	it("should report the exit when Windows refuses to read a Studio log", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { dependencies, received, studio, volume } = await launchedAsync(onTestFinished);
+		volume.writeFileSync(STUDIO_LOG, "log");
+		vi.spyOn(dependencies.fileSystem, "statSync").mockImplementation(refuseAccess);
+
+		expect(() => studio.events.emit("exit")).not.toThrow();
+
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({ type: "exit" });
+	});
+
+	it("should end a run whose launch fails after it starts", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(5);
+
+		const { closed, dependencies, received, studio, volume } =
+			await launchedAsync(onTestFinished);
+		const remove = vi.spyOn(dependencies.fileSystem, "rmSync");
+		studio.events.emit("error", new Error("hidden desktop launch failed"));
+		studio.events.emit("error", new Error("the helper closed"));
+		studio.events.emit("exit");
+		await settleAsync();
+
+		expect(received.slice(-2)).toStrictEqual([
+			{ message: "hidden desktop launch failed", type: "error" },
+			{ type: "exit" },
+		]);
+		expect(closed).toHaveBeenCalledOnce();
+		expect(vi.getTimerCount()).toBe(0);
+		expect(remove).toHaveBeenCalledOnce();
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
+	});
+
+	it("should report a failed launch while Windows holds the run folder", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { client, dependencies, received, volume } = connect({
+			launch: () => {
+				throw new Error("spawn failed");
+			},
+		});
+		vi.spyOn(dependencies.fileSystem, "rmSync").mockImplementationOnce(refuseAccess);
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send({ type: "prepare" });
+		await settleAsync();
+		client.send(launchMessage());
+		await settleAsync();
+
+		expect(received.at(-1)).toStrictEqual({ message: "spawn failed", type: "error" });
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
 	});
 
 	it("should kill and release only its own Studio", async ({ expect, onTestFinished }) => {

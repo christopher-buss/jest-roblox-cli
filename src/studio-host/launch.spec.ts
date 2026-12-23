@@ -240,9 +240,9 @@ describe(startHostRun, () => {
 		const run = startedRun(dependencies, launchMessage());
 		volume.rmSync(RUN_DIRECTORY, { recursive: true });
 
-		expect(() => {
-			run.remove();
-		}).not.toThrow();
+		run.remove();
+
+		expect(dependencies.sleepAsync).not.toHaveBeenCalled();
 	});
 
 	it("should relay nothing before Studio writes", ({ expect }) => {

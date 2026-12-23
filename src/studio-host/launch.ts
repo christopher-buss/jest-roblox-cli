@@ -37,6 +37,7 @@ export interface StudioHostDependencies {
 	readonly sleepAsync: (ms: number) => Promise<void>;
 	readonly stateDirectory: string;
 	readonly studioLogDirectory: string | undefined;
+	readonly writeLine: (line: string) => void;
 }
 
 export interface HostRun {
@@ -44,6 +45,9 @@ export interface HostRun {
 	readonly process: StudioCliProcess;
 	readonly remove: () => void;
 }
+
+const REMOVE_ATTEMPTS = 30;
+const REMOVE_WAIT_MS = 1000;
 
 type PreparedMessage = Extract<StudioHostMessage, { type: "prepared" }>;
 
@@ -88,7 +92,7 @@ export function startHostRun(
 	try {
 		return launchRun({ dependencies, request, runDirectory });
 	} catch (err) {
-		dependencies.fileSystem.rmSync(runDirectory, { force: true, recursive: true });
+		void removeRunDirectoryAsync(dependencies, runDirectory);
 		return new Error(errorMessage(err), { cause: err });
 	}
 }
@@ -115,6 +119,25 @@ async function installAfterAsync(
 	}
 
 	return installPluginAsync(dependencies);
+}
+
+async function removeRunDirectoryAsync(
+	{ fileSystem, sleepAsync, writeLine }: StudioHostDependencies,
+	runDirectory: string,
+): Promise<void> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			fileSystem.rmSync(runDirectory, { force: true, recursive: true });
+			return;
+		} catch (err) {
+			if (attempt === REMOVE_ATTEMPTS) {
+				writeLine(`studio-host: left ${runDirectory} on the disk: ${errorMessage(err)}`);
+				return;
+			}
+		}
+
+		await sleepAsync(REMOVE_WAIT_MS);
+	}
 }
 
 function launchBase(
@@ -218,7 +241,7 @@ function launchRun({ dependencies, request, runDirectory }: HostRunRequest): Hos
 		poll,
 		process: studio,
 		remove: () => {
-			dependencies.fileSystem.rmSync(runDirectory, { force: true, recursive: true });
+			void removeRunDirectoryAsync(dependencies, runDirectory);
 		},
 	};
 }
