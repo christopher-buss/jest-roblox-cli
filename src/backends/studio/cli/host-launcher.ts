@@ -23,8 +23,13 @@ import { HostReplies } from "./host-replies.ts";
 import { dropWhenSilent, type RemoteStudioOptions, remoteStudioProcess } from "./remote-studio.ts";
 
 const STUDIO_HOST_MODE_ENV = "JEST_ROBLOX_STUDIO_HOST";
+const DESKTOP_SESSION_ENV = "SESSIONNAME";
 const LOG_DIRECTORY = "studio-host-logs";
 const SESSION_QUERY_TIMEOUT_MS = 30_000;
+const SESSION_ID_PATTERN = /^\d+$/u;
+const HOST_OFF_HINT =
+	"To run without the host, pass --studioHost off to a test run, or set " +
+	`${STUDIO_HOST_MODE_ENV}=off for studio-sign-in.`;
 
 export interface StudioHostRun {
 	readonly close: () => void;
@@ -75,22 +80,23 @@ export async function greetStudioHostAsync(
 export async function openStudioHostSocketAsync(
 	options: StudioHostSelectOptions,
 ): Promise<StudioHostSocket | undefined> {
-	if (resolveMode(options) === "off" || options.platform !== "win32") {
-		return undefined;
-	}
-
-	const pipe = studioHostPipePath(options.environment[STUDIO_HOST_PIPE_ENV]);
 	if (
-		!isPipeListed(options.fileSystem, pipe) ||
-		!(await isSessionZeroAsync(options.childProcess))
+		resolveMode(options) === "off" ||
+		options.platform !== "win32" ||
+		!(await isSessionZeroAsync(options))
 	) {
 		return undefined;
 	}
 
+	const pipe = studioHostPipePath(options.environment[STUDIO_HOST_PIPE_ENV]);
 	const socket = await options.connect(pipe);
 	if (socket instanceof Error) {
 		if (socket.code === "ENOENT") {
-			return undefined;
+			throw new Error(
+				`jest-roblox runs in Windows session 0, where Studio cannot start, and no studio-host listens on ${pipe}. ` +
+					`Start \`jest-roblox studio-host\` in the desktop user's session. ${HOST_OFF_HINT}`,
+				{ cause: socket },
+			);
 		}
 
 		throw new Error(`studio-host pipe ${pipe} refused the connection: ${socket.message}`, {
@@ -139,14 +145,6 @@ function unexpected(message: StudioHostMessage, expected: string): Error {
 	return new Error(`studio-host sent ${message.type} where ${expected} was expected.`);
 }
 
-function isPipeListed(fileSystem: FileSystem, pipe: string): boolean {
-	try {
-		return fileSystem.readdirSync(path.win32.dirname(pipe)).includes(path.win32.basename(pipe));
-	} catch {
-		return false;
-	}
-}
-
 function readToken({
 	environment,
 	fileSystem,
@@ -157,7 +155,7 @@ function readToken({
 		return fileSystem.readFileSync(tokenFile, "utf-8").trim();
 	} catch (err) {
 		throw new Error(
-			`studio-host is running, but this run cannot read its token file ${tokenFile}. Let the CI account read it, or set studioHost to "off".`,
+			`studio-host is running, but this run cannot read its token file ${tokenFile}. Let the CI account read it. ${HOST_OFF_HINT}`,
 			{ cause: err },
 		);
 	}
@@ -177,8 +175,15 @@ function resolveMode({ environment, mode }: StudioHostSelectOptions): StudioHost
 	return fromName;
 }
 
-async function isSessionZeroAsync(childProcess: ChildProcessRunner): Promise<boolean> {
-	return new Promise((resolve) => {
+function sessionQueryError(reason: string, cause?: Error): Error {
+	return new Error(
+		`Cannot read the Windows session id to select studio-host: ${reason}. ${HOST_OFF_HINT}`,
+		{ cause },
+	);
+}
+
+async function querySessionIdAsync(childProcess: ChildProcessRunner): Promise<string> {
+	return new Promise((resolve, reject) => {
 		childProcess.execFile(
 			"powershell.exe",
 			[
@@ -189,10 +194,37 @@ async function isSessionZeroAsync(childProcess: ChildProcessRunner): Promise<boo
 			],
 			{ encoding: "utf8", timeout: SESSION_QUERY_TIMEOUT_MS, windowsHide: true },
 			(err, stdout) => {
-				resolve(err === null && stdout.trim() === "0");
+				if (err === null) {
+					resolve(stdout.trim());
+					return;
+				}
+
+				const reason =
+					err.killed === true
+						? `PowerShell did not finish in ${(SESSION_QUERY_TIMEOUT_MS / 1000).toString()} seconds`
+						: err.message.trim();
+				reject(sessionQueryError(reason, err));
 			},
 		);
 	});
+}
+
+async function isSessionZeroAsync({
+	childProcess,
+	environment,
+}: Pick<StudioHostSelectOptions, "childProcess" | "environment">): Promise<boolean> {
+	if ((environment[DESKTOP_SESSION_ENV] ?? "") !== "") {
+		return false;
+	}
+
+	const sessionId = await querySessionIdAsync(childProcess);
+	if (!SESSION_ID_PATTERN.test(sessionId)) {
+		throw sessionQueryError(
+			`PowerShell printed ${JSON.stringify(sessionId)}, not a whole number`,
+		);
+	}
+
+	return sessionId === "0";
 }
 
 async function prepareAsync(

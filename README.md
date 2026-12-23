@@ -326,16 +326,16 @@ host starts only Studio: it runs no command that a run sends.
 `--pipe <name>` and `--token-file <path>` (or `JEST_ROBLOX_STUDIO_HOST_PIPE` and
 `JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE`) change the defaults; set the same
 environment variables for the CI account. With `studioHost: "auto"`, the
-default, a run uses the host only when it runs in session 0 and the host's pipe
-exists. Set `studioHost` to `"off"` (or `--studioHost off`, or
-`JEST_ROBLOX_STUDIO_HOST=off`) to never use it.
+default, a run uses the host only when it runs in session 0, and fails there
+when no host listens on the pipe. Set `studioHost` to `"off"` (or
+`--studioHost off`, or `JEST_ROBLOX_STUDIO_HOST=off`) to never use it.
 
 To sign Studio in on a machine that you reach only over SSH, run
-`jest-roblox studio-sign-in`. It starts Studio, through the host when it runs in
-session 0, and prints Studio's Quick Sign-In code. Approve the code from a
-Roblox app or browser that is signed in to the account Studio should use. The
-command exits 0 when Studio is signed in, and 1 when the code expires or
-`--timeout <ms>` passes.
+`jest-roblox studio-sign-in`. It starts Studio and prints Studio's Quick Sign-In
+code. In session 0 it starts Studio through the host, and fails when no host
+listens on the pipe. Approve the code from a Roblox app or browser that is
+signed in to the account Studio should use. The command exits 0 when Studio is
+signed in, and 1 when the code expires or `--timeout <ms>` passes.
 
 Every local user can open the pipe, and can take its name while the host is
 down, and a server on that name can act as each client that connects. So do not

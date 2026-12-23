@@ -1,24 +1,59 @@
 import type { MemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
+import { fromAny } from "@total-typescript/shoehorn";
 
+import process from "node:process";
 import { describe, it, vi } from "vitest";
 
+import type { FileSystem } from "../../utils/file-system.ts";
 import {
 	discoverEnvironmentStudioPath,
 	discoverStudioPath,
 	discoverUserDirectories,
+	type StudioDiscoveryOptions,
 } from "./discovery.ts";
+import { StudioNotFoundError } from "./not-found-error.ts";
 
 const WIN_ENV = { LOCALAPPDATA: "C:/Users/dev/AppData/Local" };
 const MACOS_EXE = "/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio";
 const MACOS_BETA_EXE = "/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudioBeta";
 
+const READ_ERROR_HINT =
+	"Set studioPath (config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH), " +
+	"or run the tests with --backend open-cloud.";
+
 function seed(files: Record<string, string> = {}): MemoryFileSystem {
 	return createMemoryFileSystem(files);
 }
 
+function deniedError(call: string): Error {
+	return Object.assign(new Error(`EPERM: operation not permitted, ${call}`), { code: "EPERM" });
+}
+
 function versionExe(version: string): string {
 	return `C:/Users/dev/AppData/Local/Roblox/Versions/${version}/RobloxStudioBeta.exe`;
+}
+
+function denyStat(fileSystem: FileSystem, failures: Record<string, Error>): void {
+	const stat = fileSystem.statSync.bind(fileSystem);
+	vi.spyOn(fileSystem, "statSync").mockImplementation(
+		fromAny((...args: Parameters<typeof stat>) => {
+			const failure = failures[String(args[0])];
+			if (failure !== undefined) {
+				throw failure;
+			}
+
+			return stat(...args);
+		}),
+	);
+}
+
+function searchFailure(options: StudioDiscoveryOptions): unknown {
+	try {
+		return discoverStudioPath(options);
+	} catch (err) {
+		return err;
+	}
 }
 
 describe(discoverStudioPath, () => {
@@ -127,21 +162,141 @@ describe(discoverStudioPath, () => {
 
 		expect(() => {
 			return discoverStudioPath({ environment: WIN_ENV, fileSystem, platform: "win32" });
-		}).toThrow(/Roblox Studio not found/);
+		}).toThrowWithMessage(
+			StudioNotFoundError,
+			"Roblox Studio not found: no version folder in " +
+				"C:/Users/dev/AppData/Local/Roblox/Versions holds RobloxStudioBeta.exe. " +
+				"Install Roblox Studio, or set studioPath " +
+				"(config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH).",
+		);
 	});
 
 	it("should throw a not-found error when the Versions directory is absent", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		const { fileSystem } = seed();
+		function discover(): string {
+			return discoverStudioPath({ environment: WIN_ENV, fileSystem, platform: "win32" });
+		}
+
+		expect(discover).toThrow(
+			expect.objectContaining({ cause: expect.objectContaining({ code: "ENOENT" }) }),
+		);
+		expect(discover).toThrowWithMessage(
+			StudioNotFoundError,
+			"Roblox Studio not found: C:/Users/dev/AppData/Local/Roblox/Versions does not exist. " +
+				"Install Roblox Studio, or set studioPath " +
+				"(config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH).",
+		);
+	});
+
+	it("should report the file system error when the Versions directory cannot be read", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { fileSystem } = seed({ [versionExe("version-abc")]: "binary" });
+		const cause = deniedError("readdir");
+		vi.spyOn(fileSystem, "readdirSync").mockThrow(cause);
+		const caught = searchFailure({ environment: WIN_ENV, fileSystem, platform: "win32" });
+
+		expect(caught).not.toBeInstanceOf(StudioNotFoundError);
+		expect(caught).toMatchObject({
+			cause,
+			message:
+				"Cannot search for Roblox Studio in C:/Users/dev/AppData/Local/Roblox/Versions: " +
+				`EPERM: operation not permitted, readdir. ${READ_ERROR_HINT}`,
+		});
+	});
+
+	it("should report the first unreadable version folder when no other holds Studio", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { fileSystem } = seed({
+			"C:/Users/dev/AppData/Local/Roblox/Versions/version-3/other.dll": "x",
+			[versionExe("version-1")]: "binary",
+			[versionExe("version-2")]: "binary",
+		});
+		const cause = deniedError("stat 1");
+		denyStat(fileSystem, {
+			[versionExe("version-1")]: cause,
+			[versionExe("version-2")]: deniedError("stat 2"),
+		});
+		const caught = searchFailure({ environment: WIN_ENV, fileSystem, platform: "win32" });
+
+		expect(caught).not.toBeInstanceOf(StudioNotFoundError);
+		expect(caught).toMatchObject({
+			cause,
+			message:
+				"Cannot search for Roblox Studio in " +
+				"C:/Users/dev/AppData/Local/Roblox/Versions/version-1: " +
+				`EPERM: operation not permitted, stat 1. ${READ_ERROR_HINT}`,
+		});
+	});
+
+	it("should use a readable Studio and warn about each folder it skipped", ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem } = seed({
+			[versionExe("version-1")]: "binary",
+			[versionExe("version-2")]: "binary",
+			[versionExe("version-3")]: "binary",
+		});
+		denyStat(fileSystem, {
+			[versionExe("version-1")]: deniedError("stat 1"),
+			[versionExe("version-3")]: deniedError("stat 3"),
+		});
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+		expect(discoverStudioPath({ environment: WIN_ENV, fileSystem, platform: "win32" })).toBe(
+			versionExe("version-2"),
+		);
+		expect(stderr.mock.calls).toStrictEqual([
+			[
+				"Warning: Skipped C:/Users/dev/AppData/Local/Roblox/Versions/version-1 in the " +
+					"search for Roblox Studio: EPERM: operation not permitted, stat 1\n",
+			],
+			[
+				"Warning: Skipped C:/Users/dev/AppData/Local/Roblox/Versions/version-3 in the " +
+					"search for Roblox Studio: EPERM: operation not permitted, stat 3\n",
+			],
+		]);
+	});
+
+	it("should ignore a version folder that goes away during the search", ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem, volume } = seed({
+			[versionExe("version-1")]: "binary",
+			[versionExe("version-2")]: "binary",
+		});
+		const entries = fileSystem.readdirSync("C:/Users/dev/AppData/Local/Roblox/Versions", {
+			withFileTypes: true,
+		});
+		volume.rmSync("C:/Users/dev/AppData/Local/Roblox/Versions/version-1", { recursive: true });
+		vi.spyOn(fileSystem, "readdirSync").mockReturnValue(fromAny(entries));
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+		expect(discoverStudioPath({ environment: WIN_ENV, fileSystem, platform: "win32" })).toBe(
+			versionExe("version-2"),
+		);
+		expect(stderr).not.toHaveBeenCalled();
+	});
+
+	it("should report the file system error when the search fails on macOS", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [MACOS_EXE]: "binary" });
+		vi.spyOn(fileSystem, "statSync").mockThrow(deniedError("stat"));
 
 		expect(() => {
-			return discoverStudioPath({ environment: WIN_ENV, fileSystem, platform: "win32" });
-		}).toThrow(
-			new Error(
-				"Roblox Studio not found. Install Roblox Studio, or set studioPath " +
-					"(config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH).",
-			),
+			return discoverStudioPath({ environment: {}, fileSystem, platform: "darwin" });
+		}).toThrowWithMessage(
+			Error,
+			"Cannot search for Roblox Studio in /Applications/RobloxStudio.app/Contents/MacOS: " +
+				`EPERM: operation not permitted, stat. ${READ_ERROR_HINT}`,
 		);
 	});
 
@@ -152,7 +307,7 @@ describe(discoverStudioPath, () => {
 
 		expect(() => {
 			return discoverStudioPath({ environment: {}, fileSystem, platform: "win32" });
-		}).toThrow(/LOCALAPPDATA is not set/);
+		}).toThrowWithMessage(StudioNotFoundError, /LOCALAPPDATA is not set/);
 	});
 
 	it("should throw when LOCALAPPDATA is empty on Windows", ({ expect }) => {
@@ -166,7 +321,7 @@ describe(discoverStudioPath, () => {
 				fileSystem,
 				platform: "win32",
 			});
-		}).toThrow(/LOCALAPPDATA is not set/);
+		}).toThrowWithMessage(StudioNotFoundError, /LOCALAPPDATA is not set/);
 	});
 
 	it("should return the macOS app-bundle executable when present", ({ expect }) => {
@@ -208,7 +363,7 @@ describe(discoverStudioPath, () => {
 
 		expect(() => {
 			return discoverStudioPath({ environment: {}, fileSystem, platform: "darwin" });
-		}).toThrow(/Roblox Studio not found/);
+		}).toThrowWithMessage(StudioNotFoundError, /Roblox Studio not found/);
 	});
 
 	it.for([
@@ -287,11 +442,10 @@ describe(discoverStudioPath, () => {
 
 		expect(() => {
 			return discoverStudioPath({ environment: {}, fileSystem, platform: "linux" });
-		}).toThrow(
-			new Error(
-				'studio-cli backend has no Studio auto-discovery for platform "linux". ' +
-					"Set studioPath to point at your Roblox Studio executable.",
-			),
+		}).toThrowWithMessage(
+			StudioNotFoundError,
+			'studio-cli backend has no Studio auto-discovery for platform "linux". ' +
+				"Set studioPath to point at your Roblox Studio executable.",
 		);
 	});
 });

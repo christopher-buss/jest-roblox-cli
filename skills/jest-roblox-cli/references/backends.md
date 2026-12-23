@@ -15,7 +15,8 @@
 Studio counts as installed when `studioPath` (or `--studioPath`,
 `JEST_ROBLOX_STUDIO_PATH`) is set or discovery finds it. Discovery covers
 Windows and macOS only; on Linux or WSL, `auto` picks `open-cloud` unless a path
-is set.
+is set. If discovery cannot read the Studio folder and finds no other Studio,
+the run fails: set `studioPath`, or use `--backend open-cloud`.
 
 `JEST_ROBLOX_STUDIO_DISCOVERY=off` turns discovery off, so `auto` picks
 `open-cloud` unless a Studio path is set. Values other than `on`, `off` or empty

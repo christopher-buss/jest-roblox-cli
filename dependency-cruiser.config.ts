@@ -28,6 +28,7 @@ const E2E_PRIVATE_IMPORT_RETROFITS = [
 	"helpers/e2e/coverage-run.ts",
 ].map((file) => `^${RegExp.escape(path.posix.join(TEST_ROOT, file))}$`);
 const ERROR_CLASS_MODULES = [
+	"src/backends/studio/not-found-error.ts",
 	"src/config/errors.ts",
 	"src/jest-output/luau-script-error.ts",
 	"src/utils/infrastructure-failure.ts",

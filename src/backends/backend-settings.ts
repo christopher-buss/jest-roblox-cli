@@ -12,6 +12,7 @@ import {
 	discoverStudioPath,
 	isStudioDiscoveryOn,
 } from "./studio/discovery.ts";
+import { StudioNotFoundError } from "./studio/not-found-error.ts";
 
 const ENV_PREFIX = "JEST_";
 const STUDIO_CLI = "studio-cli" satisfies BackendKind;
@@ -89,7 +90,7 @@ interface StudioMcpBackendSettings {
 }
 
 export function isStudioDiscoverable(
-	discover: () => string = discoverStudioPath,
+	discover: (options: { readonly warn: () => void }) => string = discoverStudioPath,
 	isDiscoveryOn: () => boolean = isStudioDiscoveryOn,
 ): boolean {
 	if (!isDiscoveryOn()) {
@@ -97,10 +98,19 @@ export function isStudioDiscoverable(
 	}
 
 	try {
-		discover();
+		discover({
+			warn: () => {
+				// The run that starts Studio searches again and prints the
+				// warning.
+			},
+		});
 		return true;
-	} catch {
-		return false;
+	} catch (err) {
+		if (err instanceof StudioNotFoundError) {
+			return false;
+		}
+
+		throw err;
 	}
 }
 

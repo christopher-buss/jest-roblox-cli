@@ -8,7 +8,6 @@ import { describe, it, type TestContext, vi } from "vitest";
 import { lineClient } from "#test/helpers/unit/studio-host.ts";
 import type { StudioCliLaunchRequest, StudioCliProcess } from "../backends/studio/cli/cli-types.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import { runStudioSignInCommandAsync, type SignInCommandDependencies } from "./command.ts";
 
 const START = Date.UTC(2026, 11, 12, 10, 0);
@@ -60,16 +59,6 @@ function setup({
 	const kill = vi.fn<() => void>();
 	const [clientEnd, hostEnd] = duplexPair();
 	const host = lineClient(hostEnd);
-	const fileSystem = fromAny<FileSystem, unknown>({
-		...memory.fileSystem,
-		readdirSync: (directory: string) => {
-			if (directory !== "\\\\.\\pipe\\") {
-				return memory.fileSystem.readdirSync(directory);
-			}
-
-			return hasHost ? ["ci-studio"] : [];
-		},
-	});
 	let interrupt: (() => void) | undefined;
 	const stopWatching = vi.fn<() => void>();
 	const dependencies = {
@@ -83,8 +72,12 @@ function setup({
 			}),
 		}),
 		connect: async () => clientEnd,
-		environment: { JEST_ROBLOX_STUDIO_PATH: STUDIO, LOCALAPPDATA: APP_DATA },
-		fileSystem,
+		environment: {
+			JEST_ROBLOX_STUDIO_PATH: STUDIO,
+			LOCALAPPDATA: APP_DATA,
+			SESSIONNAME: hasHost ? undefined : "Console",
+		},
+		fileSystem: memory.fileSystem,
 		launch: (request) => {
 			launches.push(request);
 			return fromAny<StudioCliProcess, unknown>({ kill });

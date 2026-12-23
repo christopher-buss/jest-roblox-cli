@@ -40,7 +40,7 @@ async function resolveBackendAsync(request: SingleRequest): Promise<Backend> {
 }
 
 function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
-	return { ...createResolvedConfig(), ...overrides };
+	return { ...createResolvedConfig(), studioHost: "off", ...overrides };
 }
 
 function execWithoutRojo(...args: [string, Array<string>, object, RojoCallback]): void {

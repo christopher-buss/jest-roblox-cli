@@ -34,7 +34,7 @@ import type { FileSystem } from "../../../utils/file-system.ts";
 import type { ManagedPluginInstall } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import type { StudioCliLauncher, StudioCliProcess, StudioRunLauncher } from "./cli-types.ts";
-import { StudioCliBackend } from "./cli.ts";
+import { StudioCliBackend, type StudioCliOptions } from "./cli.ts";
 import type { StudioHostRun } from "./host-launcher.ts";
 
 interface FakeProcess extends StudioCliProcess {
@@ -264,17 +264,24 @@ function readPayload(bootstrap: string): string {
 	return /JSONDecode\(\[=*\[(.+?)\]=*\]\)/.exec(bootstrap)![1]!;
 }
 
+function localBackend(options: StudioCliOptions): StudioCliBackend {
+	return new StudioCliBackend({
+		acquireSignInGateAsync: immediateGateAsync,
+		studioHost: "off",
+		webSocketServerFactory,
+		...options,
+	});
+}
+
 function backendBuildingPlugin(
 	fileSystem: FileSystem,
 	options: { readonly launch: StudioCliLauncher; readonly pluginsDirectory?: string },
 ): StudioCliBackend {
 	const execFile = vi.fn<RojoExec>(writingRojoExec({ bytes: "rbxm-bytes", fileSystem }));
-	return new StudioCliBackend({
-		acquireSignInGateAsync: immediateGateAsync,
+	return localBackend({
 		childProcess: fromAny({ execFile }),
 		discover: () => "C:/Studio/RobloxStudioBeta.exe",
 		fileSystem,
-		webSocketServerFactory,
 		...options,
 	});
 }
@@ -284,18 +291,16 @@ function makeBackend({
 	fileSystem,
 	launch,
 }: {
-	readonly extra?: Partial<ConstructorParameters<typeof StudioCliBackend>[0]>;
+	readonly extra?: Partial<StudioCliOptions>;
 	readonly fileSystem: FileSystem;
 	readonly launch: StudioCliLauncher;
 }): StudioCliBackend {
-	return new StudioCliBackend({
-		acquireSignInGateAsync: immediateGateAsync,
+	return localBackend({
 		childProcess: fromAny({}),
 		discover: () => "C:/Studio/RobloxStudioBeta.exe",
 		fileSystem,
 		installPluginAsync: installed(),
 		launch,
-		webSocketServerFactory,
 		...extra,
 	});
 }
@@ -304,7 +309,7 @@ function startBootingRun({
 	extra = {},
 	onTestFinished,
 }: {
-	extra?: Partial<ConstructorParameters<typeof StudioCliBackend>[0]>;
+	extra?: Partial<StudioCliOptions>;
 	onTestFinished: TestContext["onTestFinished"];
 }) {
 	const { fileSystem } = createMemoryFileSystem();
@@ -1170,6 +1175,34 @@ describe(StudioCliBackend, () => {
 		expect(wasHeadedRequested).toBeFalse();
 	});
 
+	it.for([
+		["auto", ["powershell.exe"]],
+		["off", []],
+	] as const)(
+		"should check the Windows session as studioHost %s asks",
+		async ([studioHost, commands], { expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem } = createMemoryFileSystem();
+			const execFile = vi.fn<RojoExec>((...args) => {
+				args[3](null, "1\n", "");
+			});
+			const result = await makeBackend({
+				extra: {
+					childProcess: fromAny({ execFile }),
+					environment: {},
+					platform: "win32",
+					studioHost,
+				},
+				fileSystem,
+				launch: replyWith({ fileSystem }).launch,
+			}).runTestsAsync(singleJob);
+
+			expect(result.rawResults).toHaveLength(1);
+			expect(execFile.mock.calls.map(([file]) => file)).toStrictEqual(commands);
+		},
+	);
+
 	it("should pass the studioPath override to the discover seam", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -1178,15 +1211,13 @@ describe(StudioCliBackend, () => {
 		const discover = vi.fn<(override: string | undefined) => string>(
 			() => "C:/Studio/RobloxStudioBeta.exe",
 		);
-		const backend = new StudioCliBackend({
-			acquireSignInGateAsync: immediateGateAsync,
+		const backend = localBackend({
 			childProcess: fromAny({}),
 			discover,
 			fileSystem,
 			installPluginAsync: installed(),
 			launch: replyWith({ fileSystem }).launch,
 			studioPath: "C:/override/RobloxStudioBeta.exe",
-			webSocketServerFactory,
 		});
 
 		await backend.runTestsAsync(singleJob);
@@ -1385,14 +1416,12 @@ describe(StudioCliBackend, () => {
 			},
 			reply: {},
 		});
-		const backend = new StudioCliBackend({
-			acquireSignInGateAsync: immediateGateAsync,
+		const backend = localBackend({
 			childProcess: fromAny({}),
 			fileSystem,
 			installPluginAsync: installed(),
 			launch,
 			studioPath: "C:/seeded/RobloxStudioBeta.exe",
-			webSocketServerFactory,
 		});
 
 		await backend.runTestsAsync(singleJob);
@@ -1539,13 +1568,11 @@ describe(StudioCliBackend, () => {
 			},
 			reply: {},
 		});
-		const backend = new StudioCliBackend({
-			acquireSignInGateAsync: immediateGateAsync,
+		const backend = localBackend({
 			childProcess: fromAny({}),
 			fileSystem,
 			installPluginAsync: installed(),
 			launch,
-			webSocketServerFactory,
 		});
 
 		await backend.runTestsAsync(singleJob);
@@ -1945,17 +1972,15 @@ describe(StudioCliBackend, () => {
 			fileSystem,
 		}: {
 			readonly childProcess: ChildProcessRunner;
-			readonly extra?: Partial<ConstructorParameters<typeof StudioCliBackend>[0]>;
+			readonly extra?: Partial<StudioCliOptions>;
 			readonly fileSystem: FileSystem;
 		}): StudioCliBackend {
-			return new StudioCliBackend({
-				acquireSignInGateAsync: immediateGateAsync,
+			return localBackend({
 				childProcess,
 				discover: () => "C:/Studio/RobloxStudioBeta.exe",
 				fileSystem,
 				installPluginAsync: installed(),
 				platform: "linux",
-				webSocketServerFactory,
 				...extra,
 			});
 		}

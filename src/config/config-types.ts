@@ -381,8 +381,8 @@ export interface Config {
 	sourceMap?: boolean;
 	/**
 	 * Start the `"studio-cli"` Studio through `jest-roblox studio-host` when
-	 * the run is in Windows session 0 and the host's pipe exists. Default
-	 * `"auto"`.
+	 * the run is in Windows session 0. Such a run fails when no host listens.
+	 * Default `"auto"`.
 	 */
 	studioHost?: StudioHostMode;
 	/**

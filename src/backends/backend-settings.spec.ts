@@ -3,6 +3,7 @@ import { describe, it, vi } from "vitest";
 
 import type { BackendSettingsRequest } from "./backend-settings.ts";
 import { isStudioDiscoverable, resolveBackendSettings } from "./backend-settings.ts";
+import { StudioNotFoundError } from "./studio/not-found-error.ts";
 
 const STUDIO_EXECUTABLE = "Studio/RobloxStudioBeta.exe";
 
@@ -42,14 +43,39 @@ describe(isStudioDiscoverable, () => {
 		expect(isStudioDiscoverable(() => STUDIO_EXECUTABLE)).toBeTrue();
 	});
 
-	it("should not find Studio where discovery throws", ({ expect }) => {
+	it("should not find Studio where discovery finds none", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(
 			isStudioDiscoverable(() => {
-				throw new Error("Roblox Studio not found.");
+				throw new StudioNotFoundError("Roblox Studio not found.");
 			}),
 		).toBeFalse();
+	});
+
+	it("should report an error that stops discovery", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			return isStudioDiscoverable(() => {
+				throw new Error("EPERM: operation not permitted");
+			});
+		}).toThrowWithMessage(Error, "EPERM: operation not permitted");
+	});
+
+	it("should leave discovery warnings to the run that starts Studio", ({ expect }) => {
+		expect.assertions(2);
+
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const discover = vi.fn<NonNullable<Parameters<typeof isStudioDiscoverable>[0]>>(
+			({ warn }) => {
+				warn();
+				return STUDIO_EXECUTABLE;
+			},
+		);
+
+		expect(isStudioDiscoverable(discover)).toBeTrue();
+		expect(stderr).not.toHaveBeenCalled();
 	});
 
 	it("should not look for Studio while discovery is off", ({ expect }) => {

@@ -491,7 +491,7 @@ export type WorkspaceConfig = {
 	.rootDir string? -- Base directory for relative paths, relative to the config file.
 	.showLuau boolean? -- Include the translated Luau line in error output. Default `true`.
 	.sourceMap boolean? -- Map Luau stack traces back to TypeScript source. Default `true`.
-	.studioHost ("auto" | "off")? -- Start the `"studio-cli"` Studio through `jest-roblox studio-host` when the run is in Windows session 0 and the host's pipe exists. Default `"auto"`.
+	.studioHost ("auto" | "off")? -- Start the `"studio-cli"` Studio through `jest-roblox studio-host` when the run is in Windows session 0. Such a run fails when no host listens. Default `"auto"`.
 	.studioPath string? -- Roblox Studio executable for the `"studio-cli"` and `"studio-mcp"` backends.
 	.test GlobalTestConfig? -- The Jest options block.
 	.timeout number? -- Deadline in ms Roblox is given to run the script. Default `300000`.

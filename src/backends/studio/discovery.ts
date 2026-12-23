@@ -4,15 +4,24 @@ import * as path from "node:path";
 import process from "node:process";
 
 import { absolutePathSchema } from "../../config/option-schemas.ts";
-import type { Dirent, FileSystem } from "../../utils/file-system.ts";
+import { errorMessage } from "../../utils/error-message.ts";
+import { isFileNotFound } from "../../utils/file-not-found.ts";
+import type { FileSystem } from "../../utils/file-system.ts";
 import { nodeFileSystem } from "../../utils/file-system.ts";
 import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
+import { StudioNotFoundError } from "./not-found-error.ts";
 
 export interface StudioDiscoveryOptions {
 	environment?: NodeJS.ProcessEnv | undefined;
 	fileSystem?: FileSystem;
 	override?: string | undefined;
 	platform?: NodeJS.Platform | undefined;
+	warn?: (message: string) => void;
+}
+
+interface StudioExecutable {
+	readonly mtimeMs: number;
+	readonly path: string;
 }
 
 const STUDIO_PATH_ENV = "JEST_ROBLOX_STUDIO_PATH";
@@ -26,9 +35,8 @@ const MACOS_STUDIO_EXECUTABLES = [
 	"/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudioBeta",
 ];
 
-const NOT_FOUND_HINT =
-	"Install Roblox Studio, or set studioPath (config key, --studioPath, or " +
-	"JEST_ROBLOX_STUDIO_PATH).";
+const STUDIO_PATH_SOURCES = "studioPath (config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH)";
+const NOT_FOUND_HINT = `Install Roblox Studio, or set ${STUDIO_PATH_SOURCES}.`;
 
 export interface UserDirectoryOptions {
 	environment?: NodeJS.ProcessEnv | undefined;
@@ -81,6 +89,7 @@ export function discoverStudioPath({
 	fileSystem = nodeFileSystem,
 	override,
 	platform = process.platform,
+	warn = writeWarning,
 }: StudioDiscoveryOptions = {}): string {
 	if (override !== undefined) {
 		const stat = fileSystem.statSync(override, { throwIfNoEntry: false });
@@ -98,19 +107,19 @@ export function discoverStudioPath({
 	if (!isStudioDiscoveryOn(environment)) {
 		throw new Error(
 			`Roblox Studio discovery is off (${DISCOVERY_ENV}=off). Unset ${DISCOVERY_ENV}, ` +
-				"or set studioPath (config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH).",
+				`or set ${STUDIO_PATH_SOURCES}.`,
 		);
 	}
 
 	if (platform === "win32") {
-		return discoverWindows(fileSystem, environment);
+		return discoverWindows({ environment, fileSystem, warn });
 	}
 
 	if (platform === "darwin") {
-		return discoverMacOs(fileSystem);
+		return discoverMacOs({ fileSystem, warn });
 	}
 
-	throw new Error(
+	throw new StudioNotFoundError(
 		`studio-cli backend has no Studio auto-discovery for platform "${platform}". ` +
 			"Set studioPath to point at your Roblox Studio executable.",
 	);
@@ -164,70 +173,114 @@ function absoluteFromEnvironment(environment: NodeJS.ProcessEnv, name: string): 
 	return result;
 }
 
-function notFound(): Error {
-	return new Error(`Roblox Studio not found. ${NOT_FOUND_HINT}`);
+function writeWarning(message: string): void {
+	process.stderr.write(`${message}\n`);
 }
 
-function findNewestStudioExecutable({
-	entries,
-	fileSystem,
-	versionsDirectory,
-}: {
-	readonly entries: Array<Dirent>;
-	readonly fileSystem: FileSystem;
-	readonly versionsDirectory: string;
-}): string | undefined {
-	let newest: undefined | { mtimeMs: number; path: string };
-	for (const entry of entries) {
-		if (!entry.isDirectory()) {
-			continue;
-		}
+function searchError(directory: string, cause: unknown): Error {
+	return new Error(
+		`Cannot search for Roblox Studio in ${directory}: ${errorMessage(cause)}. ` +
+			`Set ${STUDIO_PATH_SOURCES}, or run the tests with --backend open-cloud.`,
+		{ cause },
+	);
+}
 
-		const executable = path.join(versionsDirectory, entry.name, WINDOWS_STUDIO_EXECUTABLE);
-		const stat = fileSystem.statSync(executable, { throwIfNoEntry: false });
-		if (stat === undefined) {
-			continue;
-		}
-
-		if (newest === undefined || stat.mtimeMs > newest.mtimeMs) {
-			newest = { mtimeMs: stat.mtimeMs, path: normalizeWindowsPath(executable) };
+function findExecutables(
+	candidates: ReadonlyArray<string>,
+	{ fileSystem, warn }: Required<Pick<StudioDiscoveryOptions, "fileSystem" | "warn">>,
+): Array<StudioExecutable> {
+	const failures: Array<{ readonly cause: unknown; readonly directory: string }> = [];
+	const found: Array<StudioExecutable> = [];
+	for (const candidate of candidates) {
+		try {
+			const stat = fileSystem.statSync(candidate, { throwIfNoEntry: false });
+			if (stat !== undefined) {
+				found.push({ mtimeMs: stat.mtimeMs, path: candidate });
+			}
+		} catch (err) {
+			failures.push({ cause: err, directory: path.dirname(candidate) });
 		}
 	}
 
-	return newest?.path;
+	const [firstFailure] = failures;
+	if (firstFailure !== undefined && found.length === 0) {
+		throw searchError(firstFailure.directory, firstFailure.cause);
+	}
+
+	for (const { cause, directory } of failures) {
+		warn(
+			`Warning: Skipped ${directory} in the search for Roblox Studio: ${errorMessage(cause)}`,
+		);
+	}
+
+	return found;
 }
 
-function discoverWindows(fileSystem: FileSystem, environment: NodeJS.ProcessEnv): string {
+function listVersionExecutables(fileSystem: FileSystem, versionsDirectory: string): Array<string> {
+	try {
+		return fileSystem
+			.readdirSync(versionsDirectory, { withFileTypes: true })
+			.filter((entry) => entry.isDirectory())
+			.map((entry) => {
+				return path.posix.join(versionsDirectory, entry.name, WINDOWS_STUDIO_EXECUTABLE);
+			});
+	} catch (err) {
+		if (isFileNotFound(err)) {
+			throw new StudioNotFoundError(
+				`Roblox Studio not found: ${versionsDirectory} does not exist. ${NOT_FOUND_HINT}`,
+				{ cause: err },
+			);
+		}
+
+		throw searchError(versionsDirectory, err);
+	}
+}
+
+function discoverWindows({
+	environment,
+	fileSystem,
+	warn,
+}: Required<Pick<StudioDiscoveryOptions, "fileSystem" | "warn">> & {
+	environment: NodeJS.ProcessEnv;
+}): string {
 	const localAppData = environment["LOCALAPPDATA"];
 	if (localAppData === undefined || localAppData === "") {
-		throw new Error(`Cannot locate Roblox Studio: LOCALAPPDATA is not set. ${NOT_FOUND_HINT}`);
+		throw new StudioNotFoundError(
+			`Cannot locate Roblox Studio: LOCALAPPDATA is not set. ${NOT_FOUND_HINT}`,
+		);
 	}
 
-	const versionsDirectory = path.join(localAppData, "Roblox", "Versions");
-	let entries: Array<Dirent>;
-	try {
-		entries = fileSystem.readdirSync(versionsDirectory, { withFileTypes: true });
-	} catch {
-		throw notFound();
+	const versionsDirectory = normalizeWindowsPath(path.join(localAppData, "Roblox", "Versions"));
+	const executables = findExecutables(listVersionExecutables(fileSystem, versionsDirectory), {
+		fileSystem,
+		warn,
+	});
+	let newest: StudioExecutable | undefined;
+	for (const executable of executables) {
+		if (newest === undefined || executable.mtimeMs > newest.mtimeMs) {
+			newest = executable;
+		}
 	}
 
-	const newest = findNewestStudioExecutable({ entries, fileSystem, versionsDirectory });
 	if (newest === undefined) {
-		throw notFound();
+		throw new StudioNotFoundError(
+			`Roblox Studio not found: no version folder in ${versionsDirectory} holds ` +
+				`${WINDOWS_STUDIO_EXECUTABLE}. ${NOT_FOUND_HINT}`,
+		);
 	}
 
-	return newest;
+	return newest.path;
 }
 
-function discoverMacOs(fileSystem: FileSystem): string {
-	const executable = MACOS_STUDIO_EXECUTABLES.find((candidate) => {
-		return fileSystem.existsSync(candidate);
-	});
+function discoverMacOs(
+	options: Required<Pick<StudioDiscoveryOptions, "fileSystem" | "warn">>,
+): string {
+	const [executable] = findExecutables(MACOS_STUDIO_EXECUTABLES, options);
 	if (executable === undefined) {
-		throw notFound();
+		throw new StudioNotFoundError(`Roblox Studio not found. ${NOT_FOUND_HINT}`);
 	}
 
-	return executable;
+	return executable.path;
 }
 
 function defaultUserDirectories({

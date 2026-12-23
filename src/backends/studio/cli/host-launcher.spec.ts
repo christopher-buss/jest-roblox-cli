@@ -8,7 +8,6 @@ import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import { lineClient } from "#test/helpers/unit/studio-host.ts";
 import type { ChildProcessRunner } from "../../../utils/child-process.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
 import type { StudioCliLaunchRequest, StudioCliProcess } from "./cli-types.ts";
 import { type StudioHostConnectOptions, studioHostConnector } from "./host-launcher.ts";
 
@@ -22,6 +21,10 @@ const CLIENT_PLACE = "C:/repo/game.rbxl";
 const CLIENT_SCRIPT = "C:/repo/bootstrap.server.luau";
 const REPLY_TIMEOUT_MS = 60_000;
 const CLOSE_TIMEOUT_MS = 15_000;
+
+const HOST_OFF_HINT =
+	"To run without the host, pass --studioHost off to a test run, or set " +
+	"JEST_ROBLOX_STUDIO_HOST=off for studio-sign-in.";
 
 type SessionQuery = (
 	...args: [
@@ -45,8 +48,8 @@ function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
 	});
 }
 
-function connectError(code: string): NodeJS.ErrnoException {
-	return Object.assign(new Error(`connect ${code}`), { code });
+function codedError(code: string): NodeJS.ErrnoException {
+	return Object.assign(new Error(code), { code });
 }
 
 async function settleAsync(): Promise<void> {
@@ -71,15 +74,11 @@ function hostSide(socket: Duplex) {
 function setup({
 	connectFailure,
 	environment = {},
-	hasPipe = true,
-	pipesReadable = true,
 	sessionError = null,
 	sessionId = "0\n",
 	...overrides
 }: Partial<ConnectorOptions> & {
 	connectFailure?: NodeJS.ErrnoException;
-	hasPipe?: boolean;
-	pipesReadable?: boolean;
 	sessionError?: Error | null;
 	sessionId?: string;
 } = {}) {
@@ -87,16 +86,6 @@ function setup({
 		[CLIENT_PLACE]: "place-bytes",
 		[CLIENT_SCRIPT]: "print('run')",
 		[TOKEN_FILE]: `${TOKEN}\n`,
-	});
-	const fileSystem = fromAny<FileSystem, unknown>({
-		...memory.fileSystem,
-		readdirSync: () => {
-			if (!pipesReadable) {
-				throw new Error("EPERM");
-			}
-
-			return hasPipe ? ["other-pipe", "ci-studio"] : ["other-pipe"];
-		},
 	});
 	const execFile = vi.fn<SessionQuery>((...args) => {
 		args[3](sessionError, sessionId);
@@ -114,7 +103,7 @@ function setup({
 			JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE: TOKEN_FILE,
 			...environment,
 		},
-		fileSystem,
+		fileSystem: memory.fileSystem,
 		mode: undefined,
 		platform: "win32" as NodeJS.Platform,
 		replyTimeoutMs: REPLY_TIMEOUT_MS,
@@ -159,10 +148,7 @@ describe(studioHostConnector, () => {
 		["the option is off", { mode: "off" }],
 		["the environment turns it off", { environment: { JEST_ROBLOX_STUDIO_HOST: "off" } }],
 		["the platform is not Windows", { platform: "linux" }],
-		["no host pipe exists", { hasPipe: false }],
-		["the pipe list cannot be read", { pipesReadable: false }],
 		["the run is in a desktop session", { sessionId: "1\n" }],
-		["the session query fails", { sessionError: new Error("timed out") }],
 	] as const)("should not use the host when %s", async ([, overrides], { expect }) => {
 		expect.assertions(2);
 
@@ -172,14 +158,68 @@ describe(studioHostConnector, () => {
 		expect(connect).not.toHaveBeenCalled();
 	});
 
-	it("should not ask for the session when no host pipe exists", async ({ expect }) => {
-		expect.assertions(1);
+	it.for([
+		["the desktop session has a name", { environment: { SESSIONNAME: "Console" } }],
+		["the option is off", { mode: "off" }],
+	] as const)("should not query the session when %s", async ([, overrides], { expect }) => {
+		expect.assertions(2);
 
-		const { execFile, options } = setup({ hasPipe: false });
-		await connectStudioHostAsync(options);
+		const { execFile, options } = setup(overrides);
 
+		await expect(connectStudioHostAsync(options)).resolves.toBeUndefined();
 		expect(execFile).not.toHaveBeenCalled();
 	});
+
+	it("should query the session when its name is empty", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { connect, options } = setup({ environment: { SESSIONNAME: "" } });
+		await connectStudioHostAsync(options);
+
+		expect(connect).toHaveBeenCalledExactlyOnceWith(PIPE);
+	});
+
+	it.for([
+		["cannot start", new Error("spawn powershell.exe EPERM"), "spawn powershell.exe EPERM"],
+		[
+			"exits with an error",
+			new Error("Command failed: powershell.exe -NoProfile\n"),
+			"Command failed: powershell.exe -NoProfile",
+		],
+		[
+			"does not finish in time",
+			Object.assign(new Error("Command failed: powershell.exe\n"), { killed: true }),
+			"PowerShell did not finish in 30 seconds",
+		],
+	] as const)(
+		"should fail the run when the session query %s",
+		async ([, cause, reason], { expect }) => {
+			expect.assertions(2);
+
+			const { connect, options } = setup({ sessionError: cause });
+
+			await expect(connectStudioHostAsync(options)).rejects.toMatchObject({
+				cause,
+				message: `Cannot read the Windows session id to select studio-host: ${reason}. ${HOST_OFF_HINT}`,
+			});
+			expect(connect).not.toHaveBeenCalled();
+		},
+	);
+
+	it.for(["", "0 0", "-1", "zero"])(
+		"should fail the run when the session query prints %j",
+		async (sessionId, { expect }) => {
+			expect.assertions(2);
+
+			const { connect, options } = setup({ sessionId: `${sessionId}\n` });
+
+			await expect(connectStudioHostAsync(options)).rejects.toThrow(
+				"Cannot read the Windows session id to select studio-host: PowerShell printed " +
+					`"${sessionId}", not a whole number. ${HOST_OFF_HINT}`,
+			);
+			expect(connect).not.toHaveBeenCalled();
+		},
+	);
 
 	it("should ask PowerShell for the session id", async ({ expect }) => {
 		expect.assertions(1);
@@ -212,24 +252,30 @@ describe(studioHostConnector, () => {
 		expect(connect).toHaveBeenCalledExactlyOnceWith(PIPE);
 	});
 
-	it("should run without the host when the pipe goes before it connects", async ({ expect }) => {
+	it("should fail the run in session 0 when no host listens", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { connect, options } = setup({ connectFailure: connectError("ENOENT") });
+		const cause = codedError("ENOENT");
+		const { connect, options } = setup({ connectFailure: cause });
 
-		await expect(connectStudioHostAsync(options)).resolves.toBeUndefined();
+		await expect(connectStudioHostAsync(options)).rejects.toMatchObject({
+			cause,
+			message:
+				`jest-roblox runs in Windows session 0, where Studio cannot start, and no studio-host listens on ${PIPE}. ` +
+				`Start \`jest-roblox studio-host\` in the desktop user's session. ${HOST_OFF_HINT}`,
+		});
 		expect(connect).toHaveBeenCalledExactlyOnceWith(PIPE);
 	});
 
 	it("should fail the run when the host pipe refuses the connection", async ({ expect }) => {
 		expect.assertions(2);
 
-		const failure = connectError("EBUSY");
+		const failure = codedError("EBUSY");
 		const { options } = setup({ connectFailure: failure });
 		const connecting = connectStudioHostAsync(options);
 
 		await expect(connecting).rejects.toThrow(
-			`studio-host pipe ${PIPE} refused the connection: connect EBUSY`,
+			`studio-host pipe ${PIPE} refused the connection: EBUSY`,
 		);
 		await expect(connecting).rejects.toHaveProperty("cause", failure);
 	});
@@ -318,7 +364,10 @@ describe(studioHostConnector, () => {
 		});
 		const connecting = connectStudioHostAsync(options);
 
-		await expect(connecting).rejects.toThrow("C:/data\\jest-roblox\\studio-host.token");
+		await expect(connecting).rejects.toThrow(
+			"studio-host is running, but this run cannot read its token file " +
+				`C:/data\\jest-roblox\\studio-host.token. Let the CI account read it. ${HOST_OFF_HINT}`,
+		);
 		await expect(connecting).rejects.toHaveProperty("cause.code", "ENOENT");
 		expect(clientEnd.destroyed).toBeTrue();
 	});
