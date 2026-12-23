@@ -1,10 +1,10 @@
 import path from "node:path";
 
-import { createDependencyCruiserConfig } from "../../dependency-cruiser.shared.ts";
+import { createConfig } from "../../dependency-cruiser.shared.ts";
 
 const SOURCE = "packages/luau-ast/src";
 
-export default createDependencyCruiserConfig({
+export default createConfig({
 	fileSystemSeam: "packages/luau-ast/src/lute-spawner.ts",
 	projectRoot: "packages/luau-ast",
 	rules: [

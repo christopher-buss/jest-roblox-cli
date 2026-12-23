@@ -1,10 +1,10 @@
 import path from "node:path";
 
-import { createDependencyCruiserConfig } from "../../dependency-cruiser.shared.ts";
+import { createConfig } from "../../dependency-cruiser.shared.ts";
 
 const SOURCE = "packages/rojo-utils/src";
 
-export default createDependencyCruiserConfig({
+export default createConfig({
 	fileSystemSeam: `${SOURCE}/file-system.ts`,
 	projectRoot: "packages/rojo-utils",
 	rules: [

@@ -1,7 +1,7 @@
 import type { IForbiddenRuleType } from "dependency-cruiser";
 import path from "node:path";
 
-import { createDependencyCruiserConfig } from "./dependency-cruiser.shared.ts";
+import { createConfig } from "./dependency-cruiser.shared.ts";
 
 const PROJECT_ROOT = "";
 const SOURCE_ROOT = path.posix.join(PROJECT_ROOT, "src");
@@ -199,7 +199,7 @@ const ARCHITECTURE_RULES = [
 	),
 ] satisfies ReadonlyArray<IForbiddenRuleType>;
 
-export default createDependencyCruiserConfig({
+export default createConfig({
 	allowedImports: {
 		"integration-imports-only-package-interface": {
 			comment:

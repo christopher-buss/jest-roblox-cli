@@ -1,11 +1,11 @@
 import path from "node:path";
 
-import { createDependencyCruiserConfig } from "../../dependency-cruiser.shared.ts";
+import { createConfig } from "../../dependency-cruiser.shared.ts";
 
 const ROOT = "packages/vitest-utils";
 const SOURCE = `${ROOT}/src`;
 
-export default createDependencyCruiserConfig({
+export default createConfig({
 	fileSystemSeam: [`${SOURCE}/memory-file-system.ts`],
 	projectRoot: ROOT,
 	rules: [

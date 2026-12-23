@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { createDependencyCruiserConfig } from "../../dependency-cruiser.shared.ts";
+import { createConfig } from "../../dependency-cruiser.shared.ts";
 
 const ROOT = "packages/roblox-runner";
 const SOURCE = `${ROOT}/src`;
@@ -8,7 +8,7 @@ const ADAPTERS = `^${SOURCE}/(?:capacity-submit-client|client-options|cloud-uplo
 const CORE = `^${SOURCE}/(?:credentials|execution-timeout|infrastructure-evidence|place-identity-guard|poll-diagnosis|runner-types|submit-budget|submit-diagnosis|task-envelope|task-quota-error|task-stall-error|task-submit-error)[.]ts$`;
 const ORCHESTRATION = `^${SOURCE}/(?:index|memory-store-janitor|ocale-runner|task-pool|task-submission)[.]ts$`;
 
-export default createDependencyCruiserConfig({
+export default createConfig({
 	fileSystemSeam: `${SOURCE}/file-system.ts`,
 	projectRoot: ROOT,
 	rules: [

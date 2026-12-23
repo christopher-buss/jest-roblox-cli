@@ -29,7 +29,7 @@ export interface CruiserProjectOptions {
 	/** Project directory, relative to the workspace root. */
 	projectRoot: string;
 	/** Project-specific rules added after the shared rules. */
-	rules: ReadonlyArray<IForbiddenRuleType>;
+	rules?: ReadonlyArray<IForbiddenRuleType>;
 	/** Directories that hold production source. */
 	sourceRoots: ReadonlyArray<string>;
 	/** Directory that holds the test tiers. */
@@ -361,16 +361,16 @@ function assertTypeScriptResolves(): void {
  * Builds a project's dependency-cruiser config from the shared rules.
  *
  * @param options - The project's layout, exemptions and extra rules.
- * @returns The config to export from `.dependency-cruiser.ts`.
+ * @returns The config to export from `dependency-cruiser.config.ts`.
  */
-export function createDependencyCruiserConfig({
+export function createConfig({
 	allowedImports = {},
 	ambientModules = [],
 	disabledRules = [],
 	exclude = [],
 	fileSystemSeam,
 	projectRoot,
-	rules,
+	rules = [],
 	sourceRoots,
 	testRoot,
 	tsConfig,
