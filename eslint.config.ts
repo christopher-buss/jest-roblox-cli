@@ -54,6 +54,9 @@ export default isentinel(
 		test: {
 			vitest: {
 				extended: true,
+				overrides: {
+					"flawless/no-shared-test-state": "error",
+				},
 				typecheck: true,
 			},
 		},

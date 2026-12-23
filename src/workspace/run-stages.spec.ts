@@ -238,6 +238,7 @@ function buildManifestAt(
 	return fromAny(JSON.parse(fileSystem.readFileSync(buildManifestPath(manifestPath), "utf-8")));
 }
 
+// eslint-disable-next-line flawless/no-shared-test-state -- each test keys its own entry by its own memory file system
 const stagedConfigs = new WeakMap<FileSystem, Readonly<Record<string, PreResolutionConfig>>>();
 
 type StagedRunOptions = Partial<RunWorkspaceOptions> & { backend?: Backend } & {

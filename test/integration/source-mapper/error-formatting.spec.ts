@@ -15,8 +15,8 @@ const FIXTURE_DIR = path.resolve(__dirname, "../../fixtures");
 
 const DATA_MODEL_PATH = "ReplicatedStorage.player.spec";
 
-let rootDirectory = "";
-let outDirectory = "";
+const ROOT_DIRECTORY = posixPath(path.join(FIXTURE_DIR, "src"));
+const OUT_DIRECTORY = posixPath(path.join(FIXTURE_DIR, "out"));
 
 async function createFixtureSourceMapperAsync(): Promise<SourceMapper> {
 	const { fileSystem } = loadFixtures(FIXTURE_DIR);
@@ -24,8 +24,6 @@ async function createFixtureSourceMapperAsync(): Promise<SourceMapper> {
 		path.join(FIXTURE_DIR, "tsconfig.json"),
 		JSON.stringify({ compilerOptions: { outDir: "out", rootDir: "src" } }),
 	);
-	rootDirectory = posixPath(path.join(FIXTURE_DIR, "src"));
-	outDirectory = posixPath(path.join(FIXTURE_DIR, "out"));
 	return buildProjectSourceMapperAsync({
 		fileSystem,
 		rootDirectory: FIXTURE_DIR,
@@ -35,8 +33,8 @@ async function createFixtureSourceMapperAsync(): Promise<SourceMapper> {
 
 function normalizePaths(output: string): string {
 	return output
-		.replaceAll(rootDirectory, "<ROOT_DIRECTORY>")
-		.replaceAll(outDirectory, "<OUT_DIRECTORY>");
+		.replaceAll(ROOT_DIRECTORY, "<ROOT_DIRECTORY>")
+		.replaceAll(OUT_DIRECTORY, "<OUT_DIRECTORY>");
 }
 
 function stack(luauLine: number): string {
