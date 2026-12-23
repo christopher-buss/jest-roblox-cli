@@ -1,7 +1,8 @@
 import type { RawErrorsMap, TypeTestDiagnostic } from "./typecheck-types.ts";
 
+const CONFIG_FILE = /\.jsonc?$/;
 const LINE_SPLIT = /\r?\n/;
-const TSC_ERROR_DETAIL = /^: error TS(?<code>\d+): (?<message>[\s\S]*)$/;
+const TSC_ERROR_DETAIL = /^error TS(?<code>\d+): (?<message>[\s\S]*)$/;
 
 interface TscPosition {
 	column: number;
@@ -13,7 +14,7 @@ interface TscErrorDetail {
 	message: string;
 }
 
-export function parseTscOutput(stdout: string): RawErrorsMap {
+export function parseTscOutput(stdout: string, tsconfig: string): RawErrorsMap {
 	const map: RawErrorsMap = new Map();
 	let previousError: TypeTestDiagnostic | undefined;
 
@@ -30,7 +31,7 @@ export function parseTscOutput(stdout: string): RawErrorsMap {
 			continue;
 		}
 
-		const info = parseTscErrorLine(line);
+		const info = parseProjectError(line, tsconfig) ?? parseTscErrorLine(line);
 		previousError = info;
 		if (info === undefined) {
 			continue;
@@ -47,6 +48,24 @@ export function parseTscOutput(stdout: string): RawErrorsMap {
 	return map;
 }
 
+function parseTscErrorDetail(text: string): TscErrorDetail | undefined {
+	const groups = TSC_ERROR_DETAIL.exec(text)?.groups;
+	if (groups === undefined) {
+		return undefined;
+	}
+
+	return { code: `TS${String(groups["code"])}`, message: String(groups["message"]).trim() };
+}
+
+function parseProjectError(line: string, tsconfig: string): TypeTestDiagnostic | undefined {
+	const detail = parseTscErrorDetail(line);
+	if (detail === undefined) {
+		return undefined;
+	}
+
+	return { ...detail, column: 0, filePath: tsconfig, line: 0, stopsCheck: true };
+}
+
 function parsePosition(rest: string, closeParenIndex: number): TscPosition | undefined {
 	const position = rest.slice(1, closeParenIndex);
 	const [lineString, columnString] = position.split(",", 2);
@@ -55,15 +74,6 @@ function parsePosition(rest: string, closeParenIndex: number): TscPosition | und
 	}
 
 	return { column: Number(columnString), line: Number(lineString) };
-}
-
-function parseTscErrorDetail(afterParen: string): TscErrorDetail | undefined {
-	const groups = TSC_ERROR_DETAIL.exec(afterParen)?.groups;
-	if (groups === undefined) {
-		return undefined;
-	}
-
-	return { code: `TS${String(groups["code"])}`, message: String(groups["message"]).trim() };
 }
 
 function parseTscErrorLine(line: string): TypeTestDiagnostic | undefined {
@@ -76,7 +86,7 @@ function parseTscErrorLine(line: string): TypeTestDiagnostic | undefined {
 		return undefined;
 	}
 
-	const detail = parseTscErrorDetail(rest.slice(closeParenIndex + 1));
+	const detail = parseTscErrorDetail(rest.slice(closeParenIndex + "): ".length));
 	if (detail === undefined) {
 		return undefined;
 	}
@@ -87,5 +97,6 @@ function parseTscErrorLine(line: string): TypeTestDiagnostic | undefined {
 		filePath,
 		line: position.line,
 		message: detail.message,
+		...(CONFIG_FILE.test(filePath) ? { stopsCheck: true } : {}),
 	};
 }

@@ -26,6 +26,20 @@ const LUAU_SOURCE = [
 
 const TSC_7_MANIFEST = JSON.stringify({ bin: { tsc: "./bin/tsc" }, version: "7.0.2" });
 
+const LISTED_FILES = [
+	path.resolve("src/test.spec.ts"),
+	path.resolve("src/a.spec-d.ts"),
+	path.resolve("src/a.test-d.ts"),
+	path.resolve("/project/src/test.spec.ts"),
+	path.resolve("/project/src/a.spec-d.ts"),
+	path.resolve("/project/src/a.spec.ts"),
+	path.resolve("/project/src/b.spec-d.ts"),
+].join("\n");
+
+function isListingProgram(commandArguments: Array<string>): boolean {
+	return commandArguments.includes("--listFiles");
+}
+
 function warmRunner(output: string): ChildProcessRunner {
 	const child: childProcess.ChildProcess = fromAny({ kill: () => {}, once: () => child });
 	const error = output === "" ? null : Object.assign(new Error("exit 1"), { code: 1 });
@@ -38,7 +52,12 @@ function warmRunner(output: string): ChildProcessRunner {
 				(error: Error | null, stdout: string, stderr: string) => void,
 			]
 		) => {
-			args[3](error, output, "");
+			if (isListingProgram(args[1])) {
+				args[3](null, LISTED_FILES, "");
+			} else {
+				args[3](error, output, "");
+			}
+
 			return child;
 		},
 	});
@@ -101,6 +120,7 @@ describe(runTypecheckAsync, () => {
 			},
 		);
 		const child: childProcess.ChildProcess = fromAny({ kill, once });
+		const listingChild: childProcess.ChildProcess = fromAny({ once: () => listingChild });
 		const execFileStub: typeof childProcess.execFile = fromAny(
 			(
 				...[, commandArguments, options, callback]: [
@@ -110,6 +130,11 @@ describe(runTypecheckAsync, () => {
 					TsgoCallback,
 				]
 			) => {
+				if (isListingProgram(commandArguments)) {
+					callback(null, LISTED_FILES, "");
+					return listingChild;
+				}
+
 				invocations.push({ arguments: commandArguments, options });
 				respond(callback);
 				return child;
@@ -227,6 +252,7 @@ describe(runTypecheckAsync, () => {
 		expect(invocations[0]!.options).toStrictEqual({
 			cwd: "/project",
 			encoding: "utf-8",
+			maxBuffer: Infinity,
 			timeout: 300_000,
 			windowsHide: true,
 		});
@@ -768,25 +794,59 @@ describe(runTypecheckAsync, () => {
 		expect(result.numFailedTests).toBePositive();
 	});
 
-	it("should treat a non-zero exit with empty output as success", async ({ expect }) => {
-		expect.assertions(1);
-
+	async function typecheckFailedExitAsync(
+		{ stderr, stdout }: { stderr: string; stdout: string },
+		overrides: TypecheckOverrides = {},
+	): ReturnType<typeof runTypecheckAsync> {
 		const { childProcess } = stubTsgo((callback) => {
-			callback(typeErrorExit(), "", "");
+			callback(typeErrorExit(), stdout, stderr);
 		});
-		const fileSystem = readingFiles(
-			JSON.stringify({ compilerOptions: {} }),
-			'it("should pass", () => {});',
-		);
 
-		const result = await runTypecheckAsync({
+		return runTypecheckAsync({
 			childProcess,
 			files: ["src/test.spec.ts"],
-			fileSystem,
+			fileSystem: readingFiles("{}", 'it("should pass", () => {});'),
 			rootDir: "/project",
+			...overrides,
 		});
+	}
 
-		expect(result.success).toBeTrue();
+	it.for([
+		["", "", ""],
+		["", "panic: out of memory\n", "\npanic: out of memory"],
+		["Starting\n", "", "\nStarting"],
+		["Starting\n", "panic: out of memory\n", "\nStarting\npanic: out of memory"],
+		["error TS: no code", "", "\nerror TS: no code"],
+		["panic: while reporting error TS2322: x", "", "\npanic: while reporting error TS2322: x"],
+		["src/a.ts: error TS1000: no position", "", "\nsrc/a.ts: error TS1000: no position"],
+	] as const)(
+		"should reject a failed exit with no diagnostic for stdout %j and stderr %j",
+		async ([stdout, stderr, shown], { expect }) => {
+			expect.assertions(1);
+
+			await expect(typecheckFailedExitAsync({ stderr, stdout })).rejects.toThrow(
+				new Error(
+					`The TypeScript checker exited with code 2 and no diagnostic for tsconfig.json.${shown}`,
+				),
+			);
+		},
+	);
+
+	it("should name the custom tsconfig when a failed exit has no diagnostic", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		await expect(
+			typecheckFailedExitAsync(
+				{ stderr: "", stdout: "" },
+				{ ignoreSourceErrors: true, tsconfig: "tsconfig.test.json" },
+			),
+		).rejects.toThrow(
+			new Error(
+				"The TypeScript checker exited with code 2 and no diagnostic for tsconfig.test.json.",
+			),
+		);
 	});
 
 	it("should surface tsgo errors in non-test source files by default", async ({ expect }) => {
@@ -808,6 +868,66 @@ describe(runTypecheckAsync, () => {
 		const result = await typecheckWithSourceErrorAsync({ ignoreSourceErrors: true });
 
 		expect(result.success).toBeTrue();
+	});
+
+	async function typecheckWithConfigErrorsAsync(
+		overrides: TypecheckOverrides,
+	): Promise<Array<[string, Array<string>]>> {
+		const { childProcess } = stubTsgo((callback) => {
+			callback(
+				typeErrorExit(),
+				[
+					"error TS18003: No inputs were found.",
+					"  Check 'include'.",
+					"base/shared.json(1,60): error TS5108: Option has been removed.",
+					"src/source.ts(1,7): error TS2322: Bad source.",
+					"src/globals.d.ts(1,7): error TS2304: Bad declaration.",
+				].join("\n"),
+				"",
+			);
+		});
+		const { testResults } = await runTypecheckAsync({
+			childProcess,
+			files: ["/project/src/a.spec-d.ts"],
+			fileSystem: readingFiles("{}", 'it("passes", () => {});'),
+			rootDir: "/project",
+			...overrides,
+		});
+		return testResults
+			.filter(({ numFailingTests }) => numFailingTests > 0)
+			.map((file) => [
+				file.testFilePath,
+				file.testResults.flatMap(({ failureMessages }) => failureMessages),
+			]);
+	}
+
+	it.for([
+		[undefined, "tsconfig.json"],
+		["configs/tsconfig.test.json", "configs/tsconfig.test.json"],
+		[path.resolve("/project/configs/tsconfig.test.json"), "configs/tsconfig.test.json"],
+	] as const)(
+		"should report only config errors with tsconfig %s when ignoreSourceErrors is true",
+		async ([tsconfig, reportedPath], { expect }) => {
+			expect.assertions(1);
+
+			await expect(
+				typecheckWithConfigErrorsAsync({ ignoreSourceErrors: true, tsconfig }),
+			).resolves.toStrictEqual([
+				[reportedPath, ["TS18003: No inputs were found.\n  Check 'include'."]],
+				["base/shared.json", ["TS5108: Option has been removed."]],
+			]);
+		},
+	);
+
+	it("should report config errors beside source errors by default", async ({ expect }) => {
+		expect.assertions(1);
+
+		await expect(typecheckWithConfigErrorsAsync({})).resolves.toStrictEqual([
+			["tsconfig.json", ["TS18003: No inputs were found.\n  Check 'include'."]],
+			["base/shared.json", ["TS5108: Option has been removed."]],
+			["src/source.ts", ["TS2322: Bad source."]],
+			["src/globals.d.ts", ["TS2304: Bad declaration."]],
+		]);
 	});
 
 	it.for(["a.spec-d.ts", "a.test-d.ts"])(
@@ -887,7 +1007,7 @@ describe("runTypecheckAsync with Luau Type Tests", () => {
 		return Object.assign(new Error("exit 1"), { code: 1 });
 	}
 
-	function runnerByCommand(outputs: { luau: string; node?: string }) {
+	function runnerByCommand(outputs: { luau: string; node?: string; silentExit?: Error }) {
 		const commands: Array<string> = [];
 		const child: childProcess.ChildProcess = fromAny({
 			kill: vi.fn<() => void>(),
@@ -895,10 +1015,17 @@ describe("runTypecheckAsync with Luau Type Tests", () => {
 		});
 		const execFile: typeof childProcess.execFile = fromAny(
 			(...[command, args, , callback]: [string, Array<string>, object, Callback]) => {
+				if (isListingProgram(args)) {
+					callback(null, LISTED_FILES, "");
+					return child;
+				}
+
 				commands.push([command, ...args].join(" "));
 				const output = command === process.execPath ? outputs.node : outputs.luau;
 				callback(
-					output === undefined || output === "" ? null : exitOne(),
+					output === undefined || output === ""
+						? (outputs.silentExit ?? null)
+						: exitOne(),
 					output ?? "",
 					"",
 				);
@@ -944,6 +1071,27 @@ describe("runTypecheckAsync with Luau Type Tests", () => {
 		]);
 		expect(cases[1]!.failureMessages).toStrictEqual([
 			"TypeError: Expected this to be 'number', but got 'string'",
+		]);
+	});
+
+	it("should pass when lute exits non-zero with no output", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { childProcess } = runnerByCommand({ luau: "", silentExit: exitOne() });
+
+		const result = await runTypecheckAsync({
+			childProcess,
+			files: [LUAU_SPEC],
+			fileSystem: luauFiles({ [LUAU_SPEC]: LUAU_SOURCE }),
+			rootDir: "/project",
+		});
+
+		expect(result.success).toBeTrue();
+		expect(
+			result.testResults[0]!.testResults.map(({ status, title }) => [title, status]),
+		).toStrictEqual([
+			["passes", "passed"],
+			["fails", "passed"],
 		]);
 	});
 

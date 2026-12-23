@@ -1,0 +1,7 @@
+{
+	"compilerOptions": {
+		"noEmit": true,
+		"notAnOption": true
+	},
+	"files": ["../typecheck/globals.d.ts"]
+}

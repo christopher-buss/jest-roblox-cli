@@ -54,17 +54,17 @@ describe(spawnCheckerAsync, () => {
 	it("should resolve the stdout of a clean run", async ({ expect }) => {
 		expect.assertions(1);
 
-		await expect(spawnCheckerAsync(checker(respondWith(null, "clean", "")))).resolves.toBe(
-			"clean",
-		);
+		await expect(
+			spawnCheckerAsync(checker(respondWith(null, "clean", "noise"))),
+		).resolves.toStrictEqual({ exitCode: 0, output: "clean", stderr: "noise" });
 	});
 
 	it("should resolve the stdout of a run that exits with diagnostics", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(
-			spawnCheckerAsync(checker(respondWith(exitError(2), "found", ""))),
-		).resolves.toBe("found");
+			spawnCheckerAsync(checker(respondWith(exitError(2), "found", "noise"))),
+		).resolves.toStrictEqual({ exitCode: 2, output: "found", stderr: "noise" });
 	});
 
 	it("should fall back to stderr when a failing run prints no stdout", async ({ expect }) => {
@@ -72,7 +72,7 @@ describe(spawnCheckerAsync, () => {
 
 		await expect(
 			spawnCheckerAsync(checker(respondWith(exitError(1), "", "broken"))),
-		).resolves.toBe("broken");
+		).resolves.toStrictEqual({ exitCode: 1, output: "broken", stderr: "broken" });
 	});
 
 	it("should reject a run killed at the run deadline", async ({ expect }) => {

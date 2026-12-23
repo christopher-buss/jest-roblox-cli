@@ -7,7 +7,7 @@ import process from "node:process";
 import { ConfigError } from "../config/errors.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { CheckerSpawnOptions, TypecheckOptions } from "./runner.ts";
-import { spawnCheckerAsync } from "./spawn-checker.ts";
+import { type CheckerResult, spawnCheckerAsync } from "./spawn-checker.ts";
 
 const MISSING_TSGO_MESSAGE =
 	"Type tests need a TypeScript 7 checker ('tsrs', 'typescript' 7+, or " +
@@ -28,20 +28,56 @@ const tsgoManifestSchema = type({
 	"version": "string",
 });
 
-const compositeTsconfigSchema = type({
+const projectTsconfigSchema = type({
 	"compilerOptions?": {
 		"composite?": "boolean",
 	},
+	"references?": type({ path: "string" }).array(),
 });
 
-export async function spawnTsgoAsync(options: CheckerSpawnOptions): Promise<string> {
+const LIST_PROGRAM_ARGS = [
+	"--noEmit",
+	"--noCheck",
+	"--composite",
+	"false",
+	"--incremental",
+	"false",
+	"--pretty",
+	"false",
+	"--listFiles",
+] as const;
+
+export const DEFAULT_TSCONFIG = "tsconfig.json";
+
+export async function spawnTsgoAsync(options: CheckerSpawnOptions): Promise<CheckerResult> {
+	return runTsgoAsync(options, buildTsgoArgs(options, isCompositeProject(options)));
+}
+
+export async function listProgramAsync(
+	options: CheckerSpawnOptions,
+	tsconfigPath: string | undefined,
+): Promise<CheckerResult> {
+	const project = tsconfigPath === undefined ? [] : ["-p", tsconfigPath];
+	return runTsgoAsync(options, [...LIST_PROGRAM_ARGS, ...project]);
+}
+
+export function* walkCheckedProjects(
+	options: CheckerSpawnOptions,
+): Generator<string | undefined, void> {
+	const { fileSystem, rootDir, tsconfig } = options;
+	const rootPath = path.resolve(rootDir, tsconfig ?? DEFAULT_TSCONFIG);
+	yield tsconfig === undefined ? undefined : rootPath;
+
+	if (isCompositeProject(options)) {
+		yield* walkReferences({ fileSystem, visited: new Set() }, rootPath);
+	}
+}
+
+async function runTsgoAsync(
+	options: CheckerSpawnOptions,
+	args: ReadonlyArray<string>,
+): Promise<CheckerResult> {
 	const { childProcess, fileSystem, runTimeout, spawnTimeout } = options;
-	const isComposite = isCompositeProject({
-		fileSystem,
-		rootDirectory: options.rootDir,
-		tsconfig: options.tsconfig,
-	});
-	const args = buildTsgoArgs(options, isComposite);
 	const tsgoScript = resolveTsgoScript(options.resolveModule ?? defaultResolveModule, fileSystem);
 	return spawnCheckerAsync({
 		args: [tsgoScript, ...args],
@@ -54,25 +90,18 @@ export async function spawnTsgoAsync(options: CheckerSpawnOptions): Promise<stri
 	});
 }
 
-function isCompositeProject({
-	fileSystem,
-	rootDirectory,
-	tsconfig,
-}: {
-	fileSystem: FileSystem;
-	rootDirectory: string;
-	tsconfig?: string | undefined;
-}): boolean {
-	const tsconfigPath =
-		tsconfig !== undefined
-			? path.resolve(rootDirectory, tsconfig)
-			: path.join(rootDirectory, "tsconfig.json");
+function readProjectTsconfig(
+	fileSystem: FileSystem,
+	tsconfigPath: string,
+): typeof projectTsconfigSchema.infer {
+	return projectTsconfigSchema.assert(parseJSONC(fileSystem.readFileSync(tsconfigPath, "utf-8")));
+}
+
+function isCompositeProject({ fileSystem, rootDir, tsconfig }: CheckerSpawnOptions): boolean {
+	const tsconfigPath = path.resolve(rootDir, tsconfig ?? DEFAULT_TSCONFIG);
 
 	try {
-		const raw = compositeTsconfigSchema.assert(
-			parseJSONC(fileSystem.readFileSync(tsconfigPath, "utf-8")),
-		);
-		return raw.compilerOptions?.composite === true;
+		return readProjectTsconfig(fileSystem, tsconfigPath).compilerOptions?.composite === true;
 	} catch (err) {
 		if (tsconfig !== undefined) {
 			const message = err instanceof Error ? err.message : String(err);
@@ -82,6 +111,30 @@ function isCompositeProject({
 		}
 
 		return false;
+	}
+}
+
+function resolveReference(tsconfigPath: string, reference: string): string {
+	const referencePath = path.resolve(path.dirname(tsconfigPath), reference);
+	return referencePath.endsWith(".json")
+		? referencePath
+		: path.join(referencePath, DEFAULT_TSCONFIG);
+}
+
+function* walkReferences(
+	walk: { fileSystem: FileSystem; visited: Set<string> },
+	tsconfigPath: string,
+): Generator<string, void> {
+	const { references = [] } = readProjectTsconfig(walk.fileSystem, tsconfigPath);
+	for (const reference of references) {
+		const project = resolveReference(tsconfigPath, reference.path);
+		if (walk.visited.has(project)) {
+			continue;
+		}
+
+		walk.visited.add(project);
+		yield project;
+		yield* walkReferences(walk, project);
 	}
 }
 

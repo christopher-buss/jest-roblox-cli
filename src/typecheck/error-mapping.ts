@@ -34,11 +34,10 @@ export function mapErrorsToTests({
 		numberPassed += fileResult.numPassingTests;
 	}
 
-	if (!ignoreSourceErrors) {
-		for (const sourceResult of collectSourceResults(errors, files)) {
-			testResults.push(sourceResult);
-			numberFailed += sourceResult.numFailingTests;
-		}
+	const sourceResults = collectSourceResults({ errors, files, ignoreSourceErrors });
+	for (const sourceResult of sourceResults) {
+		testResults.push(sourceResult);
+		numberFailed += sourceResult.numFailingTests;
 	}
 
 	return {
@@ -93,13 +92,22 @@ function buildSourceResult(filePath: string, errors: Array<TypeTestDiagnostic>):
 	};
 }
 
-function collectSourceResults(
-	errors: RawErrorsMap,
-	files: Map<string, FileInfo>,
-): Array<TestFileResult> {
+function collectSourceResults({
+	errors,
+	files,
+	ignoreSourceErrors,
+}: {
+	errors: RawErrorsMap;
+	files: Map<string, FileInfo>;
+	ignoreSourceErrors: boolean;
+}): Array<TestFileResult> {
 	const sourceResults: Array<TestFileResult> = [];
 	for (const [filePath, fileErrors] of errors) {
 		if (files.has(filePath)) {
+			continue;
+		}
+
+		if (ignoreSourceErrors && fileErrors.every((error) => error.stopsCheck !== true)) {
 			continue;
 		}
 

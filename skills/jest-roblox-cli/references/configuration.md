@@ -190,14 +190,15 @@ Host-only: never forwarded to the Roblox runtime.
 | `include`            | Globs for Type Test files; when unset, derived from the project's runtime `include` (`.spec.`→`.spec-d.`)         | derived |
 | `exclude`            | Globs to exclude from Type Test discovery                                                                         | -       |
 | `tsconfig`           | Custom tsconfig for type testing (root-only in projects mode)                                                     | -       |
-| `ignoreSourceErrors` | `false`: surface type errors in non-test source files; `true`: report only errors inside Type Test files          | `false` |
+| `ignoreSourceErrors` | `false`: surface type errors in non-test source files; `true`: hide them, unless they stop the type check         | `false` |
 | `spawnTimeout`       | Milliseconds to wait for the tsgo process to start before the run throws; bounds startup only, not the type-check | `10000` |
 
 The type pass runs concurrently with the Roblox run, as do multiple tsconfig
 groups. The run-level `timeout` bounds the type-check itself.
 
 tsgo type-checks the whole tsconfig program; the Type Test globs only select
-which files are collected as Type Tests and how diagnostics are attributed.
+which files are collected as Type Tests and how diagnostics are attributed. The
+run fails and names each Type Test file that the tsconfig does not include.
 
 The `--typecheck`, `--typecheckOnly`, and `--typecheckTsconfig` CLI flags map
 onto `enabled`, `only`, and `tsconfig`.

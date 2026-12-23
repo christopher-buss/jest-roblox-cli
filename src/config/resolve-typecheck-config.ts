@@ -4,7 +4,10 @@ export interface TypecheckConfig {
 	enabled?: boolean | undefined;
 	/** Globs excluded from Type Test discovery. */
 	exclude?: Array<string> | undefined;
-	/** Suppress type errors outside Type Test files. Default `false`. */
+	/**
+	 * Hide non-test source errors that do not stop the type check. Default
+	 * `false`.
+	 */
 	ignoreSourceErrors?: boolean | undefined;
 	/** Type Test globs; derived from the runtime `include` when unset. */
 	include?: Array<string> | undefined;

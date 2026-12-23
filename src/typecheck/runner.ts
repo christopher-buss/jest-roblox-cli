@@ -13,10 +13,9 @@ import { createLocationsIndexMap, type FileInfo, mapErrorsToTests } from "./erro
 import { spawnLuauCheckAsync } from "./luau-check.ts";
 import { collectLuauTestDefinitions } from "./luau-collect.ts";
 import { parseLuauOutput } from "./luau-parse.ts";
-import { parseTscOutput } from "./parse.ts";
 import { DEFAULT_SPAWN_TIMEOUT } from "./spawn-checker.ts";
-import { spawnTsgoAsync } from "./tsgo.ts";
 import type { CollectedFile, RawErrorsMap } from "./typecheck-types.ts";
+import { checkTypeScriptAsync } from "./typescript-check.ts";
 
 /** Inputs for one type-test pass. */
 export interface TypecheckOptions {
@@ -26,7 +25,7 @@ export interface TypecheckOptions {
 	files: Array<string>;
 	/** Where the type-test sources are read. */
 	fileSystem?: FileSystem;
-	/** Report only errors inside Type Test files. */
+	/** Hide non-test source errors that do not stop the type check. */
 	ignoreSourceErrors?: boolean | undefined;
 	/** How a package specifier becomes a path. */
 	resolveModule?: (specifier: string) => string;
@@ -50,32 +49,32 @@ export type CheckerSpawnOptions = TypecheckOptions & {
 export type RunTypecheck = typeof runTypecheckAsync;
 
 interface TypeChecker {
+	check: (options: CheckerSpawnOptions) => Promise<RawErrorsMap>;
 	collect: (source: string, filePath: string) => CollectedFile;
-	parse: (output: string) => RawErrorsMap;
-	spawn: (options: CheckerSpawnOptions) => Promise<string>;
 }
 
 interface CheckerRun {
 	checker: TypeChecker;
 	checkerFiles: Array<string>;
-	output: string;
+	diagnostics: RawErrorsMap;
 }
 
 /**
  * Type-check the Type Test files and map errors onto the tests.
  * @param options - The files, project root and checker settings.
  * @returns A Jest result with one case per Type Test.
- * @rejects When a checker fails to start or times out.
+ * @rejects When a checker fails to start or times out, when the TypeScript
+ * checker fails with no diagnostic, or when the tsconfig omits a Type Test file.
  */
 export async function runTypecheckAsync(options: TypecheckOptions): Promise<JestResult> {
 	const { fileSystem = nodeFileSystem } = options;
 	const startTime = Date.now();
 
-	const outputs = await runCheckersAsync({ ...options, fileSystem });
+	const runs = await runCheckersAsync({ ...options, fileSystem });
 
 	const files = new Map<string, FileInfo>();
 	const resolvedErrors: RawErrorsMap = new Map();
-	for (const run of outputs) {
+	for (const run of runs) {
 		appendErrors(resolvedErrors, collectCheckerRun({ files, fileSystem, options, run }));
 	}
 
@@ -103,7 +102,7 @@ function collectCheckerRun({
 	files,
 	fileSystem,
 	options,
-	run: { checker, checkerFiles, output },
+	run: { checker, checkerFiles, diagnostics },
 }: {
 	files: Map<string, FileInfo>;
 	fileSystem: FileSystem;
@@ -111,7 +110,7 @@ function collectCheckerRun({
 	run: CheckerRun;
 }): RawErrorsMap {
 	const checkerErrors: RawErrorsMap = new Map();
-	for (const [errorPath, errorList] of checker.parse(output)) {
+	for (const [errorPath, errorList] of diagnostics) {
 		appendErrors(
 			checkerErrors,
 			new Map([[relativeKey(options.rootDir, errorPath), errorList]]),
@@ -151,13 +150,18 @@ async function runCheckersAsync(
 			return {
 				checker,
 				checkerFiles,
-				output: await checker.spawn({ ...spawnOptions, files: checkerFiles }),
+				diagnostics: await checker.check({ ...spawnOptions, files: checkerFiles }),
 			};
 		}),
 	);
 }
 
+async function checkLuauAsync(options: CheckerSpawnOptions): Promise<RawErrorsMap> {
+	return parseLuauOutput(await spawnLuauCheckAsync(options));
+}
+
 const TS_CHECKER = {
+	check: checkTypeScriptAsync,
 	collect: (source) => {
 		return {
 			definitions: collectTestDefinitions(source),
@@ -165,12 +169,9 @@ const TS_CHECKER = {
 			resolve: (diagnostics) => diagnostics,
 		};
 	},
-	parse: parseTscOutput,
-	spawn: spawnTsgoAsync,
 } satisfies TypeChecker;
 
 const LUAU_CHECKER = {
+	check: checkLuauAsync,
 	collect: collectLuauTestDefinitions,
-	parse: parseLuauOutput,
-	spawn: spawnLuauCheckAsync,
 } satisfies TypeChecker;

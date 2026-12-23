@@ -24,7 +24,7 @@ export async function spawnLuauCheckAsync(options: LuauCheckOptions): Promise<st
 	const files = options.files.map((file) => path.resolve(file));
 
 	try {
-		return await spawnCheckerAsync({
+		const { output } = await spawnCheckerAsync({
 			args: [subcommand, ...files],
 			childProcess: options.childProcess,
 			command,
@@ -33,6 +33,7 @@ export async function spawnLuauCheckAsync(options: LuauCheckOptions): Promise<st
 			runTimeout: options.runTimeout,
 			spawnTimeout: options.spawnTimeout,
 		});
+		return output;
 	} catch (err) {
 		if (isMissingCommand(err)) {
 			throw new ConfigError(MISSING_CHECKER_MESSAGE, MISSING_CHECKER_HINT);

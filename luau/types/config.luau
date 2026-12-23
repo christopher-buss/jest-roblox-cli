@@ -132,7 +132,7 @@ export type CoverageThreshold = {
 	@within JestRobloxConfig
 	.enabled boolean? -- Enable Type Tests; other fields do not enable them. Default `false`.
 	.exclude ({ string } | ((below: { string }) -> { string }))? -- Globs excluded from Type Test discovery.
-	.ignoreSourceErrors boolean? -- Suppress type errors outside Type Test files. Default `false`.
+	.ignoreSourceErrors boolean? -- Hide non-test source errors that do not stop the type check. Default `false`.
 	.include ({ string } | ((below: { string }) -> { string }))? -- Type Test globs; derived from the runtime `include` when unset.
 	.only boolean? -- Run only Type Tests; implies `enabled`. Default `false`.
 	.spawnTimeout number? -- Milliseconds to wait for tsgo to start. Default `10000`.

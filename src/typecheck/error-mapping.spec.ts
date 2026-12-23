@@ -289,6 +289,84 @@ describe(mapErrorsToTests, () => {
 		expect(result).toMatchSnapshot();
 	});
 
+	it.for([true, false])(
+		"should report a config error when ignoreSourceErrors is %s",
+		(ignoreSourceErrors, { expect }) => {
+			expect.assertions(3);
+
+			const errors: RawErrorsMap = new Map([
+				[
+					"configs/typecheck",
+					[
+						{
+							code: "TS5058",
+							column: 0,
+							filePath: "configs/typecheck",
+							line: 0,
+							message: "The specified path does not exist.",
+							stopsCheck: true,
+						},
+					],
+				],
+			]);
+
+			const result = mapErrorsToTests({
+				errors,
+				files: new Map(),
+				ignoreSourceErrors,
+				startTime: 123,
+			});
+
+			expect(result.success).toBeFalse();
+			expect(result.numFailedTests).toBe(1);
+			expect(result.testResults).toStrictEqual([
+				{
+					numFailingTests: 1,
+					numPassingTests: 0,
+					numPendingTests: 0,
+					testFilePath: "configs/typecheck",
+					testResults: [
+						{
+							ancestorTitles: [],
+							failureMessages: ["TS5058: The specified path does not exist."],
+							fullName: "<source type error>",
+							status: "failed",
+							title: "<source type error>",
+						},
+					],
+				},
+			]);
+		},
+	);
+
+	it("should report a file with a config error beside a source error when ignoreSourceErrors is true", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const position = { column: 1, filePath: "shared", line: 1 };
+		const errors: RawErrorsMap = new Map([
+			[
+				"shared",
+				[
+					{ ...position, code: "TS2322", message: "Bad source." },
+					{ ...position, code: "TS5108", message: "Bad option.", stopsCheck: true },
+				],
+			],
+		]);
+
+		const result = mapErrorsToTests({
+			errors,
+			files: new Map(),
+			ignoreSourceErrors: true,
+			startTime: 123,
+		});
+
+		expect(result.testResults.map(({ testFilePath }) => testFilePath)).toStrictEqual([
+			"shared",
+		]);
+	});
+
 	it("should produce correct JestResult counts", ({ expect }) => {
 		expect.assertions(4);
 

@@ -14,19 +14,25 @@ export interface SpawnCheckerOptions {
 	spawnTimeout: number;
 }
 
+export interface CheckerResult {
+	exitCode: number;
+	output: string;
+	stderr: string;
+}
+
 interface SettleOptions {
 	error: ExecException | null;
 	finish: (action: () => void) => void;
 	label: string;
 	reject: (reason: Error) => void;
-	resolve: (value: string) => void;
+	resolve: (value: CheckerResult) => void;
 	runTimeout: number;
 	stderr: string;
 	stdout: string;
 }
 
-export async function spawnCheckerAsync(options: SpawnCheckerOptions): Promise<string> {
-	return new Promise<string>((resolve, reject) => {
+export async function spawnCheckerAsync(options: SpawnCheckerOptions): Promise<CheckerResult> {
+	return new Promise<CheckerResult>((resolve, reject) => {
 		executeChecker({ ...options, reject, resolve });
 	});
 }
@@ -43,7 +49,7 @@ function settleCheckerResult({
 }: SettleOptions): void {
 	if (error === null) {
 		finish(() => {
-			resolve(stdout);
+			resolve({ exitCode: 0, output: stdout, stderr });
 		});
 		return;
 	}
@@ -56,9 +62,10 @@ function settleCheckerResult({
 		return;
 	}
 
-	if (typeof error.code === "number") {
+	const { code } = error;
+	if (typeof code === "number") {
 		finish(() => {
-			resolve(stdout !== "" ? stdout : stderr);
+			resolve({ exitCode: code, output: stdout !== "" ? stdout : stderr, stderr });
 		});
 		return;
 	}
@@ -102,7 +109,7 @@ function executeChecker({
 	spawnTimeout,
 }: SpawnCheckerOptions & {
 	reject: (reason: Error) => void;
-	resolve: (value: string) => void;
+	resolve: (value: CheckerResult) => void;
 }): void {
 	let child: ChildProcess | undefined;
 	const launchTimer = armLaunchTimer({
@@ -122,10 +129,11 @@ function executeChecker({
 	}
 
 	const settle = { finish, label, reject, resolve, runTimeout };
+	const limits = { maxBuffer: Infinity, timeout: runTimeout };
 	child = childProcess.execFile(
 		command,
 		args,
-		{ cwd, encoding: "utf-8", timeout: runTimeout, windowsHide: true },
+		{ ...limits, cwd, encoding: "utf-8", windowsHide: true },
 		// eslint-disable-next-line better-max-params/better-max-params -- Node fixes the execFile callback signature.
 		(error, stdout, stderr) => {
 			settleCheckerResult({ ...settle, error, stderr, stdout });

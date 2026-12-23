@@ -4,6 +4,7 @@ export interface TypeTestDiagnostic {
 	filePath: string;
 	line: number;
 	message: string;
+	stopsCheck?: true;
 }
 
 export type RawErrorsMap = Map<string, Array<TypeTestDiagnostic>>;
