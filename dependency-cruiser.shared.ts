@@ -319,7 +319,7 @@ function createTierRules({
 			from: {
 				path: [
 					pathPrefix(`${testRoot}/fixtures`),
-					`^${RegExp.escape(testRoot)}/helpers/[^/]+$`,
+					`^${RegExp.escape(testRoot)}/helpers/(?!(?:contract|e2e|integration|luau|memory|unit|workspace)/)`,
 				],
 			},
 			severity: "error",
