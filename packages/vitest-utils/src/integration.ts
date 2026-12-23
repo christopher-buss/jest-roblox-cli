@@ -3,18 +3,21 @@ import os from "node:os";
 import process from "node:process";
 import { onTestFinished } from "vitest";
 
-import { bindFixtureLoader, type LoadFixtures } from "./fixtures.ts";
-import { bindProcessProbe } from "./process-probe.ts";
+import { bindFixtureLoader, type LoadFixtures } from "./file-system/fixtures.ts";
 import {
 	bindContextTemporaryDirectory,
 	bindTemporaryDirectory,
 	type ContextTemporaryDirectory,
 	type CreateTemporaryDirectory,
-} from "./temporary-directory.ts";
+} from "./file-system/temporary-directory.ts";
+import { bindProcessProbe } from "./process/process-probe.ts";
 
-export type { LoadFixtures } from "./fixtures.ts";
+export type { LoadFixtures } from "./file-system/fixtures.ts";
+export type {
+	ContextTemporaryDirectory,
+	CreateTemporaryDirectory,
+} from "./file-system/temporary-directory.ts";
 export { isolatedGitEnvironment } from "./git-environment.ts";
-export type { ContextTemporaryDirectory, CreateTemporaryDirectory } from "./temporary-directory.ts";
 
 /**
  * Loads a checked-in fixture folder into a fresh memory volume, so an
