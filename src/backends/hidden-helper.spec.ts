@@ -1,6 +1,7 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import process from "node:process";
 import { describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper } from "#test/helpers/unit/spec-fake-helper.ts";
@@ -8,10 +9,11 @@ import { launchThroughHelper, STUDIO_EXITED_MARKER } from "./hidden-helper.ts";
 
 const PLACE_FILE = "C:/work/place.rbxl";
 
-function makeLaunch({ reportsStudioExit = true } = {}) {
+function makeLaunch({ hasLineWriter = true, reportsStudioExit = true } = {}) {
 	const { fileSystem, volume } = createMemoryFileSystem({ [`${PLACE_FILE}.lock`]: "" });
 	const helper = new FakeHelper();
 	const killProcess = vi.fn<(pid: number) => void>();
+	const writeLine = vi.fn<(line: string) => void>();
 	const studio = launchThroughHelper({
 		fileSystem,
 		killStudio: killProcess,
@@ -19,6 +21,7 @@ function makeLaunch({ reportsStudioExit = true } = {}) {
 		placeFile: PLACE_FILE,
 		reportsStudioExit,
 		spawnHelper: () => fromAny(helper),
+		writeLine: hasLineWriter ? writeLine : undefined,
 	});
 	const errors: Array<Error> = [];
 	studio.onError((error) => {
@@ -28,7 +31,17 @@ function makeLaunch({ reportsStudioExit = true } = {}) {
 	studio.onExit(onExit);
 	const onStudioExit = vi.fn<() => void>();
 	studio.onStudioExit?.(onStudioExit);
-	return { errors, fileSystem, helper, killProcess, onExit, onStudioExit, studio, volume };
+	return {
+		errors,
+		fileSystem,
+		helper,
+		killProcess,
+		onExit,
+		onStudioExit,
+		studio,
+		volume,
+		writeLine,
+	};
 }
 
 function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
@@ -222,11 +235,11 @@ describe(launchThroughHelper, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		useFakeTimers(onTestFinished);
 
-		const { helper, studio } = makeLaunch();
+		const { helper, studio, writeLine } = makeLaunch();
 		const cleanup = studio.kill();
 		const repeated = studio.kill();
 
@@ -236,6 +249,26 @@ describe(launchThroughHelper, () => {
 		await Promise.all([cleanup, repeated]);
 
 		expect(helper.kill).toHaveBeenCalledOnce();
+		expect(writeLine).toHaveBeenCalledExactlyOnceWith(
+			"studio-cli: test helper helper did not end within 5 seconds of the kill and was stopped.",
+		);
+	});
+
+	it("should write the line about a stopped helper to stderr by default", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const { studio } = makeLaunch({ hasLineWriter: false });
+		void studio.kill();
+		vi.advanceTimersByTime(5000);
+
+		expect(stderr).toHaveBeenCalledExactlyOnceWith(
+			"studio-cli: test helper helper did not end within 5 seconds of the kill and was stopped.\n",
+		);
 	});
 
 	it("should stop a helper that outlives a kill by the exit cap", ({
@@ -273,16 +306,17 @@ describe(launchThroughHelper, () => {
 	});
 
 	it("should leave a helper that exited within the exit cap", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		useFakeTimers(onTestFinished);
-		const { helper, studio } = makeLaunch();
+		const { helper, studio, writeLine } = makeLaunch();
 		helper.stdout.emit("data", "5\r\n");
 		void studio.kill();
 		helper.exitCode = 0;
 		vi.advanceTimersByTime(5000);
 
 		expect(helper.kill).not.toHaveBeenCalled();
+		expect(writeLine).not.toHaveBeenCalled();
 	});
 
 	it("should leave a signalled helper at the exit cap", ({ expect, onTestFinished }) => {

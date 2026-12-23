@@ -1,5 +1,6 @@
 import type { ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
+import process from "node:process";
 
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
@@ -29,12 +30,18 @@ export interface HiddenHelperLaunch {
 	placeFile: string;
 	reportsStudioExit: boolean;
 	spawnHelper: () => ChildProcess;
+	writeLine?: HiddenLaunchRequest["writeLine"];
 }
 
 interface HelperEvents {
 	exit: [];
 	failure: [Error];
 	studioExit: [];
+}
+
+interface KillActions {
+	readonly killStudio: (pid: number) => void;
+	readonly onHelperStopped: () => void;
 }
 
 interface KillState {
@@ -53,13 +60,18 @@ interface HelperOutput {
 }
 
 export function launchThroughHelper(launch: HiddenHelperLaunch): StudioCliProcess {
-	const { fileSystem, label } = launch;
+	const { fileSystem, label, writeLine = writeStderrLine } = launch;
 	const lockFile = clearStaleLock(fileSystem, launch.placeFile);
 	const events = new EventEmitter<HelperEvents>();
 	const helper = launch.spawnHelper();
 	const { onPid, state, terminateAsync } = deferredKill(helper, {
 		events,
 		killStudio: launch.killStudio,
+		onHelperStopped: () => {
+			writeLine(
+				`studio-cli: ${label} helper did not end within ${HELPER_EXIT_CAP_MS / 1000} seconds of the kill and was stopped.`,
+			);
+		},
 	});
 	watchHelper(helper, { events, kill: state, label, onPid });
 
@@ -74,6 +86,10 @@ export function launchThroughHelper(launch: HiddenHelperLaunch): StudioCliProces
 		},
 		...(launch.reportsStudioExit ? { onStudioExit: firstExitListener(events) } : {}),
 	};
+}
+
+function writeStderrLine(line: string): void {
+	process.stderr.write(`${line}\n`);
 }
 
 function lockReleaseKill({
@@ -116,26 +132,29 @@ function firstExitListener(
 	};
 }
 
-function isRunning(helper: ChildProcess): boolean {
-	return helper.exitCode === null && helper.signalCode === null;
-}
-
-function stopHelper(helper: ChildProcess): void {
-	if (isRunning(helper)) {
+function stopHelper(helper: ChildProcess): boolean {
+	const isRunning = helper.exitCode === null && helper.signalCode === null;
+	if (isRunning) {
 		helper.kill();
 	}
+
+	return isRunning;
 }
 
 function startKill(
 	helper: ChildProcess,
 	{
 		killStudio,
+		onHelperStopped,
 		state,
 		stopped,
-	}: { killStudio: (pid: number) => void; state: KillState; stopped: () => void },
+	}: KillActions & { state: KillState; stopped: () => void },
 ): void {
 	setTimeout(() => {
-		stopHelper(helper);
+		if (stopHelper(helper)) {
+			onHelperStopped();
+		}
+
 		stopped();
 	}, HELPER_EXIT_CAP_MS).unref();
 	if (state.hasStudioExited) {
@@ -147,10 +166,7 @@ function startKill(
 
 function deferredKill(
 	helper: ChildProcess,
-	{
-		events,
-		killStudio,
-	}: { events: EventEmitter<HelperEvents>; killStudio: (pid: number) => void },
+	{ events, ...actions }: KillActions & { events: EventEmitter<HelperEvents> },
 ): {
 	onPid: (pid: number) => void;
 	state: KillState;
@@ -173,14 +189,14 @@ function deferredKill(
 		onPid: (pid) => {
 			state.studioPid = pid;
 			if (state.isKillRequested) {
-				killStudio(pid);
+				actions.killStudio(pid);
 			}
 		},
 		state,
 		terminateAsync: async () => {
 			if (!state.isKillRequested) {
 				state.isKillRequested = true;
-				startKill(helper, { killStudio, state, stopped: stopped.resolve });
+				startKill(helper, { ...actions, state, stopped: stopped.resolve });
 			}
 
 			return stopped.promise;

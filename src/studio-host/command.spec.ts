@@ -1,10 +1,18 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import { once } from "node:events";
 import * as path from "node:path";
 import { duplexPair } from "node:stream";
-import { describe, it, vi } from "vitest";
+import { describe, it, type TestContext, vi } from "vitest";
 
+import { FakeHelper } from "#test/helpers/unit/spec-fake-helper.ts";
+import {
+	launchMessage,
+	type LineClient,
+	lineClient,
+	settleAsync,
+} from "#test/helpers/unit/studio-host.ts";
 import packageJson from "../../package.json" with { type: "json" };
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { runStudioHostCommandAsync, type StudioHostCommandDependencies } from "./command.ts";
@@ -13,18 +21,23 @@ const PROGRAM_DATA = String.raw`C:\ProgramData`;
 const TOKEN_FILE = String.raw`C:\ProgramData\jest-roblox\studio-host.token`;
 const FLAG_TOKEN_FILE = "C:/keys/flag/studio-host.token";
 const ENV_TOKEN_FILE = "C:/keys/env/studio-host.token";
+const STUDIO_FILE = "C:/Studio/RobloxStudioBeta.exe";
 const TOKEN = "c".repeat(64);
+
+type ClientLeaves = "after listen resolves" | "before listen resolves" | "never";
 
 function commandDependencies(overrides: Partial<StudioHostCommandDependencies> = {}) {
 	const memory = createMemoryFileSystem();
 	const lines: Array<string> = [];
 	const listen = vi.fn<StudioHostCommandDependencies["listen"]>(async () => {});
 	const dependencies = {
+		acquireSignInGateAsync: async () => () => {},
 		childProcess: fromAny<ChildProcessRunner, unknown>({}),
 		environment: { ProgramData: PROGRAM_DATA },
 		fileSystem: memory.fileSystem,
 		listen,
 		platform: "win32" as NodeJS.Platform,
+		sleepAsync: async () => {},
 		stateDirectory: "C:/host/state",
 		writeLine: (line) => {
 			lines.push(line);
@@ -32,6 +45,90 @@ function commandDependencies(overrides: Partial<StudioHostCommandDependencies> =
 		...overrides,
 	} satisfies StudioHostCommandDependencies;
 	return { ...memory, dependencies, lines, listen };
+}
+
+function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+}
+
+function hostWithLeavingClient(
+	useHostAsync: (session: { client: LineClient; helper: FakeHelper }) => Promise<() => void>,
+	{
+		leaves = "before listen resolves",
+		...overrides
+	}: Partial<StudioHostCommandDependencies> & { leaves?: ClientLeaves } = {},
+) {
+	const order: Array<string> = [];
+	const stopped = Promise.withResolvers<void>();
+	const helper = new FakeHelper();
+	const host = commandDependencies({
+		childProcess: fromAny<ChildProcessRunner, unknown>({
+			execFileSync: () => {
+				order.push("Studio stopped");
+				helper.finish({ code: 0 });
+				stopped.resolve();
+				return "";
+			},
+			spawn: () => helper,
+		}),
+		environment: { JEST_ROBLOX_STUDIO_PATH: STUDIO_FILE, ProgramData: PROGRAM_DATA },
+		listen: async (_pipe, onConnection) => {
+			const [hostEnd, clientEnd] = duplexPair();
+			onConnection(hostEnd);
+			const client = lineClient(clientEnd);
+			client.send({ token: TOKEN, type: "hello", version: packageJson.version });
+			const afterLeave = await useHostAsync({ client, helper });
+			if (leaves === "never") {
+				return;
+			}
+
+			const closed = once(hostEnd, "close");
+			hostEnd.once("close", () => {
+				setImmediate(afterLeave);
+			});
+			clientEnd.end();
+			if (leaves === "before listen resolves") {
+				await closed;
+			}
+		},
+		...overrides,
+	});
+	host.volume.mkdirSync(path.win32.dirname(TOKEN_FILE), { recursive: true });
+	host.volume.writeFileSync(TOKEN_FILE, TOKEN);
+	host.volume.mkdirSync(path.posix.dirname(STUDIO_FILE), { recursive: true });
+	host.volume.writeFileSync(STUDIO_FILE, "");
+	return { ...host, order, stopped: stopped.promise };
+}
+
+async function launchWithoutPidAsync({
+	client,
+	helper,
+}: {
+	client: LineClient;
+	helper: FakeHelper;
+}): Promise<() => void> {
+	client.send({ type: "prepare" });
+	await settleAsync();
+	client.send(launchMessage());
+	await settleAsync();
+	return () => {
+		helper.stdout.emit("data", "4321\n");
+	};
+}
+
+async function exitCodesAroundLimitAsync(
+	dependencies: StudioHostCommandDependencies,
+): Promise<{ after: Array<number>; before: Array<number> }> {
+	const ended = vi.fn<(code: number) => void>();
+	void runStudioHostCommandAsync([], dependencies).then(ended);
+	await settleAsync(20);
+	await vi.advanceTimersByTimeAsync(14_999);
+	const before = ended.mock.calls.flat();
+	await vi.advanceTimersByTimeAsync(1);
+	return { after: ended.mock.calls.flat(), before };
 }
 
 describe(runStudioHostCommandAsync, () => {
@@ -123,6 +220,96 @@ describe(runStudioHostCommandAsync, () => {
 		);
 
 		await expect(reply).resolves.toBe('{"type":"ready"}\n');
+	});
+
+	it("should stop the Studio of an open sign-in before it ends", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		const poll = Promise.withResolvers<void>();
+		const { dependencies, order, stopped } = hostWithLeavingClient(
+			async ({ client, helper }) => {
+				client.send({ type: "sign-in" });
+				await settleAsync();
+				helper.stdout.emit("data", "4321\n");
+				return poll.resolve;
+			},
+			{ sleepAsync: async () => poll.promise },
+		);
+		await runStudioHostCommandAsync([], dependencies);
+		order.push("host ended");
+		await stopped;
+
+		expect(order).toStrictEqual(["Studio stopped", "host ended"]);
+	});
+
+	it.for(["before listen resolves", "after listen resolves"] as const)(
+		"should stop the Studio of a run without a PID whose client leaves %s",
+		async (leaves, { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			useFakeTimers(onTestFinished);
+			const { dependencies, order, stopped } = hostWithLeavingClient(launchWithoutPidAsync, {
+				leaves,
+			});
+			await runStudioHostCommandAsync([], dependencies);
+			order.push("host ended");
+			await stopped;
+
+			expect(order).toStrictEqual(["Studio stopped", "host ended"]);
+		},
+	);
+
+	it("should end 15 seconds after listen resolves when a run stays connected", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		const { dependencies } = hostWithLeavingClient(launchWithoutPidAsync, { leaves: "never" });
+
+		await expect(exitCodesAroundLimitAsync(dependencies)).resolves.toStrictEqual({
+			after: [0],
+			before: [],
+		});
+	});
+
+	it("should log a Studio that does not stop and end after 15 seconds", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
+		const { dependencies, lines } = hostWithLeavingClient(
+			async ({ client }) => {
+				client.send({ type: "sign-in" });
+				await settleAsync();
+				return () => {};
+			},
+			{ sleepAsync: async () => new Promise(() => {}) },
+		);
+
+		await expect(exitCodesAroundLimitAsync(dependencies)).resolves.toStrictEqual({
+			after: [0],
+			before: [],
+		});
+		expect(lines.at(-1)).toBe(
+			"studio-host: ended while 1 Studio had not stopped after 15 seconds.",
+		);
+	});
+
+	it("should leave no timer when no Studio is open", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		await runStudioHostCommandAsync([], commandDependencies().dependencies);
+
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it("should drop a connection over the limit until another closes", async ({ expect }) => {

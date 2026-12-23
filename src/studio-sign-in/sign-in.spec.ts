@@ -77,7 +77,10 @@ describe(signInStudioAsync, () => {
 		await expect(studio.runAsync()).resolves.toStrictEqual({ type: "signed-in" });
 		expect(studio.events).toStrictEqual([{ type: "signed-in" }]);
 		expect(studio.order).toStrictEqual(["close", "release"]);
-		expect(studio.io.acquireGateAsync).toHaveBeenCalledExactlyOnceWith(10_000);
+		expect(studio.io.acquireGateAsync).toHaveBeenCalledExactlyOnceWith(
+			10_000,
+			studio.controller.signal,
+		);
 	});
 
 	it("should read each new log as its own lines", async ({ expect }) => {
@@ -166,7 +169,10 @@ describe(signInStudioAsync, () => {
 		await expect(studio.runAsync({ ...TIMING, capMs: 5000 })).resolves.toStrictEqual({
 			type: "timed-out",
 		});
-		expect(studio.io.acquireGateAsync).toHaveBeenCalledExactlyOnceWith(5000);
+		expect(studio.io.acquireGateAsync).toHaveBeenCalledExactlyOnceWith(
+			5000,
+			studio.controller.signal,
+		);
 		expect(studio.io.launchStudio).toHaveBeenCalledOnce();
 	});
 
@@ -197,6 +203,22 @@ describe(signInStudioAsync, () => {
 		await expect(studio.runAsync()).resolves.toBeUndefined();
 		expect(studio.io.launchStudio).not.toHaveBeenCalled();
 		expect(studio.release).toHaveBeenCalledOnce();
+	});
+
+	it("should end without an error when the abort stops the wait for the gate", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const studio = fakeStudio([], {
+			acquireGateAsync: async () => {
+				studio.controller.abort();
+				return new Error("wait stopped");
+			},
+		});
+
+		await expect(studio.runAsync()).resolves.toBeUndefined();
+		expect(studio.io.launchStudio).not.toHaveBeenCalled();
 	});
 
 	it("should not launch Studio when the gate stays taken", async ({ expect }) => {

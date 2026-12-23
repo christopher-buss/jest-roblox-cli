@@ -24,8 +24,8 @@ export interface StudioSignInMachine {
 export function studioSignInIo(machine: StudioSignInMachine): SignInIo {
 	const { fileSystem } = machine;
 	return {
-		acquireGateAsync: async (maxWaitMs) => {
-			const release = await machine.acquireSignInGateAsync({ maxWaitMs });
+		acquireGateAsync: async (maxWaitMs, signal) => {
+			const release = await machine.acquireSignInGateAsync({ maxWaitMs, signal });
 			return release instanceof Error ? release : { [Symbol.dispose]: release };
 		},
 		launchStudio: () => launchPlainStudio(machine),

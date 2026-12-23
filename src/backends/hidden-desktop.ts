@@ -173,6 +173,7 @@ export function launchOnHiddenDesktop(request: HiddenLaunchRequest): StudioCliPr
 		placeFile: request.placeFile,
 		reportsStudioExit: true,
 		spawnHelper: () => spawnHelper(request),
+		writeLine: request.writeLine,
 	});
 }
 

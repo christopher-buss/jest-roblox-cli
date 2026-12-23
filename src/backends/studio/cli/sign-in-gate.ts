@@ -16,6 +16,8 @@ interface SignInGateOptions {
 	readonly createGateServer?: () => Server;
 	/** The longest wait for another launch to release the gate. */
 	readonly maxWaitMs: number;
+	/** Stops the wait for another launch. */
+	readonly signal?: AbortSignal;
 	/** Prints the line about the wait; stderr by default. */
 	readonly writeLine?: (line: string) => void;
 }
@@ -28,6 +30,7 @@ interface SignInGateOptions {
 export async function acquireSignInGateAsync({
 	createGateServer = createServer,
 	maxWaitMs,
+	signal,
 	writeLine = (line) => {
 		process.stderr.write(`${line}\n`);
 	},
@@ -61,6 +64,9 @@ export async function acquireSignInGateAsync({
 		await new Promise((resolve) => {
 			setTimeout(resolve, Math.min(POLL_INTERVAL_MS, remaining));
 		});
+		if (signal?.aborted === true) {
+			return new Error("studio-cli: The wait for the Studio sign-in gate was stopped.");
+		}
 	}
 }
 

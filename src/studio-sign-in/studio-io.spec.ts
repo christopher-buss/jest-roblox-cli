@@ -81,12 +81,16 @@ describe(studioSignInIo, () => {
 		expect.assertions(4);
 
 		const { io, options, release } = machine();
-		const gate = await io.acquireGateAsync(5000);
+		const { signal } = new AbortController();
+		const gate = await io.acquireGateAsync(5000, signal);
 		assert(!(gate instanceof Error));
 		gate[Symbol.dispose]();
 
 		expect(release).toHaveBeenCalledOnce();
-		expect(options.acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({ maxWaitMs: 5000 });
+		expect(options.acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({
+			maxWaitMs: 5000,
+			signal,
+		});
 		expect(io.now()).toBe(42);
 		expect(io.sleepAsync).toBe(options.sleepAsync);
 	});
@@ -97,7 +101,8 @@ describe(studioSignInIo, () => {
 		const { io, options } = machine();
 		const busy = new Error("gate busy");
 		vi.mocked(options.acquireSignInGateAsync).mockResolvedValueOnce(busy);
+		const controller = new AbortController();
 
-		await expect(io.acquireGateAsync(5000)).resolves.toBe(busy);
+		await expect(io.acquireGateAsync(5000, controller.signal)).resolves.toBe(busy);
 	});
 });

@@ -121,6 +121,36 @@ describe(acquireSignInGateAsync, () => {
 		expect(stderr).not.toHaveBeenCalled();
 	});
 
+	it("should stop waiting on an abort and leave the gate free", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		useFakeTimers(onTestFinished);
+		const createGateServer = vi.fn<() => Server>().mockImplementation(occupied);
+		const controller = new AbortController();
+		const settled = vi.fn<(result: unknown) => void>();
+		void acquireSignInGateAsync({
+			createGateServer,
+			maxWaitMs: 120_000,
+			signal: controller.signal,
+		}).then(settled);
+		await vi.advanceTimersByTimeAsync(50);
+		controller.abort();
+		const next = new GateServer();
+		createGateServer.mockReturnValue(fromAny(next));
+		await vi.advanceTimersByTimeAsync(100);
+
+		expect(settled).toHaveBeenCalledExactlyOnceWith(
+			new Error("studio-cli: The wait for the Studio sign-in gate was stopped."),
+		);
+		expect(next.listen).not.toHaveBeenCalled();
+		await expect(
+			acquireSignInGateAsync({ createGateServer, maxWaitMs: 100 }),
+		).resolves.toBeFunction();
+	});
+
 	it("should time out without stealing a later launch's gate", async ({
 		expect,
 		onTestFinished,

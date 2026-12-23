@@ -38,6 +38,7 @@ function makeLaunch(
 			return helper;
 		},
 	});
+	const writeLine = vi.fn<(line: string) => void>();
 	const studio = launchOnHiddenDesktop({
 		args: studioArgs,
 		childProcess,
@@ -45,12 +46,13 @@ function makeLaunch(
 		fileSystem,
 		placeFile: PLACE_FILE,
 		studioPath: "C:/Program Files/Studio/RobloxStudioBeta.exe",
+		writeLine,
 	});
 	const errors: Array<Error> = [];
 	studio.onError((error) => {
 		errors.push(error);
 	});
-	return { calls, errors, helper, killCommands, killProcess, studio };
+	return { calls, errors, helper, killCommands, killProcess, studio, writeLine };
 }
 
 describe(launchOnHiddenDesktop, () => {
@@ -218,5 +220,17 @@ describe(launchOnHiddenDesktop, () => {
 		expect(errors.map((error) => error.message)).toStrictEqual([
 			"studio-cli: hidden desktop launch failed (exit 1): CreateDesktopW failed",
 		]);
+	});
+
+	it("should write a line when the helper never reports a PID", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const { studio, writeLine } = makeLaunch(onTestFinished);
+		void studio.kill();
+		vi.advanceTimersByTime(5000);
+
+		expect(writeLine).toHaveBeenCalledExactlyOnceWith(
+			"studio-cli: hidden desktop helper did not end within 5 seconds of the kill and was stopped.",
+		);
 	});
 });

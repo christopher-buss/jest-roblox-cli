@@ -113,11 +113,14 @@ describe(runAsync, () => {
 		const exitCode = await runAsync(["studio-host", "--pipe", "x"], {
 			...dependencies,
 			studioHost: {
+				acquireSignInGateAsync:
+					vi.fn<StudioHostCommandDependencies["acquireSignInGateAsync"]>(),
 				childProcess: fromAny<ChildProcessRunner, unknown>({}),
 				environment: { JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE: "C:/keys/studio-host.token" },
 				fileSystem: createMemoryFileSystem().fileSystem,
 				listen,
 				platform: "win32",
+				sleepAsync: vi.fn<StudioHostCommandDependencies["sleepAsync"]>(),
 				stateDirectory: "/state",
 				writeLine: vi.fn<(line: string) => void>(),
 			},

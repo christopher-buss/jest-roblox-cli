@@ -24,16 +24,19 @@ import {
 	STUDIO_HOST_TOKEN_FILE_ENV,
 	studioHostPipePath,
 } from "./protocol.ts";
-import { serveStudioHostConnection } from "./server.ts";
+import { serveStudioHostConnection, type StudioHostConnectionOptions } from "./server.ts";
 
 export const STUDIO_HOST_COMMAND = "studio-host";
 
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[\da-f]{64}$/u;
 const MAX_CONNECTIONS = 8;
+const OPEN_WORK_SECONDS = 15;
 
 /** What the `studio-host` command reaches the machine through. */
 export interface StudioHostCommandDependencies {
+	/** Lets one Studio launch sign in at a time. */
+	readonly acquireSignInGateAsync: typeof acquireSignInGateAsync;
 	/** Starts Studio and the helper processes. */
 	readonly childProcess: ChildProcessRunner;
 	/** Names the pipe, the token file and Studio's folders. */
@@ -44,6 +47,8 @@ export interface StudioHostCommandDependencies {
 	readonly listen: (pipe: string, onConnection: (socket: Duplex) => void) => Promise<void>;
 	/** The host's platform; the command runs on Windows only. */
 	readonly platform: NodeJS.Platform;
+	/** Waits between two reads of Studio's logs. */
+	readonly sleepAsync: (ms: number) => Promise<void>;
 	/** The folder that holds each run's copies. */
 	readonly stateDirectory: string;
 	/** Prints one status line. */
@@ -71,13 +76,10 @@ export async function runStudioHostCommandAsync(
 		environment[STUDIO_HOST_TOKEN_FILE_ENV] ??
 		defaultStudioHostTokenFile(environment);
 	const token = readOrCreateToken(fileSystem, tokenFile);
-	const connection = { dependencies: hostDependencies(dependencies), token, version: VERSION };
 	dependencies.writeLine(`studio-host ${VERSION} listening on ${pipe}`);
-	await dependencies.listen(
-		pipe,
-		limitConnections((socket) => {
-			serveStudioHostConnection(socket, connection);
-		}),
+	await serveConnectionsAsync(
+		{ ...dependencies, pipe },
+		{ dependencies: hostDependencies(dependencies), token, version: VERSION },
 	);
 	return 0;
 }
@@ -96,6 +98,39 @@ function limitConnections(serve: (socket: Duplex) => void): (socket: Duplex) => 
 		});
 		serve(socket);
 	};
+}
+
+async function settleOpenWorkAsync(
+	openWork: ReadonlySet<Promise<void>>,
+	writeLine: (line: string) => void,
+): Promise<void> {
+	const limit = Promise.withResolvers<void>();
+	const timer = setTimeout(() => {
+		writeLine(
+			`studio-host: ended while ${openWork.size} Studio had not stopped after ${OPEN_WORK_SECONDS} seconds.`,
+		);
+		limit.resolve();
+	}, OPEN_WORK_SECONDS * 1000);
+	await Promise.race([Promise.all(openWork), limit.promise]);
+	clearTimeout(timer);
+}
+
+async function serveConnectionsAsync(
+	{
+		listen,
+		pipe,
+		writeLine,
+	}: Pick<StudioHostCommandDependencies, "listen" | "writeLine"> & { pipe: string },
+	options: Pick<StudioHostConnectionOptions, "dependencies" | "token" | "version">,
+): Promise<void> {
+	const openWork = new Set<Promise<void>>();
+	await listen(
+		pipe,
+		limitConnections((socket) => {
+			serveStudioHostConnection(socket, { ...options, openWork });
+		}),
+	);
+	await settleOpenWorkAsync(openWork, writeLine);
 }
 
 function readOrCreateToken(fileSystem: FileSystem, tokenFile: string): string {
@@ -119,14 +154,16 @@ function readOrCreateToken(fileSystem: FileSystem, tokenFile: string): string {
 // Stryker disable all: the unit spec passes a fake listener
 /* v8 ignore start -- pipe and machine adapters. */
 function hostDependencies({
+	acquireSignInGateAsync: acquireGateAsync,
 	childProcess,
 	environment,
 	fileSystem,
+	sleepAsync,
 	stateDirectory,
 	writeLine,
 }: StudioHostCommandDependencies): StudioHostDependencies {
 	return {
-		acquireSignInGateAsync,
+		acquireSignInGateAsync: acquireGateAsync,
 		childProcess,
 		discoverStudioPath: () => {
 			return discoverEnvironmentStudioPath({ environment, fileSystem, platform: "win32" });
@@ -145,7 +182,7 @@ function hostDependencies({
 		launch: launchStudioProcess,
 		now: Date.now,
 		randomId: randomUUID,
-		sleepAsync: delay,
+		sleepAsync,
 		stateDirectory,
 		studioLogDirectory: studioLogDirectory({ environment, platform: "win32" }),
 		writeLine,
@@ -170,11 +207,13 @@ async function listenOnPipeAsync(
 }
 
 export const NODE_STUDIO_HOST_DEPENDENCIES: StudioHostCommandDependencies = {
+	acquireSignInGateAsync,
 	childProcess: nodeChildProcessRunner,
 	environment: process.env,
 	fileSystem: nodeFileSystem,
 	listen: listenOnPipeAsync,
 	platform: process.platform,
+	sleepAsync: delay,
 	stateDirectory: path.join(os.tmpdir(), "jest-roblox-studio-host"),
 	writeLine: (line) => {
 		process.stderr.write(`${line}\n`);

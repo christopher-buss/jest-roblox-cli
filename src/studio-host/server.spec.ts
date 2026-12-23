@@ -10,6 +10,7 @@ import {
 	launchMessage,
 	lineClient,
 	RUN_DIRECTORY,
+	settleAsync,
 	STATE_DIRECTORY,
 } from "#test/helpers/unit/studio-host.ts";
 import type { StudioHostDependencies } from "./launch.ts";
@@ -23,27 +24,28 @@ const CODE_LINE = `QR Create returned error: body=${JSON.stringify({
 	privateKey: "k",
 })}`;
 
-async function settleAsync(rounds = 5): Promise<void> {
-	for (let index = 0; index < rounds; index++) {
-		await new Promise((resolve) => {
-			setImmediate(resolve);
-		});
-	}
-}
-
 function refuseAccess(): never {
 	throw Object.assign(new Error("EPERM, Permission denied"), { code: "EPERM" });
 }
 
 function connectTo(host: ReturnType<typeof fakeHostDependencies>) {
 	const [hostEnd, clientEnd] = duplexPair();
+	const openWork = new Set<Promise<void>>();
 	serveStudioHostConnection(hostEnd, {
 		dependencies: host.dependencies,
+		openWork,
 		token: TOKEN,
 		version: "1.0.0",
 	});
 	const client = lineClient(clientEnd);
-	return { ...host, client, clientEnd, closed: client.closed, received: client.received };
+	return {
+		...host,
+		client,
+		clientEnd,
+		closed: client.closed,
+		openWork,
+		received: client.received,
+	};
 }
 
 function connect(overrides: Partial<StudioHostDependencies> = {}) {
@@ -295,9 +297,13 @@ describe(serveStudioHostConnection, () => {
 	});
 
 	it("should run one Studio and relay its life", async ({ expect, onTestFinished }) => {
-		expect.assertions(3);
+		expect.assertions(5);
 
-		const { closed, launches, received, studio, volume } = await launchedAsync(onTestFinished);
+		const { closed, launches, openWork, received, studio, volume } =
+			await launchedAsync(onTestFinished);
+
+		expect(openWork.size).toBe(1);
+
 		const [request] = launches;
 		assert(request !== undefined);
 		volume.writeFileSync(request.outputFile, "line\n");
@@ -317,6 +323,7 @@ describe(serveStudioHostConnection, () => {
 		]);
 		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
 		expect(closed).toHaveBeenCalledOnce();
+		expect(openWork.size).toBe(0);
 	});
 
 	it("should send the output Studio wrote before it exited", async ({
@@ -471,14 +478,27 @@ describe(serveStudioHostConnection, () => {
 		expect(launches).toHaveLength(1);
 	});
 
-	it("should kill Studio when the run disconnects", async ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+	it("should not kill a run that already ended", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
 
-		const { clientEnd, studio } = await launchedAsync(onTestFinished);
+		const { clientEnd, closed, studio } = await launchedAsync(onTestFinished);
+		studio.events.emit("exit");
+		clientEnd.end();
+		await settleAsync();
+
+		expect(closed).toHaveBeenCalledOnce();
+		expect(studio.process.kill).not.toHaveBeenCalled();
+	});
+
+	it("should kill Studio when the run disconnects", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const { clientEnd, openWork, studio } = await launchedAsync(onTestFinished);
 		clientEnd.end();
 		await settleAsync();
 
 		expect(studio.process.kill).toHaveBeenCalledOnce();
+		expect(openWork.size).toBe(0);
 	});
 });
 
@@ -555,9 +575,9 @@ describe("studio-host sign-in", () => {
 	});
 
 	it("should stop Studio when the client leaves", async ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
-		const { clientEnd, received, studio } = signInHost([], {
+		const { clientEnd, openWork, received, studio } = signInHost([], {
 			sleepAsync: async () => {
 				clientEnd.end();
 				await settleAsync();
@@ -567,6 +587,7 @@ describe("studio-host sign-in", () => {
 
 		expect(received).toStrictEqual([{ type: "ready" }]);
 		expect(studio.process.kill).toHaveBeenCalledOnce();
+		expect(openWork.size).toBe(0);
 	});
 
 	it("should report a Studio that cannot be found", async ({ expect }) => {

@@ -100,6 +100,7 @@ describe(signInOnHostAsync, () => {
 
 		expect(acquireSignInGateAsync).toHaveBeenCalledExactlyOnceWith({
 			maxWaitMs: 120_000,
+			signal: controller.signal,
 			writeLine: dependencies.writeLine,
 		});
 	});

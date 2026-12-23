@@ -40,6 +40,14 @@ interface StudioEvents {
 	studioExit: [];
 }
 
+export async function settleAsync(rounds = 5): Promise<void> {
+	for (let index = 0; index < rounds; index++) {
+		await new Promise((resolve) => {
+			setImmediate(resolve);
+		});
+	}
+}
+
 export function lineClient(socket: Duplex): LineClient {
 	const received: Array<JSONValue> = [];
 	const closed = vi.fn<() => void>();

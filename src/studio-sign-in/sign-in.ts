@@ -7,7 +7,10 @@ export type SignInEvent =
 	| { readonly type: "timed-out" };
 
 export interface SignInIo {
-	readonly acquireGateAsync: (maxWaitMs: number) => Promise<Disposable | Error>;
+	readonly acquireGateAsync: (
+		maxWaitMs: number,
+		signal: AbortSignal,
+	) => Promise<Disposable | Error>;
 	readonly launchStudio: () => AsyncDisposable;
 	readonly listLogs: () => ReadonlyArray<string>;
 	readonly now: () => number;
@@ -33,7 +36,7 @@ export interface SignInOptions {
 export async function signInStudioAsync(options: SignInOptions): Promise<SignInEvent | undefined> {
 	const { io, timing } = options;
 	const capAt = io.now() + timing.capMs;
-	using _gate = await acquireGateAsync(io, Math.min(timing.startMs, timing.capMs));
+	using _gate = await acquireGateAsync(options, Math.min(timing.startMs, timing.capMs));
 	if (options.signal.aborted) {
 		return undefined;
 	}
@@ -48,9 +51,16 @@ export async function signInStudioAsync(options: SignInOptions): Promise<SignInE
 	return outcome;
 }
 
-async function acquireGateAsync(io: SignInIo, maxWaitMs: number): Promise<Disposable> {
-	const gate = await io.acquireGateAsync(maxWaitMs);
+async function acquireGateAsync(
+	{ io, signal }: SignInOptions,
+	maxWaitMs: number,
+): Promise<Disposable | undefined> {
+	const gate = await io.acquireGateAsync(maxWaitMs, signal);
 	if (gate instanceof Error) {
+		if (signal.aborted) {
+			return undefined;
+		}
+
 		throw gate;
 	}
 

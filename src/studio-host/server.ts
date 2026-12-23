@@ -19,6 +19,7 @@ const HELLO_TIMEOUT_MS = 10_000;
 
 export interface StudioHostConnectionOptions {
 	readonly dependencies: StudioHostDependencies;
+	readonly openWork: Set<Promise<void>>;
 	readonly token: string;
 	readonly version: string;
 }
@@ -50,13 +51,17 @@ export function serveStudioHostConnection(
 	}, HELLO_TIMEOUT_MS);
 	connection.channel.onClose(() => {
 		clearTimeout(helloTimer);
-		void connection.run?.process.kill();
 	});
 }
 
 function fail(channel: HostSideChannel, message: string): void {
 	channel.send({ message, type: "error" });
 	channel.close();
+}
+
+function trackWork({ options: { openWork } }: Connection, work: Promise<void>): void {
+	openWork.add(work);
+	void work.then(() => openWork.delete(work));
 }
 
 function digest(text: string): Buffer {
@@ -118,8 +123,20 @@ function relay(channel: HostSideChannel, run: HostRun): void {
 	}
 }
 
+function trackRun(connection: Connection, run: HostRun): () => void {
+	const ended = Promise.withResolvers<void>();
+	trackWork(connection, ended.promise);
+	connection.channel.onClose(() => {
+		if (connection.run !== undefined) {
+			void Promise.resolve(run.process.kill()).then(ended.resolve);
+		}
+	});
+	return ended.resolve;
+}
+
 function watch(connection: Connection, run: HostRun): void {
 	const { channel } = connection;
+	const endWork = trackRun(connection, run);
 	const timer = setInterval(() => {
 		relay(channel, run);
 	}, POLL_INTERVAL_MS);
@@ -129,6 +146,7 @@ function watch(connection: Connection, run: HostRun): void {
 		}
 
 		connection.run = undefined;
+		endWork();
 		clearInterval(timer);
 		relay(channel, run);
 		run.remove();
@@ -184,7 +202,7 @@ function route(connection: Connection, message: StudioHostClientMessage): void {
 	} else if (stage === "prepare" && message.type === "prepare") {
 		void prepareAsync(connection);
 	} else if (stage === "prepare" && message.type === "sign-in") {
-		void signInAsync(connection);
+		trackWork(connection, signInAsync(connection));
 	} else if (stage === "launch" && message.type === "launch") {
 		launch(connection, message);
 	} else if (connection.run === undefined || !control(connection.run, message)) {
