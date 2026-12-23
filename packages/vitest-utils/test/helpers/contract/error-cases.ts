@@ -54,6 +54,23 @@ export const ERROR_CASES = [
 		},
 	],
 	[
+		"should find nothing below a file",
+		(input) => {
+			const { expect, fileSystem, join } = input;
+			expect.assertions(2);
+
+			seed(input);
+			const below = join("a.txt/child");
+
+			expect(fileSystem.statSync(below, { throwIfNoEntry: false })).toBeUndefined();
+			expect(
+				errorCode(() => {
+					fileSystem.statSync(below);
+				}),
+			).toBeOneOf(["ENOTDIR", "ENOENT"]);
+		},
+	],
+	[
 		"should find a directory through a trailing slash",
 		(input) => {
 			const { expect, fileSystem, join } = input;

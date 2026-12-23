@@ -1,7 +1,8 @@
 import { Buffer } from "node:buffer";
 import path from "node:path";
+import process from "node:process";
 import { promisify } from "node:util";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { describeFileSystemContract } from "#test/helpers/contract/file-system.ts";
 import { createMemoryFileSystem } from "./memory-file-system.ts";
@@ -126,6 +127,22 @@ describe(createMemoryFileSystem, () => {
 		expect(fileSystem.statSync("/root/a.txt", { bigint: true }).size).toBe(5n);
 		expect(fileSystem.statSync("/root/missing", { throwIfNoEntry: false })).toBeUndefined();
 		expect(() => fileSystem.statSync("/root/missing", { throwIfNoEntry: true })).toThrow();
+	});
+
+	it("should hide only a missing entry from a stat that does not throw", ({ expect }) => {
+		expect.assertions(3);
+
+		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
+		const { fileSystem } = createMemoryFileSystem({ "/root/a.txt": "alpha" });
+		fileSystem.symlinkSync("/root/loop", "/root/loop");
+
+		expect(fileSystem.statSync("/root/a.txt/b", { throwIfNoEntry: false })).toBeUndefined();
+		expect(() => fileSystem.statSync("/root/a.txt/b")).toThrow(
+			expect.objectContaining({ code: "ENOTDIR" }),
+		);
+		expect(() => fileSystem.statSync("/root/loop", { throwIfNoEntry: false })).toThrow(
+			expect.objectContaining({ code: "ELOOP" }),
+		);
 	});
 
 	it("should report metadata or an error through the stat callback", async ({ expect }) => {

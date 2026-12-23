@@ -49,6 +49,8 @@ type FileSystem = Pick<
 	>;
 };
 
+type StatSync = MemoryVolume["statSync"];
+
 /**
  * Creates a file system on a fresh in-memory volume.
  *
@@ -62,5 +64,28 @@ export function createMemoryFileSystem(
 	cwd: string = process.cwd(),
 ): MemoryFileSystem {
 	const { fs, vol } = memfs(seed, { cwd, process });
-	return { fileSystem: fs, volume: vol };
+	const fileSystem = Object.assign(fs, {
+		statSync: (...parameters: Parameters<StatSync>) => statLikeNode(vol, parameters),
+	});
+	return { fileSystem, volume: vol };
+}
+
+function statLikeNode(
+	volume: MemoryVolume,
+	[file, options]: Parameters<StatSync>,
+): ReturnType<StatSync> {
+	if (options?.throwIfNoEntry !== false) {
+		return volume.statSync(file, options);
+	}
+
+	try {
+		return volume.statSync(file, { ...options, throwIfNoEntry: false });
+	} catch (err) {
+		// https://github.com/nodejs/node/blob/v26.14.0/src/node_file.cc#L1159
+		if (err instanceof Error && "code" in err && err.code === "ENOTDIR") {
+			return;
+		}
+
+		throw err;
+	}
 }
