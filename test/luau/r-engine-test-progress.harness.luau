@@ -51,7 +51,8 @@ const function require(target)
 
 	if target == "./instance-resolver" then
 		return {
-			findSiblingPackage = function()
+			findSiblingPackageWithChild = function(_jest, options)
+				assert(options.child == "ReporterDispatcher")
 				return {
 					FindFirstChild = function(_self, name)
 						assert(name == "ReporterDispatcher")

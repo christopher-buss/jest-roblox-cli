@@ -49,7 +49,10 @@ const function armResults(
 	emit: ({ unknown }) -> (),
 	fileSnapshotWrites: { [string]: string }?
 ): () -> ()
-	const core = InstanceResolver.findSiblingPackage(jestModule, "JestCore", "jest-core")
+	const core = InstanceResolver.findSiblingPackageWithChild(
+		jestModule,
+		{ child = "ReporterDispatcher", names = { "JestCore", "jest-core" } }
+	)
 	const dispatcherModule = if core then core:FindFirstChild("ReporterDispatcher") else nil
 	assert(
 		dispatcherModule and dispatcherModule:IsA("ModuleScript"),

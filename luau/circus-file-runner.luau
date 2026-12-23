@@ -18,8 +18,10 @@ function module.arm(
 	startFile: (string) -> (),
 	finishFile: () -> ()
 ): () -> string?
-	const circusModule =
-		InstanceResolver.findSiblingPackage(jestModule, "JestCircus", "jest-circus")
+	const circusModule = InstanceResolver.findSiblingPackageWithChild(
+		jestModule,
+		{ child = "circus", names = { "JestCircus", "jest-circus" } }
+	)
 	const runtimeModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
 	assert(

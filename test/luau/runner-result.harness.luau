@@ -68,6 +68,11 @@ const stubs = {
 		end,
 	},
 	["./instance-resolver"] = {
+		findSiblingPackageWithChild = function(_module, options)
+			return if siblingsResolve and options.child == "circus" and options.names[1] == "JestCircus"
+				then CircusModule
+				else nil
+		end,
 		findSiblingPackage = function(_module: unknown, name: string)
 			if not siblingsResolve then
 				return nil

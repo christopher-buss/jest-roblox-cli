@@ -93,6 +93,10 @@ function module.findRobloxShared(jestModule: ModuleScript): Instance?
 	return game:FindFirstChild("RobloxShared", true)
 end
 
+--[=[
+	Finds one of Jest's sibling packages by any of `...` names: beside Jest,
+	then beside Jest's parent, then anywhere in the game.
+]=]
 function module.findSiblingPackage(jestModule: ModuleScript, ...: string): Instance?
 	const parent = jestModule.Parent
 	if parent then
@@ -117,6 +121,47 @@ function module.findSiblingPackage(jestModule: ModuleScript, ...: string): Insta
 		const found = game:FindFirstChild(name, true)
 		if found then
 			return found
+		end
+	end
+
+	return nil
+end
+
+export type PackageWithChildOptions = {
+	child: string,
+	names: { string },
+}
+
+--[=[
+	Like `findSiblingPackage`, but accepts only a package with a child named
+	`child`, and searches an `_Index` folder beside Jest before the game.
+]=]
+function module.findSiblingPackageWithChild(
+	jestModule: ModuleScript,
+	options: PackageWithChildOptions
+): Instance?
+	const names = options.names
+	const function hasChild(candidate: Instance): boolean
+		return candidate:FindFirstChild(options.child) ~= nil
+	end
+
+	const parent = jestModule.Parent
+	for _, scope in { parent, if parent then parent.Parent else nil } do
+		for _, name in names do
+			for _, candidate in scope:GetChildren() do
+				if candidate.Name == name and hasChild(candidate) then
+					return candidate
+				end
+			end
+		end
+	end
+
+	const index = if parent then parent:FindFirstChild("_Index") else nil
+	for _, scope in { index, game } do
+		for _, candidate in scope:GetDescendants() do
+			if table.find(names, candidate.Name) and hasChild(candidate) then
+				return candidate
+			end
 		end
 	end
 

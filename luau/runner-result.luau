@@ -75,8 +75,10 @@ type HookModules = {
 
 -- Never memoized: a cache would answer for a torn-down jest clone.
 const function resolveHookModules(jestModule: ModuleScript): HookModules
-	const circusModule =
-		InstanceResolver.findSiblingPackage(jestModule, "JestCircus", "jest-circus")
+	const circusModule = InstanceResolver.findSiblingPackageWithChild(
+		jestModule,
+		{ child = "circus", names = { "JestCircus", "jest-circus" } }
+	)
 	const expectModule = InstanceResolver.findSiblingPackage(jestModule, "Expect", "expect")
 	const runtimeModule =
 		InstanceResolver.findSiblingPackage(jestModule, "JestRuntime", "jest-runtime")
