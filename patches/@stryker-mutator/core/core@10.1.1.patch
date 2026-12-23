@@ -809,6 +809,32 @@ index 9f0141b6a6ad09a6e53f10d3e4b7928360867177..1a198225d36033808223989e02c6c401
      }
  }
  //# sourceMappingURL=file-matcher.js.map
+diff --git a/dist/src/fs/file-system.d.ts b/dist/src/fs/file-system.d.ts
+index 89a242329105789a9ebb28f2e3e492a65eeb6648..64ec786ddc10a6556d74e17e31830f87f7bfb2ea 100644
+--- a/dist/src/fs/file-system.d.ts
++++ b/dist/src/fs/file-system.d.ts
+@@ -12,6 +12,8 @@ export declare class FileSystem implements Disposable {
+     readonly readFile: typeof fs.promises.readFile;
+     readonly copyFile: typeof fs.promises.copyFile;
+     readonly writeFile: typeof fs.promises.writeFile;
++    readonly rename: typeof fs.promises.rename;
++    readonly rm: typeof fs.promises.rm;
+     readonly mkdir: typeof fs.promises.mkdir;
+     readonly readdir: typeof fs.promises.readdir;
+     private forward;
+diff --git a/dist/src/fs/file-system.js b/dist/src/fs/file-system.js
+index da15a275e4ed4d9fcc2c137d9476fc47e7ced86a..d3cb6496db71dd7f56e0e5239e8862b44d87f3f5 100644
+--- a/dist/src/fs/file-system.js
++++ b/dist/src/fs/file-system.js
+@@ -39,6 +39,8 @@ export class FileSystem {
+     readFile = this.forward('readFile');
+     copyFile = this.forward('copyFile');
+     writeFile = this.forward('writeFile');
++    rename = this.forward('rename');
++    rm = this.forward('rm');
+     mkdir = this.forward('mkdir');
+     readdir = this.forward('readdir');
+     forward(method) {
 diff --git a/dist/src/mutants/mutant-test-planner.d.ts b/dist/src/mutants/mutant-test-planner.d.ts
 index e0d0b18715b55299abea44bfef22201c4fd0082f..9ce3c71d291f49fc22bdebea810c69a7d497d97f 100644
 --- a/dist/src/mutants/mutant-test-planner.d.ts
@@ -1140,6 +1166,158 @@ index 0000000000000000000000000000000000000000..9c149c26cdfcde8051b7b46f32350d43
 +        mutant: { ...mutant, status: mutant.status, static: false },
 +    };
 +}
+diff --git a/dist/src/reporters/mutation-test-report-helper.d.ts b/dist/src/reporters/mutation-test-report-helper.d.ts
+index a076dfc6f6e4a8c8bff56a0363c0fc0f60d13b59..ac8edc145b25887eb41e7c2cd17e5b4ad05ce50d 100644
+--- a/dist/src/reporters/mutation-test-report-helper.d.ts
++++ b/dist/src/reporters/mutation-test-report-helper.d.ts
+@@ -20,15 +20,24 @@ export declare class MutationTestReportHelper {
+     private readonly requireFromCwd;
+     private readonly partialResults;
+     private reportCompleted;
++    private checkpointTimer;
++    private checkpointSave;
++    private checkpointedCount;
++    private checkpointsStopped;
++    private lastSave;
+     static inject: ["reporter", "options", "project", "logger", "testCoverage", "fs", "requireFromCwd", "unexpectedExitRegistry"];
+     constructor(reporter: Required<Reporter>, options: StrykerOptions, project: Project, log: Logger, testCoverage: I<TestCoverage>, fs: I<FileSystem>, requireFromCwd: typeof requireResolve, unexpectedExitHandler: I<UnexpectedExitHandler>);
+     reportCheckFailed(mutant: MutantTestCoverage, checkResult: Exclude<CheckResult, PassedCheckResult>): MutantResult;
+     reportMutantStatus(mutant: MutantTestCoverage, status: MutantStatus): MutantResult;
+     reportMutantRunResult(mutant: MutantTestCoverage, result: MutantRunResult): MutantResult;
+     private reportOne;
++    private checkpoint;
++    private stopCheckpoints;
+     private checkStatusToResultStatus;
+     reportAll(results: MutantResult[]): Promise<void>;
+     private writeIncrementalReport;
++    private saveIncrementalReport;
++    private renameWithRetry;
+     private determineExitCode;
+     private mutationTestReport;
+     private toFileResults;
+diff --git a/dist/src/reporters/mutation-test-report-helper.js b/dist/src/reporters/mutation-test-report-helper.js
+index a192b93286cd9f6ad9ac3e93505ec3546a2f6c0c..7bf26eea5b29098b0ad1e46423994cb5388f5368 100644
+--- a/dist/src/reporters/mutation-test-report-helper.js
++++ b/dist/src/reporters/mutation-test-report-helper.js
+@@ -7,6 +7,9 @@ import { CheckStatus, } from '@stryker-mutator/api/check';
+ import { strykerVersion } from '../stryker-package.js';
+ import { coreTokens } from '../di/index.js';
+ import { objectUtils } from '../utils/object-utils.js';
++const CHECKPOINT_INTERVAL_MS = 60_000;
++const RENAME_ATTEMPTS = 601;
++const RENAME_RETRY_PAUSE_MS = 100;
+ const STRYKER_FRAMEWORK = Object.freeze({
+     name: 'StrykerJS',
+     version: strykerVersion,
+@@ -28,6 +31,11 @@ export class MutationTestReportHelper {
+     requireFromCwd;
+     partialResults = [];
+     reportCompleted = false;
++    checkpointTimer;
++    checkpointSave;
++    checkpointedCount = 0;
++    checkpointsStopped = false;
++    lastSave = Promise.resolve();
+     static inject = tokens(coreTokens.reporter, commonTokens.options, coreTokens.project, commonTokens.logger, coreTokens.testCoverage, coreTokens.fs, coreTokens.requireFromCwd, coreTokens.unexpectedExitRegistry);
+     constructor(reporter, options, project, log, testCoverage, fs, requireFromCwd, unexpectedExitHandler) {
+         this.reporter = reporter;
+@@ -38,6 +46,7 @@ export class MutationTestReportHelper {
+         this.fs = fs;
+         this.requireFromCwd = requireFromCwd;
+         unexpectedExitHandler.registerHandler(async () => {
++            await this.stopCheckpoints();
+             if (this.options.incremental &&
+                 !this.reportCompleted &&
+                 this.partialResults.length > 0) {
+@@ -106,8 +115,41 @@ export class MutationTestReportHelper {
+     reportOne(result) {
+         this.partialResults.push(result);
+         this.reporter.onMutantTested(result);
++        if (this.options.incremental &&
++            !this.checkpointTimer &&
++            !this.checkpointsStopped) {
++            this.checkpointTimer = setInterval(() => {
++                this.checkpoint();
++            }, CHECKPOINT_INTERVAL_MS).unref();
++        }
+         return result;
+     }
++    checkpoint() {
++        const count = this.partialResults.length;
++        if (this.checkpointSave || count === this.checkpointedCount) {
++            return;
++        }
++        const started = Date.now();
++        this.checkpointSave = (async () => {
++            try {
++                const report = await this.mutationTestReport(this.partialResults.slice(0, count));
++                await this.writeIncrementalReport(report);
++                this.checkpointedCount = count;
++                this.log.debug('Checkpointed %d mutants to the incremental report in %d ms.', count, Date.now() - started);
++            }
++            catch (error) {
++                this.log.warn('Could not checkpoint the incremental report.', error);
++            }
++            finally {
++                this.checkpointSave = undefined;
++            }
++        })();
++    }
++    async stopCheckpoints() {
++        this.checkpointsStopped = true;
++        clearInterval(this.checkpointTimer);
++        await this.checkpointSave;
++    }
+     checkStatusToResultStatus(status) {
+         switch (status) {
+             case CheckStatus.CompileError:
+@@ -115,6 +157,7 @@ export class MutationTestReportHelper {
+         }
+     }
+     async reportAll(results) {
++        await this.stopCheckpoints();
+         const report = await this.mutationTestReport(results);
+         const metrics = calculateMutationTestMetrics(report);
+         this.reporter.onMutationTestReportReady(report, metrics);
+@@ -125,10 +168,37 @@ export class MutationTestReportHelper {
+         this.determineExitCode(metrics);
+     }
+     async writeIncrementalReport(report) {
++        const save = this.lastSave.then(() => this.saveIncrementalReport(report));
++        this.lastSave = save.catch(() => { });
++        await save;
++    }
++    async saveIncrementalReport(report) {
+         await this.fs.mkdir(path.dirname(this.options.incrementalFile), {
+             recursive: true,
+         });
+-        await this.fs.writeFile(this.options.incrementalFile, JSON.stringify(report, null, 2), 'utf-8');
++        const tempFile = `${this.options.incrementalFile}.tmp`;
++        await this.fs.writeFile(tempFile, JSON.stringify(report, null, 2), 'utf-8');
++        try {
++            await this.renameWithRetry(tempFile, this.options.incrementalFile);
++        }
++        catch (error) {
++            await this.fs.rm(tempFile, { force: true });
++            throw error;
++        }
++    }
++    async renameWithRetry(from, to) {
++        for (let attempt = 1;; attempt++) {
++            try {
++                await this.fs.rename(from, to);
++                return;
++            }
++            catch (error) {
++                if (attempt >= RENAME_ATTEMPTS || !['EACCES', 'EBUSY', 'EPERM'].includes(error.code)) {
++                    throw error;
++                }
++                await new Promise((resolve) => setTimeout(resolve, RENAME_RETRY_PAUSE_MS));
++            }
++        }
+     }
+     determineExitCode(metrics) {
+         const { mutationScore } = metrics.systemUnderTestMetrics.metrics;
 diff --git a/dist/src/stryker.js b/dist/src/stryker.js
 index e6045b6d019082295b38efc8e65afdb1f8567d4c..06681df792995fa98fe812cbb627beb3770f8bb9 100644
 --- a/dist/src/stryker.js
@@ -1953,6 +2131,19 @@ index 704c1de9e2dc56e5b16717dd77e5f1f80e10f1a9..1e34fce9f82aadfd3424b995c879ef80
 +    return this.matcher.match(normalizeFileName(path.resolve(fileName)));
    }
  }
+diff --git a/src/fs/file-system.ts b/src/fs/file-system.ts
+index 631045ce17d68c51038642d77a4de97d19dd8b8c..17fde0020bca5af6f6b4daf5b8bb2e62da8e68ad 100644
+--- a/src/fs/file-system.ts
++++ b/src/fs/file-system.ts
+@@ -46,6 +46,8 @@ export class FileSystem implements Disposable {
+   public readonly readFile = this.forward('readFile');
+   public readonly copyFile = this.forward('copyFile');
+   public readonly writeFile = this.forward('writeFile');
++  public readonly rename = this.forward('rename');
++  public readonly rm = this.forward('rm');
+   public readonly mkdir = this.forward('mkdir');
+   public readonly readdir = this.forward('readdir');
+ 
 diff --git a/src/mutants/mutant-test-planner.ts b/src/mutants/mutant-test-planner.ts
 index 8ea60bc47f4966e17fc3f07c542345494525bc92..c367774627e90f34543d0790884e8ebc38f10e9e 100644
 --- a/src/mutants/mutant-test-planner.ts
@@ -2309,6 +2500,146 @@ index 0000000000000000000000000000000000000000..e04a45135a950dfe5e1d2190051ee7ab
 +    mutant: { ...mutant, status: mutant.status, static: false },
 +  };
 +}
+diff --git a/src/reporters/mutation-test-report-helper.ts b/src/reporters/mutation-test-report-helper.ts
+index c26eda95a9af2330656a82e5954dfd6557be0179..03cd32458c1dd4f9b4b25bb88a53aa6f8b129c85 100644
+--- a/src/reporters/mutation-test-report-helper.ts
++++ b/src/reporters/mutation-test-report-helper.ts
+@@ -38,6 +38,10 @@ import { Project, FileSystem } from '../fs/index.js';
+ import { TestCoverage } from '../mutants/index.js';
+ import { UnexpectedExitHandler } from '../unexpected-exit-handler.js';
+ 
++const CHECKPOINT_INTERVAL_MS = 60_000;
++const RENAME_ATTEMPTS = 601;
++const RENAME_RETRY_PAUSE_MS = 100;
++
+ const STRYKER_FRAMEWORK: Readonly<
+   Pick<schema.FrameworkInformation, 'branding' | 'name' | 'version'>
+ > = Object.freeze({
+@@ -56,6 +60,11 @@ const STRYKER_FRAMEWORK: Readonly<
+ export class MutationTestReportHelper {
+   private readonly partialResults: MutantResult[] = [];
+   private reportCompleted = false;
++  private checkpointTimer: NodeJS.Timeout | undefined;
++  private checkpointSave: Promise<void> | undefined;
++  private checkpointedCount = 0;
++  private checkpointsStopped = false;
++  private lastSave: Promise<void> = Promise.resolve();
+ 
+   public static inject = tokens(
+     coreTokens.reporter,
+@@ -79,6 +88,7 @@ export class MutationTestReportHelper {
+     unexpectedExitHandler: I<UnexpectedExitHandler>,
+   ) {
+     unexpectedExitHandler.registerHandler(async () => {
++      await this.stopCheckpoints();
+       if (
+         this.options.incremental &&
+         !this.reportCompleted &&
+@@ -166,9 +176,50 @@ export class MutationTestReportHelper {
+   private reportOne(result: MutantResult): MutantResult {
+     this.partialResults.push(result);
+     this.reporter.onMutantTested(result);
++    if (
++      this.options.incremental &&
++      !this.checkpointTimer &&
++      !this.checkpointsStopped
++    ) {
++      this.checkpointTimer = setInterval(() => {
++        this.checkpoint();
++      }, CHECKPOINT_INTERVAL_MS).unref();
++    }
+     return result;
+   }
+ 
++  private checkpoint(): void {
++    const count = this.partialResults.length;
++    if (this.checkpointSave || count === this.checkpointedCount) {
++      return;
++    }
++    const started = Date.now();
++    this.checkpointSave = (async () => {
++      try {
++        const report = await this.mutationTestReport(
++          this.partialResults.slice(0, count),
++        );
++        await this.writeIncrementalReport(report);
++        this.checkpointedCount = count;
++        this.log.debug(
++          'Checkpointed %d mutants to the incremental report in %d ms.',
++          count,
++          Date.now() - started,
++        );
++      } catch (error) {
++        this.log.warn('Could not checkpoint the incremental report.', error);
++      } finally {
++        this.checkpointSave = undefined;
++      }
++    })();
++  }
++
++  private async stopCheckpoints(): Promise<void> {
++    this.checkpointsStopped = true;
++    clearInterval(this.checkpointTimer);
++    await this.checkpointSave;
++  }
++
+   private checkStatusToResultStatus(
+     status: Exclude<CheckStatus, CheckStatus.Passed>,
+   ): MutantStatus {
+@@ -179,6 +230,7 @@ export class MutationTestReportHelper {
+   }
+ 
+   public async reportAll(results: MutantResult[]): Promise<void> {
++    await this.stopCheckpoints();
+     const report = await this.mutationTestReport(results);
+     const metrics = calculateMutationTestMetrics(report);
+     this.reporter.onMutationTestReportReady(report, metrics);
+@@ -191,15 +243,40 @@ export class MutationTestReportHelper {
+ 
+   private async writeIncrementalReport(
+     report: schema.MutationTestResult,
++  ): Promise<void> {
++    const save = this.lastSave.then(() => this.saveIncrementalReport(report));
++    this.lastSave = save.catch(() => {});
++    await save;
++  }
++
++  private async saveIncrementalReport(
++    report: schema.MutationTestResult,
+   ): Promise<void> {
+     await this.fs.mkdir(path.dirname(this.options.incrementalFile), {
+       recursive: true,
+     });
+-    await this.fs.writeFile(
+-      this.options.incrementalFile,
+-      JSON.stringify(report, null, 2),
+-      'utf-8',
+-    );
++    const tempFile = `${this.options.incrementalFile}.tmp`;
++    await this.fs.writeFile(tempFile, JSON.stringify(report, null, 2), 'utf-8');
++    try {
++      await this.renameWithRetry(tempFile, this.options.incrementalFile);
++    } catch (error) {
++      await this.fs.rm(tempFile, { force: true });
++      throw error;
++    }
++  }
++
++  private async renameWithRetry(from: string, to: string): Promise<void> {
++    for (let attempt = 1; ; attempt++) {
++      try {
++        await this.fs.rename(from, to);
++        return;
++      } catch (error) {
++        if (attempt >= RENAME_ATTEMPTS || !['EACCES', 'EBUSY', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) {
++          throw error;
++        }
++        await new Promise((resolve) => setTimeout(resolve, RENAME_RETRY_PAUSE_MS));
++      }
++    }
+   }
+ 
+   private determineExitCode(metrics: MutationTestMetricsResult) {
 diff --git a/src/stryker.ts b/src/stryker.ts
 index f78395f5c17c66b787ffbd05ecc1ed9c7665c390..4af021c20295a3d61de63cbf51b327ba83209364 100644
 --- a/src/stryker.ts
