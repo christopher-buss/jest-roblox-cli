@@ -1,6 +1,6 @@
 import { assert, describe, it } from "vitest";
 
-import type { ConfigRecord, ConfigValue } from "./config-value.ts";
+import type { ConfigRecord, ConfigValue } from "../config-value.ts";
 import { basePathKey, type FileMerge, mergeFileLayer, mergeLayers, pickSet } from "./merge.ts";
 
 function withoutDefault(below: ConfigValue): ConfigValue {

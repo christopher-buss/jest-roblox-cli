@@ -1,7 +1,7 @@
 import * as path from "node:path";
 
-import { type ConfigRecord, isConfigRecord } from "./config-value.ts";
-import type { ConfigPorts } from "./ports.ts";
+import { type ConfigRecord, isConfigRecord } from "../config-value.ts";
+import type { ConfigPorts } from "../ports.ts";
 
 interface ExtendsEntry {
 	readonly entry: string;

@@ -3,7 +3,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
-import type { TypesFileSystem } from "./ports.ts";
+import type { TypesFileSystem } from "../ports.ts";
 import { ensureLuauConfigTypes, writeLuauConfigTypes } from "./typedefs.ts";
 
 const HOME = path.resolve("/home/user");

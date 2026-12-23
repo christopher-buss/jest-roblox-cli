@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
 
-import type { TypesFileSystem } from "./ports.ts";
+import type { TypesFileSystem } from "../ports.ts";
 
 /** The folder under a tool's home folder that holds its Luau config types. */
 export const TYPEDEFS_FOLDER = "typedefs";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { type ConfigRecord, type ConfigValue, isConfigRecord } from "./config-value.ts";
+import { type ConfigRecord, type ConfigValue, isConfigRecord } from "../config-value.ts";
 
 /**
  * A layer over a config of type `T`: any of its settings, records partial at

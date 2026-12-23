@@ -11,7 +11,8 @@ import {
 	parseConfigValue,
 } from "./config-value.ts";
 import type { PathSchema } from "./empty-tables.ts";
-import { extendsList, resolveExtends } from "./extends.ts";
+import { extendsList, resolveExtends } from "./layers/extends.ts";
+import { basePathKey, type FileMerge, mergeFileLayer, pickSet } from "./layers/merge.ts";
 import {
 	type LuauFunctions,
 	luauFunctionsOf,
@@ -19,7 +20,6 @@ import {
 } from "./luau/functions.ts";
 import { findLuteBinary, type LuteBinary } from "./luau/lute.ts";
 import { type LuauExport, readLuauConfigAsync } from "./luau/read-luau.ts";
-import { basePathKey, type FileMerge, mergeFileLayer, pickSet } from "./merge.ts";
 import { type ConfigPorts, nodePorts } from "./ports.ts";
 
 /**
