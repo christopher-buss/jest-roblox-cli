@@ -3,8 +3,10 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
 	clean: true,
 	dts: {
-		build: true,
 		generator: "oxc",
+		tsc: {
+			build: true,
+		},
 		tsconfig: "tsconfig.lib.json",
 	},
 	entry: {

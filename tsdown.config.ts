@@ -107,7 +107,9 @@ export default defineConfig([
 			onlyBundle: ["@rbxts/jest", "remeda", "type-fest"],
 		},
 		dts: {
-			build: true,
+			tsc: {
+				build: true,
+			},
 			tsconfig: "tsconfig.lib.json",
 		},
 		entry: [...ENTRY_NAMES.map((name) => `src/${name}.ts`), "!src/**/*.spec.ts"],

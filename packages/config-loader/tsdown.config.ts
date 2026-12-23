@@ -5,8 +5,10 @@ import { luauRawPlugin } from "./luau-raw-plugin.ts";
 export default defineConfig({
 	clean: true,
 	dts: {
-		build: true,
 		generator: "oxc",
+		tsc: {
+			build: true,
+		},
 		tsconfig: "tsconfig.lib.json",
 	},
 	entry: ["src/index.ts"],
