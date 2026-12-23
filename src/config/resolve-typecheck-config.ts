@@ -13,7 +13,10 @@ export interface TypecheckConfig {
 	include?: Array<string> | undefined;
 	/** Run only Type Tests; implies `enabled`. Default `false`. */
 	only?: boolean | undefined;
-	/** Milliseconds to wait for tsgo to start. Default `10000`. */
+	/**
+	 * Milliseconds to wait for the TypeScript checker to start. Default
+	 * `10000`.
+	 */
 	spawnTimeout?: number | undefined;
 	/** Custom tsconfig used for type checking (root-only in projects mode). */
 	tsconfig?: string | undefined;

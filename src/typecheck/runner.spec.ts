@@ -24,6 +24,9 @@ const LUAU_SOURCE = [
 	"end)",
 ].join("\n");
 
+const CHECKER_HINT = "npm install -D typescript@5, or run without --typecheck/--typecheckOnly.";
+const CHECKER_REQUIREMENT =
+	"Type tests need 'typescript' 5.6 or later, 'tsrs', or '@typescript/native' 7 or later.";
 const TSC_7_MANIFEST = JSON.stringify({ bin: { tsc: "./bin/tsc" }, version: "7.0.2" });
 
 const LISTED_FILES = [
@@ -600,9 +603,7 @@ describe(runTypecheckAsync, () => {
 		expect(error).toMatchObject({ cause: spawnFailure });
 	});
 
-	it("should name the optional peer dependency when tsgo is not installed", async ({
-		expect,
-	}) => {
+	it("should name the usable checkers when none is installed", async ({ expect }) => {
 		expect.assertions(1);
 
 		function resolveModule(): string {
@@ -618,9 +619,8 @@ describe(runTypecheckAsync, () => {
 		assert(error instanceof ConfigError, "expected a ConfigError");
 
 		expect({ hint: error.hint, message: error.message }).toStrictEqual({
-			hint: "npm install -D typescript@7, or run without --typecheck/--typecheckOnly.",
-			message:
-				"Type tests need a TypeScript 7 checker ('tsrs', 'typescript' 7+, or '@typescript/native' beside TypeScript 6), an optional peer dependency that is not installed.",
+			hint: CHECKER_HINT,
+			message: `${CHECKER_REQUIREMENT} No usable one is installed.`,
 		});
 	});
 
@@ -635,87 +635,108 @@ describe(runTypecheckAsync, () => {
 		};
 	}
 
-	it("should prefer '@typescript/native' over 'typescript'", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { childProcess, invocations } = stubTsgo((callback) => {
-			callback(null, "", "");
-		});
-		const { fileSystem } = createMemoryFileSystem({
-			"/native/package.json": TSC_7_MANIFEST,
+	function installing(packages: Record<string, { bin?: string; version: string }>) {
+		const manifests: Record<string, string> = {};
+		const files: Record<string, string> = {
 			"/project/src/test.spec.ts": 'it("passes", () => {});',
 			"/project/tsconfig.json": "{}",
-			"/typescript/package.json": TSC_7_MANIFEST,
-		});
+		};
+		for (const [name, { bin = "tsc", version }] of Object.entries(packages)) {
+			const manifestPath = `/modules/${name}/package.json`;
+			manifests[`${name}/package.json`] = manifestPath;
+			files[manifestPath] = JSON.stringify({ bin: { [bin]: `./bin/${bin}` }, version });
+		}
 
-		await runTypecheckAsync({
-			childProcess,
+		const { fileSystem } = createMemoryFileSystem(files);
+		return {
 			files: ["/project/src/test.spec.ts"],
 			fileSystem,
-			resolveModule: resolvingManifests({
-				"@typescript/native/package.json": "/native/package.json",
-				"typescript/package.json": "/typescript/package.json",
-			}),
+			resolveModule: resolvingManifests(manifests),
 			rootDir: "/project",
-		});
+		};
+	}
 
-		expect(posixPath(invocations[0]!.arguments[0]!)).toBe("/native/bin/tsc");
-	});
+	it.for(["5.6.0", "5.6.3", "5.9.3", "5.10.0", "6.0.3", "7.1.0-dev.20260924.1", "7.1.1-rc"])(
+		"should run 'typescript' %s",
+		async (version, { expect }) => {
+			expect.assertions(1);
 
-	it("should fall back to 'typescript' when it is TypeScript 7", async ({ expect }) => {
-		expect.assertions(1);
+			const invocations = await compileAsync(installing({ typescript: { version } }));
 
-		const { childProcess, invocations } = stubTsgo((callback) => {
-			callback(null, "", "");
-		});
-		const { fileSystem } = createMemoryFileSystem({
-			"/project/src/test.spec.ts": 'it("passes", () => {});',
-			"/project/tsconfig.json": "{}",
-			"/typescript/package.json": JSON.stringify({
-				bin: { tsc: "./bin/tsc" },
-				version: "7.1.0-dev.20260924.1",
-			}),
-		});
+			expect(posixPath(invocations[0]!.arguments[0]!)).toBe("/modules/typescript/bin/tsc");
+		},
+	);
 
-		await runTypecheckAsync({
-			childProcess,
-			files: ["/project/src/test.spec.ts"],
-			fileSystem,
-			resolveModule: resolvingManifests({
-				"typescript/package.json": "/typescript/package.json",
-			}),
-			rootDir: "/project",
-		});
+	it.for([
+		{
+			installed: {
+				"@typescript/native": { version: "7.0.2" },
+				"typescript": { version: "5.9.3" },
+			},
+			script: "/modules/@typescript/native/bin/tsc",
+		},
+		{
+			installed: {
+				"@typescript/native": { version: "7.0.2" },
+				"typescript": { version: "5.5.3" },
+			},
+			script: "/modules/@typescript/native/bin/tsc",
+		},
+		{
+			installed: {
+				tsrs: { bin: "tsrs", version: "0.25.0-ts7.1.0-beta" },
+				typescript: { version: "4.9.5" },
+			},
+			script: "/modules/tsrs/bin/tsrs",
+		},
+		{
+			installed: {
+				"@typescript/native": { version: "6.0.3" },
+				"typescript": { version: "5.9.3" },
+			},
+			script: "/modules/typescript/bin/tsc",
+		},
+	])(
+		"should run $script when $installed is installed",
+		async ({ installed, script }, { expect }) => {
+			expect.assertions(1);
 
-		expect(posixPath(invocations[0]!.arguments[0]!)).toBe("/typescript/bin/tsc");
-	});
+			const invocations = await compileAsync(installing(installed));
 
-	it("should not run a 'typescript' older than 7", async ({ expect }) => {
-		expect.assertions(1);
+			expect(posixPath(invocations[0]!.arguments[0]!)).toBe(script);
+		},
+	);
 
-		const { fileSystem } = createMemoryFileSystem({
-			"/typescript/package.json": JSON.stringify({
-				bin: { tsc: "./bin/tsc", tsserver: "./bin/tsserver" },
-				version: "6.0.3",
-			}),
-		});
+	it.for([
+		{
+			findings: "Found 'typescript' 5.5.3, but it must be 5.6.0 or later.",
+			installed: { typescript: { version: "5.5.3" } },
+		},
+		{
+			findings: "Found 'typescript' 4.9.5, but it must be 5.6.0 or later.",
+			installed: { typescript: { version: "4.9.5" } },
+		},
+		{
+			findings: "Found '@typescript/native' 6.0.3, but it must be 7.0.0 or later.",
+			installed: { "@typescript/native": { version: "6.0.3" } },
+		},
+		{
+			findings:
+				"Found '@typescript/native' 6.0.3, but it must be 7.0.0 or later. Found 'typescript' 5.5.3, but it must be 5.6.0 or later.",
+			installed: {
+				"@typescript/native": { version: "6.0.3" },
+				"typescript": { version: "5.5.3" },
+			},
+		},
+	])("should refuse $installed", async ({ findings, installed }, { expect }) => {
+		expect.assertions(2);
 
-		await expect(
-			runTypecheckAsync({
-				files: ["src/test.spec.ts"],
-				fileSystem,
-				resolveModule: resolvingManifests({
-					"typescript/package.json": "/typescript/package.json",
-				}),
-				rootDir: "/project",
-			}),
-		).rejects.toThrow(
-			expect.objectContaining({
-				hint: "npm install -D typescript@7, or run without --typecheck/--typecheckOnly.",
-				message:
-					"Type tests need a TypeScript 7 checker ('tsrs', 'typescript' 7+, or '@typescript/native' beside TypeScript 6), an optional peer dependency that is not installed.",
-			}),
-		);
+		const error = await runTypecheckAsync(installing(installed)).catch((err) => err);
+
+		assert(error instanceof ConfigError, "expected a ConfigError");
+
+		expect(error.message).toBe(`${CHECKER_REQUIREMENT} ${findings}`);
+		expect(error.hint).toBe(CHECKER_HINT);
 	});
 
 	it("should rethrow a resolution failure that is not a missing module", async ({ expect }) => {

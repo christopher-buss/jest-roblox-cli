@@ -135,7 +135,7 @@ export type CoverageThreshold = {
 	.ignoreSourceErrors boolean? -- Hide non-test source errors that do not stop the type check. Default `false`.
 	.include ({ string } | ((below: { string }) -> { string }))? -- Type Test globs; derived from the runtime `include` when unset.
 	.only boolean? -- Run only Type Tests; implies `enabled`. Default `false`.
-	.spawnTimeout number? -- Milliseconds to wait for tsgo to start. Default `10000`.
+	.spawnTimeout number? -- Milliseconds to wait for the TypeScript checker to start. Default `10000`.
 	.tsconfig string? -- Custom tsconfig used for type checking (root-only in projects mode).
 
 	Host-only Type Test config, at root and per-project `test:`.

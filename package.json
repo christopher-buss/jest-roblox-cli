@@ -151,13 +151,14 @@
 		"tsrs": "7.1.0",
 		"type-fest": "5.7.0",
 		"typescript": "6.0.3",
+		"typescript-minimum": "npm:typescript@5.6.3",
 		"undici-types": "8.9.0",
 		"vitest": "5.1.2"
 	},
 	"peerDependencies": {
 		"@typescript/native": ">=7.0.0",
 		"tsrs": ">=0.25.0-0 || >=7.1.0-0",
-		"typescript": ">=7.0.0"
+		"typescript": ">=5.6.0"
 	},
 	"peerDependenciesMeta": {
 		"@typescript/native": {

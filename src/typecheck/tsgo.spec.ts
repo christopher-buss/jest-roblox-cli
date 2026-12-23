@@ -73,7 +73,7 @@ const it = baseIt.extend(
 );
 
 describe(spawnTsgoAsync, () => {
-	it("should name tsgo when the run deadline kills it", async ({ expect }) => {
+	it("should name TypeScript when the run deadline kills it", async ({ expect }) => {
 		expect.assertions(1);
 
 		const child: childProcess.ChildProcess = fromAny({ once: () => child });
@@ -101,7 +101,7 @@ describe(spawnTsgoAsync, () => {
 				runTimeout: 1000,
 				spawnTimeout: 1000,
 			}),
-		).rejects.toThrow("tsgo typecheck timed out after 1000ms (timeout)");
+		).rejects.toThrow("TypeScript typecheck timed out after 1000ms (timeout)");
 	});
 
 	it("should spawn tsrs before any other checker", async ({ expect }) => {

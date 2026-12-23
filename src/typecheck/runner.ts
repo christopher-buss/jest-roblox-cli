@@ -21,7 +21,7 @@ import { checkTypeScriptAsync } from "./typescript-check.ts";
 export interface TypecheckOptions {
 	/** What launches the checker. */
 	childProcess?: ChildProcessRunner;
-	/** The type-test files to check; empty runs tsgo over the project. */
+	/** The type-test files to check; empty checks the whole project. */
 	files: Array<string>;
 	/** Where the type-test sources are read. */
 	fileSystem?: FileSystem;
@@ -35,7 +35,7 @@ export interface TypecheckOptions {
 	spawnTimeout?: number | undefined;
 	/** Milliseconds the checker run may take before it is killed. */
 	timeout?: number | undefined;
-	/** The tsconfig tsgo checks against. */
+	/** The tsconfig the checker uses. */
 	tsconfig?: string | undefined;
 }
 

@@ -66,21 +66,26 @@ A run also needs these tools:
 
 ### Type tests
 
-Type tests need a TypeScript 7 checker. It is an optional peer dependency.
+Type tests need TypeScript 5.6 or later. It is an optional peer dependency.
 Install it only if you turn on type tests (`--typecheck`, `--typecheckOnly` or
 `test.typecheck.enabled`):
 
 ```bash
-npm install -D typescript@7
+npm install -D typescript@5
 ```
 
-If [tsrs](https://github.com/oxc-project/tsrs) is installed, type tests use it
-first. If your project keeps TypeScript 6 for other tools, install 7 beside it
-as `@typescript/native`. Type tests use it before `typescript`:
+TypeScript 6 and 7 reject tsconfig options that standard roblox-ts needs, such
+as `moduleResolution: node`. TypeScript 7 is optional. To use it for type tests
+while your project keeps an older `typescript`, install it as
+`@typescript/native`:
 
 ```bash
 npm install -D @typescript/native@npm:typescript@7
 ```
+
+If several checkers are installed, type tests use the first of these:
+[`tsrs`](https://github.com/oxc-project/tsrs), `@typescript/native`,
+`typescript`.
 
 ### Standalone binary
 

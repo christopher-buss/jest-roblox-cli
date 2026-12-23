@@ -9,18 +9,15 @@ import type { FileSystem } from "../utils/file-system.ts";
 import type { CheckerSpawnOptions, TypecheckOptions } from "./runner.ts";
 import { type CheckerResult, spawnCheckerAsync } from "./spawn-checker.ts";
 
-const MISSING_TSGO_MESSAGE =
-	"Type tests need a TypeScript 7 checker ('tsrs', 'typescript' 7+, or " +
-	"'@typescript/native' beside TypeScript 6), an optional peer dependency " +
-	"that is not installed.";
+const CHECKER_REQUIREMENT =
+	"Type tests need 'typescript' 5.6 or later, 'tsrs', or '@typescript/native' 7 or later.";
 
-const MISSING_TSGO_HINT =
-	"npm install -D typescript@7, or run without --typecheck/--typecheckOnly.";
+const CHECKER_HINT = "npm install -D typescript@5, or run without --typecheck/--typecheckOnly.";
 
 const TSGO_PACKAGES = [
-	{ name: "tsrs", bin: "tsrs", minimumMajor: 0 },
-	{ name: "@typescript/native", bin: "tsc", minimumMajor: 7 },
-	{ name: "typescript", bin: "tsc", minimumMajor: 7 },
+	{ name: "tsrs", bin: "tsrs", minimum: "0.0.0" },
+	{ name: "@typescript/native", bin: "tsc", minimum: "7.0.0" },
+	{ name: "typescript", bin: "tsc", minimum: "5.6.0" },
 ] as const;
 
 const tsgoManifestSchema = type({
@@ -84,7 +81,7 @@ async function runTsgoAsync(
 		childProcess,
 		command: process.execPath,
 		cwd: options.rootDir,
-		label: "tsgo",
+		label: "TypeScript",
 		runTimeout,
 		spawnTimeout,
 	});
@@ -163,7 +160,8 @@ function resolveTsgoScript(
 	resolveModule: (specifier: string) => string,
 	fileSystem: FileSystem,
 ): string {
-	for (const { name, bin: binName, minimumMajor } of TSGO_PACKAGES) {
+	const outdated: Array<string> = [];
+	for (const { name, bin: binName, minimum } of TSGO_PACKAGES) {
 		const packageJsonPath = resolveManifest(resolveModule, name);
 		if (packageJsonPath === undefined) {
 			continue;
@@ -173,12 +171,15 @@ function resolveTsgoScript(
 			JSON.parse(fileSystem.readFileSync(packageJsonPath, "utf-8")),
 		);
 		const script = bin?.[binName];
-		if (script !== undefined && Number.parseInt(version, 10) >= minimumMajor) {
+		if (version.localeCompare(minimum, "en", { numeric: true }) < 0) {
+			outdated.push(`Found '${name}' ${version}, but it must be ${minimum} or later.`);
+		} else if (script !== undefined) {
 			return path.join(path.dirname(packageJsonPath), script);
 		}
 	}
 
-	throw new ConfigError(MISSING_TSGO_MESSAGE, MISSING_TSGO_HINT);
+	const findings = outdated.length > 0 ? outdated : ["No usable one is installed."];
+	throw new ConfigError([CHECKER_REQUIREMENT, ...findings].join(" "), CHECKER_HINT);
 }
 
 function buildTsgoArgs(options: TypecheckOptions, isComposite: boolean): Array<string> {
