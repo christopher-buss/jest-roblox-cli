@@ -5,7 +5,7 @@ import type { FileSystem } from "./file-system.ts";
 import { nodeFileSystem } from "./file-system.ts";
 import { treeSchema } from "./project-schema.ts";
 import { resolveNestedProjects } from "./rojo-tree.ts";
-import type { RojoTreeNode } from "./tree-node.ts";
+import type { RojoTreeNode } from "./tree/tree-node.ts";
 
 /**
  * The validated fields understood by this library; other fields remain on raw.

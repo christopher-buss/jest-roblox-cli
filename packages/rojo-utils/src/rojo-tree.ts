@@ -3,10 +3,10 @@ import { dirname, join, relative } from "node:path";
 
 import type { FileSystem } from "./file-system.ts";
 import { nodeFileSystem } from "./file-system.ts";
-import { isAbsoluteMount, resolveMountPath, resolveNativeMountPath } from "./mount-paths.ts";
 import { treeSchema } from "./project-schema.ts";
-import type { RojoTreeNode } from "./tree-node.ts";
-import { isOptionalPath, isRojoTreeNode } from "./tree-node.ts";
+import { isAbsoluteMount, resolveMountPath, resolveNativeMountPath } from "./tree/mount-paths.ts";
+import type { RojoTreeNode } from "./tree/tree-node.ts";
+import { isOptionalPath, isRojoTreeNode } from "./tree/tree-node.ts";
 
 const nestedProjectSchema = type({ tree: treeSchema });
 

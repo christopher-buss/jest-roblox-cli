@@ -7,15 +7,6 @@ export {
 	tryLoadRojoProject,
 } from "./loader.ts";
 export type { LoadedRojoProject, RojoProject } from "./loader.ts";
-export { collectMounts, listMounts, pruneAncestors } from "./mount-collector.ts";
-export type { Mount, PathClassifier, PathKind } from "./mount-collector.ts";
-export {
-	collectPaths,
-	collectRequiredPaths,
-	rebaseTreePaths,
-	resolveMountPath,
-} from "./mount-paths.ts";
-export { mapFsPathToDataModel, mapFsRootToDataModel } from "./path-mapper.ts";
 export { RbxPathParent } from "./rbx-path.ts";
 export type { PartitionInfo, RbxPath, RelativeRbxPath } from "./rbx-path.ts";
 export { createReverseMapper } from "./reverse-mapper.ts";
@@ -34,7 +25,16 @@ export {
 export type { RojoConfigFileResult, RojoResolverState } from "./rojo/resolver.ts";
 export { FileRelation, NetworkType, RbxType, RojoResolver } from "./rojo/resolver.ts";
 export type { RojoTree } from "./rojo/walker.ts";
-export { findInTree, matchNodePath } from "./tree-mapper.ts";
-export type { RojoTreeNode } from "./tree-node.ts";
+export { collectMounts, listMounts, pruneAncestors } from "./tree/mount-collector.ts";
+export type { Mount, PathClassifier, PathKind } from "./tree/mount-collector.ts";
+export {
+	collectPaths,
+	collectRequiredPaths,
+	rebaseTreePaths,
+	resolveMountPath,
+} from "./tree/mount-paths.ts";
+export { mapFsPathToDataModel, mapFsRootToDataModel } from "./tree/path-mapper.ts";
+export { findInTree, matchNodePath } from "./tree/tree-mapper.ts";
+export type { RojoTreeNode } from "./tree/tree-node.ts";
 
-export { isOptionalPath, isRojoTreeNode, unwrapPath } from "./tree-node.ts";
+export { isOptionalPath, isRojoTreeNode, unwrapPath } from "./tree/tree-node.ts";

@@ -5,7 +5,7 @@ import type { DirectoryEntry, FileSystem } from "../file-system.ts";
 import { nodeFileSystem } from "../file-system.ts";
 import { treeSchema } from "../project-schema.ts";
 import type { PartitionInfo, RbxPath } from "../rbx-path.ts";
-import { unwrapPath } from "../tree-node.ts";
+import { unwrapPath } from "../tree/tree-node.ts";
 import {
 	convertToLuau,
 	isRojoProjectFileName,
