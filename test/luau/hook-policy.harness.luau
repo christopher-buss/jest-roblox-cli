@@ -15,24 +15,18 @@ const function testArmedHookKeepsWhatItReturned()
 	const causes = {}
 	const stop = function() end
 
-	check(
-		HookPolicy.optional(causes, function()
-			return stop
-		end) == stop,
-		"an armed hook keeps what it returned"
-	)
+	check(HookPolicy.optional(causes, function()
+		return stop
+	end) == stop, "an armed hook keeps what it returned")
 	check(#causes == 0, "and adds no cause")
 end
 
 const function testHookThatCannotArmAddsItsCause()
 	const causes = {}
 
-	check(
-		HookPolicy.optional(causes, function()
-			error(NO_CORE, 0)
-		end) == nil,
-		"a hook that cannot arm leaves nothing to keep"
-	)
+	check(HookPolicy.optional(causes, function()
+		error(NO_CORE, 0)
+	end) == nil, "a hook that cannot arm leaves nothing to keep")
 	check(#causes == 1 and causes[1] == NO_CORE, "and its plain cause joins the run's causes")
 end
 

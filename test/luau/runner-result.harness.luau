@@ -181,10 +181,7 @@ const function testUnresolvableJestStillWatches()
 
 	check(lastSeenArmedWith == nil, "T1c: nothing is armed")
 	check(watch ~= nil, "T1c: the run still gets a record to read")
-	check(
-		watch.failure == NO_CIRCUS,
-		"T1c: carrying the plain cause of why it will name no test"
-	)
+	check(watch.failure == NO_CIRCUS, "T1c: carrying the plain cause of why it will name no test")
 end
 
 const function testAThrowingArmStillWatches()
@@ -328,7 +325,8 @@ end
 
 const function testUnresolvableJestFailsTheRun()
 	reset()
-	const ok, err = pcall(RunnerResult.beginCoverage, NO_PACKAGES, { coverage = true, perTest = true })
+	const ok, err =
+		pcall(RunnerResult.beginCoverage, NO_PACKAGES, { coverage = true, perTest = true })
 
 	check(not ok, "T7: unresolvable attribution fails the run")
 	check(

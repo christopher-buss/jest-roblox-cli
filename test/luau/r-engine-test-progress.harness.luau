@@ -73,7 +73,10 @@ const RengineTestProgress = __MODULE__
 
 const function checkRun(clock, firstSample)
 	table.clear(markers)
-	const stop = RengineTestProgress.arm({ core = core }, { hostElapsedSeconds = clock, prefix = "progress" })
+	const stop = RengineTestProgress.arm(
+		{ core = core },
+		{ hostElapsedSeconds = clock, prefix = "progress" }
+	)
 	runFile()
 	const result = { perfStats = { runtime = 5000 }, testResults = { { duration = 5000 } } }
 	dispatcher:onTestFileResult({ script = { Name = "suite", Parent = game } }, result, {})

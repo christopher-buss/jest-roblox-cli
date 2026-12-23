@@ -322,7 +322,9 @@ const stubs = {
 			return if sharedIsMissing then nil else RobloxSharedModule
 		end,
 		findSiblingPackageWithChild = function(_module, options)
-			return if not circusIsMissing and options.child == "circus" and options.names[1] == "JestCircus"
+			return if not circusIsMissing
+					and options.child == "circus"
+					and options.names[1] == "JestCircus"
 				then CircusModule
 				else nil
 		end,

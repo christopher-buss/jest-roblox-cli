@@ -83,7 +83,8 @@ do
 	const jest = makeInstance("Jest", devPackages)
 	makeInstance("JestCircus", makeInstance("roblox_jest-runner@3.21.0", index))
 	makeInstance("JestCore", makeInstance("roblox_jest-cli@3.21.0", index))
-	const circusPackage = makeInstance("jest-circus", makeInstance("roblox_jest-circus@3.21.0", index))
+	const circusPackage =
+		makeInstance("jest-circus", makeInstance("roblox_jest-circus@3.21.0", index))
 	makeInstance("state", makeInstance("circus", circusPackage))
 	const corePackage = makeInstance("jest-core", makeInstance("roblox_jest-core@3.21.0", index))
 	makeInstance("ReporterDispatcher", corePackage)
@@ -117,10 +118,13 @@ do
 	makeInstance("circus", elsewhere)
 	const jest = makeInstance("Jest", makeInstance("DevPackages", game))
 
-	check(InstanceResolver.findSiblingPackageWithChild(
+	check(
+		InstanceResolver.findSiblingPackageWithChild(
 			jest,
 			{ child = "circus", names = { "JestCircus", "jest-circus" } }
-		) == elsewhere, "no _Index: falls back to the whole game")
+		) == elsewhere,
+		"no _Index: falls back to the whole game"
+	)
 end
 
 do
@@ -131,10 +135,13 @@ do
 	makeInstance("circus", circusPackage)
 	const runtime = makeInstance("JestRuntime", rbxts)
 
-	check(InstanceResolver.findSiblingPackageWithChild(
+	check(
+		InstanceResolver.findSiblingPackageWithChild(
 			jest,
 			{ child = "circus", names = { "JestCircus", "jest-circus" } }
-		) == circusPackage, "npm: finds jest-circus beside Jest")
+		) == circusPackage,
+		"npm: finds jest-circus beside Jest"
+	)
 	check(
 		InstanceResolver.findSiblingPackage(jest, "JestRuntime", "jest-runtime") == runtime,
 		"npm: finds JestRuntime beside Jest"
@@ -151,10 +158,13 @@ do
 	const jest = makeInstance("Jest", packages)
 	const circusLink = makeInstance("JestCircus", packages)
 
-	check(InstanceResolver.findSiblingPackageWithChild(
+	check(
+		InstanceResolver.findSiblingPackageWithChild(
 			jest,
 			{ child = "circus", names = { "JestCircus", "jest-circus" } }
-		) == circusPackage, "rotriever: skips the JestCircus link for _Index/JestCircus/JestCircus")
+		) == circusPackage,
+		"rotriever: skips the JestCircus link for _Index/JestCircus/JestCircus"
+	)
 	check(
 		InstanceResolver.findSiblingPackage(jest, "JestCircus", "jest-circus") == circusLink,
 		"rotriever: a require-only lookup keeps the link beside Jest"

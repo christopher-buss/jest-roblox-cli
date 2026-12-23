@@ -119,8 +119,11 @@ do
 	const runtimeLib = makeInstance("RuntimeLib", outer)
 	const vendor = makeInstance("vendor", makeInstance("node_modules", outer))
 	const setup = makeInstance("setup", makeInstance("node_modules", vendor))
-	const state =
-		PackageRuntime.patch({ globals = globals, packages = PACKAGES, setupFilesAfterEnv = { setup } })
+	const state = PackageRuntime.patch({
+		globals = globals,
+		packages = PACKAGES,
+		setupFilesAfterEnv = { setup },
+	})
 
 	RuntimeClass.requireModule({}, setup)
 	check(
