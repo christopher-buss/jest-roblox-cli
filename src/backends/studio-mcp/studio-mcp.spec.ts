@@ -155,10 +155,26 @@ describe(StudioMcpBackend, () => {
 		await run;
 
 		expect(spawnOptions[0]).toStrictEqual({
+			env: {},
 			stdio: ["pipe", "pipe", "pipe"],
 			windowsHide: true,
 		});
 		expect(host.proxies[0]!.child.stderr.readableFlowing).toBeTrue();
+	});
+
+	it("should start StudioMCP and Studio in JEST_ROBLOX_STUDIO_HOME on macOS", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const environment = { JEST_ROBLOX_STUDIO_HOME: "/studio-home" };
+		const { run, spawnOptions } = startRun({ environment, platform: "darwin" });
+		await run;
+		const inStudioHome = expect.objectContaining({
+			env: { ...environment, CFFIXED_USER_HOME: "/studio-home" },
+		});
+
+		expect(spawnOptions).toStrictEqual([inStudioHome, inStudioHome]);
 	});
 
 	it("should report the tests stage and how long the tests ran", async ({ expect }) => {

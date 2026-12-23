@@ -14,6 +14,7 @@ import { VERSION } from "../../version.ts";
 import type { BackendOf, BackendResult, DispatchBase, ParallelOption } from "../interface.ts";
 import { dispatchJobsAsync, type TaskRequest } from "../open/cloud/dispatch.ts";
 import { resolveBootTimeout } from "../studio/boot-timeout.ts";
+import { launchEnvironment } from "../studio/cli/cli.ts";
 import { configuredStudioPath, discoverStudioPath } from "../studio/discovery.ts";
 import { watchStudioInterrupt } from "../studio/interrupt.ts";
 import { raceLimitsAsync, settlesWithinAsync } from "./deadline.ts";
@@ -82,7 +83,11 @@ export class StudioMcpBackend implements BackendOf<"studio-mcp", StudioMcpDispat
 	public readonly kind = "studio-mcp";
 
 	constructor(options: StudioMcpBackendOptions) {
-		this.options = { ...HOST_DEFAULTS, ...options };
+		const resolved = { ...HOST_DEFAULTS, ...options };
+		this.options = {
+			...resolved,
+			environment: launchEnvironment(resolved.environment, resolved.platform),
+		};
 		this.bootWindowMs = resolveBootTimeout(this.options.environment);
 	}
 
@@ -118,6 +123,7 @@ export class StudioMcpBackend implements BackendOf<"studio-mcp", StudioMcpDispat
 
 	private async connectAsync(mcpPath: string, signal: AbortSignal): Promise<McpClient> {
 		const child = this.options.childProcess.spawn(mcpPath, ["--stdio"], {
+			env: this.options.environment,
 			stdio: ["pipe", "pipe", "pipe"],
 			windowsHide: true,
 		});

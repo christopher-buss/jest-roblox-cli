@@ -1473,10 +1473,8 @@ describe(StudioCliBackend, () => {
 		]);
 	});
 
-	it("should start Studio and install the plugin under JEST_ROBLOX_STUDIO_HOME on macOS", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
+	it("should start Studio in JEST_ROBLOX_STUDIO_HOME on macOS", async ({ expect }) => {
+		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
 		let launchedEnvironment: NodeJS.ProcessEnv = {};
@@ -1486,29 +1484,21 @@ describe(StudioCliBackend, () => {
 				launchedEnvironment = request.environment;
 			},
 		});
-		const backend = new StudioCliBackend({
-			acquireSignInGateAsync: immediateGateAsync,
-			childProcess: fromAny({
-				execFile: vi.fn<RojoExec>(writingRojoExec({ bytes: "rbxm-bytes", fileSystem })),
-			}),
-			discover: () => "/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio",
-			environment: { JEST_ROBLOX_STUDIO_HOME: "/studio-home", PATH: "/bin" },
+
+		await makeBackend({
+			extra: {
+				environment: { JEST_ROBLOX_STUDIO_HOME: "/studio-home", PATH: "/bin" },
+				platform: "darwin",
+			},
 			fileSystem,
 			launch,
-			platform: "darwin",
-			webSocketServerFactory,
-		});
-
-		await backend.runTestsAsync(singleJob);
+		}).runTestsAsync(singleJob);
 
 		expect(launchedEnvironment).toStrictEqual({
 			CFFIXED_USER_HOME: "/studio-home",
 			JEST_ROBLOX_STUDIO_HOME: "/studio-home",
 			PATH: "/bin",
 		});
-		expect(fileSystem.readdirSync("/studio-home/Documents/Roblox/Plugins")).toStrictEqual([
-			expect.stringMatching(/^JestRobloxRunner\.cli-.+\.rbxm$/),
-		]);
 	});
 
 	it("should start Studio with the inherited environment when JEST_ROBLOX_STUDIO_HOME is unset", async ({

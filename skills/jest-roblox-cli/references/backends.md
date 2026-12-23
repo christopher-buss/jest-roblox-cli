@@ -48,10 +48,13 @@ Studio windows already open stay untouched.
 - When Studio loads local plugins from a folder other than the per-OS default,
   set `pluginsDirectory` or `JEST_ROBLOX_PLUGINS_DIR` to its absolute path.
 - On macOS, set `JEST_ROBLOX_STUDIO_HOME` to an absolute folder to give test
-  runs a Studio login, settings and plugins folder apart from your own Studio.
-  The plugins folder defaults to `Documents/Roblox/Plugins` in that home. Log in
-  once: start Studio with `CFFIXED_USER_HOME` set to the same folder. Other
-  platforms reject the variable.
+  runs a Studio login apart from your own Studio. Studio keeps your settings and
+  plugins folder, so the CLI installs its plugin there. Log in once: start
+  Studio with `CFFIXED_USER_HOME` set to the same folder. Other platforms reject
+  the variable. Roblox can give two logins different Studio versions, and each
+  login updates the app that it starts. To keep yours unchanged, copy
+  `RobloxStudio.app` into `Applications` in that home: test runs use that copy
+  when it exists.
 - A CI machine with Studio installed would pick this backend; pass
   `--backend open-cloud` to keep CI remote.
 

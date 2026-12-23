@@ -60,6 +60,7 @@ export function launchHeadlessStudio({
 	try {
 		const child = childProcess.spawn(studioPath, ["-localPlaceFile", placeCopy, "--headless"], {
 			detached: platform !== "win32",
+			env: environment,
 			stdio: ["ignore", log, log],
 			windowsHide: true,
 		});

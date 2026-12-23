@@ -31,8 +31,8 @@ const STUDIO_HOME_ENV = "JEST_ROBLOX_STUDIO_HOME";
 
 const WINDOWS_STUDIO_EXECUTABLE = "RobloxStudioBeta.exe";
 const MACOS_STUDIO_EXECUTABLES = [
-	"/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio",
-	"/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudioBeta",
+	"Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio",
+	"Applications/RobloxStudio.app/Contents/MacOS/RobloxStudioBeta",
 ];
 
 const STUDIO_PATH_SOURCES = "studioPath (config key, --studioPath, or JEST_ROBLOX_STUDIO_PATH)";
@@ -116,7 +116,7 @@ export function discoverStudioPath({
 	}
 
 	if (platform === "darwin") {
-		return discoverMacOs({ fileSystem, warn });
+		return discoverMacOs({ environment, fileSystem, warn });
 	}
 
 	throw new StudioNotFoundError(
@@ -140,10 +140,9 @@ export function discoverUserDirectories({
 	platform = process.platform,
 	pluginsDirectory,
 }: UserDirectoryOptions = {}): undefined | UserDirectories {
-	const studioHome = configuredStudioHome({ environment, platform });
 	const configured =
 		pluginsDirectory ?? absoluteFromEnvironment(environment, PLUGINS_DIRECTORY_ENV);
-	const defaults = defaultUserDirectories({ environment, homeDirectory, platform, studioHome });
+	const defaults = defaultUserDirectories({ environment, homeDirectory, platform });
 	if (defaults === undefined || configured === undefined) {
 		return defaults;
 	}
@@ -272,10 +271,19 @@ function discoverWindows({
 	return newest.path;
 }
 
-function discoverMacOs(
-	options: Required<Pick<StudioDiscoveryOptions, "fileSystem" | "warn">>,
-): string {
-	const [executable] = findExecutables(MACOS_STUDIO_EXECUTABLES, options);
+function discoverMacOs({
+	environment,
+	...options
+}: Required<Pick<StudioDiscoveryOptions, "fileSystem" | "warn">> & {
+	environment: NodeJS.ProcessEnv;
+}): string {
+	const roots = [fromEnvironment(environment, STUDIO_HOME_ENV), "/"].filter(
+		(root) => root !== undefined,
+	);
+	const candidates = roots.flatMap((root) => {
+		return MACOS_STUDIO_EXECUTABLES.map((file) => path.posix.join(root, file));
+	});
+	const [executable] = findExecutables(candidates, options);
 	if (executable === undefined) {
 		throw new StudioNotFoundError(`Roblox Studio not found. ${NOT_FOUND_HINT}`);
 	}
@@ -287,12 +295,10 @@ function defaultUserDirectories({
 	environment,
 	homeDirectory,
 	platform,
-	studioHome,
 }: {
 	environment: NodeJS.ProcessEnv;
 	homeDirectory: string;
 	platform: NodeJS.Platform;
-	studioHome: string | undefined;
 }): undefined | UserDirectories {
 	const localAppData = environment["LOCALAPPDATA"];
 	if (platform === "win32" && localAppData !== undefined && localAppData !== "") {
@@ -304,7 +310,7 @@ function defaultUserDirectories({
 
 	if (platform === "darwin") {
 		return {
-			plugins: path.posix.join(studioHome ?? homeDirectory, "Documents", "Roblox", "Plugins"),
+			plugins: path.posix.join(homeDirectory, "Documents", "Roblox", "Plugins"),
 			state: path.posix.join(homeDirectory, "Library", "Caches", "jest-roblox"),
 		};
 	}
