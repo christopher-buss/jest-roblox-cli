@@ -13,6 +13,7 @@ import {
 } from "./temporary-directory.ts";
 
 export type { LoadFixtures } from "./fixtures.ts";
+export { isolatedGitEnvironment } from "./git-environment.ts";
 export type { ContextTemporaryDirectory, CreateTemporaryDirectory } from "./temporary-directory.ts";
 
 /**

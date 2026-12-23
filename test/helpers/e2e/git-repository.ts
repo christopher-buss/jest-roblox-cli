@@ -1,7 +1,8 @@
+import { isolatedGitEnvironment } from "@isentinel/dev-vitest-utils/integration";
+
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import nodeProcess from "node:process";
 
 export interface GitRepository {
 	commit: (message: string) => void;
@@ -38,15 +39,5 @@ export function initGitRepository(root: string): GitRepository {
 			fs.mkdirSync(path.dirname(path.join(root, relativePath)), { recursive: true });
 			fs.writeFileSync(path.join(root, relativePath), source);
 		},
-	};
-}
-
-function isolatedGitEnvironment(root: string): NodeJS.ProcessEnv {
-	return {
-		...Object.fromEntries(
-			Object.entries(nodeProcess.env).filter(([name]) => !name.startsWith("GIT_")),
-		),
-		GIT_CONFIG_GLOBAL: path.join(root, ".git", "no-global-config"),
-		GIT_CONFIG_NOSYSTEM: "1",
 	};
 }
