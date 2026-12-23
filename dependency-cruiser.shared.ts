@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import type { IConfiguration, IForbiddenRuleType } from "dependency-cruiser";
+import type { IConfiguration, IForbiddenRuleType, IRequiredRuleType } from "dependency-cruiser";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -331,6 +331,97 @@ function createTierRules({
 	];
 }
 
+function hasLibraryLayout(projectRoot: string): boolean {
+	return fs.existsSync(path.resolve(import.meta.dirname, projectRoot, "src/lib"));
+}
+
+function createLibraryLayoutRules(projectRoot: string): {
+	forbidden: ReadonlyArray<IForbiddenRuleType>;
+	required: ReadonlyArray<IRequiredRuleType>;
+} {
+	const own = `^${RegExp.escape(projectRoot)}/`;
+	const source = `${own}src/`;
+	const library = `${source}lib/`;
+	const entry = `${source}[^/]+[.]tsx?$`;
+
+	return {
+		forbidden: [
+			{
+				name: "internals-live-in-lib",
+				comment: "A package's private TypeScript lives in src/lib.",
+				from: {
+					path: own,
+				},
+				severity: "error",
+				to: {
+					path: `${source}(?!lib/)[^/]+/.+[.]tsx?$`,
+				},
+			},
+			{
+				name: "internals-through-own-entrypoints",
+				comment:
+					"Implementation imports its own lib modules directly, never back through an entry point, the edge that closes a require cycle.",
+				from: {
+					path: `${source}[^/]+/`,
+				},
+				severity: "error",
+				to: {
+					path: entry,
+				},
+			},
+			{
+				name: "entrypoint-has-no-unit-spec",
+				comment:
+					"An entry point owns a *.spec-d.ts type test; test/integration covers it at run time.",
+				from: {
+					path: `${source}[^/]+[.]spec[.]tsx?$`,
+				},
+				severity: "error",
+				to: {},
+			},
+			{
+				name: "lib-is-self-contained",
+				comment:
+					"src/lib reaches nothing of its own package outside src/lib. A colocated spec is exempt, drawing its fixtures through #test/.",
+				from: {
+					path: library,
+					pathNot: "[.]spec(?:-d)?[.]tsx?$",
+				},
+				severity: "error",
+				to: {
+					path: own,
+					pathNot: library,
+				},
+			},
+		],
+		required: [
+			{
+				name: "entrypoint-reexports-lib",
+				comment: "An entry point exposes code from its own src/lib.",
+				module: {
+					path: entry,
+					pathNot: ["[.]spec(?:-d)?[.]tsx?$", "[.]d[.]ts$"],
+				},
+				severity: "error",
+				to: {
+					path: library,
+				},
+			},
+			{
+				name: "colocated-spec-covers-its-subject",
+				comment: "A spec named after a src/lib module imports that module.",
+				module: {
+					path: `${library}(.+)[.]spec[.]tsx?$`,
+				},
+				severity: "error",
+				to: {
+					path: `${library}$1[.]tsx?$`,
+				},
+			},
+		],
+	};
+}
+
 function withAllowedImports(
 	rule: IForbiddenRuleType,
 	allowed: AllowedImports | undefined,
@@ -388,11 +479,15 @@ export function createConfig({
 		...createStructureRules(sourceRoots),
 		...tierRules.filter(({ name }) => !disabledRules.includes(name)),
 	];
+	const libraryLayoutRules = hasLibraryLayout(projectRoot)
+		? createLibraryLayoutRules(projectRoot)
+		: undefined;
 
 	return {
 		forbidden: [
 			...createImportRules({ ambientModules, projectRoot, sourceRoots, testRoot }),
 			...exemptibleRules.map((rule) => withAllowedImports(rule, allowedImports[rule.name])),
+			...(libraryLayoutRules?.forbidden ?? []),
 			...rules,
 		],
 		options: {
@@ -410,5 +505,6 @@ export function createConfig({
 			},
 			tsPreCompilationDeps: true,
 		},
+		required: [...(libraryLayoutRules?.required ?? [])],
 	};
 }
