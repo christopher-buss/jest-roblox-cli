@@ -124,4 +124,37 @@ describe(runStudioHostCommandAsync, () => {
 
 		await expect(reply).resolves.toBe('{"type":"ready"}\n');
 	});
+
+	it("should drop a connection over the limit until another closes", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, listen } = commandDependencies();
+		await runStudioHostCommandAsync([], dependencies);
+		const onConnection = listen.mock.calls[0]![1];
+		const hostEnds = Array.from({ length: 9 }, () => {
+			const [hostEnd, clientEnd] = duplexPair();
+			clientEnd.on("error", () => {});
+			onConnection(hostEnd);
+			return hostEnd;
+		});
+
+		expect(hostEnds.map((hostEnd) => hostEnd.destroyed)).toStrictEqual([
+			...Array.from<boolean>({ length: 8 }).fill(false),
+			true,
+		]);
+
+		hostEnds[0]!.destroy();
+		await new Promise((resolve) => {
+			setImmediate(resolve);
+		});
+		const [late] = duplexPair();
+		onConnection(late);
+
+		expect(late.destroyed).toBe(false);
+
+		const [over] = duplexPair();
+		onConnection(over);
+
+		expect(over.destroyed).toBe(true);
+	});
 });

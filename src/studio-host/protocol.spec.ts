@@ -130,6 +130,157 @@ describe(hostChannel, () => {
 		expect(closed).toHaveBeenCalledOnce();
 	});
 
+	it.for([
+		["in one chunk", [`{"type":"kill","pad":"${"x".repeat(64 * 1024)}"}\n`]],
+		["across chunks", ["x".repeat(40 * 1024), "x".repeat(40 * 1024)]],
+		["after a line", ['{"type":"kill"}\n', "x".repeat(65 * 1024)]],
+	] as const)(
+		"should close the connection on a line over the limit %s",
+		async ([, chunks], { expect }) => {
+			expect.assertions(2);
+
+			const { clientEnd, host, received } = connectedChannels();
+			const closed = vi.fn<() => void>();
+			host.onClose(closed);
+			for (const chunk of chunks) {
+				clientEnd.write(chunk);
+				await settleAsync();
+			}
+
+			expect(received.filter((message) => message.type !== "kill")).toBeEmpty();
+			expect(closed).toHaveBeenCalledOnce();
+		},
+	);
+
+	it("should take long lines once the limit is raised", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { clientEnd, host, received } = connectedChannels();
+		const closed = vi.fn<() => void>();
+		host.onClose(closed);
+		host.markGreeted();
+		clientEnd.write(`{"type":"kill","pad":"${"x".repeat(64 * 1024)}`);
+		clientEnd.write(`${"x".repeat(64 * 1024)}"}\n`);
+		await settleAsync();
+
+		expect(received.map((message) => message.type)).toStrictEqual(["kill"]);
+		expect(closed).not.toHaveBeenCalled();
+	});
+
+	it("should end its side after the error, so the error reaches the run", async ({ expect }) => {
+		expect.assertions(3);
+
+		const [hostEnd, clientEnd] = duplexPair();
+		const host = hostChannel(hostEnd);
+		host.markGreeted();
+		const data: Array<string> = [];
+		clientEnd.setEncoding("utf8");
+		clientEnd.on("data", (chunk: string) => {
+			data.push(chunk);
+		});
+		clientEnd.write("not json\n");
+		await settleAsync();
+
+		expect(data.join("")).toContain('"type":"error"');
+		expect(hostEnd.writableEnded).toBe(true);
+		expect(hostEnd.destroyed).toBe(false);
+	});
+
+	it("should close the client connection on a line it cannot read", async ({ expect }) => {
+		expect.assertions(2);
+
+		const [hostEnd, clientEnd] = duplexPair();
+		const client = clientChannel(clientEnd);
+		const listener = vi.fn<(message: unknown) => void>();
+		client.onMessage(listener);
+		const closed = vi.fn<() => void>();
+		client.onClose(closed);
+		hostEnd.write("not json\n");
+		await settleAsync();
+
+		expect(listener).not.toHaveBeenCalled();
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it.for([
+		["not json\n", "a message"],
+		['{"type":"run","command":"calc.exe"}\n', "a run message"],
+		['{"type":"Run Now"}\n', "a message"],
+		[
+			`${JSON.stringify({ headed: false, hidden: true, place: "", placeExtension: ".exe", runScript: "", runScriptLabel: "", type: "launch" })}\n`,
+			"a launch message",
+		],
+	] as const)(
+		"should answer %j after the hello with one error that names %s",
+		async ([line, kind], { expect }) => {
+			expect.assertions(3);
+
+			const { clientEnd, host, received, replies } = connectedChannels();
+			const closed = vi.fn<() => void>();
+			host.onClose(closed);
+			host.markGreeted();
+			clientEnd.write(line);
+			clientEnd.write(line);
+			clientEnd.write('{"type":"kill"}\n');
+			await settleAsync();
+			clientEnd.end();
+			await settleAsync();
+
+			expect(received).toBeEmpty();
+			expect(replies.mock.calls).toStrictEqual([
+				[
+					{
+						message: `studio-host: this run sent ${kind} that the host cannot read. Run the same jest-roblox version on both.`,
+						type: "error",
+					},
+				],
+			]);
+			expect(closed).toHaveBeenCalledOnce();
+		},
+	);
+
+	it.for([".exe", "rbxl", ".RBXL"])(
+		"should close the connection on a launch of a %s place",
+		async (placeExtension, { expect }) => {
+			expect.assertions(1);
+
+			const { clientEnd, received } = connectedChannels();
+			clientEnd.write(
+				`${JSON.stringify({ headed: false, hidden: true, place: "", placeExtension, runScript: "", runScriptLabel: "", type: "launch" })}\n`,
+			);
+			await settleAsync();
+
+			expect(received).toBeEmpty();
+		},
+	);
+
+	it("should close the connection on a place that is not base64", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { clientEnd, received } = connectedChannels();
+		clientEnd.write(
+			`${JSON.stringify({ headed: false, hidden: true, place: "not base64!", placeExtension: ".rbxl", runScript: "", runScriptLabel: "", type: "launch" })}\n`,
+		);
+		await settleAsync();
+
+		expect(received).toBeEmpty();
+	});
+
+	it("should take a line at the length limit after another line", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { clientEnd, host, received } = connectedChannels();
+		const closed = vi.fn<() => void>();
+		host.onClose(closed);
+		const head = '{"type":"kill","pad":"';
+		const atLimit = `${head}${"x".repeat(64 * 1024 - head.length - 2)}"}`;
+		clientEnd.write(`{"type":"kill"}\n${atLimit}\n{"type":"kill"}\n${"x".repeat(64 * 1024)}`);
+		await settleAsync();
+
+		expect(received.map((message) => message.type)).toStrictEqual(["kill", "kill", "kill"]);
+		expect(closed).not.toHaveBeenCalled();
+	});
+
 	it("should keep a partial line at the length limit open", async ({ expect }) => {
 		expect.assertions(1);
 

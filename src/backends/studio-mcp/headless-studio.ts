@@ -7,6 +7,7 @@ import { terminateDirectStudio } from "../studio/cli/process.ts";
 
 export interface HeadlessStudioRequest {
 	readonly childProcess: ChildProcessRunner;
+	readonly environment: NodeJS.ProcessEnv;
 	readonly fileSystem: FileSystem;
 	readonly placeFile: string;
 	readonly platform: NodeJS.Platform;
@@ -42,6 +43,7 @@ export function studioError(
 
 export function launchHeadlessStudio({
 	childProcess,
+	environment,
 	fileSystem,
 	placeFile,
 	platform,
@@ -66,7 +68,7 @@ export function launchHeadlessStudio({
 			logPath,
 			placeCopy,
 			...watchStudio(child, () => {
-				terminateDirectStudio(child, { childProcess, platform, studioPath });
+				terminateDirectStudio(child, { childProcess, environment, platform, studioPath });
 			}),
 		};
 	} finally {

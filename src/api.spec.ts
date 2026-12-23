@@ -41,6 +41,7 @@ describe("api entry point", () => {
 				"resolveLayoutProject",
 				"runJestRobloxAsync",
 				"runOnceSource",
+				"defaultStudioHostTokenFile",
 			].sort(),
 		);
 	});

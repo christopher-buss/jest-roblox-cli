@@ -37,6 +37,7 @@ export {
 } from "./instrument/authored/authored-coverage-error.ts";
 export { CoverageOwnershipError } from "./instrument/file-origin.ts";
 export type { ProjectResult, RunResult } from "./results/run-result-types.ts";
+export { defaultStudioHostTokenFile } from "./studio-host/protocol.ts";
 export type {
 	JestResult,
 	TestCaseResult,

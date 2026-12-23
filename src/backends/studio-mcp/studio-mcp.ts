@@ -164,6 +164,7 @@ export class StudioMcpBackend implements BackendOf<"studio-mcp", StudioMcpDispat
 	private launchStudio({ context, index }: Shard): HeadlessStudio {
 		return launchHeadlessStudio({
 			childProcess: this.options.childProcess,
+			environment: this.options.environment,
 			fileSystem: this.options.fileSystem,
 			placeFile: context.placeFile,
 			platform: this.options.platform,

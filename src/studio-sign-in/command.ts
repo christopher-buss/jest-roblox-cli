@@ -273,5 +273,15 @@ export const NODE_SIGN_IN_DEPENDENCIES: SignInCommandDependencies = {
 		process.stdout.write(`${line}\n`);
 	},
 };
+
+/**
+ * Run the `studio-sign-in` command on this machine.
+ *
+ * @param args - The arguments after `studio-sign-in`.
+ * @returns 0 when Studio is signed in, else 1.
+ */
+export async function runStudioSignInAsync(args: Array<string>): Promise<number> {
+	return runStudioSignInCommandAsync(args, NODE_SIGN_IN_DEPENDENCIES);
+}
 /* v8 ignore stop -- end of the adapter. */
 // Stryker restore all

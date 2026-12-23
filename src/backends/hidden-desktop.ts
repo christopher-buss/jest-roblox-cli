@@ -162,7 +162,11 @@ export function launchOnHiddenDesktop(request: HiddenLaunchRequest): StudioCliPr
 	return launchThroughHelper({
 		fileSystem: request.fileSystem,
 		killStudio: (pid) => {
-			killWindowsStudio(request.childProcess, { pid, studioPath: request.studioPath });
+			killWindowsStudio(request.childProcess, {
+				environment: request.environment,
+				pid,
+				studioPath: request.studioPath,
+			});
 		},
 		label: "hidden desktop",
 		placeFile: request.placeFile,

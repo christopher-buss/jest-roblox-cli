@@ -144,36 +144,52 @@ describe(startHostRun, () => {
 		expect(launches[0]!.hiddenDesktop).toBeFalse();
 	});
 
-	it.for([
-		["a relative path", { placeFile: "place.rbxl" }, "place.rbxl"],
-		["a missing file", { runScriptFile: "C:/ci/missing.luau" }, "C:/ci/missing.luau"],
-		["a directory", { placeFile: "C:/ci/work" }, "C:/ci/work"],
-	] as const)("should refuse %s", ([, fields, file], { expect }) => {
+	it("should write an .rbxlx place under its own extension", ({ expect }) => {
+		expect.assertions(1);
+
+		const { dependencies, launches } = fakeHostDependencies();
+		startHostRun(dependencies, { ...launchMessage(), placeExtension: ".rbxlx" });
+
+		expect(launches[0]!.placeFile).toBe(path.join(RUN_DIRECTORY, "place.rbxlx"));
+	});
+
+	it("should touch only its run folder when the label names a remote file", ({ expect }) => {
 		expect.assertions(2);
 
 		const { dependencies, launches } = fakeHostDependencies();
+		const spies = [
+			vi.spyOn(dependencies.fileSystem, "copyFileSync"),
+			vi.spyOn(dependencies.fileSystem, "existsSync"),
+			vi.spyOn(dependencies.fileSystem, "openSync"),
+			vi.spyOn(dependencies.fileSystem, "readFileSync"),
+			vi.spyOn(dependencies.fileSystem, "statSync"),
+			vi.spyOn(dependencies.fileSystem, "writeFileSync"),
+		];
+		startedRun(dependencies, {
+			...launchMessage(),
+			runScriptLabel: String.raw`\\attacker\share\run.luau`,
+		});
+		const touched = spies.flatMap((spy) => spy.mock.calls.map((call) => String(call[0])));
 
-		expect(startHostRun(dependencies, { ...launchMessage(), ...fields })).toStrictEqual(
-			new Error(`studio-host: ${file} is not an absolute path to a file.`),
-		);
-		expect(launches).toBeEmpty();
+		expect(launches).toHaveLength(1);
+		expect(touched.filter((file) => !path.resolve(file).startsWith(RUN_DIRECTORY))).toBeEmpty();
 	});
 
-	it("should remove the run folder when a copy fails", ({ expect }) => {
+	it("should remove the run folder when a write fails", ({ expect }) => {
 		expect.assertions(3);
 
 		const { dependencies, fileSystem, launches, volume } = fakeHostDependencies();
-		const failingCopy = {
+		const failingWrite = {
 			...dependencies,
 			fileSystem: {
 				...fileSystem,
-				copyFileSync: () => {
+				writeFileSync: () => {
 					throw new Error("EACCES: permission denied");
 				},
 			},
 		};
 
-		const refusal = startHostRun(failingCopy, launchMessage());
+		const refusal = startHostRun(failingWrite, launchMessage());
 
 		expect(refusal).toStrictEqual(new Error("EACCES: permission denied"));
 		expect(refusal).toHaveProperty("cause", new Error("EACCES: permission denied"));

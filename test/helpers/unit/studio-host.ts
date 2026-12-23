@@ -1,6 +1,7 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import { Buffer } from "node:buffer";
 import { EventEmitter } from "node:events";
 import * as path from "node:path";
 import type { Duplex } from "node:stream";
@@ -14,7 +15,6 @@ import type { StudioHostDependencies } from "#src/studio-host/launch.ts";
 import type { LaunchMessage, StudioHostClientMessage } from "#src/studio-host/protocol.ts";
 import type { ChildProcessRunner } from "#src/utils/child-process.ts";
 
-const CLIENT_PLACE = "C:/ci/work/place.rbxl";
 export const CLIENT_SCRIPT = "C:/ci/work/.jest-roblox/studio-cli/bootstrap.server.luau";
 export const STATE_DIRECTORY = path.resolve("/host/state");
 export const HOST_LOGS = path.resolve("/host/logs");
@@ -70,8 +70,10 @@ export function launchMessage(): LaunchMessage {
 	return {
 		headed: false,
 		hidden: true,
-		placeFile: CLIENT_PLACE,
-		runScriptFile: CLIENT_SCRIPT,
+		place: Buffer.from("place-bytes").toString("base64"),
+		placeExtension: ".rbxl",
+		runScript: "print('run')",
+		runScriptLabel: CLIENT_SCRIPT,
 		type: "launch",
 	};
 }
@@ -83,11 +85,7 @@ export function fakeHostDependencies(overrides: Partial<StudioHostDependencies> 
 	launches: Array<StudioCliLaunchRequest>;
 	studio: FakeStudio;
 } {
-	const memory = createMemoryFileSystem({
-		[CLIENT_PLACE]: "place-bytes",
-		[CLIENT_SCRIPT]: "print('run')",
-		[path.join(HOST_LOGS, ".keep")]: "",
-	});
+	const memory = createMemoryFileSystem({ [path.join(HOST_LOGS, ".keep")]: "" });
 	const studio = fakeStudio();
 	const launches: Array<StudioCliLaunchRequest> = [];
 	const dependencies = {

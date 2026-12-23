@@ -277,10 +277,14 @@ describe(killWindowsStudio, () => {
 		const { childProcess, execFileSync, stderr } = fakeCommands();
 		const ended = "SUCCESS: PID 41 terminated.\r\nSUCCESS: PID 40 terminated.";
 		execFileSync.mockReturnValue(`${ended}\r\n`);
-		killWindowsStudio(childProcess, { pid: 40, studioPath: "C:/Studio/RobloxStudioBeta.exe" });
+		killWindowsStudio(childProcess, {
+			environment: {},
+			pid: 40,
+			studioPath: "C:/Studio/RobloxStudioBeta.exe",
+		});
 
 		expect(execFileSync).toHaveBeenCalledExactlyOnceWith(
-			"taskkill",
+			String.raw`C:\Windows\System32\taskkill.exe`,
 			["/PID", "40", "/FI", "IMAGENAME eq RobloxStudioBeta.exe", "/T", "/F"],
 			{ encoding: "latin1", stdio: "pipe", timeout: 3000, windowsHide: true },
 		);
@@ -298,7 +302,11 @@ describe(killWindowsStudio, () => {
 			}),
 		);
 
-		killWindowsStudio(childProcess, { pid: 40, studioPath: "C:/Studio/RobloxStudioBeta.exe" });
+		killWindowsStudio(childProcess, {
+			environment: {},
+			pid: 40,
+			studioPath: "C:/Studio/RobloxStudioBeta.exe",
+		});
 
 		expect(stderr).toHaveBeenNthCalledWith(1, "studio-cli: Terminated PIDs 41.\n");
 		expect(stderr).toHaveBeenNthCalledWith(
@@ -312,7 +320,11 @@ describe(killWindowsStudio, () => {
 
 		const { childProcess, execFileSync, stderr } = fakeCommands();
 		execFileSync.mockThrowOnce("taskkill failed");
-		killWindowsStudio(childProcess, { pid: 40, studioPath: "C:/Studio/RobloxStudioBeta.exe" });
+		killWindowsStudio(childProcess, {
+			environment: {},
+			pid: 40,
+			studioPath: "C:/Studio/RobloxStudioBeta.exe",
+		});
 
 		expect(stderr).toHaveBeenCalledExactlyOnceWith(
 			"studio-cli: taskkill failed for Studio PID 40.\n",
@@ -324,7 +336,11 @@ describe(killWindowsStudio, () => {
 
 		const { childProcess, execFileSync, stderr } = fakeCommands();
 		execFileSync.mockThrowOnce(new Error("taskkill not found"));
-		killWindowsStudio(childProcess, { pid: 40, studioPath: "C:/Studio/RobloxStudioBeta.exe" });
+		killWindowsStudio(childProcess, {
+			environment: {},
+			pid: 40,
+			studioPath: "C:/Studio/RobloxStudioBeta.exe",
+		});
 
 		expect(stderr).toHaveBeenCalledExactlyOnceWith(
 			"studio-cli: taskkill could not stop the full process tree for Studio PID 40 (status unavailable).\n",
@@ -337,7 +353,11 @@ describe(killWindowsStudio, () => {
 		const { childProcess, execFileSync, stderr } = fakeCommands();
 		execFileSync.mockReturnValue("INFO: No tasks running with the specified criteria.\r\n");
 
-		killWindowsStudio(childProcess, { pid: 40, studioPath: "C:/Studio/RobloxStudioBeta.exe" });
+		killWindowsStudio(childProcess, {
+			environment: {},
+			pid: 40,
+			studioPath: "C:/Studio/RobloxStudioBeta.exe",
+		});
 
 		expect(stderr).not.toHaveBeenCalled();
 	});

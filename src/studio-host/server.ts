@@ -10,6 +10,7 @@ import { hostChannel } from "./protocol.ts";
 
 const POLL_INTERVAL_MS = 1000;
 const MAX_GRACE_MS = 60_000;
+const HELLO_TIMEOUT_MS = 10_000;
 
 export interface StudioHostConnectionOptions {
 	readonly dependencies: StudioHostDependencies;
@@ -37,7 +38,13 @@ export function serveStudioHostConnection(
 	connection.channel.onMessage((message) => {
 		route(connection, message);
 	});
+	const helloTimer = setTimeout(() => {
+		if (connection.stage === "hello") {
+			fail(connection.channel, "studio-host: the run sent no hello within 10 seconds.");
+		}
+	}, HELLO_TIMEOUT_MS);
 	connection.channel.onClose(() => {
+		clearTimeout(helloTimer);
 		void connection.run?.process.kill();
 	});
 }
@@ -60,6 +67,7 @@ function greet(
 		fail(channel, "studio-host: the token does not match the host's token file.");
 	} else if (message.version === options.version) {
 		connection.stage = "prepare";
+		channel.markGreeted();
 		channel.send({ type: "ready" });
 	} else {
 		fail(

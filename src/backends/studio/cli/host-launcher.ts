@@ -8,6 +8,7 @@ import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/
 import {
 	clientChannel,
 	defaultStudioHostTokenFile,
+	PLACE_EXTENSIONS,
 	STUDIO_HOST_MODES,
 	STUDIO_HOST_PIPE_ENV,
 	STUDIO_HOST_TOKEN_FILE_ENV,
@@ -218,12 +219,24 @@ function launchOnHost(
 	request: Parameters<StudioRunLauncher>[0],
 	host: Except<RemoteStudioOptions, "outputFile">,
 ): StudioCliProcess {
-	host.fileSystem.mkdirSync(host.logDirectory, { recursive: true });
+	const placeExtension = PLACE_EXTENSIONS.find(
+		(extension) => extension === path.extname(request.placeFile).toLowerCase(),
+	);
+	if (placeExtension === undefined) {
+		throw new Error(
+			`studio-host can only run a ${PLACE_EXTENSIONS.join(" or ")} place, not ${request.placeFile}.`,
+		);
+	}
+
+	const { fileSystem } = host;
+	fileSystem.mkdirSync(host.logDirectory, { recursive: true });
 	host.channel.send({
 		headed: request.headed,
 		hidden: request.hiddenDesktop,
-		placeFile: request.placeFile,
-		runScriptFile: request.runScriptFile,
+		place: fileSystem.readFileSync(request.placeFile).toString("base64"),
+		placeExtension,
+		runScript: fileSystem.readFileSync(request.runScriptFile, "utf-8"),
+		runScriptLabel: request.runScriptFile,
 		type: "launch",
 	});
 	return remoteStudioProcess({ ...host, outputFile: request.outputFile });

@@ -1,3 +1,5 @@
+import { fromAny } from "@total-typescript/shoehorn";
+
 import * as path from "node:path";
 import { duplexPair } from "node:stream";
 import { assert, describe, it, type TestContext, vi } from "vitest";
@@ -59,6 +61,69 @@ async function launchedAsync(onTestFinished: TestContext["onTestFinished"]) {
 }
 
 describe(serveStudioHostConnection, () => {
+	it("should close a connection that sends no hello within 10 seconds", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const { closed, received } = connect();
+		vi.advanceTimersByTime(9999);
+		await settleAsync();
+
+		expect(closed).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{ message: "studio-host: the run sent no hello within 10 seconds.", type: "error" },
+		]);
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it("should keep a greeted connection open past the hello limit", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const { client, closed, received } = connect();
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		await settleAsync();
+		vi.advanceTimersByTime(10_000);
+		await settleAsync();
+
+		expect(received).toStrictEqual([{ type: "ready" }]);
+		expect(closed).not.toHaveBeenCalled();
+	});
+
+	it("should drop the hello limit when the connection closes", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const { clientEnd, closed } = connect();
+		clientEnd.end();
+		await settleAsync();
+
+		expect(closed).toHaveBeenCalledOnce();
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
 	it("should refuse a wrong token and close", async ({ expect }) => {
 		expect.assertions(2);
 
@@ -170,20 +235,39 @@ describe(serveStudioHostConnection, () => {
 		});
 	});
 
-	it("should report a refused launch", async ({ expect }) => {
-		expect.assertions(1);
+	it("should refuse a launch whose place is not a place file", async ({ expect }) => {
+		expect.assertions(2);
 
-		const { client, received } = connect();
+		const { client, launches, received } = connect();
 		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
 		client.send({ type: "prepare" });
 		await settleAsync();
-		client.send({ ...launchMessage(), placeFile: "place.rbxl" });
+		client.send(fromAny({ ...launchMessage(), placeExtension: ".exe" }));
 		await settleAsync();
 
-		expect(received.at(-1)).toStrictEqual({
-			message: "studio-host: place.rbxl is not an absolute path to a file.",
-			type: "error",
-		});
+		expect(launches).toBeEmpty();
+		expect(received).toStrictEqual([
+			{ type: "ready" },
+			{ manualPlugins: ["Old.rbxm"], pluginKey: "g2-key", type: "prepared" },
+			{
+				message:
+					"studio-host: this run sent a launch message that the host cannot read. Run the same jest-roblox version on both.",
+				type: "error",
+			},
+		]);
+	});
+
+	it("should take a launch line longer than the hello cap", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { client, launches } = connect();
+		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send({ type: "prepare" });
+		await settleAsync();
+		client.send({ ...launchMessage(), place: "A".repeat(128 * 1024) });
+		await settleAsync();
+
+		expect(launches).toHaveLength(1);
 	});
 
 	it("should report a launch that throws", async ({ expect }) => {

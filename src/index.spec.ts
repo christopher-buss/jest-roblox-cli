@@ -15,6 +15,7 @@ describe("package root entry", () => {
 				"atomicWrite",
 				"buildManifestSchema",
 				"coverageManifestSchema",
+				"defaultStudioHostTokenFile",
 				"defineConfig",
 				"defineProject",
 				"hashFile",

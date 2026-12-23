@@ -207,10 +207,9 @@ function runKillCommand(
 			.join("\n");
 	}
 
-	const target =
-		command === "taskkill"
-			? Number(args[args.indexOf("/PID") + 1])
-			: Math.abs(Number(args.at(-1)));
+	const target = command.endsWith("taskkill.exe")
+		? Number(args[args.indexOf("/PID") + 1])
+		: Math.abs(Number(args.at(-1)));
 	const studio = live.find(({ child }) => child.pid === target);
 	if (studio === undefined && command === "/bin/kill") {
 		throw new Error(`kill: (${String(target)}) - No such process`);

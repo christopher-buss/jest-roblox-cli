@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import * as path from "node:path";
 
 import type { ManagedPluginInstall } from "../backends/runner-plugin.ts";
@@ -83,11 +84,6 @@ export function startHostRun(
 	dependencies: StudioHostDependencies,
 	request: LaunchMessage,
 ): Error | HostRun {
-	const refusal = refuseRunFiles(dependencies.fileSystem, request);
-	if (refusal !== undefined) {
-		return refusal;
-	}
-
 	const runDirectory = path.join(dependencies.stateDirectory, "runs", dependencies.randomId());
 	try {
 		return launchRun({ dependencies, request, runDirectory });
@@ -121,20 +117,6 @@ async function installAfterAsync(
 	return installPluginAsync(dependencies);
 }
 
-function refuseRunFiles(fileSystem: FileSystem, request: LaunchMessage): Error | undefined {
-	for (const file of [request.placeFile, request.runScriptFile]) {
-		if (
-			!path.win32.isAbsolute(file) ||
-			!fileSystem.existsSync(file) ||
-			fileSystem.statSync(file).isDirectory()
-		) {
-			return new Error(`studio-host: ${file} is not an absolute path to a file.`);
-		}
-	}
-
-	return undefined;
-}
-
 function launchBase(
 	dependencies: StudioHostDependencies,
 ): Pick<
@@ -150,15 +132,15 @@ function launchBase(
 	};
 }
 
-function copyRunFiles(
+function writeRunFiles(
 	fileSystem: FileSystem,
 	{ request, runDirectory }: Pick<HostRunRequest, "request" | "runDirectory">,
 ): { outputFile: string; placeFile: string; runDirectory: string; runScriptFile: string } {
 	fileSystem.mkdirSync(runDirectory, { recursive: true });
-	const placeFile = path.join(runDirectory, `place${path.win32.extname(request.placeFile)}`);
+	const placeFile = path.join(runDirectory, `place${request.placeExtension}`);
 	const runScriptFile = studioBootstrapFile(runDirectory);
-	fileSystem.copyFileSync(request.placeFile, placeFile);
-	fileSystem.copyFileSync(request.runScriptFile, runScriptFile);
+	fileSystem.writeFileSync(placeFile, Buffer.from(request.place, "base64"));
+	fileSystem.writeFileSync(runScriptFile, request.runScript);
 	return { outputFile: studioOutputFile(runDirectory), placeFile, runDirectory, runScriptFile };
 }
 
@@ -217,10 +199,10 @@ function relayFiles({
 
 function launchRun({ dependencies, request, runDirectory }: HostRunRequest): HostRun {
 	const base = launchBase(dependencies);
-	const files = copyRunFiles(dependencies.fileSystem, { request, runDirectory });
+	const files = writeRunFiles(dependencies.fileSystem, { request, runDirectory });
 	const poll = relayFiles({
 		...files,
-		clientRunScriptFile: request.runScriptFile,
+		clientRunScriptFile: request.runScriptLabel,
 		dependencies,
 		launchedAtMs: dependencies.now(),
 	});

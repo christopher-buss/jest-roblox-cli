@@ -46,6 +46,7 @@ function launch(
 	});
 	const studio = launchHeadlessStudio({
 		childProcess,
+		environment: {},
 		fileSystem,
 		placeFile: "/project/game.rbxl",
 		platform,
@@ -152,7 +153,15 @@ describe(launchHeadlessStudio, () => {
 		studio.kill();
 
 		expect(execs).toStrictEqual([
-			["taskkill", "/PID", "42", "/FI", "IMAGENAME eq RobloxStudioBeta.exe", "/T", "/F"],
+			[
+				String.raw`C:\Windows\System32\taskkill.exe`,
+				"/PID",
+				"42",
+				"/FI",
+				"IMAGENAME eq RobloxStudioBeta.exe",
+				"/T",
+				"/F",
+			],
 		]);
 	});
 

@@ -17,14 +17,20 @@ const PIPE_PREFIX = "\\\\.\\pipe\\";
 const TOKEN_FILE_NAME = "jest-roblox\\studio-host.token";
 const DEFAULT_PROGRAM_DATA = "C:\\ProgramData";
 const MAX_CLIENT_LINE_LENGTH = 64 * 1024;
+const MAX_GREETED_CLIENT_LINE_LENGTH = 256 * 1024 * 1024;
+const MESSAGE_KIND = /^[a-z][a-z-]{0,31}$/u;
+
+export const PLACE_EXTENSIONS = [".rbxl", ".rbxlx"] as const;
 
 export type StudioHostClientMessage =
 	| { readonly graceCapMs: number; readonly type: "release" }
 	| {
 			readonly headed: boolean;
 			readonly hidden: boolean;
-			readonly placeFile: string;
-			readonly runScriptFile: string;
+			readonly place: string;
+			readonly placeExtension: PlaceExtension;
+			readonly runScript: string;
+			readonly runScriptLabel: string;
 			readonly type: "launch";
 	  }
 	| { readonly token: string; readonly type: "hello"; readonly version: string }
@@ -49,9 +55,13 @@ export type StudioHostMessage =
 
 export type LaunchMessage = Extract<StudioHostClientMessage, { type: "launch" }>;
 
-export type HostSideChannel = LineChannel<StudioHostClientMessage, StudioHostMessage>;
+export type HostSideChannel = LineChannel<StudioHostClientMessage, StudioHostMessage> & {
+	readonly markGreeted: () => void;
+};
 
 export type ClientSideChannel = LineChannel<StudioHostMessage, StudioHostClientMessage>;
+
+type PlaceExtension = (typeof PLACE_EXTENSIONS)[number];
 
 interface LineChannel<Incoming, Outgoing> {
 	close: () => void;
@@ -72,8 +82,10 @@ const clientMessageSchema = type.declare<StudioHostClientMessage>().type(
 		.or({
 			headed: "boolean",
 			hidden: "boolean",
-			placeFile: "string",
-			runScriptFile: "string",
+			place: "string.base64",
+			placeExtension: type.enumerated(...PLACE_EXTENSIONS),
+			runScript: "string",
+			runScriptLabel: "string",
 			type: "'launch'",
 		})
 		.or({ type: "'kill'" })
@@ -94,6 +106,15 @@ const hostMessageSchema = type
 			.or({ code: "string", expiresAt: "number", type: "'sign-in-code'" })
 			.or({ type: "'signed-in' | 'expired' | 'timed-out'" }),
 	);
+
+interface LineLimit {
+	maxLineLength: number;
+}
+
+interface RefusalState {
+	isGreeted: boolean;
+	isRefused: boolean;
+}
 
 export function isSignInEvent(message: StudioHostMessage): message is SignInEvent {
 	switch (message.type) {
@@ -124,6 +145,13 @@ export function studioHostPipePath(name: string | undefined): string {
 	return name.startsWith(PIPE_PREFIX) ? name : `${PIPE_PREFIX}${name}`;
 }
 
+/**
+ * The token file that the Studio Host and its clients read when no option or
+ * environment variable names one.
+ *
+ * @param environment - The environment that gives `ProgramData`.
+ * @returns The path of `jest-roblox\studio-host.token` under `ProgramData`.
+ */
 export function defaultStudioHostTokenFile(environment: NodeJS.ProcessEnv): string {
 	const programData = environment["ProgramData"];
 	const root =
@@ -132,69 +160,128 @@ export function defaultStudioHostTokenFile(environment: NodeJS.ProcessEnv): stri
 }
 
 export function hostChannel(socket: Duplex): HostSideChannel {
-	return lineChannel(socket, {
-		maxLineLength: MAX_CLIENT_LINE_LENGTH,
+	const limit = { maxLineLength: MAX_CLIENT_LINE_LENGTH };
+	const state: RefusalState = { isGreeted: false, isRefused: false };
+	const channel: LineChannel<StudioHostClientMessage, StudioHostMessage> = lineChannel(socket, {
+		limit,
+		onUnreadable: (value) => refuseAfterHello({ channel, state }, value),
 		parse: (value) => clientMessageSchema(value),
 	});
+	return {
+		...channel,
+		markGreeted: () => {
+			state.isGreeted = true;
+			limit.maxLineLength = MAX_GREETED_CLIENT_LINE_LENGTH;
+		},
+		onMessage: (listener) => {
+			channel.onMessage((message) => {
+				if (!state.isRefused) {
+					listener(message);
+				}
+			});
+		},
+	};
 }
 
 export function clientChannel(socket: Duplex): ClientSideChannel {
 	return lineChannel(socket, {
-		maxLineLength: Infinity,
+		limit: { maxLineLength: Infinity },
 		parse: (value) => hostMessageSchema(value),
 	});
 }
 
+function unreadableMessage(value: JSONValue | undefined): string {
+	const kind =
+		typeof value === "object" &&
+		value !== null &&
+		"type" in value &&
+		typeof value["type"] === "string" &&
+		MESSAGE_KIND.test(value["type"])
+			? `a ${value["type"]} message`
+			: "a message";
+	return `studio-host: this run sent ${kind} that the host cannot read. Run the same jest-roblox version on both.`;
+}
+
+function refuseAfterHello(
+	{
+		channel,
+		state,
+	}: {
+		readonly channel: LineChannel<StudioHostClientMessage, StudioHostMessage>;
+		readonly state: RefusalState;
+	},
+	value: JSONValue | undefined,
+): boolean {
+	if (!state.isGreeted) {
+		return false;
+	}
+
+	state.isRefused = true;
+	channel.send({ message: unreadableMessage(value), type: "error" });
+	channel.close();
+	return true;
+}
+
 function readLines(
 	socket: Duplex,
-	{ maxLineLength, onLine }: { maxLineLength: number; onLine: (line: string) => boolean },
+	{ limit, onLine }: { readonly limit: LineLimit; readonly onLine: (line: string) => boolean },
 ): void {
-	let buffered = "";
+	let pending: Array<string> = [];
+	let pendingLength = 0;
 	socket.setEncoding("utf8");
 	socket.on("data", (chunk: string) => {
-		buffered += chunk;
-		let newline = buffered.indexOf("\n");
+		let start = 0;
+		let newline = chunk.indexOf("\n");
 		while (newline !== -1) {
-			const line = buffered.slice(0, newline);
-			buffered = buffered.slice(newline + 1);
+			if (pendingLength + newline - start > limit.maxLineLength) {
+				socket.destroy();
+				return;
+			}
+
+			pending.push(chunk.slice(start, newline));
+			const line = pending.join("");
+			pending = [];
+			pendingLength = 0;
 			if (!onLine(line)) {
 				socket.destroy();
 				return;
 			}
 
-			newline = buffered.indexOf("\n");
+			start = newline + 1;
+			newline = chunk.indexOf("\n", start);
 		}
 
-		if (buffered.length > maxLineLength) {
+		pending.push(chunk.slice(start));
+		pendingLength += chunk.length - start;
+		if (pendingLength > limit.maxLineLength) {
 			socket.destroy();
 		}
 	});
 }
 
-function parseLine<T>(line: string, parse: (value: JSONValue) => T | type.errors): T | undefined {
-	let value: JSONValue;
+function parseJson(line: string): JSONValue | undefined {
 	try {
-		value = JSON.parse(line);
+		return JSON.parse(line);
 	} catch {
 		return undefined;
 	}
-
-	const message = parse(value);
-	return message instanceof type.errors ? undefined : message;
 }
 
 function dispatchLine<Incoming>({
 	line,
 	listeners,
+	onUnreadable,
 	parse,
 }: {
 	readonly line: string;
 	readonly listeners: ReadonlyArray<(message: Incoming) => void>;
+	readonly onUnreadable: ((value: JSONValue | undefined) => boolean) | undefined;
 	readonly parse: (value: JSONValue) => Incoming | type.errors;
 }): boolean {
-	const message = parseLine(line, parse);
-	if (message === undefined) {
-		return false;
+	const value = parseJson(line);
+	const message = value === undefined ? undefined : parse(value);
+	if (message === undefined || message instanceof type.errors) {
+		return onUnreadable?.(value) ?? false;
 	}
 
 	for (const listener of listeners) {
@@ -232,10 +319,12 @@ function socketControls<Incoming, Outgoing>(
 function lineChannel<Incoming, Outgoing>(
 	socket: Duplex,
 	{
-		maxLineLength,
+		limit,
+		onUnreadable,
 		parse,
 	}: {
-		readonly maxLineLength: number;
+		readonly limit: LineLimit;
+		readonly onUnreadable?: (value: JSONValue | undefined) => boolean;
 		readonly parse: (value: JSONValue) => Incoming | type.errors;
 	},
 ): LineChannel<Incoming, Outgoing> {
@@ -247,8 +336,8 @@ function lineChannel<Incoming, Outgoing>(
 		socket.end();
 	});
 	readLines(socket, {
-		maxLineLength,
-		onLine: (line) => dispatchLine({ line, listeners, parse }),
+		limit,
+		onLine: (line) => dispatchLine({ line, listeners, onUnreadable, parse }),
 	});
 	return socketControls(socket, listeners);
 }

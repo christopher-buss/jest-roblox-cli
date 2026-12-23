@@ -30,6 +30,7 @@ export const STUDIO_HOST_COMMAND = "studio-host";
 
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[\da-f]{64}$/u;
+const MAX_CONNECTIONS = 8;
 
 /** What the `studio-host` command reaches the machine through. */
 export interface StudioHostCommandDependencies {
@@ -72,10 +73,29 @@ export async function runStudioHostCommandAsync(
 	const token = readOrCreateToken(fileSystem, tokenFile);
 	const connection = { dependencies: hostDependencies(dependencies), token, version: VERSION };
 	dependencies.writeLine(`studio-host ${VERSION} listening on ${pipe}`);
-	await dependencies.listen(pipe, (socket) => {
-		serveStudioHostConnection(socket, connection);
-	});
+	await dependencies.listen(
+		pipe,
+		limitConnections((socket) => {
+			serveStudioHostConnection(socket, connection);
+		}),
+	);
 	return 0;
+}
+
+function limitConnections(serve: (socket: Duplex) => void): (socket: Duplex) => void {
+	let open = 0;
+	return (socket) => {
+		if (open >= MAX_CONNECTIONS) {
+			socket.destroy();
+			return;
+		}
+
+		open++;
+		socket.once("close", () => {
+			open--;
+		});
+		serve(socket);
+	};
 }
 
 function readOrCreateToken(fileSystem: FileSystem, tokenFile: string): string {
@@ -158,5 +178,32 @@ export const NODE_STUDIO_HOST_DEPENDENCIES: StudioHostCommandDependencies = {
 		process.stderr.write(`${line}\n`);
 	},
 };
+
+/** The pipe server of a Studio Host that another process runs. */
+export interface StudioHostServer {
+	/**
+	 * Starts listening on the pipe and hands each connection to the host. Let
+	 * every account open the pipe: the token guards it. The host serves until
+	 * this promise resolves.
+	 */
+	readonly listen: (pipe: string, onConnection: (socket: Duplex) => void) => Promise<void>;
+	/** Prints one status line. */
+	readonly writeLine: (line: string) => void;
+}
+
+/**
+ * Run the `studio-host` command on this machine with your own pipe server, so
+ * your process decides when the host stops.
+ *
+ * @param args - The arguments after `studio-host`.
+ * @param server - The pipe server and the status output.
+ * @returns The exit code once `server.listen` resolves.
+ */
+export async function runStudioHostAsync(
+	args: Array<string>,
+	server: StudioHostServer,
+): Promise<number> {
+	return runStudioHostCommandAsync(args, { ...NODE_STUDIO_HOST_DEPENDENCIES, ...server });
+}
 /* v8 ignore stop -- end of the adapter. */
 // Stryker restore all

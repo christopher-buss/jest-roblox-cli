@@ -3,6 +3,7 @@ import * as path from "node:path";
 import process from "node:process";
 
 import type { ChildProcessRunner } from "../../../utils/child-process.ts";
+import { windowsSystemTool } from "../../../utils/windows-system-tool.ts";
 
 // cspell:ignore pgid
 const COMMAND_TIMEOUT_MS = 3000;
@@ -34,11 +35,15 @@ interface KilledProcesses {
 
 export function killWindowsStudio(
 	childProcess: ChildProcessRunner,
-	{ pid, studioPath }: Pick<PosixStudioTarget, "pid" | "studioPath">,
+	{
+		environment,
+		pid,
+		studioPath,
+	}: Pick<PosixStudioTarget, "pid" | "studioPath"> & { readonly environment: NodeJS.ProcessEnv },
 ): void {
 	try {
 		const output = childProcess.execFileSync(
-			"taskkill",
+			windowsSystemTool(environment, "taskkill.exe"),
 			[
 				"/PID",
 				pid.toString(),

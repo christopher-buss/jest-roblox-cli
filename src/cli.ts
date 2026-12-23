@@ -34,6 +34,9 @@ import {
 } from "./utils/infrastructure-failure.ts";
 import { VERSION } from "./version.ts";
 
+export { runStudioHostAsync, type StudioHostServer } from "./studio-host/command.ts";
+export { runStudioSignInAsync } from "./studio-sign-in/command.ts";
+
 /** Everything the invocation reaches the outside world through. */
 export interface CliDependencies {
 	/** File system for config, output and artifacts. */

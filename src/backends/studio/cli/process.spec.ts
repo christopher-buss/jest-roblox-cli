@@ -176,7 +176,7 @@ describe(launchStudioProcess, () => {
 			{ detached: false, env: {}, stdio: "ignore", windowsHide: false },
 		);
 		expect(execFileSync).toHaveBeenCalledExactlyOnceWith(
-			"taskkill",
+			String.raw`C:\Windows\System32\taskkill.exe`,
 			["/PID", "7531", "/FI", "IMAGENAME eq RobloxStudioBeta.exe", "/T", "/F"],
 			expect.objectContaining({ windowsHide: true }),
 		);

@@ -185,7 +185,7 @@ describe(launchOnHiddenDesktop, () => {
 
 		expect(killCommands).toStrictEqual([
 			[
-				"taskkill",
+				String.raw`C:\Windows\System32\taskkill.exe`,
 				"/PID",
 				"4321",
 				"/FI",

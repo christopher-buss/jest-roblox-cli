@@ -317,8 +317,6 @@ host starts only Studio: it runs no command that a run sends.
 3. On its first start the host writes a token to
    `%ProgramData%\jest-roblox\studio-host.token`. Restrict that file's ACL to
    the CI account and the desktop user.
-4. Let the desktop user read the folders where CI builds the place: the host
-   copies the place and the run script from there.
 
 `--pipe <name>` and `--token-file <path>` (or `JEST_ROBLOX_STUDIO_HOST_PIPE` and
 `JEST_ROBLOX_STUDIO_HOST_TOKEN_FILE`) change the defaults; set the same
@@ -333,6 +331,13 @@ session 0, and prints Studio's Quick Sign-In code. Approve the code from a
 Roblox app or browser that is signed in to the account Studio should use. The
 command exits 0 when Studio is signed in, and 1 when the code expires or
 `--timeout <ms>` passes.
+
+Every local user can open the pipe, and can take its name while the host is
+down, and a server on that name can act as each client that connects. So do not
+connect to the host from an account with more rights than the CI account, such
+as the desktop user: run `studio-sign-in` in the desktop session with
+`JEST_ROBLOX_STUDIO_HOST=off` instead. The host serves at most 8 connections at
+a time, and closes one that sends no hello within 10 seconds.
 
 ### studio-mcp
 

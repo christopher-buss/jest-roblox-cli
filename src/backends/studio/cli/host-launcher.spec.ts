@@ -1,6 +1,7 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
+import { Buffer } from "node:buffer";
 import * as path from "node:path";
 import { type Duplex, duplexPair } from "node:stream";
 import { assert, describe, it, type TestContext, vi } from "vitest";
@@ -17,6 +18,8 @@ const TOKEN = "d".repeat(64);
 const WORK_DIRECTORY = path.resolve("/repo/.jest-roblox/studio-cli");
 const LOG_DIRECTORY = path.join(WORK_DIRECTORY, "studio-host-logs");
 const OUTPUT_FILE = path.resolve("/repo/.jest-roblox/studio-cli/output.log");
+const CLIENT_PLACE = "C:/repo/game.rbxl";
+const CLIENT_SCRIPT = "C:/repo/bootstrap.server.luau";
 const REPLY_TIMEOUT_MS = 60_000;
 const CLOSE_TIMEOUT_MS = 15_000;
 
@@ -80,7 +83,11 @@ function setup({
 	sessionError?: Error | null;
 	sessionId?: string;
 } = {}) {
-	const memory = createMemoryFileSystem({ [TOKEN_FILE]: `${TOKEN}\n` });
+	const memory = createMemoryFileSystem({
+		[CLIENT_PLACE]: "place-bytes",
+		[CLIENT_SCRIPT]: "print('run')",
+		[TOKEN_FILE]: `${TOKEN}\n`,
+	});
 	const fileSystem = fromAny<FileSystem, unknown>({
 		...memory.fileSystem,
 		readdirSync: () => {
@@ -125,13 +132,13 @@ function setup({
 	};
 }
 
-function launchRequest(): StudioCliLaunchRequest {
+function launchRequest(placeFile = CLIENT_PLACE): StudioCliLaunchRequest {
 	return fromAny<StudioCliLaunchRequest, unknown>({
 		headed: false,
 		hiddenDesktop: true,
 		outputFile: OUTPUT_FILE,
-		placeFile: "C:/repo/game.rbxl",
-		runScriptFile: "C:/repo/bootstrap.server.luau",
+		placeFile,
+		runScriptFile: CLIENT_SCRIPT,
 	});
 }
 
@@ -467,8 +474,10 @@ describe(studioHostConnector, () => {
 		expect(host.received.at(-1)).toStrictEqual({
 			headed: false,
 			hidden: true,
-			placeFile: "C:/repo/game.rbxl",
-			runScriptFile: "C:/repo/bootstrap.server.luau",
+			place: Buffer.from("place-bytes").toString("base64"),
+			placeExtension: ".rbxl",
+			runScript: "print('run')",
+			runScriptLabel: CLIENT_SCRIPT,
 			type: "launch",
 		});
 		expect(volume.readFileSync(OUTPUT_FILE, "utf8")).toBe("output line\n");
@@ -476,6 +485,41 @@ describe(studioHostConnector, () => {
 			"log text",
 		);
 		expect(studioExit).toHaveBeenCalledOnce();
+	});
+
+	it.for(["C:/repo/game.rbxm", "C:/repo/game"])(
+		"should refuse to send the place %s",
+		async (placeFile, { expect }) => {
+			expect.assertions(2);
+
+			const { host, options } = setup();
+			const run = await connectStudioHostAsync(options);
+			assert(run !== undefined);
+
+			expect(() => run.launch(launchRequest(placeFile))).toThrow(
+				`studio-host can only run a .rbxl or .rbxlx place, not ${placeFile}.`,
+			);
+
+			await settleAsync();
+
+			expect(host.received).toBeEmpty();
+		},
+	);
+
+	it("should send an .rbxlx place under its own extension", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { host, options, volume } = setup();
+		volume.writeFileSync("/repo/game.RBXLX", "<roblox/>");
+		const run = await connectStudioHostAsync(options);
+		assert(run !== undefined);
+		run.launch(launchRequest("C:/repo/game.RBXLX"));
+		await settleAsync();
+
+		expect(host.received.at(-1)).toMatchObject({
+			place: Buffer.from("<roblox/>").toString("base64"),
+			placeExtension: ".rbxlx",
+		});
 	});
 
 	it("should ask the host to kill or release its Studio", async ({ expect }) => {
@@ -507,6 +551,25 @@ describe(studioHostConnector, () => {
 		expect(onError).toHaveBeenCalledExactlyOnceWith(new Error("helper failed"));
 		expect(onExit).toHaveBeenCalledOnce();
 		expect(studio.studioLogDirectory).toBe(LOG_DIRECTORY);
+	});
+
+	it("should report first why the host refused the launch", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { host, hostEnd, studio } = await launchedAsync();
+		const onError = vi.fn<(error: Error) => void>();
+		const onExit = vi.fn<() => void>();
+		studio.onError(onError);
+		studio.onExit(onExit);
+		const refusal =
+			"studio-host: this run sent a launch message that the host cannot read. Run the same jest-roblox version on both.";
+		host.reply({ message: refusal, type: "error" });
+		await settleAsync();
+		hostEnd.end();
+		await settleAsync();
+
+		expect(onError.mock.calls[0]).toStrictEqual([new Error(refusal)]);
+		expect(onExit).toHaveBeenCalledOnce();
 	});
 
 	it("should fail the run when the host closes before Studio exits", async ({ expect }) => {
