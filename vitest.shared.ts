@@ -43,6 +43,8 @@ const helperCoverage =
 				include: ["src/**/*.ts", ...HELPER_FOLDERS.map((folder) => `${folder}/**/*.ts`)],
 			};
 
+const IS_STRYKER_SANDBOX = process.env["STRYKER_MUTATOR_WORKER"] !== undefined;
+
 const FULL_COVERAGE = { branches: 100, functions: 100, lines: 100, statements: 100 };
 
 /** Vitest project settings for the unit tier. */
@@ -88,6 +90,7 @@ export const contractProject = {
 
 /** Vitest config every project's config extends. */
 export const sharedConfig = defineConfig({
+	cacheDir: IS_STRYKER_SANDBOX ? ".vite" : "node_modules/.vite",
 	environments: {
 		ssr: {
 			resolve: {
