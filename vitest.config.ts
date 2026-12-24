@@ -1,3 +1,5 @@
+import { QuotaSkipReporter } from "@isentinel/roblox-runner/testing/unit";
+
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -6,7 +8,6 @@ import { dirname, join, resolve } from "node:path";
 import type { TestProjectInlineConfiguration, ViteUserConfig } from "vitest/config";
 import { configDefaults, defaultExclude, defineConfig, mergeConfig } from "vitest/config";
 
-import { QuotaSkipReporter } from "#test/setup/quota-skip-reporter.ts";
 import { virtualModulesPlugin } from "./loaders/virtual-modules.mjs";
 import { nodeFileSystem } from "./src/utils/file-system.ts";
 import { normalizeWindowsPath } from "./src/utils/normalize-windows-path.ts";

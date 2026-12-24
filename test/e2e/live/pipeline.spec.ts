@@ -1,3 +1,5 @@
+import { skipWhileQuotaLocked } from "@isentinel/roblox-runner/testing/unit";
+
 import { type } from "arktype";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -11,7 +13,7 @@ import {
 	liveQuotaLockout,
 	skipUnlessLive,
 } from "#test/helpers/e2e/live-gate.ts";
-import { quotaSkipNote, skipWhileQuotaLocked } from "#test/setup/quota-skip.ts";
+import { quotaSkipNote } from "#test/setup/quota-skip.ts";
 
 const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");
 

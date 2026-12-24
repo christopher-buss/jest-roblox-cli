@@ -3,17 +3,32 @@ import * as path from "node:path";
 import process from "node:process";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
 
-import type { FileSystem } from "#src/utils/file-system.ts";
+import type { QuotaLockoutFileSystem } from "#src/quota-lockout.ts";
 
 export const NOTE_PREFIX = "open-cloud-quota:";
 
-export class QuotaSkipReporter implements Reporter {
-	private readonly fileSystem: FileSystem;
+/** The file operations the report needs; `node:fs` satisfies it. */
+export type QuotaReportFileSystem = Pick<QuotaLockoutFileSystem, "mkdirSync" | "writeFileSync">;
 
-	constructor(fileSystem: FileSystem) {
+/**
+ * Fails a run whose live tests skipped on the quota, so the skip is never
+ * cached, and names its Nx task in `OPEN_CLOUD_QUOTA_REPORT_DIR`.
+ */
+export class QuotaSkipReporter implements Reporter {
+	private readonly fileSystem: QuotaReportFileSystem;
+
+	constructor(fileSystem: QuotaReportFileSystem) {
 		this.fileSystem = fileSystem;
 	}
 
+	/**
+	 * Prints each refusal reason and fails the run when a test skipped on the
+	 * quota.
+	 *
+	 * @param testModules - The finished test files.
+	 * @param _unhandledErrors - Unused.
+	 * @param reason - Whether the run failed for another reason.
+	 */
 	public onTestRunEnd(
 		testModules: ReadonlyArray<TestModule>,
 		_unhandledErrors: ReadonlyArray<unknown>,

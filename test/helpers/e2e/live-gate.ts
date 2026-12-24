@@ -1,8 +1,8 @@
 import type { QuotaLockoutStore } from "@isentinel/roblox-runner";
+import { liveQuotaLockout as createLiveQuotaLockout } from "@isentinel/roblox-runner/testing/unit";
 
 import fs from "node:fs";
 import os from "node:os";
-import path from "node:path";
 import process from "node:process";
 import type { TestContext } from "vitest";
 
@@ -35,7 +35,7 @@ export function liveCredentials(): LiveCredentials | undefined {
 }
 
 export function liveQuotaLockout(): QuotaLockoutStore {
-	return { directory: path.join(os.tmpdir(), "jest-roblox", "quota-e2e-live"), fileSystem: fs };
+	return createLiveQuotaLockout(fs, os.tmpdir());
 }
 
 export function liveEnvironment(): Record<string, string | undefined> {
