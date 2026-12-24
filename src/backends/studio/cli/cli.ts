@@ -178,7 +178,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 
 		return buildBackendResult(message, {
 			jobs,
-			manualPlugins: plugin?.manualPlugins ?? [],
+			plugin,
 			timing: {
 				executionMs: Date.now() - executionStart,
 				slots: resolveVmHostCount(runRequest.vmParallel, jobs.length) ?? 1,

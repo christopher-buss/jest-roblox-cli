@@ -5,8 +5,10 @@ import process from "node:process";
 import type { Except } from "type-fest";
 import type { WebSocket, WebSocketServer } from "ws";
 
+import { LuauScriptError } from "../../../jest-output/luau-script-error.ts";
 import {
 	nilReturnFrameSchema,
+	PLUGIN_KEY_MISMATCH,
 	pluginReadyFrameSchema,
 	type ResultsFrame,
 	resultsFrameSchema,
@@ -14,9 +16,10 @@ import {
 	STUDIO_PROTOCOL_VERSION,
 } from "../../../protocol/studio.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
-import { decodeEnvelope } from "../../envelope.ts";
+import { type DecodedEnvelope, decodeEnvelope } from "../../envelope.ts";
 import type { BackendResult, BackendTiming, ProjectJob } from "../../interface.ts";
 import { readPluginEntries } from "../../plugin-payload.ts";
+import type { ManagedPluginInstall } from "../../runner-plugin.ts";
 import { watchStudioInterrupt } from "../interrupt.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
 import {
@@ -98,13 +101,17 @@ export function buildBackendResult(
 	message: ResultsFrame,
 	{
 		jobs,
-		manualPlugins,
+		plugin,
 		timing,
-	}: { jobs: Array<ProjectJob>; manualPlugins: ReadonlyArray<string>; timing: BackendTiming },
+	}: {
+		jobs: Array<ProjectJob>;
+		plugin: ManagedPluginInstall | undefined;
+		timing: BackendTiming;
+	},
 ): BackendResult {
 	// Decode first: a bootstrap failure envelope carries no protocolVersion.
-	const decoded = decodeEnvelope(message.jestOutput);
-	assertProtocolMatch(message, manualPlugins);
+	const decoded = decodeRunEnvelope(message.jestOutput, plugin?.describeFolder);
+	assertProtocolMatch(message, plugin?.manualPlugins ?? []);
 
 	return {
 		...readPluginEntries(decoded, {
@@ -251,6 +258,25 @@ function awaitStudioCliResult({
 	});
 
 	server.on("error", bail);
+}
+
+function decodeRunEnvelope(
+	jestOutput: string,
+	describePluginsFolder: ManagedPluginInstall["describeFolder"],
+): DecodedEnvelope {
+	try {
+		return decodeEnvelope(jestOutput);
+	} catch (err) {
+		if (
+			describePluginsFolder !== undefined &&
+			err instanceof LuauScriptError &&
+			err.message.startsWith(PLUGIN_KEY_MISMATCH)
+		) {
+			err.message += ` ${describePluginsFolder()}`;
+		}
+
+		throw err;
+	}
 }
 
 function assertProtocolMatch(

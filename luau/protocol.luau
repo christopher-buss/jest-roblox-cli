@@ -74,6 +74,7 @@ return {
 			versionMismatch = "version_mismatch",
 		},
 		nilRelayWaitSeconds = 60,
+		pluginKeyMismatch = "Studio plugin key mismatch",
 		pluginKeyModule = "pluginKey",
 		pluginVersionModule = "version",
 		portAttribute = "JEST_ROBLOX_PORT",

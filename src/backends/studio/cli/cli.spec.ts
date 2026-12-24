@@ -28,7 +28,7 @@ import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import type { ResolvedConfig } from "../../../config/resolved-config.ts";
 import type { ConfiguredJob } from "../../../executor/executor-types.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
-import { STUDIO_PROTOCOL_VERSION } from "../../../protocol/studio.ts";
+import { PLUGIN_KEY_MISMATCH, STUDIO_PROTOCOL_VERSION } from "../../../protocol/studio.ts";
 import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
 import type { ManagedPluginInstall } from "../../runner-plugin.ts";
@@ -1471,6 +1471,23 @@ describe(StudioCliBackend, () => {
 		expect(fileSystem.readdirSync("D:/Studio/Plugins")).toStrictEqual([
 			expect.stringMatching(/^JestRobloxRunner\.cli-.+\.rbxm$/),
 		]);
+	});
+
+	it("should list the installed plugins when no copy with the requested key answers", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const rawJestOutput = JSON.stringify({ err: `${PLUGIN_KEY_MISMATCH}.`, success: false });
+		const backend = backendBuildingPlugin(fileSystem, {
+			launch: replyWith({ fileSystem, reply: { rawJestOutput } }).launch,
+			pluginsDirectory: "D:/Studio/Plugins",
+		});
+
+		await expect(backend.runTestsAsync(singleJob)).rejects.toThrow(
+			/^Studio plugin key mismatch\. .+ holds the plugin asked for\. .+: g2-\S+ \(-?\d+ s old\)\./,
+		);
 	});
 
 	it("should start Studio in JEST_ROBLOX_STUDIO_HOME on macOS", async ({ expect }) => {

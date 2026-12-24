@@ -18,6 +18,7 @@ import { discoverUserDirectories } from "./studio/discovery.ts";
 
 export interface ManagedPluginInstall {
 	readonly key: string;
+	readonly describeFolder?: (now?: number) => string;
 	readonly manualPlugins: ReadonlyArray<string>;
 }
 
@@ -191,15 +192,21 @@ function sweepStaleManagedPlugins({
 		const file = path.join(pluginsDirectory, entry);
 		const mark = path.join(usageDirectory, entry);
 		const usedAt =
-			fileSystem.statSync(mark, { throwIfNoEntry: false }) ?? fileSystem.statSync(file);
-		if (managedGeneration(entry) < MANAGED_GENERATION || now - usedAt.mtimeMs > IDLE_SWEEP_MS) {
+			fileSystem.statSync(mark, { throwIfNoEntry: false }) ??
+			fileSystem.statSync(file, { throwIfNoEntry: false });
+		if (
+			usedAt !== undefined &&
+			(managedGeneration(entry) < MANAGED_GENERATION || now - usedAt.mtimeMs > IDLE_SWEEP_MS)
+		) {
 			fileSystem.rmSync(file, { force: true });
 		}
 	}
 
 	for (const entry of fileSystem.readdirSync(usageDirectory)) {
-		if (!fileSystem.existsSync(path.join(pluginsDirectory, entry))) {
-			fileSystem.rmSync(path.join(usageDirectory, entry), { force: true });
+		const mark = path.join(usageDirectory, entry);
+		const usedAt = fileSystem.statSync(mark, { throwIfNoEntry: false });
+		if (usedAt !== undefined && now - usedAt.mtimeMs > IDLE_SWEEP_MS) {
+			fileSystem.rmSync(mark, { force: true });
 		}
 	}
 }
@@ -210,6 +217,48 @@ function listManualPlugins({ fileSystem, pluginsDirectory }: ManagedPluginOption
 	});
 }
 
+function describeAge(
+	file: string,
+	{ fileSystem, now }: Pick<ManagedPluginOptions, "fileSystem" | "now">,
+): string | undefined {
+	try {
+		const stats = fileSystem.statSync(file, { throwIfNoEntry: false });
+		return stats && `${Math.round((now - stats.mtimeMs) / 1000).toString()} s old`;
+	} catch {
+		return "age not known";
+	}
+}
+
+function describeManagedPlugins(
+	{ fileSystem, pluginsDirectory }: ManagedPluginOptions,
+	{ key, now }: { readonly key: string; readonly now: number },
+): string {
+	const folder = "The plugins folder that this run installed into";
+	let entries: Array<string>;
+	try {
+		entries = fileSystem.readdirSync(pluginsDirectory).filter(isManagedPlugin).toSorted();
+	} catch {
+		return `${folder} cannot be read.`;
+	}
+
+	const ages = new Map<string, string>();
+	for (const entry of entries) {
+		const age = describeAge(path.join(pluginsDirectory, entry), { fileSystem, now });
+		if (age !== undefined) {
+			ages.set(entry.slice(MANAGED_PREFIX.length, -MANAGED_SUFFIX.length), age);
+		}
+	}
+
+	const verb = ages.has(key) ? "holds" : "does not hold";
+	const plugins = Array.from(ages, ([pluginName, age]) => `${pluginName} (${age})`);
+	return [
+		`${folder} ${verb} the plugin asked for.`,
+		`Its managed plugins: ${plugins.length === 0 ? "none" : plugins.join(", ")}.`,
+		"A managed copy that is not in this list was deleted during the run or came from another folder.",
+		"If Studio loads plugins from another folder, set `pluginsDirectory` to it.",
+	].join(" ");
+}
+
 async function installManagedPluginAsync(
 	options: ManagedPluginOptions,
 ): Promise<ManagedPluginInstall> {
@@ -217,11 +266,15 @@ async function installManagedPluginAsync(
 	const key = pluginKey({ project, sources: options.sources, version: options.version });
 	const fileName = managedPluginFileName(key);
 	const target = path.join(options.pluginsDirectory, fileName);
+	markUsed(options, fileName);
 	if (!options.fileSystem.existsSync(target)) {
 		await buildManagedPluginAsync(options, { key, project, target });
 	}
 
-	markUsed(options, fileName);
 	sweepStaleManagedPlugins(options);
-	return { key, manualPlugins: listManualPlugins(options) };
+	return {
+		key,
+		describeFolder: (now = Date.now()) => describeManagedPlugins(options, { key, now }),
+		manualPlugins: listManualPlugins(options),
+	};
 }

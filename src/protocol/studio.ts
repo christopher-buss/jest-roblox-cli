@@ -26,6 +26,8 @@ export const PLUGIN_VERSION_MODULE = "version";
 
 export const VM_HOST_READY_ATTRIBUTE = "JestRobloxVmHostReady";
 
+export const PLUGIN_KEY_MISMATCH = "Studio plugin key mismatch";
+
 export const STUDIO_FRAME: {
 	readonly hello: "hello";
 	readonly nilRelay: "nilRelay";

@@ -2,6 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
+import * as path from "node:path";
 import { assert, describe, it, vi } from "vitest";
 
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
@@ -118,6 +119,47 @@ async function installManagedPluginAsync(
 	const installed = await installRunnerPluginAsync(install);
 	assert(installed !== undefined);
 	return installed;
+}
+
+function removingTogether(disk: FileSystem, files: ReadonlyArray<string>): FileSystem {
+	const names = new Set(files.map((file) => path.basename(file)));
+	return {
+		...disk,
+		rmSync: (target, rmOptions) => {
+			disk.rmSync(target, rmOptions);
+			if (names.has(path.basename(String(target)))) {
+				for (const file of files) {
+					disk.rmSync(file, { force: true });
+				}
+			}
+		},
+	};
+}
+
+function removingBeforeStat(disk: FileSystem, removed: string): FileSystem {
+	return {
+		...disk,
+		statSync: fromAny((...[file, statOptions]: Parameters<FileSystem["statSync"]>) => {
+			if (path.basename(String(file)) === path.basename(removed)) {
+				disk.rmSync(removed, { force: true });
+			}
+
+			return disk.statSync(file, statOptions);
+		}),
+	};
+}
+
+function refusingPluginStat(disk: FileSystem): FileSystem {
+	return {
+		...disk,
+		statSync: fromAny((...[file, statOptions]: Parameters<FileSystem["statSync"]>) => {
+			if (path.basename(path.dirname(String(file))) === path.basename(PLUGINS)) {
+				throw new Error("EPERM");
+			}
+
+			return disk.statSync(file, statOptions);
+		}),
+	};
 }
 
 function managedFile(key: string): string {
@@ -297,7 +339,7 @@ describe("managed plugin install", () => {
 		);
 	});
 
-	it("should judge idleness by the usage mark where one exists, and drop marks it outlives", async ({
+	it("should judge idleness by the usage mark where one exists, and drop idle marks", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
@@ -308,7 +350,7 @@ describe("managed plugin install", () => {
 			[managedFile("g2-1.0.0-bbbbbbbb")]: 25 * HOUR_MS,
 			[usageMark("g2-1.0.0-aaaaaaaa")]: HOUR_MS,
 			[usageMark("g2-1.0.0-bbbbbbbb")]: 25 * HOUR_MS,
-			[usageMark("g2-1.0.0-cccccccc")]: HOUR_MS,
+			[usageMark("g2-1.0.0-cccccccc")]: 25 * HOUR_MS,
 		};
 		fileSystem.mkdirSync(PLUGINS, { recursive: true });
 		fileSystem.mkdirSync(USAGE, { recursive: true });
@@ -336,7 +378,7 @@ describe("managed plugin install", () => {
 	it("should delete managed plugins of an older generation however recently used", async ({
 		expect,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
 		const fresh = [
@@ -360,7 +402,27 @@ describe("managed plugin install", () => {
 				`JestRobloxRunner.cli-${key}.rbxm`,
 			].toSorted(),
 		);
-		expect(fileSystem.readdirSync(USAGE)).toStrictEqual([`JestRobloxRunner.cli-${key}.rbxm`]);
+	});
+
+	it("should keep a used plugin after a run with another plugins folder", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const file = managedFile("g2-1.0.0-aaaaaaaa");
+		const mark = usageMark("g2-1.0.0-aaaaaaaa");
+		fileSystem.mkdirSync(PLUGINS, { recursive: true });
+		fileSystem.mkdirSync(USAGE, { recursive: true });
+		fileSystem.writeFileSync(file, "");
+		fileSystem.writeFileSync(mark, "");
+		fileSystem.utimesSync(file, new Date(NOW - 25 * HOUR_MS), new Date(NOW - 25 * HOUR_MS));
+		fileSystem.utimesSync(mark, new Date(NOW - HOUR_MS), new Date(NOW - HOUR_MS));
+
+		await installManagedPluginAsync(
+			options(fileSystem, { pluginsDirectory: "/other-home/plugins" }),
+		);
+		await installManagedPluginAsync(options(fileSystem));
+
+		expect(fileSystem.existsSync(file)).toBeTrue();
 	});
 
 	it("should let a concurrent sweep take a stale plugin and mark first", async ({ expect }) => {
@@ -390,6 +452,57 @@ describe("managed plugin install", () => {
 		expect(disk.existsSync(orphanMark)).toBeFalse();
 	});
 
+	it("should pass over a mark that a concurrent sweep takes after the listing", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem: disk } = createMemoryFileSystem();
+		const first = usageMark("g2-1.0.0-aaaaaaaa");
+		const second = usageMark("g2-1.0.0-bbbbbbbb");
+		disk.mkdirSync(USAGE, { recursive: true });
+		for (const mark of [first, second]) {
+			disk.writeFileSync(mark, "");
+			disk.utimesSync(mark, new Date(NOW - 25 * HOUR_MS), new Date(NOW - 25 * HOUR_MS));
+		}
+
+		const fileSystem = removingTogether(disk, [first, second]);
+
+		const { key } = await installManagedPluginAsync(options(fileSystem));
+
+		expect(disk.readdirSync(USAGE)).toStrictEqual([`JestRobloxRunner.cli-${key}.rbxm`]);
+	});
+
+	it("should pass over a plugin that a concurrent sweep takes after the listing", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem: disk } = createMemoryFileSystem();
+		const taken = managedFile("g2-1.0.0-aaaaaaaa");
+		disk.mkdirSync(PLUGINS, { recursive: true });
+		disk.writeFileSync(taken, "");
+		const fileSystem = removingBeforeStat(disk, taken);
+
+		const { key } = await installManagedPluginAsync(options(fileSystem));
+
+		expect(disk.readdirSync(PLUGINS)).toStrictEqual([`JestRobloxRunner.cli-${key}.rbxm`]);
+	});
+
+	it("should keep a mark that is exactly at the idle limit", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const mark = usageMark("g2-1.0.0-aaaaaaaa");
+		fileSystem.mkdirSync(USAGE, { recursive: true });
+		fileSystem.writeFileSync(mark, "");
+		fileSystem.utimesSync(mark, new Date(NOW - 24 * HOUR_MS), new Date(NOW - 24 * HOUR_MS));
+
+		await installManagedPluginAsync(options(fileSystem));
+
+		expect(fileSystem.existsSync(mark)).toBeTrue();
+	});
+
 	it("should name the jest-roblox plugins it does not manage", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -402,6 +515,84 @@ describe("managed plugin install", () => {
 		const { manualPlugins } = await installManagedPluginAsync(options(fileSystem));
 
 		expect(manualPlugins.toSorted()).toStrictEqual(["JestRobloxRunner.rbxm", "jest-old.rbxmx"]);
+	});
+});
+
+describe("describeFolder", () => {
+	it("should list each managed plugin with its age and name the one asked for", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem({ [`${PLUGINS}/Other.rbxm`]: "" });
+		const { key, describeFolder } = await installManagedPluginAsync(options(fileSystem));
+		const other = managedFile("g2-1.0.0-aaaaaaaa");
+		fileSystem.writeFileSync(other, "");
+		fileSystem.utimesSync(other, new Date(NOW - HOUR_MS), new Date(NOW - HOUR_MS));
+		fileSystem.utimesSync(managedFile(key), new Date(NOW - 4000), new Date(NOW - 4000));
+
+		expect(describeFolder!(NOW)).toBe(
+			"The plugins folder that this run installed into holds the plugin asked for. " +
+				`Its managed plugins: g2-1.0.0-aaaaaaaa (3600 s old), ${key} (4 s old). ` +
+				"A managed copy that is not in this list was deleted during the run or came from another folder. " +
+				"If Studio loads plugins from another folder, set `pluginsDirectory` to it.",
+		);
+	});
+
+	it("should say that the plugin asked for is gone", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { key, describeFolder } = await installManagedPluginAsync(options(fileSystem));
+		fileSystem.rmSync(managedFile(key));
+
+		expect(describeFolder!(NOW)).toBe(
+			"The plugins folder that this run installed into does not hold the plugin asked for. " +
+				"Its managed plugins: none. " +
+				"A managed copy that is not in this list was deleted during the run or came from another folder. " +
+				"If Studio loads plugins from another folder, set `pluginsDirectory` to it.",
+		);
+	});
+
+	it("should leave out a plugin that disappears after the listing", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem: disk } = createMemoryFileSystem();
+		const taken = managedFile("g2-1.0.0-aaaaaaaa");
+		const { key, describeFolder } = await installManagedPluginAsync(
+			options(removingBeforeStat(disk, taken)),
+		);
+		disk.writeFileSync(taken, "");
+		disk.utimesSync(managedFile(key), new Date(NOW), new Date(NOW));
+
+		expect(describeFolder!(NOW)).toContain(
+			`holds the plugin asked for. Its managed plugins: ${key} (0 s old). `,
+		);
+	});
+
+	it("should list a plugin whose age cannot be read", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem: disk } = createMemoryFileSystem();
+		const { key, describeFolder } = await installManagedPluginAsync(
+			options(refusingPluginStat(disk)),
+		);
+
+		expect(describeFolder!(NOW)).toContain(
+			`holds the plugin asked for. Its managed plugins: ${key} (age not known). `,
+		);
+	});
+
+	it("should say that the folder cannot be read", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		const { describeFolder } = await installManagedPluginAsync(options(fileSystem));
+		fileSystem.rmSync(PLUGINS, { recursive: true });
+
+		expect(describeFolder!(NOW)).toBe(
+			"The plugins folder that this run installed into cannot be read.",
+		);
 	});
 });
 

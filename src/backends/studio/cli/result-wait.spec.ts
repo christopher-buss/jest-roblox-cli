@@ -10,7 +10,9 @@ import { MockWebSocketServer } from "#test/helpers/unit/mock-web-socket-server.t
 import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
 import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
+import { LuauScriptError } from "../../../jest-output/luau-script-error.ts";
 import type { ProjectJob } from "../../interface.ts";
+import type { ManagedPluginInstall } from "../../runner-plugin.ts";
 import type { StudioCliProcess } from "./cli-types.ts";
 import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./result-wait.ts";
 
@@ -35,7 +37,11 @@ function readResult(
 	message: Parameters<typeof buildBackendResult>[0],
 	manualPlugins: Array<string> = [],
 ) {
-	return buildBackendResult(message, { jobs: [JOB], manualPlugins, timing: { executionMs: 5 } });
+	return buildBackendResult(message, {
+		jobs: [JOB],
+		plugin: { key: "g2-key", manualPlugins },
+		timing: { executionMs: 5 },
+	});
 }
 
 function pendingServer(boundPort: number | undefined): WebSocketServer {
@@ -186,6 +192,46 @@ describe(buildBackendResult, () => {
 				"Remove or update these copies in the Studio plugins folder: " +
 				"JestRobloxRunner.rbxm, jest-old.rbxm.",
 		);
+	});
+});
+
+describe("plugin key mismatch", () => {
+	const mismatch = "Studio plugin key mismatch: no copy with that key answered.";
+
+	function readFailure(err: string, folder: Pick<ManagedPluginInstall, "describeFolder"> = {}) {
+		return buildBackendResult(
+			{
+				...result({ protocolVersion: 13 }),
+				jestOutput: JSON.stringify({ err, success: false }),
+			},
+			{
+				jobs: [JOB],
+				plugin: { key: "g2-key", manualPlugins: [], ...folder },
+				timing: { executionMs: 5 },
+			},
+		);
+	}
+
+	it("should add what the plugins folder holds", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			return readFailure(mismatch, { describeFolder: () => "Folder facts." });
+		}).toThrowWithMessage(LuauScriptError, `${mismatch} Folder facts.`);
+	});
+
+	it("should keep the message when the run knows no plugins folder", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => readFailure(mismatch)).toThrowWithMessage(LuauScriptError, mismatch);
+	});
+
+	it("should add no folder facts to another failure", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			return readFailure("Runner threw", { describeFolder: () => "Folder facts." });
+		}).toThrowWithMessage(LuauScriptError, "Runner threw");
 	});
 });
 

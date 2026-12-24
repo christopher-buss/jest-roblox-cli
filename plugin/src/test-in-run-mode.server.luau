@@ -184,7 +184,7 @@ if clientVersion ~= PROTOCOL_VERSION then
 elseif requestedKey ~= nil and requestedKey ~= PluginKey then
 	const thisCopy = PluginKey or `manually installed {PluginVersion}`
 	mismatchMessage =
-		`Studio plugin key mismatch: the CLI asked for plugin {requestedKey}, but no copy with that key answered (this copy: {thisCopy}). The CLI's managed plugin did not load.`
+		`{Protocol.studio.pluginKeyMismatch}: the CLI asked for plugin {requestedKey}, but no copy with that key answered (this copy: {thisCopy}). The CLI's managed plugin did not load.`
 end
 
 if mismatchMessage ~= nil then

@@ -24,6 +24,7 @@ const PUBLISHED_INTERFACE = [
 ];
 const E2E_PRIVATE_IMPORT_RETROFITS = [
 	"e2e/api/directory-access.spec.ts",
+	"e2e/api/runner-plugin.spec.ts",
 	"e2e/workspace/synthesizer-rojo-build.spec.ts",
 	"helpers/e2e/coverage-run.ts",
 ].map((file) => `^${RegExp.escape(path.posix.join(TEST_ROOT, file))}$`);
