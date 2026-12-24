@@ -98,7 +98,7 @@ for _, boundary in { "run_finish", "test_skip", "test_todo" } do
 	assert(yields == before + 1, `async completion boundary did not yield: {boundary}`)
 end
 
-for file = 1, 3 do
+for _ = 1, 3 do
 	const emit = openFile()
 	for _ = 1, 1000 do
 		phase = "running"
@@ -129,8 +129,8 @@ assert(yields == beforeStop, "new run inherited the old scheduling budget")
 stopNext()
 
 local clockReads = 0
-local stopDuringYield
-stopDuringYield = Scheduler.arm({
+const canceled = {}
+canceled.stop = Scheduler.arm({
 	circusState = STATE,
 	runtimeClass = Runtime,
 	now = function()
@@ -138,7 +138,7 @@ stopDuringYield = Scheduler.arm({
 		return now
 	end,
 	yield = function()
-		stopDuringYield()
+		canceled.stop()
 	end,
 	cancel = function()
 		error("stop must not cancel its own coroutine")

@@ -225,8 +225,8 @@ const function testFileBoundaryIsIgnored()
 	const watch = armAgainst(matcherState, CIRCUS_STATE_MODULE, now)
 
 	runTestFile(matcherState, makeSpecFile("old.spec"), { "old adds" })
-	const next = openTestFile(matcherState, makeSpecFile("new.spec"))
-	next.dispatch("setup")
+	const nextFile = openTestFile(matcherState, makeSpecFile("new.spec"))
+	nextFile.dispatch("setup")
 
 	checkContains(
 		LastSeen.describe(watch),

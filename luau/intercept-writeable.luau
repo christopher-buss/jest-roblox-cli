@@ -7,7 +7,7 @@ export type Writeable = { _writeFn: ((data: string) -> ())? }
 
 function module.intercept(
 	writeable: Writeable,
-	buffer: { CapturedMessage },
+	messages: { CapturedMessage },
 	messageType: number
 ): () -> ()
 	const original = writeable._writeFn
@@ -16,7 +16,7 @@ function module.intercept(
 	end
 
 	writeable._writeFn = function(data: string)
-		table.insert(buffer, {
+		table.insert(messages, {
 			message = data,
 			messageType = messageType,
 			timestamp = os.clock(),

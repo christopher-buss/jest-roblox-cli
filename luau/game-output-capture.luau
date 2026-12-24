@@ -111,8 +111,8 @@ end
 
 function module.note(message: string)
 	const timestamp = os.clock()
-	for _, buffer in openBuffers do
-		table.insert(buffer, {
+	for _, messages in openBuffers do
+		table.insert(messages, {
 			message = message,
 			messageType = MESSAGE_OUTPUT,
 			timestamp = timestamp,

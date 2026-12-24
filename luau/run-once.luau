@@ -119,8 +119,8 @@ const function encodeBanner(capturedMessages: { CapturedMessage }): string?
 	return if ok then encoded else nil
 end
 
-function module.run(callingScript: LuaSourceContainer, config: Config, progress: Progress): Outcome
-	config = table.clone(config)
+function module.run(callingScript: LuaSourceContainer, options: Config, progress: Progress): Outcome
+	const config = table.clone(options)
 	const t0 = os.clock()
 	const timingEnabled = config.runnerTiming == true
 	const budgetMs = config.runnerTimeoutMs

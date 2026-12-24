@@ -75,8 +75,8 @@ function module.guard(fn: () -> unknown, options: Options?): (boolean, unknown, 
 			deadline = task.delay(budgetSeconds, expire)
 		else
 			const function readDeadline(): boolean?
-				const ok, elapsed = pcall(hostElapsedSeconds)
-				return if ok then elapsed >= budgetSeconds else nil
+				const readOk, elapsed = pcall(hostElapsedSeconds)
+				return if readOk then elapsed >= budgetSeconds else nil
 			end
 
 			const expired = readDeadline()
@@ -85,13 +85,13 @@ function module.guard(fn: () -> unknown, options: Options?): (boolean, unknown, 
 			elseif expired == false then
 				deadline = task.delay(0, function()
 					while true do
-						const expired = readDeadline()
-						if expired == nil then
+						const expiredNow = readDeadline()
+						if expiredNow == nil then
 							deadline = nil
 							return
 						end
 
-						if expired then
+						if expiredNow then
 							expire()
 							return
 						end

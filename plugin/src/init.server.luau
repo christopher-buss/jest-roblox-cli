@@ -44,18 +44,15 @@ startButton.Enabled = false
 local ws: WebStreamClient? = nil
 const connections: { RBXScriptConnection } = {}
 
-const _print = print
-const _warn = warn
-
-const function print(...: unknown): ()
+const function debugPrint(...: unknown): ()
 	if IsDebug then
-		_print("[jest-roblox]", ...)
+		print("[jest-roblox]", ...)
 	end
 end
 
-const function warn(...: unknown): ()
+const function debugWarn(...: unknown): ()
 	if IsDebug then
-		_warn("[jest-roblox]", ...)
+		warn("[jest-roblox]", ...)
 	end
 end
 
@@ -85,14 +82,14 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 	const url = socketUrl(Protocol.studio, function(name: string): unknown
 		return ReplicatedStorage:GetAttribute(name)
 	end)
-	print(`[jest-roblox] Connecting to {url}...`)
+	debugPrint(`[jest-roblox] Connecting to {url}...`)
 
 	const success, socket = pcall(function(): WebStreamClient
 		return HttpService:CreateWebStreamClient(Enum.WebStreamClientType.WebSocket, { Url = url })
 	end)
 
 	if not success then
-		warn(`[jest-roblox] Failed to connect: {tostring(socket)}`)
+		debugWarn(`[jest-roblox] Failed to connect: {tostring(socket)}`)
 		attempt.failed()
 		return
 	end
@@ -109,7 +106,7 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 				return HttpService:JSONDecode(rawMessage)
 			end)
 			if not ok then
-				warn("[jest-roblox] Failed to decode message:", rawMessage)
+				debugWarn("[jest-roblox] Failed to decode message:", rawMessage)
 				return
 			end
 
@@ -118,7 +115,7 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 					then message.protocolVersion
 					else nil
 				if clientVersion ~= PROTOCOL_VERSION then
-					warn(
+					debugWarn(
 						`[jest-roblox] Protocol version mismatch: CLI v{clientVersion}, plugin v{PROTOCOL_VERSION}`
 					)
 					ws:Send(HttpService:JSONEncode({
@@ -130,7 +127,7 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 					return
 				end
 
-				print("[jest-roblox] Running tests via StudioTestService...")
+				debugPrint("[jest-roblox] Running tests via StudioTestService...")
 
 				const payload = table.clone(message)
 				payload.action = nil
@@ -143,7 +140,7 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 				end)
 
 				if not runOk then
-					warn(`[jest-roblox] ExecuteRunModeAsync failed: {tostring(result)}`)
+					debugWarn(`[jest-roblox] ExecuteRunModeAsync failed: {tostring(result)}`)
 					ws:Send(HttpService:JSONEncode({
 						type = FRAME.results,
 						protocolVersion = PROTOCOL_VERSION,
@@ -165,13 +162,13 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 					gameOutput = result.gameOutput or "[]",
 				}))
 
-				print("[jest-roblox] Results sent")
+				debugPrint("[jest-roblox] Results sent")
 			end
 		end)
 	)
 
 	const opened = ws.Opened:Once(function(): ()
-		print("[jest-roblox] Connected to CLI")
+		debugPrint("[jest-roblox] Connected to CLI")
 		attempt.opened()
 
 		assert(ws, "Luau")
@@ -185,14 +182,14 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 	table.insert(connections, opened)
 
 	const err = ws.Error:Once(function(_statusCode: number, errorMessage: string): ()
-		warn(`[jest-roblox] Connection error: {errorMessage}`)
+		debugWarn(`[jest-roblox] Connection error: {errorMessage}`)
 		disconnect()
 		attempt.failed()
 	end)
 	table.insert(connections, err)
 
 	const closed = ws.Closed:Once(function(): ()
-		print("[jest-roblox] Disconnected")
+		debugPrint("[jest-roblox] Disconnected")
 		disconnect()
 		attempt.failed()
 	end)

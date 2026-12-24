@@ -70,7 +70,7 @@ const function makeTree(): (FakeInstance, FakeInstance)
 end
 
 local guidCounter = 0
-game = {
+const game = {
 	GetService = function(_self, name)
 		check(name == "HttpService", `unexpected service {name}`)
 		return {
@@ -89,7 +89,7 @@ game = {
 	end,
 }
 
-Instance = {
+const Instance = {
 	new = function(className)
 		check(className == "ModuleScript", `unexpected class {className}`)
 		return makeInstance("", nil)
