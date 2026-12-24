@@ -37,6 +37,7 @@ describe(buildWorkspaceRunOptions, () => {
 					buildWorkspaceRunOptions({
 						cli: {},
 						perPackageConfigs,
+						platform: "linux",
 						workspaceRoot: WORKSPACE_ROOT,
 					});
 				});

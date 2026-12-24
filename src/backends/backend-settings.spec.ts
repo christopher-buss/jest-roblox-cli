@@ -9,6 +9,7 @@ import {
 	isStudioDiscoverable,
 	resolveBackendSettings as resolveSettings,
 } from "./backend-settings.ts";
+import type { StudioInstalledCheck } from "./selection.ts";
 import { StudioNotFoundError } from "./studio/not-found-error.ts";
 
 const STUDIO_EXECUTABLE = "Studio/RobloxStudioBeta.exe";
@@ -46,7 +47,7 @@ function makeConfig(overrides: Partial<BackendConfig> = {}): BackendConfig {
 
 function resolveKind(
 	config: Pick<BackendConfig, "backend" | "studioPath">,
-	isStudioInstalled: () => boolean,
+	isStudioInstalled: StudioInstalledCheck,
 ): string {
 	return resolveBackendSettings({
 		cli: { apiKey: "key", placeId: "place", universeId: "universe" },
@@ -59,15 +60,17 @@ describe(isStudioDiscoverable, () => {
 	it("should find Studio where discovery finds an executable", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(isStudioDiscoverable(() => STUDIO_EXECUTABLE)).toBeTrue();
+		expect(isStudioDiscoverable("win32", { discover: () => STUDIO_EXECUTABLE })).toBeTrue();
 	});
 
 	it("should not find Studio where discovery finds none", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(
-			isStudioDiscoverable(() => {
-				throw new StudioNotFoundError("Roblox Studio not found.");
+			isStudioDiscoverable("win32", {
+				discover: () => {
+					throw new StudioNotFoundError("Roblox Studio not found.");
+				},
 			}),
 		).toBeFalse();
 	});
@@ -76,24 +79,29 @@ describe(isStudioDiscoverable, () => {
 		expect.assertions(1);
 
 		expect(() => {
-			return isStudioDiscoverable(() => {
-				throw new Error("EPERM: operation not permitted");
+			return isStudioDiscoverable("win32", {
+				discover: () => {
+					throw new Error("EPERM: operation not permitted");
+				},
 			});
 		}).toThrowWithMessage(Error, "EPERM: operation not permitted");
 	});
 
 	it("should leave discovery warnings to the run that starts Studio", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-		const discover = vi.fn<NonNullable<Parameters<typeof isStudioDiscoverable>[0]>>(
-			({ warn }) => {
-				warn();
-				return STUDIO_EXECUTABLE;
-			},
-		);
+		const discover = vi.fn<
+			(options: { readonly platform: NodeJS.Platform; readonly warn: () => void }) => string
+		>(({ warn }) => {
+			warn();
+			return STUDIO_EXECUTABLE;
+		});
 
-		expect(isStudioDiscoverable(discover)).toBeTrue();
+		expect(isStudioDiscoverable("darwin", { discover })).toBeTrue();
+		expect(discover).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ platform: "darwin" }),
+		);
 		expect(stderr).not.toHaveBeenCalled();
 	});
 
@@ -102,7 +110,7 @@ describe(isStudioDiscoverable, () => {
 
 		const discover = vi.fn<() => string>(() => STUDIO_EXECUTABLE);
 
-		expect(isStudioDiscoverable(discover, () => false)).toBeFalse();
+		expect(isStudioDiscoverable("win32", { discover, isDiscoveryOn: () => false })).toBeFalse();
 		expect(discover).not.toHaveBeenCalled();
 	});
 
@@ -112,8 +120,10 @@ describe(isStudioDiscoverable, () => {
 		vi.stubEnv("JEST_ROBLOX_STUDIO_DISCOVERY", "true");
 
 		expect(() => {
-			return isStudioDiscoverable(() => {
-				throw new Error("Roblox Studio not found.");
+			return isStudioDiscoverable("win32", {
+				discover: () => {
+					throw new Error("Roblox Studio not found.");
+				},
 			});
 		}).toThrowWithMessage(Error, 'JEST_ROBLOX_STUDIO_DISCOVERY must be "on" or "off"');
 	});
@@ -121,11 +131,14 @@ describe(isStudioDiscoverable, () => {
 
 describe("auto backend", () => {
 	it("should select studio-cli when Studio is installed", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
+		stubNoStudioPath();
 		vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const isStudioInstalled = vi.fn<StudioInstalledCheck>(() => true);
 
-		expect(resolveKind({ backend: "auto" }, () => true)).toBe("studio-cli");
+		expect(resolveKind({ backend: "auto" }, isStudioInstalled)).toBe("studio-cli");
+		expect(isStudioInstalled).toHaveBeenCalledExactlyOnceWith("win32");
 	});
 
 	it("should select open-cloud when Studio is not installed", ({ expect }) => {

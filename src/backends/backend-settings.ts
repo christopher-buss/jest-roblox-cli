@@ -85,16 +85,27 @@ interface StudioMcpBackendSettings {
 	readonly studioPath: string | undefined;
 }
 
+interface StudioDiscoverySeams {
+	readonly discover?: (options: {
+		readonly platform: NodeJS.Platform;
+		readonly warn: () => void;
+	}) => string;
+	readonly isDiscoveryOn?: () => boolean;
+}
+
 export function isStudioDiscoverable(
-	discover: (options: { readonly warn: () => void }) => string = discoverStudioPath,
-	isDiscoveryOn: () => boolean = isStudioDiscoveryOn,
+	platform: NodeJS.Platform,
+	{
+		discover = discoverStudioPath,
+		isDiscoveryOn = isStudioDiscoveryOn,
+	}: StudioDiscoverySeams = {},
 ): boolean {
 	if (!isDiscoveryOn()) {
 		return false;
 	}
 
 	try {
-		discover({ warn: doNothing() });
+		discover({ platform, warn: doNothing() });
 		return true;
 	} catch (err) {
 		if (err instanceof StudioNotFoundError) {

@@ -20,7 +20,7 @@ import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
 import { openBackend, type OpenBackendRequest } from "./backend.ts";
-import type { LocalBackendLoader } from "./local-backend.ts";
+import type { LocalBackendDependencies, LocalBackendLoader } from "./local-backend.ts";
 
 type SingleRequest = Except<
 	OpenBackendRequest,
@@ -340,19 +340,24 @@ describe(openBackend, () => {
 	it.for(LOCAL_KINDS)(
 		"should load the %s backend at its first dispatch and delegate the run to it",
 		async (kind, { expect }) => {
-			expect.assertions(4);
+			expect.assertions(5);
 
 			const config = makeConfig({ backend: kind });
 			const childProcess = fromAny<ChildProcessRunner, unknown>({});
-			const countPhysicalCores = vi.fn<() => number>();
+			const countPhysicalCores = vi.fn<NonNullable<OpenBackendRequest["countPhysicalCores"]>>(
+				() => 6,
+			);
 			const { fileSystem } = createMemoryFileSystem();
 			const result = fromAny<Awaited<ReturnType<Backend["runTestsAsync"]>>, unknown>({
 				kind: "result",
 			});
 			const runTestsAsync = vi.fn<Backend["runTestsAsync"]>(async () => result);
-			const loadLocalBackendAsync = vi.fn<(...args: Array<unknown>) => Promise<Backend>>(
-				async () => fromAny<Backend, unknown>({ kind, runTestsAsync }),
-			);
+			const loadLocalBackendAsync = vi.fn<
+				(settings: unknown, dependencies: LocalBackendDependencies) => Promise<Backend>
+			>(async (_settings, dependencies) => {
+				dependencies.countPhysicalCores();
+				return fromAny<Backend, unknown>({ kind, runTestsAsync });
+			});
 			const backend = openBackend({
 				childProcess,
 				cli: makeCli(),
@@ -371,8 +376,9 @@ describe(openBackend, () => {
 			await expect(backend.runTestsAsync(request)).resolves.toBe(result);
 			expect(loadLocalBackendAsync).toHaveBeenCalledExactlyOnceWith(
 				expect.objectContaining({ kind }),
-				{ childProcess, countPhysicalCores, fileSystem },
+				expect.objectContaining({ childProcess, fileSystem }),
 			);
+			expect(countPhysicalCores).toHaveBeenCalledExactlyOnceWith({ platform: "linux" });
 			expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith(request);
 		},
 	);

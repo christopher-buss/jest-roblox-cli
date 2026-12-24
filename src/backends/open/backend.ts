@@ -33,7 +33,7 @@ export interface OpenBackendRequest {
 	/** The config of the run's mode. */
 	readonly config: BackendConfigSource;
 	/** Reads the available physical CPU core count for r-engine. */
-	readonly countPhysicalCores?: () => number;
+	readonly countPhysicalCores?: (host: Pick<OpenBackendRequest, "platform">) => number;
 	/** File system the backend reads and writes. */
 	readonly fileSystem: FileSystem;
 	/** Reports whether Studio is installed, for the `auto` backend. */
@@ -103,7 +103,7 @@ export function openBackend({
 
 	return createBackend(settings, {
 		childProcess,
-		countPhysicalCores,
+		countPhysicalCores: () => countPhysicalCores({ platform }),
 		fileSystem,
 		loadLocalBackendAsync,
 		platform,

@@ -63,9 +63,13 @@ describe(discoverStudioPath, () => {
 
 		const { fileSystem } = seed({ "C:/custom/RobloxStudioBeta.exe": "binary" });
 
-		expect(discoverStudioPath({ fileSystem, override: "C:/custom/RobloxStudioBeta.exe" })).toBe(
-			"C:/custom/RobloxStudioBeta.exe",
-		);
+		expect(
+			discoverStudioPath({
+				fileSystem,
+				override: "C:/custom/RobloxStudioBeta.exe",
+				platform: "win32",
+			}),
+		).toBe("C:/custom/RobloxStudioBeta.exe");
 	});
 
 	it("should throw a clear error when the override does not exist", ({ expect }) => {
@@ -74,7 +78,11 @@ describe(discoverStudioPath, () => {
 		const { fileSystem } = seed();
 
 		expect(() => {
-			return discoverStudioPath({ fileSystem, override: "C:/missing/RobloxStudioBeta.exe" });
+			return discoverStudioPath({
+				fileSystem,
+				override: "C:/missing/RobloxStudioBeta.exe",
+				platform: "win32",
+			});
 		}).toThrow(/studioPath override: C:\/missing\/RobloxStudioBeta\.exe/);
 	});
 
@@ -83,9 +91,9 @@ describe(discoverStudioPath, () => {
 
 		const { fileSystem } = seed({ "C:/studio-dir/placeholder": "x" });
 
-		expect(() => discoverStudioPath({ fileSystem, override: "C:/studio-dir" })).toThrow(
-			/studioPath override is not a file/,
-		);
+		expect(() => {
+			return discoverStudioPath({ fileSystem, override: "C:/studio-dir", platform: "win32" });
+		}).toThrow(/studioPath override is not a file/);
 	});
 
 	it("should find RobloxStudioBeta.exe under the Windows Versions directory", ({ expect }) => {
@@ -451,6 +459,7 @@ describe(discoverStudioPath, () => {
 				environment: { JEST_ROBLOX_STUDIO_DISCOVERY: "off" },
 				fileSystem,
 				override: "C:/custom/RobloxStudioBeta.exe",
+				platform: "win32",
 			}),
 		).toBe("C:/custom/RobloxStudioBeta.exe");
 	});

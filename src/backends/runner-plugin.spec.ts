@@ -6,7 +6,6 @@ import * as path from "node:path";
 import { assert, describe, it, vi } from "vitest";
 
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
-import { stubPlatform } from "#test/helpers/unit/stub-platform.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import { installRunnerPluginAsync } from "./runner-plugin.ts";
@@ -648,21 +647,6 @@ describe(installRunnerPluginAsync, () => {
 		await installRunnerPluginAsync(options(fileSystem, { childProcess }));
 
 		expect(checkedDirectories(execFile)).toStrictEqual([PLUGINS, PLUGINS]);
-	});
-
-	it("should check the plugins folder when the host is macOS and no platform is given", async ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		stubPlatform("darwin", onTestFinished);
-		const { fileSystem } = createMemoryFileSystem();
-		const { childProcess, execFile } = childAnswering({ answers: {}, fileSystem });
-
-		await installRunnerPluginAsync(options(fileSystem, { childProcess, platform: undefined }));
-
-		expect(checkedDirectories(execFile)).toStrictEqual([PLUGINS]);
 	});
 
 	it("should start no check child on Windows", async ({ expect }) => {

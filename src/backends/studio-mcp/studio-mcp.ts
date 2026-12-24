@@ -45,14 +45,13 @@ export interface StudioMcpBackendOptions {
 	readonly fileSystem: FileSystem;
 	readonly generateId?: () => string;
 	readonly isAutoSelected: boolean;
-	readonly platform?: NodeJS.Platform;
+	readonly platform: NodeJS.Platform;
 	readonly studioPath: string | undefined;
 }
 
 const HOST_DEFAULTS = {
 	environment: process.env,
 	generateId: randomUUID,
-	platform: process.platform,
 };
 
 interface RunContext {

@@ -15,7 +15,7 @@ export interface StudioDiscoveryOptions {
 	environment?: NodeJS.ProcessEnv | undefined;
 	fileSystem?: FileSystem;
 	override?: string | undefined;
-	platform?: NodeJS.Platform | undefined;
+	platform: NodeJS.Platform;
 	warn?: (message: string) => void;
 }
 
@@ -41,7 +41,7 @@ const NOT_FOUND_HINT = `Install Roblox Studio, or set ${STUDIO_PATH_SOURCES}.`;
 export interface UserDirectoryOptions {
 	environment?: NodeJS.ProcessEnv | undefined;
 	homeDirectory?: string | undefined;
-	platform?: NodeJS.Platform | undefined;
+	platform: NodeJS.Platform;
 	pluginsDirectory?: string | undefined;
 }
 
@@ -92,9 +92,9 @@ export function discoverStudioPath({
 	environment = process.env,
 	fileSystem = nodeFileSystem,
 	override,
-	platform = process.platform,
+	platform,
 	warn = writeWarning,
-}: StudioDiscoveryOptions = {}): string {
+}: StudioDiscoveryOptions): string {
 	if (override !== undefined) {
 		const stat = fileSystem.statSync(override, { throwIfNoEntry: false });
 		if (stat === undefined) {
@@ -141,9 +141,9 @@ export function discoverEnvironmentStudioPath(
 export function discoverUserDirectories({
 	environment = process.env,
 	homeDirectory = os.homedir(),
-	platform = process.platform,
+	platform,
 	pluginsDirectory,
-}: UserDirectoryOptions = {}): undefined | UserDirectories {
+}: UserDirectoryOptions): undefined | UserDirectories {
 	const configured =
 		pluginsDirectory ?? absoluteFromEnvironment(environment, PLUGINS_DIRECTORY_ENV);
 	const defaults = defaultUserDirectories({ environment, homeDirectory, platform });

@@ -25,7 +25,7 @@ import {
 interface BuildWorkspaceRunOptionsInput {
 	cli: CliOptions;
 	perPackageConfigs: ReadonlyArray<PackageConfigEntry>;
-	platform?: NodeJS.Platform;
+	platform: NodeJS.Platform;
 	workspaceRoot?: string;
 }
 
@@ -96,7 +96,7 @@ export function isHiddenDesktopPlatform(platform: NodeJS.Platform): boolean {
 export function buildWorkspaceRunOptions({
 	cli,
 	perPackageConfigs,
-	platform = process.platform,
+	platform,
 	workspaceRoot = process.cwd(),
 }: BuildWorkspaceRunOptionsInput): WorkspaceRunOptions {
 	const sources = { cli, perPackageConfigs };

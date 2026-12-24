@@ -61,6 +61,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: first },
 						{ name: "beta", config: second },
 					]),
+					platform: "linux",
 				});
 			} catch (err) {
 				captured = err;
@@ -77,6 +78,7 @@ describe(buildWorkspaceRunOptions, () => {
 			buildWorkspaceRunOptions({
 				cli: { bail: true },
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			}).bail,
 		).toBeTrue();
 	});
@@ -88,6 +90,7 @@ describe(buildWorkspaceRunOptions, () => {
 			buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			}).bail,
 		).toBeFalse();
 	});
@@ -104,6 +107,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { backend: "open-cloud" } },
 					{ name: "beta", config: { backend: "open-cloud" } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.backend).toBe("open-cloud");
@@ -118,6 +122,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { formatters: ["json"] } },
 					{ name: "beta", config: { formatters: ["json"] } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.formatters).toStrictEqual(["json"]);
@@ -132,6 +137,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { test: { silent: true } } },
 					{ name: "beta", config: { test: { silent: true } } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.silent).toBeTrue();
@@ -147,6 +153,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config },
 					{ name: "beta", config },
 				],
+				platform: "linux",
 			});
 
 			expect(result).toMatchObject({ slowTestThreshold: 3, verbose: true });
@@ -158,6 +165,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: { showLuau: false },
 				perPackageConfigs: [{ name: "alpha", config: { showLuau: true } }],
+				platform: "linux",
 			});
 
 			expect(result.showLuau).toBeFalse();
@@ -182,6 +190,7 @@ describe(buildWorkspaceRunOptions, () => {
 							config: { workspace: { packages: ["libs/*"], root: "/r" } },
 						},
 					],
+					platform: "linux",
 				});
 			} catch (err) {
 				thrown = err;
@@ -209,6 +218,7 @@ describe(buildWorkspaceRunOptions, () => {
 							config: { workspace: { packages: ["packages/*"], root: "/b" } },
 						},
 					],
+					platform: "linux",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
 		});
@@ -231,6 +241,7 @@ describe(buildWorkspaceRunOptions, () => {
 							config: { workspace: { packages: ["packages/*"], root: "/r" } },
 						},
 					],
+					platform: "linux",
 				});
 			}).not.toThrow();
 		});
@@ -248,6 +259,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: {} },
 					{ name: "beta", config: {} },
 				],
+				platform: "linux",
 			});
 
 			expect(result.backend).toBe(createResolvedConfig().backend);
@@ -262,6 +274,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result.placeId).toBeUndefined();
@@ -275,6 +288,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result.formatters).toStrictEqual(expectedDefaultFormatters());
@@ -294,6 +308,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { backend: "open-cloud" } },
 						{ name: "beta", config: { backend: "studio" } },
 					],
+					platform: "linux",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
 		});
@@ -308,6 +323,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { formatters: ["json"] } },
 						{ name: "beta", config: { formatters: ["agent"] } },
 					],
+					platform: "linux",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
 		});
@@ -324,6 +340,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { backend: "open-cloud" } },
 						{ name: "beta", config: {} },
 					],
+					platform: "linux",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
 		});
@@ -339,6 +356,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { backend: "auto" } },
 					{ name: "beta", config: { backend: "studio" } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.backend).toBe("open-cloud");
@@ -353,6 +371,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { test: { silent: false } } },
 					{ name: "beta", config: {} },
 				],
+				platform: "linux",
 			});
 
 			expect(result.silent).toBeTrue();
@@ -367,6 +386,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { formatters: ["agent"] } },
 					{ name: "beta", config: { formatters: ["default"] } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.formatters).toStrictEqual(["json"]);
@@ -380,6 +400,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: { parallel: 4, placeId: "p", universeId: "u" },
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result.placeId).toBe("p");
@@ -395,6 +416,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: { hiddenDesktop: true },
 				perPackageConfigs: [{ name: "alpha", config: { hiddenDesktop: false } }],
+				platform: "linux",
 			});
 
 			expect(result.hiddenDesktop).toBeTrue();
@@ -411,6 +433,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: {} },
 					{ name: "beta", config: {} },
 				],
+				platform: "linux",
 			});
 
 			expect(result.hiddenDesktop).toBeUndefined();
@@ -487,6 +510,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: { studioPath: "C:/custom/RobloxStudioBeta.exe" },
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result.studioPath).toBe("C:/custom/RobloxStudioBeta.exe");
@@ -501,6 +525,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { studioPath: "C:/s.exe" } },
 					{ name: "beta", config: { studioPath: "C:/s.exe" } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.studioPath).toBe("C:/s.exe");
@@ -512,6 +537,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: {},
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result.studioPath).toBeUndefined();
@@ -528,6 +554,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { pluginsDirectory: "/plugins" } },
 					{ name: "beta", config: { pluginsDirectory: "/plugins" } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.pluginsDirectory).toBe("/plugins");
@@ -539,6 +566,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: {},
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result).not.toHaveProperty("pluginsDirectory");
@@ -554,6 +582,7 @@ describe(buildWorkspaceRunOptions, () => {
 				{ name: "alpha", config: { rEnginePath: "tools/r-engine", workers: { max: 3 } } },
 				{ name: "beta", config: { rEnginePath: "tools/r-engine", workers: { max: 3 } } },
 			],
+			platform: "linux",
 		});
 
 		expect(result).toMatchObject({ rEnginePath: "tools/r-engine", workers: { max: 3 } });
@@ -569,6 +598,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { universeId: "shared-universe" } },
 					{ name: "beta", config: { universeId: "shared-universe" } },
 				],
+				platform: "linux",
 			});
 
 			expect(result.universeId).toBe("shared-universe");
@@ -584,6 +614,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: {},
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 			});
 
 			expect(result.formatters).toContain("github-actions");
@@ -600,6 +631,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { gameOutput: "logs.json" } },
 					{ name: "beta", config: { gameOutput: "logs.json" } },
 				],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -615,6 +647,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { gameOutput: true } },
 					{ name: "beta", config: { gameOutput: true } },
 				],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -628,6 +661,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: { gameOutput: absolute } }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -640,6 +674,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -652,6 +687,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: { gameOutput: "cli.json" },
 				perPackageConfigs: [{ name: "alpha", config: { gameOutput: "pkg.json" } }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -670,6 +706,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { gameOutput: true } },
 						{ name: "beta", config: { gameOutput: "game-output.log" } },
 					],
+					platform: "linux",
 					workspaceRoot: "/repo",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
@@ -686,6 +723,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { workspace: { gameOutput: true } } },
 					{ name: "beta", config: { workspace: { gameOutput: true } } },
 				],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -698,6 +736,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -716,6 +755,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { workspace: { gameOutput: true } } },
 						{ name: "beta", config: {} },
 					],
+					platform: "linux",
 					workspaceRoot: "/repo",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
@@ -732,6 +772,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { outputFile: true } },
 					{ name: "beta", config: { outputFile: true } },
 				],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -744,6 +785,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: { outputFile: "results.json" } }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -756,6 +798,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -768,6 +811,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: { outputFile: "cli.json" },
 				perPackageConfigs: [{ name: "alpha", config: { outputFile: "pkg.json" } }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -786,6 +830,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { outputFile: true } },
 						{ name: "beta", config: { outputFile: "jest-output.log" } },
 					],
+					platform: "linux",
 					workspaceRoot: "/repo",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
@@ -802,6 +847,7 @@ describe(buildWorkspaceRunOptions, () => {
 					{ name: "alpha", config: { workspace: { outputFile: true } } },
 					{ name: "beta", config: { workspace: { outputFile: true } } },
 				],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -814,6 +860,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: {} }],
+				platform: "linux",
 				workspaceRoot: "/repo",
 			});
 
@@ -832,6 +879,7 @@ describe(buildWorkspaceRunOptions, () => {
 						{ name: "alpha", config: { workspace: { outputFile: true } } },
 						{ name: "beta", config: {} },
 					],
+					platform: "linux",
 					workspaceRoot: "/repo",
 				});
 			}).toThrow(expect.objectContaining({ name: "WorkspaceConsensusError" }));
@@ -845,6 +893,7 @@ describe(buildWorkspaceRunOptions, () => {
 			const result = buildWorkspaceRunOptions({
 				cli: emptyCli(),
 				perPackageConfigs: [{ name: "alpha", config: { backend: "open-cloud" } }],
+				platform: "linux",
 			});
 
 			expect(result.backend).toBe("open-cloud");

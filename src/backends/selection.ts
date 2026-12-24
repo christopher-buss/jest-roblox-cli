@@ -9,7 +9,7 @@ import { headlessStudioObstacle } from "./studio-mcp/availability.ts";
 import { configuredStudioPath } from "./studio/discovery.ts";
 
 /** Reports whether Roblox Studio is installed on this machine. */
-export type StudioInstalledCheck = () => boolean;
+export type StudioInstalledCheck = (platform: NodeJS.Platform) => boolean;
 
 export interface BackendSelectionRequest {
 	readonly childProcess: ChildProcessRunner;
@@ -43,7 +43,10 @@ export function selectBackend({
 		return { kind: backend };
 	}
 
-	if (configuredStudioPath(studioPath, environment) === undefined && !isStudioInstalled()) {
+	if (
+		configuredStudioPath(studioPath, environment) === undefined &&
+		!isStudioInstalled(platform)
+	) {
 		return { autoReason: "Studio not found", kind: "open-cloud" };
 	}
 

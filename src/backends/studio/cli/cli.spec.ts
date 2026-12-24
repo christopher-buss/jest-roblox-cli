@@ -7,6 +7,7 @@ import type { ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import * as path from "node:path";
 import nodeProcess from "node:process";
+import type { Except } from "type-fest";
 import { assert, it as baseIt, describe, type Mock, type TestContext, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
@@ -74,14 +75,6 @@ function useResultDeadlineTimers(onTestFinished: TestContext["onTestFinished"]):
 	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 	onTestFinished(() => {
 		vi.useRealTimers();
-	});
-}
-
-function stubWin32Platform(onTestFinished: TestContext["onTestFinished"]): void {
-	const original = Object.getOwnPropertyDescriptor(nodeProcess, "platform")!;
-	Object.defineProperty(nodeProcess, "platform", { value: "win32" });
-	onTestFinished(() => {
-		Object.defineProperty(nodeProcess, "platform", original);
 	});
 }
 
@@ -264,9 +257,12 @@ function readPayload(bootstrap: string): string {
 	return /JSONDecode\(\[=*\[(.+?)\]=*\]\)/.exec(bootstrap)![1]!;
 }
 
-function localBackend(options: StudioCliOptions): StudioCliBackend {
+function localBackend(
+	options: Except<StudioCliOptions, "platform"> & Partial<Pick<StudioCliOptions, "platform">>,
+): StudioCliBackend {
 	return new StudioCliBackend({
 		acquireSignInGateAsync: immediateGateAsync,
+		platform: "linux",
 		studioHost: "off",
 		webSocketServerFactory,
 		...options,
@@ -281,7 +277,9 @@ function backendBuildingPlugin(
 	return localBackend({
 		childProcess: fromAny({ execFile }),
 		discover: () => "C:/Studio/RobloxStudioBeta.exe",
+		environment: { LOCALAPPDATA: "/local" },
 		fileSystem,
+		platform: "win32",
 		...options,
 	});
 }
@@ -999,6 +997,7 @@ describe(StudioCliBackend, () => {
 					acquireSignInGateAsync: immediateGateAsync,
 					childProcess: fromAny({}),
 					fileSystem: createMemoryFileSystem().fileSystem,
+					platform: "linux",
 				});
 			}).toThrow(
 				`JEST_ROBLOX_STUDIO_BOOT_TIMEOUT must be a positive integer of milliseconds, got "${value}".`,
@@ -1395,6 +1394,7 @@ describe(StudioCliBackend, () => {
 			acquireSignInGateAsync: immediateGateAsync,
 			childProcess: fromAny({}),
 			fileSystem,
+			platform: "linux",
 		});
 
 		expect(backend.kind).toBe("studio-cli");
@@ -1429,16 +1429,39 @@ describe(StudioCliBackend, () => {
 		expect(launchedPath).toBe("C:/seeded/RobloxStudioBeta.exe");
 	});
 
+	it("should discover Studio for its platform through the default discover seam", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const studioPath = "/Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio";
+		const { fileSystem } = createMemoryFileSystem({ [studioPath]: "binary" });
+		let launchedPath = "";
+		const { launch } = replyWith({
+			fileSystem,
+			onLaunch: (request) => {
+				launchedPath = request.studioPath;
+			},
+		});
+		const backend = localBackend({
+			childProcess: fromAny({}),
+			fileSystem,
+			installPluginAsync: installed(),
+			launch,
+			platform: "darwin",
+		});
+
+		await backend.runTestsAsync(singleJob);
+
+		expect(launchedPath).toBe(studioPath);
+	});
+
 	it("should build the managed plugin through the backend's own child process by default", async ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(2);
 
 		const { fileSystem } = createMemoryFileSystem();
-		vi.stubEnv("LOCALAPPDATA", "/local");
-		vi.stubEnv("JEST_ROBLOX_PLUGINS_DIR", undefined);
-		stubWin32Platform(onTestFinished);
 		const { bootstrap, launch } = captureBootstrap(fileSystem);
 		const backend = backendBuildingPlugin(fileSystem, { launch });
 
@@ -1454,13 +1477,10 @@ describe(StudioCliBackend, () => {
 
 	it("should install the managed plugin into the configured plugins folder by default", async ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
-		vi.stubEnv("LOCALAPPDATA", "/local");
-		stubWin32Platform(onTestFinished);
 		const backend = backendBuildingPlugin(fileSystem, {
 			launch: replyWith({ fileSystem, reply: {} }).launch,
 			pluginsDirectory: "D:/Studio/Plugins",

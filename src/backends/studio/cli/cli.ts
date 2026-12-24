@@ -23,6 +23,7 @@ import { installRunnerPluginAsync } from "../../runner-plugin.ts";
 import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
 import { resolveBootTimeout } from "../boot-timeout.ts";
+import type { StudioDiscoveryOptions } from "../discovery.ts";
 import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
 import { signInGateWaitMs } from "./boot-watch.ts";
 import {
@@ -63,7 +64,7 @@ export interface StudioCliOptions {
 		| ((workDirectory: string) => Promise<ManagedPluginInstall | undefined>)
 		| undefined;
 	launch?: StudioCliLauncher | undefined;
-	platform?: NodeJS.Platform | undefined;
+	platform: NodeJS.Platform;
 	pluginsDirectory?: string | undefined;
 	studioHost?: StudioHostMode | undefined;
 	studioPath?: string | undefined;
@@ -103,14 +104,13 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 
 	constructor(options: StudioCliOptions) {
 		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout(process.env);
-		const { fileSystem } = options;
 		this.childProcess = options.childProcess;
-		this.fileSystem = fileSystem;
+		this.fileSystem = options.fileSystem;
 		this.gracefulShutdownTimeout = options.gracefulShutdownTimeout ?? GRACEFUL_SHUTDOWN_CAP_MS;
 		this.headed = options.headed ?? false;
-		this.platform = options.platform ?? process.platform;
+		this.platform = options.platform;
 		this.environment = launchEnvironment(options.environment ?? process.env, this.platform);
-		this.hiddenDesktop = resolveHiddenDesktop({ ...options, platform: this.platform });
+		this.hiddenDesktop = resolveHiddenDesktop(options);
 		this.openLauncherAsync = this.launcherOpener(options);
 		this.acquireSignInGateAsync = options.acquireSignInGateAsync ?? acquireSignInGateAsync;
 		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
@@ -187,11 +187,10 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 	}
 
 	private launcherOpener(options: StudioCliOptions): RunLauncherOpener {
-		const { fileSystem } = options;
 		const machine = {
 			childProcess: this.childProcess,
 			environment: this.environment,
-			fileSystem,
+			fileSystem: this.fileSystem,
 			platform: this.platform,
 		};
 		return runLauncherOpener({
@@ -203,7 +202,7 @@ export class StudioCliBackend implements BackendOf<"studio-cli", StudioDispatch>
 					mode: options.studioHost,
 					replyTimeoutMs: this.bootTimeout,
 				}),
-			discover: () => (options.discover ?? discoverWith(fileSystem))(options.studioPath),
+			discover: () => (options.discover ?? discoverWith(machine))(options.studioPath),
 			installPluginAsync:
 				options.installPluginAsync ??
 				installPluginInto({ ...machine, pluginsDirectory: options.pluginsDirectory }),
@@ -308,9 +307,10 @@ export function launchEnvironment(
 		: { ...environment, CFFIXED_USER_HOME: studioHome };
 }
 
-function discoverWith(fileSystem: FileSystem): (override: string | undefined) => string {
+function discoverWith(machine: StudioDiscoveryOptions): (override: string | undefined) => string {
 	return (override) => {
-		return discoverStudioPath({ fileSystem, override: configuredStudioPath(override) });
+		const configured = configuredStudioPath(override, machine.environment);
+		return discoverStudioPath({ ...machine, override: configured });
 	};
 }
 

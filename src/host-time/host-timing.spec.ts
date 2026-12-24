@@ -2,7 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
 import process from "node:process";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import type { GapRecord } from "../gaps/gaps.ts";
 import type { FileSystem } from "../utils/file-system.ts";
@@ -285,10 +285,11 @@ describe(recordHostTimings, () => {
 	it("should never leave a torn cache behind another writer's half-written file", ({
 		expect,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
-		const otherWriter = `${CACHE_PATH}.tmp.${process.pid.toString()}.0badf00d`;
+		const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+		const otherWriter = `${CACHE_PATH}.tmp.4321.0badf00d`;
 		volume.fromJSON({ [otherWriter]: '{"projects":{"client":' });
 
 		record(fileSystem, { client: { "a.spec": { hostMs: 10 } } });
@@ -298,6 +299,7 @@ describe(recordHostTimings, () => {
 			version: 1,
 		});
 		expect(volume.readFileSync(otherWriter, "utf8")).toBe('{"projects":{"client":');
+		expect(kill).toHaveBeenCalledExactlyOnceWith(4321, 0);
 	});
 
 	it("should leave the cache as it was when it cannot be written", ({ expect }) => {

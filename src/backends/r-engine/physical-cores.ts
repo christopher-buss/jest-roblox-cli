@@ -1,6 +1,5 @@
 import type { ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import { availableParallelism } from "node:os";
-import process from "node:process";
 
 import { nodeChildProcessRunner } from "../../utils/child-process.ts";
 import { nodeFileSystem } from "../../utils/file-system.ts";
@@ -23,16 +22,16 @@ const CPU_TOPOLOGY_ROOT = "/sys/devices/system/cpu";
 const CPU_RANGE = /^(\d+)(?:-(\d+))?$/u;
 
 export function physicalCoreCount({
-	platform = process.platform,
+	platform,
 	readAvailable = availableParallelism,
 	readText = nodeFileSystem.readFileSync,
 	run = nodeChildProcessRunner.execFileSync,
 }: {
-	platform?: NodeJS.Platform;
+	platform: NodeJS.Platform;
 	readAvailable?: () => number;
 	readText?: ReadText;
 	run?: ReadCommand;
-} = {}): number {
+}): number {
 	const available = readAvailable();
 	try {
 		const physical =

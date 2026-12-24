@@ -2,7 +2,6 @@
 import { parseRojoProject } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
-import process from "node:process";
 import runnerPluginSources from "virtual:runner-plugin-sources";
 
 import { PLUGIN_KEY_MODULE, PLUGIN_VERSION_MODULE } from "../protocol/studio.ts";
@@ -63,7 +62,7 @@ export async function installRunnerPluginAsync({
 	childProcess,
 	fileSystem,
 	now = Date.now(),
-	platform = process.platform,
+	platform,
 	sources = runnerPluginSources,
 	version = VERSION,
 	workDirectory,
