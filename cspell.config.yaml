@@ -68,6 +68,7 @@ words:
   - endgroup
   - esac
   - fgrep
+  - fileset
   - findstr
   - fmod
   - foreachi
@@ -185,6 +186,7 @@ words:
   - typeguard
   - typeguards
   - typetest
+  - ultracache
   - unbash
   - uncompiled
   - undefinedtype
