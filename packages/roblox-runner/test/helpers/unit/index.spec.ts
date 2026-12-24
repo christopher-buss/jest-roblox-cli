@@ -13,10 +13,10 @@ describe("unit testing entry point", () => {
 			"QuotaSkipReporter",
 			"formatPlaceMismatch",
 			"liveQuotaLockout",
-			"quotaRefusalNote",
 			"readQuotaLockout",
 			"recordQuotaLockout",
 			"skipOnQuotaAsync",
+			"skipOnRefusal",
 			"skipWhileQuotaLocked",
 		]);
 	});

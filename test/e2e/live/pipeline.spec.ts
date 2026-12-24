@@ -1,4 +1,4 @@
-import { skipWhileQuotaLocked } from "@isentinel/roblox-runner/testing/unit";
+import { skipOnRefusal, skipWhileQuotaLocked } from "@isentinel/roblox-runner/testing/unit";
 
 import { type } from "arktype";
 import * as fs from "node:fs";
@@ -13,7 +13,7 @@ import {
 	liveQuotaLockout,
 	skipUnlessLive,
 } from "#test/helpers/e2e/live-gate.ts";
-import { quotaSkipNote } from "#test/setup/quota-skip.ts";
+import { quotaUnlockTime } from "#test/setup/quota-skip.ts";
 
 const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");
 
@@ -60,16 +60,17 @@ function readSharedMount(sandbox: string): object | undefined {
 describe("live pipeline", () => {
 	it(
 		"should run both mounts, capture game output, and report coverage in one run",
-		async ({ expect, skip }) => {
-			expect.assertions(12);
+		async (context) => {
+			context.expect.assertions(12);
 
-			skipUnlessLive({ skip });
+			const { expect } = context;
+			skipUnlessLive(context);
 			const credentials = liveCredentials();
 			assert(credentials !== undefined, "the live run has no credentials");
-			skipWhileQuotaLocked(
-				{ skip },
-				{ apiKey: credentials.apiKey, store: liveQuotaLockout() },
-			);
+			skipWhileQuotaLocked(context, {
+				apiKey: credentials.apiKey,
+				store: liveQuotaLockout(),
+			});
 
 			const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
 			const gameOutputPath = path.join(sandbox, "game-output.json");
@@ -94,8 +95,7 @@ describe("live pipeline", () => {
 				},
 			);
 
-			const quotaNote = quotaSkipNote(result);
-			skip(quotaNote !== undefined, quotaNote);
+			skipOnRefusal(context, quotaUnlockTime(result));
 
 			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
 			expect(result.stdout, "both mounts ran").toContain("8 passed");

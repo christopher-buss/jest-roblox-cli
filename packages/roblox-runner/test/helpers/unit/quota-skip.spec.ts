@@ -3,7 +3,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import path from "node:path";
-import type { TestContext } from "vitest";
+import type { TaskMeta, TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
 import { recordQuotaLockout } from "#src/quota-lockout.ts";
@@ -11,8 +11,9 @@ import { TaskQuotaError } from "#src/task-quota-error.ts";
 import { liveQuotaLockout, skipOnQuotaAsync, skipWhileQuotaLocked } from "./quota-skip.ts";
 
 function fakeContext() {
-	const skip = vi.fn<(condition: boolean, note?: string) => void>();
-	return { context: fromPartial<TestContext>({ skip }), skip };
+	const meta: TaskMeta = {};
+	const skip = vi.fn<(note?: string) => void>();
+	return { context: fromPartial<TestContext>({ skip, task: { meta } }), meta, skip };
 }
 
 describe(liveQuotaLockout, () => {
@@ -38,9 +39,9 @@ describe(skipOnQuotaAsync, () => {
 	});
 
 	it("should skip on a quota refusal from the runner", async ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
-		const { context, skip } = fakeContext();
+		const { context, meta, skip } = fakeContext();
 		const refused = new TaskQuotaError({
 			cause: new RateLimitError("Rate limited", { retryAfterSeconds: 1856, statusCode: 429 }),
 			evidence: {
@@ -57,8 +58,10 @@ describe(skipOnQuotaAsync, () => {
 
 		await expect(skipOnQuotaAsync(context, Promise.reject(refused))).rejects.toBe(refused);
 		expect(skip).toHaveBeenCalledWith(
-			true,
 			"open-cloud-quota: Roblox refused the task create until 2026-10-04T13:20:10.627Z",
+		);
+		expect(meta.quotaRefusal).toBe(
+			"Roblox refused the task create until 2026-10-04T13:20:10.627Z",
 		);
 	});
 
@@ -69,15 +72,15 @@ describe(skipOnQuotaAsync, () => {
 		const failure = new Error("Roblox task failed (SCRIPT_ERROR): boom");
 
 		await expect(skipOnQuotaAsync(context, Promise.reject(failure))).rejects.toBe(failure);
-		expect(skip).toHaveBeenCalledWith(false, undefined);
+		expect(skip).not.toHaveBeenCalled();
 	});
 });
 
 describe(skipWhileQuotaLocked, () => {
 	it("should skip as a remembered refusal while one of the key is in force", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
-		const { context, skip } = fakeContext();
+		const { context, meta, skip } = fakeContext();
 		const store = {
 			directory: "/quota",
 			fileSystem: createMemoryFileSystem({}, "/").fileSystem,
@@ -89,8 +92,10 @@ describe(skipWhileQuotaLocked, () => {
 		skipWhileQuotaLocked(context, { apiKey: "live-key", store });
 
 		expect(skip).toHaveBeenCalledWith(
-			true,
 			`open-cloud-quota: a refusal recorded earlier on this machine holds until ${unlockTime}`,
+		);
+		expect(meta.quotaRefusal).toBe(
+			`a refusal recorded earlier on this machine holds until ${unlockTime}`,
 		);
 	});
 
@@ -105,6 +110,6 @@ describe(skipWhileQuotaLocked, () => {
 
 		skipWhileQuotaLocked(context, { apiKey: "live-key", store });
 
-		expect(skip).toHaveBeenCalledWith(false, expect.any(String));
+		expect(skip).not.toHaveBeenCalled();
 	});
 });

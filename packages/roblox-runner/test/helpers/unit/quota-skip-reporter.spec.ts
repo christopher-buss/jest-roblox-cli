@@ -2,25 +2,20 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import process from "node:process";
-import { describe, it, type TestContext, vi } from "vitest";
+import { describe, it, type TaskMeta, type TestContext, vi } from "vitest";
 import type { TestModule } from "vitest/node";
 
-import { NOTE_PREFIX, QuotaSkipReporter } from "./quota-skip-reporter.ts";
+import { QuotaSkipReporter } from "./quota-skip-reporter.ts";
 
 const REPORT_DIRECTORY = "/reports";
 
-interface FakeResult {
-	note?: string | undefined;
-	state: "passed" | "skipped";
-}
-
-function makeModules(results: Array<FakeResult>): ReadonlyArray<TestModule> {
-	const tests = results.map((result) => ({ result: () => result }));
+function makeModules(finished: Array<TaskMeta>): ReadonlyArray<TestModule> {
+	const tests = finished.map((meta) => ({ meta: () => meta }));
 	return [fromPartial<TestModule>({ children: { allTests: () => tests.values() } })];
 }
 
-function quotaSkip(reason = "Roblox refused the task create"): FakeResult {
-	return { note: `${NOTE_PREFIX} ${reason}`, state: "skipped" };
+function quotaSkip(reason = "Roblox refused the task create"): TaskMeta {
+	return { quotaRefusal: reason };
 }
 
 function setupReporter(onTestFinished: TestContext["onTestFinished"]) {
@@ -45,15 +40,7 @@ describe(QuotaSkipReporter, () => {
 		const { reporter } = setupReporter(onTestFinished);
 		process.exitCode = 0;
 
-		reporter.onTestRunEnd(
-			makeModules([
-				{ state: "passed" },
-				{ note: undefined, state: "skipped" },
-				{ note: "other", state: "skipped" },
-			]),
-			[],
-			"passed",
-		);
+		reporter.onTestRunEnd(makeModules([{}]), [], "passed");
 
 		expect(process.exitCode).toBe(0);
 	});
@@ -69,7 +56,7 @@ describe(QuotaSkipReporter, () => {
 		vi.stubEnv("NX_TASK_TARGET_PROJECT", "jest-roblox-cli");
 		vi.stubEnv("NX_TASK_TARGET_TARGET", "e2e-live");
 
-		reporter.onTestRunEnd(makeModules([{ state: "passed" }, quotaSkip()]), [], "passed");
+		reporter.onTestRunEnd(makeModules([{}, quotaSkip()]), [], "passed");
 
 		expect(process.exitCode).toBe(1);
 		expect(reportContents()).toStrictEqual(["jest-roblox-cli:e2e-live\n"]);

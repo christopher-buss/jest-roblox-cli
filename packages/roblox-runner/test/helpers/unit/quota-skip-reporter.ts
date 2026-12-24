@@ -5,8 +5,6 @@ import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
 
 import type { QuotaLockoutFileSystem } from "#src/quota-lockout.ts";
 
-export const NOTE_PREFIX = "open-cloud-quota:";
-
 /** The file operations the report needs; `node:fs` satisfies it. */
 export type QuotaReportFileSystem = Pick<QuotaLockoutFileSystem, "mkdirSync" | "writeFileSync">;
 
@@ -71,13 +69,10 @@ function countQuotaSkipReasons(testModules: ReadonlyArray<TestModule>): Map<stri
 	const reasons = new Map<string, number>();
 	for (const module of testModules) {
 		for (const test of module.children.allTests()) {
-			const result = test.result();
-			if (result.state !== "skipped" || result.note?.startsWith(NOTE_PREFIX) !== true) {
-				continue;
+			const { quotaRefusal } = test.meta();
+			if (quotaRefusal !== undefined) {
+				reasons.set(quotaRefusal, (reasons.get(quotaRefusal) ?? 0) + 1);
 			}
-
-			const detail = result.note.slice(NOTE_PREFIX.length).trim();
-			reasons.set(detail, (reasons.get(detail) ?? 0) + 1);
 		}
 	}
 

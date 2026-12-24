@@ -1,5 +1,3 @@
-import { quotaRefusalNote } from "@isentinel/roblox-runner/testing/unit";
-
 import { INFRASTRUCTURE_EXIT_CODE } from "#src/utils/infrastructure-failure.ts";
 
 const UNLOCK_TIME_PATTERN = /unlockTime: (\S+)/;
@@ -10,7 +8,7 @@ interface CliResult {
 	stdout: string;
 }
 
-export function quotaSkipNote(result: CliResult): string | undefined {
+export function quotaUnlockTime(result: CliResult): string | undefined {
 	if (
 		result.exitCode !== INFRASTRUCTURE_EXIT_CODE ||
 		!result.stderr.includes("kind: create-quota")
@@ -18,5 +16,5 @@ export function quotaSkipNote(result: CliResult): string | undefined {
 		return undefined;
 	}
 
-	return quotaRefusalNote(UNLOCK_TIME_PATTERN.exec(result.stderr)?.[1] ?? "an unknown time");
+	return UNLOCK_TIME_PATTERN.exec(result.stderr)?.[1] ?? "an unknown time";
 }

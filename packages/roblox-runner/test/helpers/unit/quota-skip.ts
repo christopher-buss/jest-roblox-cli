@@ -1,5 +1,4 @@
 import path from "node:path";
-import type { TestContext } from "vitest";
 
 import type {
 	QuotaLockoutFileSystem,
@@ -8,7 +7,7 @@ import type {
 } from "#src/quota-lockout.ts";
 import { readQuotaLockout } from "#src/quota-lockout.ts";
 import { TaskQuotaError } from "#src/task-quota-error.ts";
-import { NOTE_PREFIX } from "#test/helpers/unit/quota-skip-reporter.ts";
+import type { QuotaSkipContext } from "#test/helpers/unit/quota-skip-context.d.ts";
 
 /**
  * The refusals that every live test on this machine shares.
@@ -28,13 +27,15 @@ export function liveQuotaLockout(
 }
 
 /**
- * The skip note for a refused task create.
+ * Skips the test when Roblox refused its task create.
  *
- * @param unlockTime - When the refusal ends.
- * @returns A note that `QuotaSkipReporter` counts.
+ * @param context - The running test.
+ * @param unlockTime - When the refusal ends, or `undefined` without a refusal.
  */
-export function quotaRefusalNote(unlockTime: string): string {
-	return `${NOTE_PREFIX} Roblox refused the task create until ${unlockTime}`;
+export function skipOnRefusal(context: QuotaSkipContext, unlockTime: string | undefined): void {
+	if (unlockTime !== undefined) {
+		skipOnQuota(context, `Roblox refused the task create until ${unlockTime}`);
+	}
 }
 
 /**
@@ -46,16 +47,11 @@ export function quotaRefusalNote(unlockTime: string): string {
  * @returns The value of the run.
  * @rejects With each other failure of the run.
  */
-export async function skipOnQuotaAsync<T>(
-	context: Pick<TestContext, "skip">,
-	run: Promise<T>,
-): Promise<T> {
+export async function skipOnQuotaAsync<T>(context: QuotaSkipContext, run: Promise<T>): Promise<T> {
 	try {
 		return await run;
 	} catch (err) {
-		const note =
-			err instanceof TaskQuotaError ? quotaRefusalNote(err.evidence.unlockTime) : undefined;
-		context.skip(note !== undefined, note);
+		skipOnRefusal(context, err instanceof TaskQuotaError ? err.evidence.unlockTime : undefined);
 		throw err;
 	}
 }
@@ -67,12 +63,19 @@ export async function skipOnQuotaAsync<T>(
  * @param scope - The key and the record folder.
  */
 export function skipWhileQuotaLocked(
-	context: Pick<TestContext, "skip">,
+	context: QuotaSkipContext,
 	{ apiKey, store }: QuotaLockoutScope,
 ): void {
 	const lockout = readQuotaLockout(store, apiKey);
-	context.skip(
-		lockout !== undefined,
-		`${NOTE_PREFIX} a refusal recorded earlier on this machine holds until ${lockout?.unlockTime ?? ""}`,
-	);
+	if (lockout !== undefined) {
+		skipOnQuota(
+			context,
+			`a refusal recorded earlier on this machine holds until ${lockout.unlockTime}`,
+		);
+	}
+}
+
+function skipOnQuota({ skip, task }: QuotaSkipContext, reason: string): never {
+	task.meta.quotaRefusal = reason;
+	return skip(`open-cloud-quota: ${reason}`);
 }

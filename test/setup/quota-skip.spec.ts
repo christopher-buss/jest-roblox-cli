@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { quotaSkipNote } from "./quota-skip.ts";
+import { quotaUnlockTime } from "./quota-skip.ts";
 
 const QUOTA_STDERR = [
 	"RESOURCE_EXHAUSTED: Luau task creation rate limit exceeded.",
@@ -9,12 +9,12 @@ const QUOTA_STDERR = [
 	"    unlockTime: 2026-10-04T13:20:10.627Z",
 ].join("\n");
 
-describe(quotaSkipNote, () => {
+describe(quotaUnlockTime, () => {
 	it("should name the unlock time of a quota-refused run", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(quotaSkipNote({ exitCode: 3, stderr: QUOTA_STDERR, stdout: "" })).toBe(
-			"open-cloud-quota: Roblox refused the task create until 2026-10-04T13:20:10.627Z",
+		expect(quotaUnlockTime({ exitCode: 3, stderr: QUOTA_STDERR, stdout: "" })).toBe(
+			"2026-10-04T13:20:10.627Z",
 		);
 	});
 
@@ -22,21 +22,21 @@ describe(quotaSkipNote, () => {
 		expect.assertions(1);
 
 		expect(
-			quotaSkipNote({ exitCode: 3, stderr: "    kind: task-stall", stdout: "" }),
+			quotaUnlockTime({ exitCode: 3, stderr: "    kind: task-stall", stdout: "" }),
 		).toBeUndefined();
 	});
 
 	it("should ignore a failed run that mentions the quota", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(quotaSkipNote({ exitCode: 1, stderr: QUOTA_STDERR, stdout: "" })).toBeUndefined();
+		expect(quotaUnlockTime({ exitCode: 1, stderr: QUOTA_STDERR, stdout: "" })).toBeUndefined();
 	});
 
 	it("should fall back to an unknown unlock time", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(quotaSkipNote({ exitCode: 3, stderr: "    kind: create-quota", stdout: "" })).toBe(
-			"open-cloud-quota: Roblox refused the task create until an unknown time",
+		expect(quotaUnlockTime({ exitCode: 3, stderr: "    kind: create-quota", stdout: "" })).toBe(
+			"an unknown time",
 		);
 	});
 });
