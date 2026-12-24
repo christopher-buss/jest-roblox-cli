@@ -29,7 +29,7 @@ interface SetupResolverOptions {
 	configDirectory: string;
 	/** Builds the resolver for a rojo project file. */
 	createResolver?: typeof RojoResolver.fromPath;
-	/** Reads package manifests and tsconfig files. */
+	/** Reads the Rojo project, package manifests and tsconfig files. */
 	fileSystem: FileSystem;
 	/** Rojo project file that maps setup paths to Instances. */
 	rojoConfigPath: string;
@@ -55,7 +55,7 @@ export function createSetupResolver({
 	rojoConfigPath,
 	tsconfigReader,
 }: SetupResolverOptions): (input: string) => string {
-	const rojoResolver = resolveRojo({ cache, createResolver, rojoConfigPath });
+	const rojoResolver = resolveRojo({ cache, createResolver, fileSystem, rojoConfigPath });
 
 	return (input): string => {
 		const candidates = isRelativePath(input)
@@ -109,10 +109,12 @@ export function resolveAllSetupFilePaths({
 function resolveRojo({
 	cache,
 	createResolver,
+	fileSystem,
 	rojoConfigPath,
 }: {
 	readonly cache: RojoResolverCache | undefined;
 	readonly createResolver: typeof RojoResolver.fromPath;
+	readonly fileSystem: FileSystem;
 	readonly rojoConfigPath: string;
 }): RojoResolver {
 	const cached = cache?.get(rojoConfigPath);
@@ -120,7 +122,7 @@ function resolveRojo({
 		return cached;
 	}
 
-	const resolver = createResolver(rojoConfigPath);
+	const resolver = createResolver(rojoConfigPath, fileSystem);
 	cache?.set(rojoConfigPath, resolver);
 	return resolver;
 }

@@ -10,7 +10,7 @@ export function loadPackageRojoTree({
 	packageDirectory,
 	rojoProjectPath,
 }: {
-	readonly fileSystem?: FileSystem;
+	readonly fileSystem: FileSystem;
 	readonly packageDirectory: string;
 	readonly rojoProjectPath: string;
 }): RojoTreeNode {

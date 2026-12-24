@@ -1,7 +1,6 @@
 import path from "node:path";
 
-import type { FileSystem } from "../file-system.ts";
-import { nodeFileSystem } from "../file-system.ts";
+import type { FileSystem } from "../file-system-types.ts";
 import type { PartitionInfo, RbxPath, RelativeRbxPath } from "../rbx-path.ts";
 import { RbxPathParent } from "../rbx-path.ts";
 import {
@@ -121,7 +120,7 @@ export class RojoResolver {
 	 */
 	public static findRojoConfigFilePath(
 		projectPath: string,
-		fileSystem: FileSystem = nodeFileSystem,
+		fileSystem: FileSystem,
 	): RojoConfigFileResult {
 		const warnings = new Array<string>();
 
@@ -153,10 +152,7 @@ export class RojoResolver {
 	 * @param fileSystem - Host for all reads and directory discovery.
 	 * @returns A resolver holding the captured walk and its recoverable warnings.
 	 */
-	public static fromPath(
-		rojoConfigFilePath: string,
-		fileSystem: FileSystem = nodeFileSystem,
-	): RojoResolver {
+	public static fromPath(rojoConfigFilePath: string, fileSystem: FileSystem): RojoResolver {
 		return RojoResolver.fromWalk(walkRojoConfig(rojoConfigFilePath, fileSystem));
 	}
 
@@ -205,7 +201,7 @@ export class RojoResolver {
 			/** The in-memory project tree. */
 			tree: RojoTree;
 		},
-		fileSystem: FileSystem = nodeFileSystem,
+		fileSystem: FileSystem,
 	): RojoResolver {
 		return RojoResolver.fromWalk(walkRojoTree({ basePath, tree }, fileSystem));
 	}
@@ -377,16 +373,11 @@ export class RojoResolver {
 	 * Creates a synthetic RojoResolver for ProjectType.Package. Forces all imports
 	 * to be relative.
 	 * @param basePath - The base filesystem path the package resolves against.
+	 * @param fileSystem - Host for all reads and directory discovery.
 	 * @returns A resolver that maps every file in the package relatively.
 	 */
-	public static synthetic(basePath: string): RojoResolver;
-	/** @param fileSystem - Host for all reads and directory discovery. */
-	public static synthetic(basePath: string, fileSystem: FileSystem): RojoResolver;
-	public static synthetic(basePath: string, fileSystem?: FileSystem | number): RojoResolver {
-		return RojoResolver.fromTree(
-			{ basePath, tree: { $path: basePath } },
-			typeof fileSystem === "number" ? undefined : fileSystem,
-		);
+	public static synthetic(basePath: string, fileSystem: FileSystem): RojoResolver {
+		return RojoResolver.fromTree({ basePath, tree: { $path: basePath } }, fileSystem);
 	}
 
 	/**

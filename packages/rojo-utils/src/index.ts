@@ -1,4 +1,4 @@
-export type { FileSystem } from "./file-system.ts";
+export type { FileSystem } from "./file-system-types.ts";
 export {
 	DEFAULT_ROJO_PROJECT,
 	findRojoProjectFile,

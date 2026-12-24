@@ -10,16 +10,19 @@ this workspace import it by name.
 
 Load a project with `loadRojoProject`, then pass its `tree` to helpers such as
 `mapFsPathToDataModel`. For queries from a file to its DataModel path, use
-`RojoResolver`.
+`RojoResolver`. Each function that reads files takes the file system as its last
+parameter: pass `node:fs`, or an in-memory volume in a test.
 
 ```ts
 import { loadRojoProject, mapFsPathToDataModel, RojoResolver } from "@isentinel/rojo-utils";
 
-const project = loadRojoProject("/workspace/game/default.project.json");
+import * as fs from "node:fs";
+
+const project = loadRojoProject("/workspace/game/default.project.json", fs);
 mapFsPathToDataModel("out/shared/util.luau", project.tree);
 // "ReplicatedStorage/shared/util"
 
-const resolver = RojoResolver.fromPath("/workspace/game/default.project.json");
+const resolver = RojoResolver.fromPath("/workspace/game/default.project.json", fs);
 resolver.getRbxPathFromFilePath("/workspace/game/out/shared/util.luau");
 // ["ReplicatedStorage", "shared", "util"]
 ```

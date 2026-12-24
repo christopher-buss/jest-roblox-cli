@@ -278,11 +278,12 @@ describe("resolver caching", () => {
 			[at("setup.luau")]: ["ReplicatedStorage", "setup"],
 		});
 		const cache = new Map<string, RojoResolver>();
+		const { fileSystem } = createMemoryFileSystem();
 
-		const first = makeResolver(createResolver, { cache });
+		const first = makeResolver(createResolver, { cache, fileSystem });
 		const second = makeResolver(createResolver, { cache });
 
-		expect(createResolver).toHaveBeenCalledExactlyOnceWith(ROJO_CONFIG_PATH);
+		expect(createResolver).toHaveBeenCalledExactlyOnceWith(ROJO_CONFIG_PATH, fileSystem);
 		expect(first("./setup.luau")).toBe("ReplicatedStorage/setup");
 		expect(second("./setup.luau")).toBe("ReplicatedStorage/setup");
 	});
@@ -312,14 +313,27 @@ describe("resolver caching", () => {
 });
 
 describe("native resolver", () => {
-	it("should resolve a committed project through the default factory", ({ expect }) => {
+	it("should read the project from the given file system by default", ({ expect }) => {
 		expect.assertions(1);
 
-		const directory = path.resolve(import.meta.dirname, "../../test/fixtures/setup-resolver");
+		const { fileSystem } = createMemoryFileSystem(
+			{
+				"default.project.json": JSON.stringify({
+					name: "setup",
+					tree: {
+						$className: "DataModel",
+						ReplicatedStorage: { $path: "test-setup.luau" },
+					},
+				}),
+				"test-setup.luau": "return nil",
+			},
+			CONFIG_DIRECTORY,
+		);
 		const resolve = createSetupResolver({
-			configDirectory: directory,
-			...createReaders(),
-			rojoConfigPath: path.join(directory, "default.project.json"),
+			configDirectory: CONFIG_DIRECTORY,
+			fileSystem,
+			rojoConfigPath: ROJO_CONFIG_PATH,
+			tsconfigReader: readingVolume(fileSystem),
 		});
 
 		expect(resolve("./test-setup.luau")).toBe("ReplicatedStorage");

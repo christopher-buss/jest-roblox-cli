@@ -1,8 +1,7 @@
 import { type } from "arktype";
 import { dirname, join, relative } from "node:path";
 
-import type { FileSystem } from "./file-system.ts";
-import { nodeFileSystem } from "./file-system.ts";
+import type { FileSystem } from "./file-system-types.ts";
 import { treeSchema } from "./project-schema.ts";
 import { isAbsoluteMount, resolveMountPath, resolveNativeMountPath } from "./tree/mount-paths.ts";
 import type { RojoTreeNode } from "./tree/tree-node.ts";
@@ -47,7 +46,7 @@ export function resolveNestedProjectSources(
 		/** The root project tree. */
 		tree: RojoTreeNode;
 	},
-	fileSystem: FileSystem = nodeFileSystem,
+	fileSystem: FileSystem,
 ): ResolvedNestedProjectSources {
 	const context = {
 		fileSystem,
@@ -79,7 +78,7 @@ export function resolveNestedProjects(
 		/** The root project tree. */
 		tree: RojoTreeNode;
 	},
-	fileSystem: FileSystem = nodeFileSystem,
+	fileSystem: FileSystem,
 ): RojoTreeNode {
 	return resolveNestedProjectSources({ rootDirectory, tree }, fileSystem).tree;
 }

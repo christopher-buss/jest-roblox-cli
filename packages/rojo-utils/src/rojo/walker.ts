@@ -1,8 +1,7 @@
 import { type } from "arktype";
 import path from "node:path";
 
-import type { DirectoryEntry, FileSystem } from "../file-system.ts";
-import { nodeFileSystem } from "../file-system.ts";
+import type { DirectoryEntry, FileSystem } from "../file-system-types.ts";
 import { treeSchema } from "../project-schema.ts";
 import type { PartitionInfo, RbxPath } from "../rbx-path.ts";
 import { unwrapPath } from "../tree/tree-node.ts";
@@ -293,10 +292,7 @@ class RojoWalker {
 	}
 }
 
-export function walkRojoConfig(
-	rojoConfigFilePath: string,
-	fileSystem: FileSystem = nodeFileSystem,
-): RojoWalk {
+export function walkRojoConfig(rojoConfigFilePath: string, fileSystem: FileSystem): RojoWalk {
 	const walker = new RojoWalker(fileSystem);
 	walker.parseConfig(path.resolve(rojoConfigFilePath), true);
 	return walker.result();
@@ -304,7 +300,7 @@ export function walkRojoConfig(
 
 export function walkRojoTree(
 	{ basePath, tree }: { basePath: string; tree: RojoTree },
-	fileSystem: FileSystem = nodeFileSystem,
+	fileSystem: FileSystem,
 ): RojoWalk {
 	const walker = new RojoWalker(fileSystem);
 	walker.parseTree({ basePath, tree });

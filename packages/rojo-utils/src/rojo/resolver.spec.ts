@@ -1,10 +1,10 @@
 import { fromAny } from "@total-typescript/shoehorn";
 
 import path from "node:path";
-import { describe, it, type TestContext, vi } from "vitest";
+import { describe, it } from "vitest";
 
 import { makeFileSystem } from "#test/helpers/unit/file-system";
-import type { FileSystem } from "../file-system.ts";
+import type { FileSystem } from "../file-system-types.ts";
 import type { RojoResolverState } from "./resolver.ts";
 import { FileRelation, NetworkType, RbxType, RojoResolver } from "./resolver.ts";
 import type { RojoTree } from "./walker.ts";
@@ -32,22 +32,6 @@ function makeModuleProject(): ReturnType<typeof makeFileSystem> {
 		"src/shared/init.luau": "return {}",
 		"src/shared/module.luau": "return {}",
 	});
-}
-
-function makeSyntheticFileSystem(
-	onTestFinished: TestContext["onTestFinished"],
-): ReturnType<typeof makeFileSystem> {
-	const fixture = makeFileSystem();
-	const { fromTree } = RojoResolver;
-	const spy = vi
-		.spyOn(RojoResolver, "fromTree")
-		.mockImplementation((options, fileSystem = fixture.fileSystem) => {
-			return fromTree(options, fileSystem);
-		});
-	onTestFinished(() => {
-		spy.mockRestore();
-	});
-	return fixture;
 }
 
 describe("findRojoConfigFilePath", () => {
@@ -542,11 +526,11 @@ describe("container queries", () => {
 		);
 	});
 
-	it("should treat a synthetic non-game resolver as all-out", ({ expect, onTestFinished }) => {
+	it("should treat a synthetic non-game resolver as all-out", ({ expect }) => {
 		expect.assertions(4);
 
-		const { directory } = makeSyntheticFileSystem(onTestFinished);
-		const resolver = [directory].map(RojoResolver.synthetic)[0]!;
+		const { directory, fileSystem } = makeFileSystem();
+		const resolver = RojoResolver.synthetic(directory, fileSystem);
 
 		expect(resolver.walkedDirectories).toContain(directory);
 		expect(resolver.getNetworkType(["StarterGui"])).toBe(NetworkType.Unknown);

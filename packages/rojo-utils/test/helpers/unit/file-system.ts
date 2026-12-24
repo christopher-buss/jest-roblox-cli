@@ -2,7 +2,7 @@ import { createMemoryFileSystem, type MemoryFileSystem } from "@isentinel/dev-vi
 
 import path from "node:path";
 
-import type { FileSystem } from "#src/file-system.ts";
+import type { FileSystem } from "#src/file-system-types.ts";
 
 interface MemoryFixture {
 	directory: string;

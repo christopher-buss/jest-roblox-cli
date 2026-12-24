@@ -5,7 +5,7 @@ import { createConfig } from "../../dependency-cruiser.shared.ts";
 const SOURCE = "packages/rojo-utils/src";
 
 export default createConfig({
-	fileSystemSeam: `${SOURCE}/file-system.ts`,
+	fileSystemSeam: `${SOURCE}/file-system-types.ts`,
 	projectRoot: "packages/rojo-utils",
 	rules: [
 		{
@@ -16,7 +16,7 @@ export default createConfig({
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
-				path: `^${SOURCE}/(?:file-system|loader|rojo-tree|rojo/walker|rojo/resolver|index)[.]ts$`,
+				path: `^${SOURCE}/(?:loader|rojo-tree|rojo/walker|rojo/resolver|index)[.]ts$`,
 			},
 		},
 		{

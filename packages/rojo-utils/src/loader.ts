@@ -1,8 +1,7 @@
 import { type ArkErrors, type } from "arktype";
 import { dirname, join } from "node:path";
 
-import type { FileSystem } from "./file-system.ts";
-import { nodeFileSystem } from "./file-system.ts";
+import type { FileSystem } from "./file-system-types.ts";
 import { treeSchema } from "./project-schema.ts";
 import { resolveNestedProjects } from "./rojo-tree.ts";
 import type { RojoTreeNode } from "./tree/tree-node.ts";
@@ -60,10 +59,7 @@ interface ProjectSource {
  * @returns `default.project.json` when present, else the first `*.project.json`, else
  *   undefined, also when the directory does not exist.
  */
-export function findRojoProjectFile(
-	directory: string,
-	fileSystem: FileSystem = nodeFileSystem,
-): string | undefined {
+export function findRojoProjectFile(directory: string, fileSystem: FileSystem): string | undefined {
 	const defaultPath = join(directory, DEFAULT_ROJO_PROJECT);
 	if (fileSystem.existsSync(defaultPath)) {
 		return defaultPath;
@@ -106,7 +102,7 @@ export function parseRojoProject(content: string, projectPath: string): RojoProj
  */
 export function tryLoadRojoProject(
 	projectPath: string,
-	fileSystem: FileSystem = nodeFileSystem,
+	fileSystem: FileSystem,
 ): LoadedRojoProject | undefined {
 	let content: string;
 	try {
@@ -130,10 +126,7 @@ export function tryLoadRojoProject(
  * @param fileSystem - Where it and its nested projects are read from.
  * @returns Validated fields, original JSON and expanded mounts; throws on read or parse failure.
  */
-export function loadRojoProject(
-	projectPath: string,
-	fileSystem: FileSystem = nodeFileSystem,
-): LoadedRojoProject {
+export function loadRojoProject(projectPath: string, fileSystem: FileSystem): LoadedRojoProject {
 	const content = readProjectText(fileSystem, projectPath);
 	return buildLoadedProject({ content, fileSystem, projectPath });
 }
