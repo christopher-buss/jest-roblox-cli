@@ -16,15 +16,17 @@ import {
 	mockWebSocketServerFactory as webSocketServerFactory,
 } from "#test/helpers/unit/mock-web-socket-server.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import { stubPlatform } from "#test/helpers/unit/stub-platform.ts";
 import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
 import { openBackend, type OpenBackendRequest } from "./backend.ts";
 import type { LocalBackendLoader } from "./local-backend.ts";
 
-type SingleRequest = Except<OpenBackendRequest, "childProcess" | "fileSystem" | "workspace"> &
-	Partial<Pick<OpenBackendRequest, "childProcess" | "fileSystem">>;
+type SingleRequest = Except<
+	OpenBackendRequest,
+	"childProcess" | "fileSystem" | "platform" | "workspace"
+> &
+	Partial<Pick<OpenBackendRequest, "childProcess" | "fileSystem" | "platform">>;
 
 const noChildProcess = fromAny<ChildProcessRunner, unknown>({});
 
@@ -35,6 +37,7 @@ async function resolveBackendAsync(request: SingleRequest): Promise<Backend> {
 	return openBackend({
 		childProcess: noChildProcess,
 		fileSystem: createMemoryFileSystem().fileSystem,
+		platform: "linux",
 		workspace: false,
 		...request,
 	});
@@ -84,11 +87,9 @@ function oneJobRequest(config: ResolvedConfig): never {
 describe(openBackend, () => {
 	it("should select studio-cli for auto when Studio is not on the Headless channel", async ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
-		stubPlatform("win32", onTestFinished);
 		vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
 		const backend = await resolveBackendAsync({
@@ -96,6 +97,7 @@ describe(openBackend, () => {
 			cli: makeCli(),
 			config: makeConfig({ backend: "auto" }),
 			isStudioInstalled: () => true,
+			platform: "win32",
 		});
 
 		expect(backend.constructor.name).toBe("StudioCliBackend");
@@ -252,15 +254,13 @@ describe(openBackend, () => {
 
 	it("should forward the configured hiddenDesktop to the studio-cli backend", async ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
-		stubPlatform("linux", onTestFinished);
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 		const config = makeConfig({ backend: "studio-cli", hiddenDesktop: true });
 
-		await resolveBackendAsync({ cli: makeCli(), config });
+		await resolveBackendAsync({ cli: makeCli(), config, platform: "linux" });
 
 		expect(stderr).toHaveBeenCalledWith(
 			"Warning: hiddenDesktop is Windows and macOS only; ignoring it.\n",
@@ -294,14 +294,12 @@ describe(openBackend, () => {
 
 	it("should skip the relative env plugins folder when the config key reaches studio-cli", async ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(2);
 
 		const rootDirectory = path.resolve("fixture");
 		const studioPath = path.join(rootDirectory, "RobloxStudioBeta.exe");
 		const { fileSystem } = createMemoryFileSystem({ [studioPath]: "" });
-		stubPlatform("darwin", onTestFinished);
 		vi.stubEnv("JEST_ROBLOX_PLUGINS_DIR", "environment-plugins");
 		const rojoMissing: ChildProcessRunner = fromAny({ execFile: execWithoutRojo });
 
@@ -319,6 +317,7 @@ describe(openBackend, () => {
 				cli: makeCli(),
 				config,
 				fileSystem,
+				platform: "darwin",
 			});
 			await backend.runTestsAsync(
 				fromAny({
@@ -361,6 +360,7 @@ describe(openBackend, () => {
 				countPhysicalCores,
 				fileSystem,
 				loadLocalBackendAsync: fromAny<LocalBackendLoader, unknown>(loadLocalBackendAsync),
+				platform: "linux",
 				workspace: false,
 			});
 
@@ -535,6 +535,7 @@ describe(openBackend, () => {
 				cli: makeCli(),
 				config: makeConfig({ backend: "studio-mcp" }),
 				fileSystem: createMemoryFileSystem().fileSystem,
+				platform: "linux",
 				workspace: true,
 			});
 		}).toThrowWithMessage(Error, "The studio-mcp backend does not support workspace runs");
@@ -549,6 +550,7 @@ describe(openBackend, () => {
 				cli: makeCli(),
 				config: makeConfig({ backend: "studio-mcp", experimentalVmParallel: 2 }),
 				fileSystem: createMemoryFileSystem().fileSystem,
+				platform: "linux",
 				workspace: false,
 			});
 		}).toThrowWithMessage(
@@ -575,10 +577,9 @@ describe(openBackend, () => {
 
 	it.for(["win32", "darwin"] as const)(
 		"should select studio-mcp for auto on %s where Headless Studio is available",
-		async (platform, { expect, onTestFinished }) => {
+		async (platform, { expect }) => {
 			expect.assertions(1);
 
-			stubPlatform(platform, onTestFinished);
 			vi.spyOn(process.stderr, "write").mockReturnValue(true);
 			const { childProcess, studioPath } = headlessStudioInstall();
 			const { fileSystem } = createMemoryFileSystem({ [studioPath]: "studio" });
@@ -587,6 +588,7 @@ describe(openBackend, () => {
 				cli: makeCli(),
 				config: makeConfig({ backend: "auto", studioPath }),
 				fileSystem,
+				platform,
 			});
 
 			expect(backend.kind).toBe("studio-mcp");
@@ -601,6 +603,7 @@ describe(openBackend, () => {
 			cli: makeCli(),
 			config: makeConfig({ backend: "studio" }),
 			fileSystem: createMemoryFileSystem().fileSystem,
+			platform: "linux",
 			workspace: true,
 		});
 

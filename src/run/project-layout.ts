@@ -112,8 +112,9 @@ export function createProjectLayout(input: ProjectLayoutInput): RunLayout<Projec
 		},
 		noRuntime: () => noProjectRuntime(input.rootConfig),
 		openBackend: () => {
-			const { childProcess, openBackend } = seams;
-			return openBackend({ childProcess, cli, config, fileSystem, workspace: false });
+			const { childProcess, platform } = seams;
+			const host = { childProcess, fileSystem, platform };
+			return seams.openBackend({ ...host, cli, config, workspace: false });
 		},
 		resolveUnitsAsync: async () => resolveProjectUnitsAsync(context),
 		selectTests: ({ allProjects }) => selectProjectTests(context, allProjects),

@@ -31,13 +31,14 @@ interface EnumerationRoot {
 
 export function resolvePackages({
 	cli,
-	dependencies: { childProcess, fileSystem },
+	dependencies: { childProcess, fileSystem, platform },
 	workspace,
 }: {
 	cli: CliOptions;
 	dependencies: {
 		childProcess: ChildProcessRunner;
 		fileSystem: FileSystem;
+		platform: NodeJS.Platform;
 	};
 	workspace: undefined | WorkspaceConfig;
 }): ResolvedPackages {
@@ -48,6 +49,7 @@ export function resolvePackages({
 		exclude,
 		fileSystem,
 		patterns,
+		platform,
 		workspaceRoot,
 	});
 

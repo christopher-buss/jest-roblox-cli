@@ -2,8 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
-import process from "node:process";
-import { describe, it, type TestContext, vi } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import type { CliOptions } from "../config/resolved-config.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
@@ -46,14 +45,6 @@ function seedWorkspace(names: Array<string>): Record<string, string> {
 
 function seedTurboWorkspace(names: Array<string>): Record<string, string> {
 	return { [path.join(ROOT, "turbo.json")]: "{}", ...seedWorkspace(names) };
-}
-
-function stubLinux(onTestFinished: TestContext["onTestFinished"]): void {
-	const original = process.platform;
-	Object.defineProperty(process, "platform", { value: "linux" });
-	onTestFinished(() => {
-		Object.defineProperty(process, "platform", { value: original });
-	});
 }
 
 function turboReturns(childProcess: ChildProcessRunner, names: Array<string>): void {
@@ -173,13 +164,9 @@ describe(validateBasicWorkspaceFlags, () => {
 });
 
 describe(resolveWorkspacePackages, () => {
-	it("should return the affected set directly when --affected-since is set", ({
-		expect,
-		onTestFinished,
-	}) => {
+	it("should return the affected set directly when --affected-since is set", ({ expect }) => {
 		expect.assertions(2);
 
-		stubLinux(onTestFinished);
 		const childProcess = createRunner();
 		const { fileSystem } = createMemoryFileSystem(seedTurboWorkspace(["@org/a", "@org/b"]));
 		turboReturns(childProcess, ["@org/a", "@org/b"]);
@@ -188,6 +175,7 @@ describe(resolveWorkspacePackages, () => {
 			childProcess,
 			cli: makeCli({ affectedSince: "HEAD~1" }),
 			fileSystem,
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 
@@ -199,10 +187,9 @@ describe(resolveWorkspacePackages, () => {
 		);
 	});
 
-	it("should drop an excluded package from the affected set", ({ expect, onTestFinished }) => {
+	it("should drop an excluded package from the affected set", ({ expect }) => {
 		expect.assertions(1);
 
-		stubLinux(onTestFinished);
 		const childProcess = createRunner();
 		const { fileSystem } = createMemoryFileSystem(seedTurboWorkspace(["@org/a"]));
 		turboReturns(childProcess, ["@org/a"]);
@@ -212,6 +199,7 @@ describe(resolveWorkspacePackages, () => {
 			cli: makeCli({ affectedSince: "HEAD~1" }),
 			exclude: ["packages/**"],
 			fileSystem,
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 
@@ -228,6 +216,7 @@ describe(resolveWorkspacePackages, () => {
 			cli: makeCli({ workspace: true }),
 			fileSystem,
 			patterns: ["packages/*"],
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 
@@ -245,6 +234,7 @@ describe(resolveWorkspacePackages, () => {
 			exclude: ["packages/b"],
 			fileSystem,
 			patterns: ["packages/*"],
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 
@@ -261,6 +251,7 @@ describe(resolveWorkspacePackages, () => {
 			cli: makeCli({ packages: "a,b,c" }),
 			fileSystem,
 			patterns: ["packages/*"],
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 
@@ -277,6 +268,7 @@ describe(resolveWorkspacePackages, () => {
 			cli: makeCli({ packages: " a , , b " }),
 			fileSystem,
 			patterns: ["packages/*"],
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 
@@ -294,6 +286,7 @@ describe(resolveWorkspacePackages, () => {
 			exclude: ["packages/**"],
 			fileSystem,
 			patterns: ["packages/*"],
+			platform: "linux",
 			workspaceRoot: ROOT,
 		});
 

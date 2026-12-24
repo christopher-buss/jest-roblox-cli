@@ -19,7 +19,7 @@ export interface BackendSelectionRequest {
 	readonly environment?: NodeJS.ProcessEnv | undefined;
 	readonly fileSystem: FileSystem;
 	readonly isStudioInstalled: StudioInstalledCheck;
-	readonly platform?: NodeJS.Platform | undefined;
+	readonly platform: NodeJS.Platform;
 	readonly workspace: boolean;
 }
 
@@ -35,7 +35,7 @@ export function selectBackend({
 	environment = process.env,
 	fileSystem,
 	isStudioInstalled,
-	platform = process.platform,
+	platform,
 	workspace,
 }: BackendSelectionRequest): BackendSelection {
 	const { backend, studioPath } = config;

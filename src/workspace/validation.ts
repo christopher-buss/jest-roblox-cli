@@ -13,6 +13,7 @@ import {
 interface WorkspacePackageSelection extends EnumerationOptions {
 	childProcess: ChildProcessRunner;
 	fileSystem: FileSystem;
+	platform: NodeJS.Platform;
 }
 
 interface WorkspaceValidationOk {
@@ -72,6 +73,7 @@ export function resolveWorkspacePackages({
 	exclude,
 	fileSystem,
 	patterns,
+	platform,
 	workspaceRoot,
 }: WorkspacePackagesOptions): Array<PackageInfo> {
 	if (cli.affectedSince !== undefined) {
@@ -80,6 +82,7 @@ export function resolveWorkspacePackages({
 			packages: getAffectedPackages({
 				childProcess,
 				fileSystem,
+				platform,
 				ref: cli.affectedSince,
 				workspaceRoot,
 			}),

@@ -1,3 +1,5 @@
+import process from "node:process";
+
 import { openBackend } from "../backends/open/backend.ts";
 import { loadPackageConfigAsync, type PackageConfigLoader } from "../config/loader.ts";
 import { resolveAllProjects } from "../config/projects/projects.ts";
@@ -24,6 +26,8 @@ export interface RunSeams {
 	mapCoverage: typeof mapCoverageToTypeScript;
 	/** Resolves, checks and builds the backend to run on. */
 	openBackend: typeof openBackend;
+	/** The operating system the run is on. */
+	platform: NodeJS.Platform;
 	/** Prepares coverage instrumentation. */
 	prepareCoverage: typeof prepareCoverageAsync;
 	/** Prepares the coverage of the workspace packages. */
@@ -45,6 +49,7 @@ export function nodeRunSeams(): RunSeams {
 		loadPackageConfig: loadPackageConfigAsync,
 		mapCoverage: mapCoverageToTypeScript,
 		openBackend,
+		platform: process.platform,
 		prepareCoverage: prepareCoverageAsync,
 		prepareWorkspaceCoverage,
 		resolveAllProjects,

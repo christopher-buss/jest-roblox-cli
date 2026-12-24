@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 import type { Except } from "type-fest";
-import { it as baseIt, describe, type TestContext, vi } from "vitest";
+import { it as baseIt, describe, vi } from "vitest";
 
 import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts";
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
@@ -61,14 +61,6 @@ function seedTurboWorkspace(): Record<string, string> {
 		[path.join(ROOT, "turbo.json")]: "{}",
 		...seedWorkspace(ROOT, WORKSPACE_PACKAGES),
 	};
-}
-
-function stubLinux(onTestFinished: TestContext["onTestFinished"]): void {
-	const original = process.platform;
-	Object.defineProperty(process, "platform", { value: "linux" });
-	onTestFinished(() => {
-		Object.defineProperty(process, "platform", { value: original });
-	});
 }
 
 function createRunner(): ChildProcessRunner {
@@ -1190,13 +1182,9 @@ describe(createWorkspaceLayout, () => {
 	});
 
 	describe("--affected-since happy path", () => {
-		it("should ask turbo for the affected set and resolve every name", async ({
-			expect,
-			onTestFinished,
-		}) => {
+		it("should ask turbo for the affected set and resolve every name", async ({ expect }) => {
 			expect.assertions(3);
 
-			stubLinux(onTestFinished);
 			const harness = setupHappyPath(seedTurboWorkspace());
 			turboReturns({
 				childProcess: harness.childProcess,
@@ -1234,11 +1222,9 @@ describe(createWorkspaceLayout, () => {
 
 		it("should write a stdout notice and return empty when affected list is empty", async ({
 			expect,
-			onTestFinished,
 		}) => {
 			expect.assertions(3);
 
-			stubLinux(onTestFinished);
 			const harness = setupHappyPath(seedTurboWorkspace());
 			turboReturns({ childProcess: harness.childProcess, names: [] });
 			const stdoutSpy = vi.spyOn(process.stdout, "write").mockReturnValue(true);

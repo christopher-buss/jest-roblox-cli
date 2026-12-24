@@ -15,7 +15,7 @@ function makeDependencies(seed: Record<string, string> = {}) {
 	const childProcess: ChildProcessRunner = fromAny({
 		execFileSync: vi.fn<ChildProcessRunner["execFileSync"]>(),
 	});
-	return { childProcess, fileSystem };
+	return { childProcess, fileSystem, platform: "linux" as const };
 }
 
 describe(resolvePackages, () => {

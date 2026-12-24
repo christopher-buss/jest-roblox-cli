@@ -43,6 +43,8 @@ export interface OpenBackendRequest {
 	 * {@link importLocalBackendAsync}.
 	 */
 	readonly loadLocalBackendAsync?: LocalBackendLoader;
+	/** The operating system the backend runs on. */
+	readonly platform: NodeJS.Platform;
 	/** Opens the result server of the Studio backends. */
 	readonly webSocketServerFactory?: WebSocketServerFactory;
 	/** Whether the run is a workspace run. */
@@ -51,6 +53,7 @@ export interface OpenBackendRequest {
 
 interface BackendDependencies extends LocalBackendDependencies {
 	readonly loadLocalBackendAsync: LocalBackendLoader;
+	readonly platform: NodeJS.Platform;
 	readonly webSocketServerFactory: WebSocketServerFactory;
 }
 
@@ -72,6 +75,7 @@ export function openBackend({
 	fileSystem,
 	isStudioInstalled = isStudioDiscoverable,
 	loadLocalBackendAsync = importLocalBackendAsync,
+	platform,
 	webSocketServerFactory = nodeWebSocketServerFactory,
 	workspace,
 }: OpenBackendRequest): Backend {
@@ -81,6 +85,7 @@ export function openBackend({
 		config,
 		fileSystem,
 		isStudioInstalled,
+		platform,
 		workspace,
 	});
 	const capabilities = BACKEND_CAPABILITIES[settings.kind];
@@ -101,6 +106,7 @@ export function openBackend({
 		countPhysicalCores,
 		fileSystem,
 		loadLocalBackendAsync,
+		platform,
 		webSocketServerFactory,
 	});
 }
@@ -120,7 +126,7 @@ function lazyBackend<Kind extends BackendKind, Request extends DispatchBase>(
 
 function createBackend(
 	settings: BackendSettings,
-	{ loadLocalBackendAsync, webSocketServerFactory, ...local }: BackendDependencies,
+	{ loadLocalBackendAsync, platform, webSocketServerFactory, ...local }: BackendDependencies,
 ): Backend {
 	const { childProcess, fileSystem } = local;
 	if (settings.kind === "studio") {
@@ -136,13 +142,14 @@ function createBackend(
 			...options,
 			childProcess,
 			fileSystem,
+			platform,
 			webSocketServerFactory,
 		});
 	}
 
 	if (settings.kind === "studio-mcp") {
 		const { kind: _kind, ...options } = settings;
-		return new StudioMcpBackend({ ...options, childProcess, fileSystem });
+		return new StudioMcpBackend({ ...options, childProcess, fileSystem, platform });
 	}
 
 	if (settings.kind === "r-engine") {

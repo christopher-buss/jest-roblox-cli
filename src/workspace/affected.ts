@@ -16,6 +16,7 @@ const JEST_CONFIG_MARKER = /^jest\.config\.[^.]+$/;
 export interface AffectedContext {
 	childProcess: ChildProcessRunner;
 	fileSystem: FileSystem;
+	platform: NodeJS.Platform;
 }
 
 interface AffectedTarget {
@@ -67,6 +68,7 @@ interface TurboPackage {
 export function getAffectedPackages({
 	childProcess,
 	fileSystem,
+	platform,
 	ref,
 	workspaceRoot,
 }: AffectedContext & AffectedTarget): Array<PackageInfo> {
@@ -78,11 +80,11 @@ export function getAffectedPackages({
 	}
 
 	if (fileSystem.existsSync(path.join(workspaceRoot, TURBO_MARKER))) {
-		return resolveTurboAffected({ childProcess, fileSystem, ref, workspaceRoot });
+		return resolveTurboAffected({ childProcess, fileSystem, platform, ref, workspaceRoot });
 	}
 
 	if (fileSystem.existsSync(path.join(workspaceRoot, NX_MARKER))) {
-		return resolveNxAffected({ childProcess, fileSystem, ref, workspaceRoot });
+		return resolveNxAffected({ childProcess, fileSystem, platform, ref, workspaceRoot });
 	}
 
 	throw new Error(
@@ -126,11 +128,12 @@ function runTool({
 	command,
 	cwd,
 	fileSystem,
+	platform,
 }: AffectedContext & ToolInvocation): string {
 	const binDirectory = path.join(cwd, "node_modules", ".bin");
-	const isWindows = process.platform === "win32";
+	const isWindows = platform === "win32";
 	const childEnvironment = isWindows
-		? { ...process.env, PATH: `${binDirectory}${path.delimiter}${process.env["PATH"]}` }
+		? { ...process.env, PATH: `${binDirectory}${path.win32.delimiter}${process.env["PATH"]}` }
 		: process.env;
 	const file = isWindows ? "cmd.exe" : resolvePosixShim({ binDirectory, command, fileSystem });
 	const spawnArgs = isWindows ? buildCommandExeArgs(command, args) : args;

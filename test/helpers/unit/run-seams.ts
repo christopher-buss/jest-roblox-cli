@@ -14,6 +14,7 @@ export function createRunSeams(overrides: Partial<RunSeams> = {}): RunSeams {
 
 		loadPackageConfig: vi.fn<RunSeams["loadPackageConfig"]>(unexpected("loadPackageConfig")),
 		openBackend: vi.fn<RunSeams["openBackend"]>(unexpected("openBackend")),
+		platform: "linux",
 		prepareCoverage: vi.fn<RunSeams["prepareCoverage"]>(unexpected("prepareCoverage")),
 		prepareWorkspaceCoverage: vi.fn<RunSeams["prepareWorkspaceCoverage"]>(
 			unexpected("prepareWorkspaceCoverage"),

@@ -66,12 +66,13 @@ export function createWorkspaceLayout(
 		dispatchAsync: async (stage) => stage.selection.stages.dispatchAsync(stage),
 		noRuntime: (selection) => selection.stages.noRuntime(selection),
 		openBackend: ({ runOptions }) => {
-			const { childProcess, openBackend } = seams;
+			const { childProcess, openBackend, platform } = seams;
 			return openBackend({
 				childProcess,
 				cli,
 				config: runOptions,
 				fileSystem,
+				platform,
 				workspace: true,
 			});
 		},
@@ -169,6 +170,7 @@ async function loadUnitsAsync(
 		perPackageConfigs: packages.map(({ config, info }) => {
 			return { name: info.name, config: config.declared };
 		}),
+		platform: seams.platform,
 		workspaceRoot,
 	});
 
@@ -197,7 +199,7 @@ async function resolveUnitsAsync(
 
 	const resolved = resolvePackages({
 		cli,
-		dependencies: { childProcess: seams.childProcess, fileSystem },
+		dependencies: { childProcess: seams.childProcess, fileSystem, platform: seams.platform },
 		workspace,
 	});
 	if (resolved.kind === "error") {

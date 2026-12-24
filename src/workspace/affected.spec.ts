@@ -3,22 +3,12 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
 import process from "node:process";
-import { assert, describe, it, type TestContext, vi } from "vitest";
+import type { Except } from "type-fest";
+import { assert, describe, it, vi } from "vitest";
 
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { getAffectedPackages } from "./affected.ts";
 import type { PackageInfo } from "./packages/resolver.ts";
-
-function stubPlatform(
-	platform: NodeJS.Platform,
-	onTestFinished: TestContext["onTestFinished"],
-): void {
-	const original = process.platform;
-	Object.defineProperty(process, "platform", { value: platform });
-	onTestFinished(() => {
-		Object.defineProperty(process, "platform", { value: original });
-	});
-}
 
 const ROOT = path.resolve("/repo");
 
@@ -113,21 +103,24 @@ function mockWindowsNxResponses(
 	});
 }
 
-function windowsTurboArgs(
-	ref: string,
-	onTestFinished: TestContext["onTestFinished"],
-): ReadonlyArray<string> | undefined {
+function affectedPackages(
+	request: Except<Parameters<typeof getAffectedPackages>[0], "platform" | "workspaceRoot"> & {
+		platform?: NodeJS.Platform;
+	},
+): Array<PackageInfo> {
+	return getAffectedPackages({ platform: "linux", workspaceRoot: ROOT, ...request });
+}
+
+function windowsTurboArgs(ref: string): ReadonlyArray<string> | undefined {
 	const childProcess = createRunner();
 	const { fileSystem, volume } = createMemoryFileSystem();
-
-	stubPlatform("win32", onTestFinished);
 
 	volume.fromJSON({ [path.join(ROOT, "turbo.json")]: "{}" });
 	vi.mocked(childProcess.execFileSync).mockReturnValue(
 		JSON.stringify({ packages: { items: [] } }),
 	);
 
-	getAffectedPackages({ childProcess, fileSystem, ref, workspaceRoot: ROOT });
+	affectedPackages({ childProcess, fileSystem, platform: "win32", ref });
 
 	return vi.mocked(childProcess.execFileSync).mock.calls[0]![1];
 }
@@ -145,20 +138,17 @@ function affectedFromTurbo(
 
 	vi.mocked(childProcess.execFileSync).mockReturnValue(JSON.stringify({ packages: { items } }));
 
-	return getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT });
+	return affectedPackages({ childProcess, fileSystem, ref: "main" });
 }
 
 describe(getAffectedPackages, () => {
 	it("should shell out to turbo when turbo.json is present and parse the package list", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(2);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "turbo.json")]: "{}",
@@ -173,9 +163,10 @@ describe(getAffectedPackages, () => {
 			}),
 		);
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT }),
-		).toStrictEqual([packageInfoFor("@org/foo"), packageInfoFor("@org/bar")]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "main" })).toStrictEqual([
+			packageInfoFor("@org/foo"),
+			packageInfoFor("@org/bar"),
+		]);
 		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
 			"turbo",
 			["ls", "--filter=...[main]", "--output=json"],
@@ -194,12 +185,7 @@ describe(getAffectedPackages, () => {
 		vi.mocked(childProcess.execFileSync).mockReturnValue(JSON.stringify({ unexpected: true }));
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrow(/Unexpected turbo ls output/);
 	});
 
@@ -215,7 +201,7 @@ describe(getAffectedPackages, () => {
 
 		let caught: unknown;
 		try {
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT });
+			affectedPackages({ childProcess, fileSystem, ref: "main" });
 		} catch (err) {
 			caught = err;
 		}
@@ -239,12 +225,7 @@ describe(getAffectedPackages, () => {
 		vi.mocked(childProcess.execFileSync).mockReturnValue(JSON.stringify({ unexpected: true }));
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrow(/Unexpected nx show projects output/);
 	});
 
@@ -259,7 +240,7 @@ describe(getAffectedPackages, () => {
 
 		let caught: unknown;
 		try {
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT });
+			affectedPackages({ childProcess, fileSystem, ref: "main" });
 		} catch (err) {
 			caught = err;
 		}
@@ -288,9 +269,9 @@ describe(getAffectedPackages, () => {
 			}),
 		);
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT }),
-		).toStrictEqual([packageInfoFor("@org/foo")]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "main" })).toStrictEqual([
+			packageInfoFor("@org/foo"),
+		]);
 	});
 
 	it("should throw a friendly error when turbo is not on PATH", ({ expect }) => {
@@ -303,12 +284,7 @@ describe(getAffectedPackages, () => {
 		vi.mocked(childProcess.execFileSync).mockThrow(enoent);
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrow(/turbo was not found on PATH/);
 	});
 
@@ -325,12 +301,7 @@ describe(getAffectedPackages, () => {
 		vi.mocked(childProcess.execFileSync).mockThrow(stderrError);
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrowWithMessage(Error, "turbo failed: invalid filter syntax");
 	});
 
@@ -349,12 +320,7 @@ describe(getAffectedPackages, () => {
 		vi.mocked(childProcess.execFileSync).mockThrow(stdoutError);
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrow(/nx failed: NX {2}Command failed.*ambiguous argument 'main'/s);
 	});
 
@@ -372,12 +338,7 @@ describe(getAffectedPackages, () => {
 		vi.mocked(childProcess.execFileSync).mockThrow(numericStderr);
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrowWithMessage(Error, "turbo failed");
 	});
 
@@ -394,7 +355,7 @@ describe(getAffectedPackages, () => {
 
 		let caught: unknown;
 		try {
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT });
+			affectedPackages({ childProcess, fileSystem, ref: "main" });
 		} catch (err) {
 			caught = err;
 		}
@@ -420,9 +381,7 @@ describe(getAffectedPackages, () => {
 		const childProcess = createRunner();
 		const { fileSystem } = createMemoryFileSystem({ [path.join(ROOT, "turbo.json")]: "{}" });
 
-		expect(() => {
-			return getAffectedPackages({ childProcess, fileSystem, ref, workspaceRoot: ROOT });
-		}).toThrowWithMessage(
+		expect(() => affectedPackages({ childProcess, fileSystem, ref })).toThrowWithMessage(
 			Error,
 			`Invalid --affected-since ref ${JSON.stringify(ref)}. Allowed: letters, digits, _ . / ~ ^ -.`,
 		);
@@ -443,9 +402,7 @@ describe(getAffectedPackages, () => {
 				JSON.stringify({ packages: { items: [] } }),
 			);
 
-			expect(() => {
-				return getAffectedPackages({ childProcess, fileSystem, ref, workspaceRoot: ROOT });
-			}).not.toThrow();
+			expect(() => affectedPackages({ childProcess, fileSystem, ref })).not.toThrow();
 		},
 	);
 
@@ -460,25 +417,17 @@ describe(getAffectedPackages, () => {
 		});
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "main",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "main" });
 		}).toThrow(/--affected-since requires turbo or nx.*--packages/s);
 	});
 
 	it("should invoke cmd.exe directly with verbatim args on Windows (no shell:true to avoid DEP0190)", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(5);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("win32", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "turbo.json")]: "{}",
@@ -488,7 +437,7 @@ describe(getAffectedPackages, () => {
 			JSON.stringify({ packages: { items: [turboItem("@org/foo")] } }),
 		);
 
-		getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT });
+		affectedPackages({ childProcess, fileSystem, platform: "win32", ref: "main" });
 
 		const binDirectory = path.join(ROOT, "node_modules", ".bin");
 		const [file, args, options] = vi.mocked(childProcess.execFileSync).mock.calls[0]!;
@@ -502,103 +451,92 @@ describe(getAffectedPackages, () => {
 		]);
 		expect(options).toMatchObject({ cwd: ROOT, shell: false, windowsHide: true });
 		expect(options).toHaveProperty("windowsVerbatimArguments", true);
-		expect(options!.env!["PATH"]).toBe(
-			`${binDirectory}${path.delimiter}${process.env["PATH"]}`,
-		);
+		expect(options!.env!["PATH"]).toBe(`${binDirectory};${process.env["PATH"]}`);
 	});
 
 	it("should leave the command unquoted on Windows so npm-cli shim %~dp0 resolves correctly", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
-		const args = windowsTurboArgs("main", onTestFinished);
+		const args = windowsTurboArgs("main");
 
 		expect(args![3]).toStartWith('"turbo "');
 	});
 
 	it("should preserve cmd metacharacters like ^ inside double-quoted args on Windows", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
-		const args = windowsTurboArgs("HEAD^", onTestFinished);
+		const args = windowsTurboArgs("HEAD^");
 
 		expect(args![3]).toContain('"--filter=...[HEAD^]"');
 	});
 
-	it("should resolve nx from node_modules/.bin without a shell on POSIX", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
+	it.for(["linux", "darwin"] as const)(
+		"should resolve nx from node_modules/.bin without a shell on %s",
+		(platform, { expect }) => {
+			expect.assertions(1);
 
-		const childProcess = createRunner();
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const childProcess = createRunner();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		stubPlatform("linux", onTestFinished);
+			const shimPath = path.join(ROOT, "node_modules", ".bin", "nx");
+			volume.fromJSON({
+				[path.join(ROOT, "nx.json")]: "{}",
+				[shimPath]: "#!/usr/bin/env node\n",
+				...seedRobloxWorkspace(["proj-a"]),
+			});
+			mockNxResponses(childProcess, {
+				affected: ["proj-a"],
+				responsesByName: { "proj-a": { root: packagePathFor("proj-a") } },
+			});
 
-		const shimPath = path.join(ROOT, "node_modules", ".bin", "nx");
-		volume.fromJSON({
-			[path.join(ROOT, "nx.json")]: "{}",
-			[shimPath]: "#!/usr/bin/env node\n",
-			...seedRobloxWorkspace(["proj-a"]),
-		});
-		mockNxResponses(childProcess, {
-			affected: ["proj-a"],
-			responsesByName: { "proj-a": { root: packagePathFor("proj-a") } },
-		});
+			affectedPackages({ childProcess, fileSystem, platform, ref: "develop" });
 
-		getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT });
+			expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
+				shimPath,
+				["show", "projects", "--affected", "--base=develop", "--json"],
+				expect.objectContaining({ cwd: ROOT, shell: false, windowsHide: true }),
+			);
+		},
+	);
 
-		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
-			shimPath,
-			["show", "projects", "--affected", "--base=develop", "--json"],
-			expect.objectContaining({ cwd: ROOT, shell: false, windowsHide: true }),
-		);
-	});
+	it.for(["linux", "darwin"] as const)(
+		"should fall back to the bare command on %s when no local shim is present",
+		(platform, { expect }) => {
+			expect.assertions(1);
 
-	it("should fall back to the bare command on POSIX when no local shim is present", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
+			const childProcess = createRunner();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const childProcess = createRunner();
-		const { fileSystem, volume } = createMemoryFileSystem();
+			volume.fromJSON({
+				[path.join(ROOT, "nx.json")]: "{}",
+				...seedRobloxWorkspace(["proj-a"]),
+			});
+			mockNxResponses(childProcess, {
+				affected: ["proj-a"],
+				responsesByName: { "proj-a": { root: packagePathFor("proj-a") } },
+			});
 
-		stubPlatform("linux", onTestFinished);
+			affectedPackages({ childProcess, fileSystem, platform, ref: "develop" });
 
-		volume.fromJSON({
-			[path.join(ROOT, "nx.json")]: "{}",
-			...seedRobloxWorkspace(["proj-a"]),
-		});
-		mockNxResponses(childProcess, {
-			affected: ["proj-a"],
-			responsesByName: { "proj-a": { root: packagePathFor("proj-a") } },
-		});
-
-		getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT });
-
-		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
-			"nx",
-			expect.any(Array),
-			expect.objectContaining({ cwd: ROOT, shell: false }),
-		);
-	});
+			expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
+				"nx",
+				expect.any(Array),
+				expect.objectContaining({ cwd: ROOT, shell: false }),
+			);
+		},
+	);
 
 	it("should shell out to nx when nx.json is present and parse the project list", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(4);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "nx.json")]: "{}",
@@ -612,9 +550,10 @@ describe(getAffectedPackages, () => {
 			},
 		});
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT }),
-		).toStrictEqual([packageInfoFor("proj-a"), packageInfoFor("proj-b")]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "develop" })).toStrictEqual([
+			packageInfoFor("proj-a"),
+			packageInfoFor("proj-b"),
+		]);
 		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledWith(
 			"nx",
 			["show", "projects", "--affected", "--base=develop", "--json"],
@@ -668,21 +607,18 @@ describe(getAffectedPackages, () => {
 			}),
 		);
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT }),
-		).toStrictEqual([packageInfoFor("@org/foo")]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "main" })).toStrictEqual([
+			packageInfoFor("@org/foo"),
+		]);
 	});
 
 	it("should resolve the nx project to its package.json name when the two diverge", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "apps/foo/jest.config.ts")]: "export default {};",
@@ -694,21 +630,18 @@ describe(getAffectedPackages, () => {
 			responsesByName: { foo: { root: "apps/foo" } },
 		});
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT }),
-		).toStrictEqual([{ name: "@org/foo", packageDirectory: path.join(ROOT, "apps/foo") }]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "develop" })).toStrictEqual([
+			{ name: "@org/foo", packageDirectory: path.join(ROOT, "apps/foo") },
+		]);
 	});
 
 	it("should fall back to the nx project name when the root has no package.json", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "apps/foo/jest.config.ts")]: "export default {};",
@@ -719,18 +652,16 @@ describe(getAffectedPackages, () => {
 			responsesByName: { foo: { root: "apps/foo" } },
 		});
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT }),
-		).toStrictEqual([{ name: "foo", packageDirectory: path.join(ROOT, "apps/foo") }]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "develop" })).toStrictEqual([
+			{ name: "foo", packageDirectory: path.join(ROOT, "apps/foo") },
+		]);
 	});
 
-	it("should drop nx projects whose root has no jest.config.*", ({ expect, onTestFinished }) => {
+	it("should drop nx projects whose root has no jest.config.*", ({ expect }) => {
 		expect.assertions(1);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "apps/plain/package.json")]: '{"name":"plain"}',
@@ -741,21 +672,16 @@ describe(getAffectedPackages, () => {
 			responsesByName: { plain: { root: "apps/plain" } },
 		});
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT }),
-		).toStrictEqual([]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "develop" })).toStrictEqual([]);
 	});
 
 	it("should throw when 'nx show project' output is missing root, mentioning the project name", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(2);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({ [path.join(ROOT, "nx.json")]: "{}" });
 		mockNxResponses(childProcess, {
@@ -764,28 +690,18 @@ describe(getAffectedPackages, () => {
 		});
 
 		function act(): Array<PackageInfo> {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "develop",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "develop" });
 		}
 
 		expect(act).toThrow(/nx show project "foo"/);
 		expect(act).toThrow(/root/);
 	});
 
-	it("should surface the project name when 'nx show project' fails", ({
-		expect,
-		onTestFinished,
-	}) => {
+	it("should surface the project name when 'nx show project' fails", ({ expect }) => {
 		expect.assertions(1);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({ [path.join(ROOT, "nx.json")]: "{}" });
 		mockNxResponses(childProcess, {
@@ -794,25 +710,15 @@ describe(getAffectedPackages, () => {
 		});
 
 		expect(() => {
-			return getAffectedPackages({
-				childProcess,
-				fileSystem,
-				ref: "develop",
-				workspaceRoot: ROOT,
-			});
+			return affectedPackages({ childProcess, fileSystem, ref: "develop" });
 		}).toThrow(/nx show project "ghost"/);
 	});
 
-	it("should surface the project name when 'nx show project' returns non-JSON", ({
-		expect,
-		onTestFinished,
-	}) => {
+	it("should surface the project name when 'nx show project' returns non-JSON", ({ expect }) => {
 		expect.assertions(3);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("linux", onTestFinished);
 
 		volume.fromJSON({ [path.join(ROOT, "nx.json")]: "{}" });
 		mockNxResponses(childProcess, {
@@ -822,7 +728,7 @@ describe(getAffectedPackages, () => {
 
 		let caught: unknown;
 		try {
-			getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT });
+			affectedPackages({ childProcess, fileSystem, ref: "develop" });
 		} catch (err) {
 			caught = err;
 		}
@@ -842,14 +748,11 @@ describe(getAffectedPackages, () => {
 
 	it("should route per-project 'nx show project' calls through cmd.exe on Windows", ({
 		expect,
-		onTestFinished,
 	}) => {
 		expect.assertions(3);
 
 		const childProcess = createRunner();
 		const { fileSystem, volume } = createMemoryFileSystem();
-
-		stubPlatform("win32", onTestFinished);
 
 		volume.fromJSON({
 			[path.join(ROOT, "apps/foo/jest.config.ts")]: "export default {};",
@@ -864,7 +767,7 @@ describe(getAffectedPackages, () => {
 			},
 		});
 
-		getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT });
+		affectedPackages({ childProcess, fileSystem, platform: "win32", ref: "develop" });
 
 		const { calls } = vi.mocked(childProcess.execFileSync).mock;
 
@@ -893,9 +796,9 @@ describe(getAffectedPackages, () => {
 			}),
 		);
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "main", workspaceRoot: ROOT }),
-		).toStrictEqual([packageInfoFor("@org/foo")]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "main" })).toStrictEqual([
+			packageInfoFor("@org/foo"),
+		]);
 	});
 
 	it("should short-circuit empty nx output without firing any 'nx show project' calls", ({
@@ -908,9 +811,7 @@ describe(getAffectedPackages, () => {
 
 		vi.mocked(childProcess.execFileSync).mockReturnValue(JSON.stringify([]));
 
-		expect(
-			getAffectedPackages({ childProcess, fileSystem, ref: "develop", workspaceRoot: ROOT }),
-		).toStrictEqual([]);
+		expect(affectedPackages({ childProcess, fileSystem, ref: "develop" })).toStrictEqual([]);
 		expect(vi.mocked(childProcess.execFileSync)).toHaveBeenCalledExactlyOnceWith(
 			expect.any(String),
 			expect.any(Array),
