@@ -266,7 +266,7 @@ importers:
         version: 1.0.24
       '@isentinel/eslint-config':
         specifier: 9.2.1
-        version: 9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)
+        version: 9.2.1(c749ff0f98fe66f557e1d2169e779312)
       '@isentinel/luau-ast':
         specifier: workspace:*
         version: link:packages/luau-ast
@@ -361,8 +361,8 @@ importers:
         specifier: 1.9.1
         version: 1.9.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-project-structure:
-        specifier: 3.14.4
-        version: 3.14.4(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)
+        specifier: 3.14.7
+        version: 3.14.7(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)
       jscpd:
         specifier: 5.4.1
         version: 5.4.1
@@ -423,7 +423,7 @@ importers:
         version: link:../vitest-utils
       '@isentinel/eslint-config':
         specifier: 9.2.1
-        version: 9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)
+        version: 9.2.1(c749ff0f98fe66f557e1d2169e779312)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -490,7 +490,7 @@ importers:
         version: link:../vitest-utils
       '@isentinel/eslint-config':
         specifier: 9.2.1
-        version: 9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)
+        version: 9.2.1(c749ff0f98fe66f557e1d2169e779312)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -563,7 +563,7 @@ importers:
         version: link:../vitest-utils
       '@isentinel/eslint-config':
         specifier: 9.2.1
-        version: 9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)
+        version: 9.2.1(c749ff0f98fe66f557e1d2169e779312)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -633,7 +633,7 @@ importers:
         version: link:../vitest-utils
       '@isentinel/eslint-config':
         specifier: 9.2.1
-        version: 9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)
+        version: 9.2.1(c749ff0f98fe66f557e1d2169e779312)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -700,7 +700,7 @@ importers:
         version: 0.4.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@isentinel/eslint-config':
         specifier: 9.2.1
-        version: 9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)
+        version: 9.2.1(c749ff0f98fe66f557e1d2169e779312)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -4358,8 +4358,8 @@ packages:
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
 
-  eslint-plugin-project-structure@3.14.4:
-    resolution: {integrity: sha512-qGHlBSPOK+AXQ37myYlVgS1Ts2qfmhYbt/gk6J2i17gDmH2jcQhKD2yToEEf+2PBZoKzixwQga941FPMjAUapA==}
+  eslint-plugin-project-structure@3.14.7:
+    resolution: {integrity: sha512-/RRkzy9TOpFbC5cK/pfxcElYXGq23kCIVm/65lZadUIRnkxyOxvCKpMonGhbGveaI8zGpkgrik6FL30lv4aKwg==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   eslint-plugin-promise@7.3.0:
@@ -7178,7 +7178,7 @@ snapshots:
 
   '@isentinel/dict-roblox@1.0.24': {}
 
-  '@isentinel/eslint-config@9.2.1(c8fdda969ecf03a8b8acc19e60193e6e)':
+  '@isentinel/eslint-config@9.2.1(c749ff0f98fe66f557e1d2169e779312)':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@clack/prompts': 1.9.0
@@ -7239,7 +7239,7 @@ snapshots:
       '@vitest/eslint-plugin': 1.6.27(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)(vitest@5.1.2)
       eslint-plugin-jest-extended: 3.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)
       eslint-plugin-n: 18.5.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(typescript@6.0.3)
-      eslint-plugin-project-structure: 3.14.4(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)
+      eslint-plugin-project-structure: 3.14.7(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)
       oxlint: 1.96.0(oxlint-tsgolint@7.0.2009)
       oxlint-tsgolint: 7.0.2009
       tsrs: 7.1.0
@@ -9525,7 +9525,7 @@ snapshots:
     transitivePeerDependencies:
       - '@eslint/json'
 
-  eslint-plugin-project-structure@3.14.4(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3):
+  eslint-plugin-project-structure@3.14.7(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3):
     dependencies:
       '@typescript-eslint/utils': 8.74.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(typescript@6.0.3)
       comment-json: 5.0.0
