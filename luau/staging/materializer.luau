@@ -158,6 +158,23 @@ function module.reset()
 	table.clear(materialized)
 end
 
+const function planService(plan: Plan, stagedSvc: Instance, liveSvc: Instance)
+	const pinned = NESTED_PINNED_CLASSES[stagedSvc.Name] or {}
+	const children = {}
+	for _, stagedChild in stagedSvc:GetChildren() do
+		const liveChild = if table.find(pinned, stagedChild.Name)
+			then liveSvc:FindFirstChild(stagedChild.Name)
+			else nil
+		if liveChild then
+			plan.add(stagedChild:GetChildren(), liveChild)
+		else
+			table.insert(children, stagedChild)
+		end
+	end
+
+	plan.add(children, liveSvc)
+end
+
 function module.materialize(pkgName: string)
 	const stage = ServerStorage:FindFirstChild(StagedPlace.stageKey)
 	assert(stage, `ServerStorage.{StagedPlace.stageKey} missing`)
@@ -177,20 +194,7 @@ function module.materialize(pkgName: string)
 		for _, stagedSvc in staged:GetChildren() do
 			const liveSvc = game:FindFirstChild(stagedSvc.Name)
 			if liveSvc then
-				const pinned = NESTED_PINNED_CLASSES[stagedSvc.Name] or {}
-				const children = {}
-				for _, stagedChild in stagedSvc:GetChildren() do
-					const liveChild = if table.find(pinned, stagedChild.Name)
-						then liveSvc:FindFirstChild(stagedChild.Name)
-						else nil
-					if liveChild then
-						plan.add(stagedChild:GetChildren(), liveChild)
-					else
-						table.insert(children, stagedChild)
-					end
-				end
-
-				plan.add(children, liveSvc)
+				planService(plan, stagedSvc, liveSvc)
 			end
 		end
 	end

@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 const Envelope = __MODULE__
 
 const function checkEqual(actual: unknown, expected: unknown, message: string)

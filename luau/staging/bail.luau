@@ -50,6 +50,7 @@ function module.observe(state: State, success: boolean)
 		return
 	end
 
+	-- `tripped` stops this task; a lost signal only lets the others run on.
 	pcall(function()
 		map:SetAsync(SIGNAL_KEY, { bailed = true }, state.ttlSeconds)
 	end)

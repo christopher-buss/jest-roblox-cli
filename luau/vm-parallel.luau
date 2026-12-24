@@ -65,6 +65,14 @@ const function mountsCollide(left: { string }, right: { string }): boolean
 	return false
 end
 
+const function relabelGroup(groupOf: { number }, options: { from: number, to: number })
+	for index, group in groupOf do
+		if group == options.from then
+			groupOf[index] = options.to
+		end
+	end
+end
+
 const function groupColludingConfigs(configCount: number, mounts: { { string } }): { number }
 	const groupOf: { number } = {}
 	for index = 1, configCount do
@@ -74,15 +82,7 @@ const function groupColludingConfigs(configCount: number, mounts: { { string } }
 	for index = 2, configCount do
 		for earlier = 1, index - 1 do
 			if mountsCollide(mounts[index] or {}, mounts[earlier] or {}) then
-				const absorbed = groupOf[index]
-				const survivor = groupOf[earlier]
-				if absorbed ~= survivor then
-					for other = 1, configCount do
-						if groupOf[other] == absorbed then
-							groupOf[other] = survivor
-						end
-					end
-				end
+				relabelGroup(groupOf, { from = groupOf[index], to = groupOf[earlier] })
 			end
 		end
 	end

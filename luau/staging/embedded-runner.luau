@@ -113,6 +113,7 @@ const function streamResult(summary: StreamingSummary, sortedMapId: string?, ttl
 		return
 	end
 
+	-- The task also returns every result, so a lost stream entry must not end it.
 	pcall(function()
 		const map = MemoryStoreService:GetSortedMap(sortedMapId)
 		const ttl = ttlSeconds or DEFAULT_QUEUE_TTL_SECONDS
@@ -206,6 +207,7 @@ const function executeEntry(
 end
 
 const function retireRead(queue: MemoryStoreQueue, removeId: string)
+	-- An unretired read returns to the queue; it must not end the task.
 	pcall(function()
 		queue:RemoveAsync(removeId)
 	end)
@@ -302,14 +304,20 @@ const function packageBatches(entries: { EntryPayload }): { { EntryPayload } }
 	return batches
 end
 
-const function runPackage(entries: { EntryPayload }, fanOut: FanOut): { ResultEntry }
+const function runPackage(
+	entries: { EntryPayload },
+	options: { fanOut: FanOut, resetErr: unknown, resetOk: boolean }
+): { ResultEntry }
 	const t0 = os.clock()
 	const stopCapture = GameOutputCapture.start()
-	const stageOk, stageErr = pcall(Materializer.materialize, entries[1].pkg)
+	local stageOk, stageErr = options.resetOk, options.resetErr
+	if stageOk then
+		stageOk, stageErr = pcall(Materializer.materialize, entries[1].pkg)
+	end
 
 	local results: { ResultEntry } = {}
 	if stageOk then
-		results = fanOut(entries)
+		results = options.fanOut(entries)
 	else
 		const elapsedMs = math.floor((os.clock() - t0) * 1000)
 		for _, entry in entries do
@@ -324,6 +332,7 @@ end
 const function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry }, RunOutcome)
 	const run = newRun(payload, Bail.new({ enabled = payload.bail }))
 	local stop: StopReason? = nil
+	local resetOk: boolean, resetErr: unknown = true, nil
 
 	for _, entries in packageBatches(payload.entries) do
 		stop = stopReason(run)
@@ -331,8 +340,9 @@ const function runFannedOut(payload: Payload, fanOut: FanOut): ({ ResultEntry },
 			break
 		end
 
-		const results = runPackage(entries, fanOut)
-		pcall(Materializer.reset)
+		const results =
+			runPackage(entries, { fanOut = fanOut, resetErr = resetErr, resetOk = resetOk })
+		resetOk, resetErr = pcall(Materializer.reset)
 
 		for _, result in results do
 			if not commitEntry(run, result) then

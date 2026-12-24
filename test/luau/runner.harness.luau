@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 local activeScheduling = 0
 
 const function fail(message: string)

@@ -68,6 +68,7 @@ const function disconnect(): ()
 	clearConnections()
 
 	if ws then
+		-- A failed close must not stop the reconnect.
 		pcall(function(): ()
 			assert(ws, "Luau")
 			ws:Close()

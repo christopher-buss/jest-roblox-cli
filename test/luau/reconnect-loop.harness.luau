@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 const ReconnectLoop = __MODULE__
 
 const function fail(message: string)

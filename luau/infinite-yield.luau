@@ -128,6 +128,7 @@ function module.guard(fn: () -> unknown, options: Options?): (boolean, unknown, 
 		-- parked in `WaitForChild`, where it can finish over the next package.
 		const onAbandon = settings.onAbandon
 		if onAbandon ~= nil then
+			-- A failed abandon must not replace the timeout report.
 			pcall(onAbandon)
 		end
 

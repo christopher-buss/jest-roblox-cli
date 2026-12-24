@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 
 const markers = {}
 const game = {

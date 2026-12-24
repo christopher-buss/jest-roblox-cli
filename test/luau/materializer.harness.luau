@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 
 const function fail(message: string)
 	error(message, 0)
@@ -68,11 +69,9 @@ const function setParent(instance, parent)
 	const previous = entry.fields.Parent
 	if previous ~= nil then
 		const siblings = state[previous].children
-		for index, sibling in siblings do
-			if sibling == instance then
-				table.remove(siblings, index)
-				break
-			end
+		const index = table.find(siblings, instance)
+		if index ~= nil then
+			table.remove(siblings, index)
 		end
 	end
 

@@ -5,9 +5,10 @@ const dataModelPath = require("./data-model-path")
 
 type CircusFn = (...unknown) -> ...unknown
 type Promise = {
-	andThen: (self: Promise, onResolve: CircusFn, onReject: CircusFn) -> Promise,
+	andThen: (self: Promise, onResolve: CircusFn) -> Promise,
+	catch: (self: Promise, onReject: CircusFn) -> Promise,
 }
-type Runner = (unknown, unknown, unknown, unknown, Instance, ...unknown) -> Promise
+type Runner = (...unknown) -> Promise
 type Circus = { runner: Runner }
 
 const module = {}
@@ -33,14 +34,12 @@ function module.arm(
 		runtimeClass = requireModule(runtimeModule),
 	})
 
-	circus.runner = function(globalConfig, config, environment, runtime, testPath, ...)
-		startFile(dataModelPath(testPath))
-		const promise = original(globalConfig, config, environment, runtime, testPath, ...)
+	circus.runner = function(...)
+		const testPath = select(5, ...)
+		startFile(dataModelPath(testPath :: Instance))
+		const promise = original(...)
 		-- Not `finally`: it resolves with the handler's value, not the result.
-		return promise:andThen(function(...)
-			finishFile()
-			return ...
-		end, function()
+		return promise:catch(function() end):andThen(function()
 			finishFile()
 			return promise
 		end)

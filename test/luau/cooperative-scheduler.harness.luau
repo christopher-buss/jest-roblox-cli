@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 const CircusHook = __HOOK__
 const function require(name)
 	assert(name == "./circus-hook", "unexpected dependency")

@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 local activeScheduling = 0
 
 const function fail(message: string)
@@ -188,6 +189,7 @@ const function warn() end
 const _G = {}
 
 const materializeFails = {}
+local resetFails = false
 const jestFails = {}
 const jestRedTests = {}
 const jestMissing = {}
@@ -408,6 +410,10 @@ const stubs = {
 		reset = function()
 			table.insert(stagingCalls, "reset")
 			emit("reset", WARNING)
+			if resetFails then
+				resetFails = false
+				error("reset failed", 0)
+			end
 		end,
 	},
 	["../package-runtime"] = {
@@ -1171,6 +1177,24 @@ const function testFanOutStageFailureFailsThePackage()
 	check(results[3].pkg == "b", "T33: b still runs")
 end
 
+const function testFanOutResetFailureFailsTheNextPackage()
+	resetFails = true
+	const results = runFannedOut({
+		projectEntry("a", "client"),
+		projectEntry("b", "unit"),
+		projectEntry("c", "unit"),
+	})
+
+	check(
+		table.concat(fanOutBatches, ";") == "a/client;c/unit",
+		"T33b: b does not run over a's stage"
+	)
+	const decoded = HttpService:JSONDecode(results[2].jestOutput)
+	check(decoded.success == false, "T33b: b reports the failed reset")
+	check(decoded.runner.phase == "staging", "T33b: b names the staging phase")
+	check(HttpService:JSONDecode(results[3].jestOutput).success == true, "T33b: c runs")
+end
+
 const function testFanOutBailStopsAtThePackage()
 	jestRedTests.a = true
 	const results, outcome = runFannedOut(
@@ -1277,6 +1301,7 @@ testTheTapIsPutBack()
 testFanOutStagesEachPackageOnce()
 testFanOutFilesThePackageOutputOnce()
 testFanOutStageFailureFailsThePackage()
+testFanOutResetFailureFailsTheNextPackage()
 testFanOutBailStopsAtThePackage()
 testStagedEntryLeavesStagingAlone()
 testAbandonedStagedEntryLeavesTheStage()

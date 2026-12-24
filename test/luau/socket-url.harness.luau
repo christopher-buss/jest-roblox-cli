@@ -1,4 +1,5 @@
---!nocheck
+--!nonstrict
+-- The spec fills the placeholder globals before the script runs.
 const socketUrl = __MODULE__
 const Protocol = __PROTOCOL_MODULE__
 

@@ -70,6 +70,7 @@ function module.create(runtimeStubMounts: { { string } }): (Hooks, () -> ())
 		const injected = injectedPerConfig[configIndex]
 		if injected ~= nil then
 			for _, inst in injected do
+				-- One failed Destroy must not strand the other stubs.
 				pcall(function()
 					inst:Destroy()
 				end)
