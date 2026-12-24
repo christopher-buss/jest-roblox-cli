@@ -71,9 +71,10 @@ interface PlaceBuildResult {
 }
 
 export async function buildPlaceAsync(options: BuildPlaceOptions): Promise<PlaceBuildResult> {
-	const { childProcess, contentId, fileSystem, placeFile, projectFile, reuse } = options;
-	const projectDirectory = path.dirname(projectFile);
+	const { childProcess, contentId, fileSystem, placeFile, reuse } = options;
 	const projectJson = synthesize(options);
+	const projectFile = resolveProjectFile(fileSystem, options.projectFile);
+	const projectDirectory = path.dirname(projectFile);
 
 	const plan = await planReuseAsync({
 		fileSystem,
@@ -96,6 +97,12 @@ export async function buildPlaceAsync(options: BuildPlaceOptions): Promise<Place
 	});
 	const { rebuilt: wasRebuilt, ...place } = artifact;
 	return { artifact: pickBy({ ...place, contentId }, isDefined), rebuilt: wasRebuilt };
+}
+
+function resolveProjectFile(fileSystem: FileSystem, projectFile: string): string {
+	const directory = path.dirname(projectFile);
+	fileSystem.mkdirSync(directory, { recursive: true });
+	return path.join(fileSystem.realpathSync(directory), path.basename(projectFile));
 }
 
 function patchJestFiles(options: PlaceArtifactOptions): string {
@@ -131,7 +138,6 @@ async function stageAndBuildAsync(
 		}),
 		projectDirectory,
 	);
-	fileSystem.mkdirSync(projectDirectory, { recursive: true });
 	fileSystem.writeFileSync(projectFile, staged);
 	fileSystem.mkdirSync(path.dirname(placeFile), { recursive: true });
 

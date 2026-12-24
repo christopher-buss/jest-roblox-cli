@@ -24,7 +24,7 @@ import type { PackageDescriptor, UnwrappedPackageDescriptor } from "./synthesize
 
 type ComputeInputsKey = NonNullable<PlaceReuseOptions["computeInputsKey"]>;
 
-const PROJECT_FILE = "/cache/synth.project.json";
+const PROJECT_FILE = path.resolve("/cache/synth.project.json");
 const PLACE_FILE = "/out/game.rbxl";
 const PLACE_BYTES = "RBXL-BYTES";
 const PACKAGE_DIR = "/pkg";
@@ -217,6 +217,33 @@ describe(buildPlaceAsync, () => {
 
 		expect(writtenProject(rojo)).toMatchObject({
 			tree: { $path: posixPath(path.relative("/cache", MOUNT_DIR)) },
+		});
+	});
+
+	it("should count $path entries from the real folder of a linked project folder", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const rojo = seed({ [PACKAGE_PROJECT]: NO_WRAP_PROJECT });
+		rojo.volume.mkdirSync("/private/var", { recursive: true });
+		rojo.volume.symlinkSync("/private/var", "/var");
+
+		await buildPlaceAsync({
+			childProcess: rojo.childProcess,
+			fileSystem: rojo.fileSystem,
+			jestPatches: false,
+			packages: [makeUnwrappedDescriptor()],
+			placeFile: PLACE_FILE,
+			projectFile: "/var/cache/synth.project.json",
+			wrap: false,
+		});
+
+		const [, builtProject] = rojo.execFile.mock.calls[0]![1];
+
+		expect(posixPath(builtProject!)).toEndWith("/private/var/cache/synth.project.json");
+		expect(JSON.parse(rojo.volume.readFileSync(builtProject!, "utf8"))).toMatchObject({
+			tree: { $path: "../../../repo/out" },
 		});
 	});
 
