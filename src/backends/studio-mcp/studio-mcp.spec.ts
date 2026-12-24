@@ -55,6 +55,7 @@ function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
 function startRun({
 	environment = {},
 	foreignStudios,
+	isAutoSelected = false,
 	jobCount = 1,
 	onScript = () => [envelope([{ jestOutput: '{"success":true}' }]), "[]"],
 	onStudioStart,
@@ -64,6 +65,7 @@ function startRun({
 	timeout = 120_500,
 }: Partial<FakeHeadlessHostOptions> & {
 	environment?: NodeJS.ProcessEnv;
+	isAutoSelected?: boolean;
 	jobCount?: number;
 	parallel?: ParallelOption;
 	platform?: NodeJS.Platform;
@@ -91,6 +93,7 @@ function startRun({
 		environment,
 		fileSystem,
 		generateId: () => "abcdef1234",
+		isAutoSelected,
 		platform,
 		studioPath: STUDIO_PATH,
 	});
@@ -524,6 +527,22 @@ describe(StudioMcpBackend, () => {
 		});
 
 		await expect(settleAsync(run)).resolves.toHaveProperty("timing.slots", 1);
+	});
+
+	it("should start no other backend when a Studio that auto selected is not headless", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { host, run } = startRun({
+			isAutoSelected: true,
+			onStudioStart: (studio) => {
+				studio.listing = "windowed";
+			},
+		});
+
+		await expect(run).rejects.toThrow("To run on full Studio, use --backend studio-cli");
+		expect(host.spawns).toHaveLength(2);
 	});
 
 	it("should read the boot window from JEST_ROBLOX_STUDIO_BOOT_TIMEOUT", async ({

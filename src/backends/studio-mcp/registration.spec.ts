@@ -53,10 +53,11 @@ function listing(...studios: ReadonlyArray<Record<string, unknown>>): string {
 	return JSON.stringify({ studios });
 }
 
+const LOG_HINT = "See the Studio log: /work/game-run1-0.log";
 const REQUIREMENTS =
 	"Headless Studio needs a Studio build 0.752.400.7521754 or later from the Headless Studio " +
 	"channel, an account enrolled in the Headless Studio Early Access program, and Studio " +
-	"signed in as the same user. See the Studio log: /work/game-run1-0.log";
+	`signed in as the same user. ${LOG_HINT}`;
 
 function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
 	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -69,11 +70,13 @@ async function waitAsync(
 	fake: FakeClient,
 	{
 		bootWindowMs = 10_000,
+		isAutoSelected = false,
 		onTestFinished,
 		signal = AbortSignal.any([]),
 		stopReason,
 	}: {
 		bootWindowMs?: number;
+		isAutoSelected?: boolean;
 		onTestFinished: TestContext["onTestFinished"];
 		signal?: AbortSignal;
 		stopReason?: string;
@@ -83,6 +86,7 @@ async function waitAsync(
 	const waiting = waitForStudioAsync({
 		bootWindowMs,
 		client: fake.client,
+		isAutoSelected,
 		signal,
 		studio: {
 			fileName: "game-run1-0.rbxl",
@@ -216,6 +220,38 @@ describe(waitForStudioAsync, () => {
 		expect(fake.calls.filter(({ name }) => name === "list_roblox_studios")).toHaveLength(5);
 	});
 
+	it.for([
+		[
+			"exited with code 1 before it registered with StudioMCP",
+			{ stopReason: "exited with code 1" },
+			[],
+		],
+		[
+			"is not listed as headless: this Studio build ignores --headless",
+			{},
+			[{ id: "ours", file: "game-run1-0.rbxl", mode: "Edit" }],
+		],
+		[
+			"did not register with StudioMCP within the 1000 ms boot window",
+			{ bootWindowMs: 1000 },
+			[],
+		],
+	] as const)(
+		"should name the way to full Studio when auto selected a Studio that %s",
+		async ([failure, options, studios], { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			const fake = scriptedClient({ lists: [listing(...studios)] });
+
+			await expect(
+				waitAsync(fake, { ...options, isAutoSelected: true, onTestFinished }),
+			).rejects.toThrowWithMessage(
+				Error,
+				`Headless Studio for game-run1-0.rbxl ${failure}. ${REQUIREMENTS.slice(0, -LOG_HINT.length)}The auto backend selected studio-mcp. To run on full Studio, use --backend studio-cli, or set backend: "studio-cli" in the config. ${LOG_HINT}`,
+			);
+		},
+	);
+
 	it("should stop polling when the run is aborted", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
@@ -224,6 +260,7 @@ describe(waitForStudioAsync, () => {
 		const settled = waitForStudioAsync({
 			bootWindowMs: 10_000,
 			client: scriptedClient({ lists: [listing()] }).client,
+			isAutoSelected: false,
 			signal: run.signal,
 			studio: { fileName: "game-run1-0.rbxl", logPath: "/work/x.log", stopReason: () => {} },
 		}).catch((err) => err);

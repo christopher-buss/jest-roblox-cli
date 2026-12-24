@@ -9,6 +9,7 @@ import type { Except } from "type-fest";
 import { describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
+import { headlessStudioInstall } from "#test/helpers/unit/headless-studio-install.ts";
 import {
 	getLastCreatedServer,
 	MockWebSocketServer,
@@ -81,12 +82,17 @@ function oneJobRequest(config: ResolvedConfig): never {
 }
 
 describe(openBackend, () => {
-	it("should select studio-cli for auto when Studio is installed", async ({ expect }) => {
+	it("should select studio-cli for auto when Studio is not on the Headless channel", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
+		stubPlatform("win32", onTestFinished);
 		vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
 		const backend = await resolveBackendAsync({
+			childProcess: headlessStudioInstall({ channel: "production" }).childProcess,
 			cli: makeCli(),
 			config: makeConfig({ backend: "auto" }),
 			isStudioInstalled: () => true,
@@ -566,6 +572,26 @@ describe(openBackend, () => {
 			`Roblox Studio not found at studioPath override: ${configuredPath}`,
 		);
 	});
+
+	it.for(["win32", "darwin"] as const)(
+		"should select studio-mcp for auto on %s where Headless Studio is available",
+		async (platform, { expect, onTestFinished }) => {
+			expect.assertions(1);
+
+			stubPlatform(platform, onTestFinished);
+			vi.spyOn(process.stderr, "write").mockReturnValue(true);
+			const { childProcess, studioPath } = headlessStudioInstall();
+			const { fileSystem } = createMemoryFileSystem({ [studioPath]: "studio" });
+			const backend = await resolveBackendAsync({
+				childProcess,
+				cli: makeCli(),
+				config: makeConfig({ backend: "auto", studioPath }),
+				fileSystem,
+			});
+
+			expect(backend.kind).toBe("studio-mcp");
+		},
+	);
 
 	it("should open a studio backend for a workspace run", ({ expect }) => {
 		expect.assertions(1);

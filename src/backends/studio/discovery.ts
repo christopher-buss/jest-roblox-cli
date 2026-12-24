@@ -27,7 +27,7 @@ interface StudioExecutable {
 const STUDIO_PATH_ENV = "JEST_ROBLOX_STUDIO_PATH";
 const PLUGINS_DIRECTORY_ENV = "JEST_ROBLOX_PLUGINS_DIR";
 const DISCOVERY_ENV = "JEST_ROBLOX_STUDIO_DISCOVERY";
-const STUDIO_HOME_ENV = "JEST_ROBLOX_STUDIO_HOME";
+export const STUDIO_HOME_ENV = "JEST_ROBLOX_STUDIO_HOME";
 
 const WINDOWS_STUDIO_EXECUTABLE = "RobloxStudioBeta.exe";
 const MACOS_STUDIO_EXECUTABLES = [
@@ -57,6 +57,10 @@ export function configuredStudioPath(
 	return studioPath ?? fromEnvironment(environment, STUDIO_PATH_ENV);
 }
 
+export function hasStudioHome(environment: NodeJS.ProcessEnv): boolean {
+	return fromEnvironment(environment, STUDIO_HOME_ENV) !== undefined;
+}
+
 export function configuredStudioHome({
 	environment,
 	platform,
@@ -64,7 +68,7 @@ export function configuredStudioHome({
 	readonly environment: NodeJS.ProcessEnv;
 	readonly platform: NodeJS.Platform;
 }): string | undefined {
-	if (platform !== "darwin" && fromEnvironment(environment, STUDIO_HOME_ENV) !== undefined) {
+	if (platform !== "darwin" && hasStudioHome(environment)) {
 		throw new Error(`${STUDIO_HOME_ENV} is supported on macOS only.`);
 	}
 

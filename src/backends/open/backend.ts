@@ -3,15 +3,13 @@ import type { CliOptions, ParallelCount } from "../../config/resolved-config.ts"
 import { VM_HOST_POOL_SIZE } from "../../protocol/studio.ts";
 import type { ChildProcessRunner } from "../../utils/child-process.ts";
 import type { FileSystem } from "../../utils/file-system.ts";
-import type {
-	BackendConfigSource,
-	BackendSettings,
-	StudioInstalledCheck,
-} from "../backend-settings.ts";
+import type { BackendConfigSource, BackendSettings } from "../backend-settings.ts";
 import { isStudioDiscoverable, resolveBackendSettings } from "../backend-settings.ts";
+import { BACKEND_CAPABILITIES, type BackendCapabilities } from "../capabilities.ts";
 import type { Backend } from "../dispatch-request.ts";
 import type { BackendKind, BackendOf, DispatchBase } from "../interface.ts";
 import { physicalCoreCount } from "../r-engine/physical-cores.ts";
+import type { StudioInstalledCheck } from "../selection.ts";
 import { StudioMcpBackend } from "../studio-mcp/studio-mcp.ts";
 import { StudioBackend } from "../studio.ts";
 import { StudioCliBackend } from "../studio/cli/cli.ts";
@@ -26,12 +24,6 @@ import {
 	type LocalBackendLoader,
 } from "./local-backend.ts";
 
-export interface BackendCapabilities {
-	readonly opensPlaceFile: boolean;
-	readonly vmParallelRefusal?: string;
-	readonly workspaceRefusal?: string;
-}
-
 /** Inputs of {@link openBackend}. */
 export interface OpenBackendRequest {
 	/** Runs subprocess commands for local backends. */
@@ -39,10 +31,7 @@ export interface OpenBackendRequest {
 	/** Parsed command-line options. */
 	readonly cli: CliOptions;
 	/** The config of the run's mode. */
-	readonly config: BackendConfigSource & {
-		/** How many Luau VMs each Studio session runs tests in. */
-		readonly experimentalVmParallel?: ParallelCount | undefined;
-	};
+	readonly config: BackendConfigSource;
 	/** Reads the available physical CPU core count for r-engine. */
 	readonly countPhysicalCores?: () => number;
 	/** File system the backend reads and writes. */
@@ -59,30 +48,6 @@ export interface OpenBackendRequest {
 	/** Whether the run is a workspace run. */
 	readonly workspace: boolean;
 }
-
-export const BACKEND_CAPABILITIES: Readonly<Record<BackendKind, BackendCapabilities>> = {
-	"open-cloud": {
-		opensPlaceFile: true,
-		vmParallelRefusal:
-			"--experimental-vm-parallel is Studio-only: an Open Cloud session has no " +
-			"second Luau VM to run a project in. Use --parallel to shard the run " +
-			"across Open Cloud sessions instead.",
-	},
-	"r-engine": {
-		opensPlaceFile: true,
-		vmParallelRefusal:
-			"--experimental-vm-parallel is Studio-only: use --workers to size the r-engine batch.",
-	},
-	"studio": { opensPlaceFile: false },
-	"studio-cli": { opensPlaceFile: true },
-	"studio-mcp": {
-		opensPlaceFile: true,
-		vmParallelRefusal:
-			"--experimental-vm-parallel needs the Studio plugin: the studio-mcp backend runs " +
-			"one Luau VM in each Headless Studio place.",
-		workspaceRefusal: "The studio-mcp backend does not support workspace runs",
-	},
-};
 
 interface BackendDependencies extends LocalBackendDependencies {
 	readonly loadLocalBackendAsync: LocalBackendLoader;
@@ -110,7 +75,14 @@ export function openBackend({
 	webSocketServerFactory = nodeWebSocketServerFactory,
 	workspace,
 }: OpenBackendRequest): Backend {
-	const settings = resolveBackendSettings({ cli, config, isStudioInstalled });
+	const settings = resolveBackendSettings({
+		childProcess,
+		cli,
+		config,
+		fileSystem,
+		isStudioInstalled,
+		workspace,
+	});
 	const capabilities = BACKEND_CAPABILITIES[settings.kind];
 	if (workspace && capabilities.workspaceRefusal !== undefined) {
 		throw new Error(capabilities.workspaceRefusal);
@@ -169,7 +141,8 @@ function createBackend(
 	}
 
 	if (settings.kind === "studio-mcp") {
-		return new StudioMcpBackend({ childProcess, fileSystem, studioPath: settings.studioPath });
+		const { kind: _kind, ...options } = settings;
+		return new StudioMcpBackend({ ...options, childProcess, fileSystem });
 	}
 
 	if (settings.kind === "r-engine") {

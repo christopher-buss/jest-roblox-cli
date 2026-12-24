@@ -23,6 +23,7 @@ ignoreRegExpList:
 
 words:
   - CFFIXED
+  - HKCU
   - IMAGENAME
   - NSURL
   - NSUTF
@@ -208,3 +209,5 @@ words:
   - worktrunk
   - writeback
   - xpcall
+  - zfixedupdateinputtest
+  - zheadlessdaemon

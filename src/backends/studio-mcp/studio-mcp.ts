@@ -44,6 +44,7 @@ export interface StudioMcpBackendOptions {
 	readonly environment?: NodeJS.ProcessEnv;
 	readonly fileSystem: FileSystem;
 	readonly generateId?: () => string;
+	readonly isAutoSelected: boolean;
 	readonly platform?: NodeJS.Platform;
 	readonly studioPath: string | undefined;
 }
@@ -203,6 +204,7 @@ export class StudioMcpBackend implements BackendOf<"studio-mcp", StudioMcpDispat
 		const studioId = await waitForStudioAsync({
 			bootWindowMs: this.bootWindowMs,
 			client,
+			isAutoSelected: this.options.isAutoSelected,
 			signal,
 			studio,
 		});

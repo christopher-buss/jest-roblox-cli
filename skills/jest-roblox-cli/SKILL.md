@@ -14,18 +14,21 @@ description: |
 
 CLI that executes Jest Roblox tests from Node.js. Builds a Roblox place, runs
 Luau tests inside Roblox, parses JSON results, and maps stack traces back to
-source. It has three backends:
+source. Its main backends:
 
+- **studio-mcp**: local, launches its own Headless Studio.
 - **studio-cli**: local, launches its own hidden Studio.
 - **Open Cloud**: remote, uploads the place.
 - **Studio**: local, attaches to an open Studio through a plugin.
 
 ## Choosing a backend
 
-Run `jest-roblox` with no `--backend` flag. `auto` picks `studio-cli` when
-Roblox Studio is installed: a local run that needs no API key, no upload, and no
-approval. Pass `--backend open-cloud` for CI, when Studio is absent, or when the
-user asks for it.
+Run `jest-roblox` with no `--backend` flag. When Roblox Studio is installed,
+`auto` picks `studio-mcp` where Headless Studio is available, otherwise
+`studio-cli`: a local run that needs no API key, no upload, and no approval.
+Tests on `studio-mcp` run in the Edit DataModel; pass `--backend studio-cli` for
+tests that need a running game. Pass `--backend open-cloud` for CI, when Studio
+is absent, or when the user asks for it.
 
 Inside an AI agent the default formatter is `agent`; `--verbose` opts out.
 

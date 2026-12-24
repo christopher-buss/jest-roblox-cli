@@ -11,20 +11,42 @@
 
 ## Auto
 
-`auto` picks `studio-cli` when Studio is installed, otherwise `open-cloud`.
-Studio counts as installed when `studioPath` (or `--studioPath`,
-`JEST_ROBLOX_STUDIO_PATH`) is set or discovery finds it. Discovery covers
-Windows and macOS only; on Linux or WSL, `auto` picks `open-cloud` unless a path
-is set. If discovery cannot read the Studio folder and finds no other Studio,
-the run fails: set `studioPath`, or use `--backend open-cloud`.
+With Studio installed, `auto` picks `studio-mcp` where
+[Headless Studio is available](#headless-studio-check), otherwise `studio-cli`.
+Without Studio, it picks `open-cloud`. Studio counts as installed when
+`studioPath` (or `--studioPath`, `JEST_ROBLOX_STUDIO_PATH`) is set or discovery
+finds it. Discovery covers Windows and macOS only; on Linux or WSL, `auto` picks
+`open-cloud` unless a path is set. If discovery cannot read the Studio folder
+and finds no other Studio, the run fails: set `studioPath`, or use
+`--backend open-cloud`.
 
 `JEST_ROBLOX_STUDIO_DISCOVERY=off` turns discovery off, so `auto` picks
 `open-cloud` unless a Studio path is set. Values other than `on`, `off` or empty
 are an error.
 
-The pick is made once, before the run. A failed `studio-cli` run fails the run,
-and a wrong `studioPath` fails at launch. In either case, the CLI does not try
-Open Cloud. `auto` never picks `studio`, `studio-mcp` or `r-engine`.
+The pick is made once, before the run. A failed `studio-cli` or `studio-mcp` run
+fails the run, and a wrong `studioPath` fails at launch. In either case, the CLI
+does not try another backend. `auto` never picks `studio` or `r-engine`.
+
+### Headless Studio check
+
+`auto` picks `studio-mcp` when all of these hold:
+
+- The run is not a workspace run and does not use `--experimental-vm-parallel`
+  or `--headed`.
+- `JEST_ROBLOX_STUDIO_HOME` is not set.
+- The stored Studio channel is `zheadlessdaemon`.
+- The Studio that the run would start meets the version in
+  [studio-mcp](#studio-mcp).
+
+Otherwise it picks `studio-cli`, and the `Backend:` line gives the reason.
+
+Tests on `studio-mcp` run in the Edit DataModel, not in a running game. A
+project whose tests need a running game names `studio-cli` as its `backend`.
+
+Roblox does not document the stored channel, so it is a hint: it does not prove
+that the account is enrolled or signed in. If Headless Studio then fails to
+start, the run fails. Use `--backend studio-cli` to run on full Studio.
 
 ## studio-cli
 
@@ -55,8 +77,8 @@ Studio windows already open stay untouched.
   login updates the app that it starts. To keep yours unchanged, copy
   `RobloxStudio.app` into `Applications` in that home: test runs use that copy
   when it exists.
-- A CI machine with Studio installed would pick this backend; pass
-  `--backend open-cloud` to keep CI remote.
+- On a CI machine with Studio installed, `auto` picks this backend or
+  `studio-mcp`; pass `--backend open-cloud` to keep CI remote.
 
 ## studio-mcp
 
@@ -97,6 +119,8 @@ log, boots at the same time as the others, and runs its share of the projects.
 Without `--parallel` the run uses one place. Each place takes a few GB of memory
 under test load, so size `n` to the machine.
 
+- `auto` picks this backend where
+  [Headless Studio is available](#headless-studio-check).
 - Tests run in the **Edit DataModel**, not in a play session. The place's own
   scripts do not start, `RunService:IsRunning()` is `false`, and
   `StudioTestService` does not work. A test that needs a running game or

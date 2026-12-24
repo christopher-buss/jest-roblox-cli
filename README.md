@@ -270,9 +270,17 @@ Roblox.
 
 ## Backends
 
-The default backend, `auto`, uses `studio-cli` when Roblox Studio is installed.
-Otherwise it uses `open-cloud`. The choice is made once: if a `studio-cli` run
-fails, the CLI does not try Open Cloud.
+The default backend, `auto`, uses the first of these that your machine has:
+
+1. `studio-mcp`, where Headless Studio is available.
+2. `studio-cli`, where Roblox Studio is installed.
+3. `open-cloud`.
+
+The choice is made once: if the run fails, the CLI does not try another backend.
+On `studio-mcp`, tests run in the Edit DataModel, not in a running game. If your
+tests need a running game, set `backend` to `"studio-cli"`. For the checks that
+`auto` makes, see
+[backends](skills/jest-roblox-cli/references/backends.md#headless-studio-check).
 
 Concurrent `studio-cli` runs on the same machine take turns launching Studio to
 avoid losing the saved login. Once a run starts, the next Studio can launch
@@ -361,7 +369,8 @@ npx jest-roblox --backend studio-mcp
 
 The tests run in the Edit DataModel, not in a play session. In a test,
 `RunService:IsRunning()` is `false`, and `StudioTestService` does not work.
-`auto` never selects `studio-mcp`, and it does not support workspace runs.
+Tests that need a running game need another backend, such as `studio-cli`. The
+backend does not support workspace runs.
 
 ### r-engine
 

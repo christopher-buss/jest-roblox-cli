@@ -1,13 +1,32 @@
+import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
+
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-import type { BackendSettingsRequest } from "./backend-settings.ts";
-import { isStudioDiscoverable, resolveBackendSettings } from "./backend-settings.ts";
+import { headlessStudioInstall } from "#test/helpers/unit/headless-studio-install.ts";
+import type { BackendSettings, BackendSettingsRequest } from "./backend-settings.ts";
+import {
+	isStudioDiscoverable,
+	resolveBackendSettings as resolveSettings,
+} from "./backend-settings.ts";
 import { StudioNotFoundError } from "./studio/not-found-error.ts";
 
 const STUDIO_EXECUTABLE = "Studio/RobloxStudioBeta.exe";
 
 type BackendConfig = BackendSettingsRequest["config"];
+
+function resolveBackendSettings(
+	request: Partial<BackendSettingsRequest> &
+		Pick<BackendSettingsRequest, "cli" | "config" | "isStudioInstalled">,
+): BackendSettings {
+	return resolveSettings({
+		childProcess: headlessStudioInstall({ channel: "production" }).childProcess,
+		fileSystem: createMemoryFileSystem().fileSystem,
+		platform: "win32",
+		workspace: false,
+		...request,
+	});
+}
 
 function stubNoStudioPath(): void {
 	vi.stubEnv("JEST_ROBLOX_STUDIO_PATH", undefined);
@@ -164,7 +183,9 @@ describe("auto backend", () => {
 		resolveKind({ backend: "auto" }, () => false);
 
 		expect(stderr.mock.calls).toStrictEqual([
-			["Backend: studio-cli (Studio installed)\n"],
+			[
+				"Backend: studio-cli (Studio installed; Studio channel is production, not zheadlessdaemon)\n",
+			],
 			["Backend: open-cloud (Studio not found)\n"],
 		]);
 	});
@@ -179,7 +200,7 @@ describe("auto backend", () => {
 	});
 });
 
-describe(resolveBackendSettings, () => {
+describe(resolveSettings, () => {
 	it("should give the attached studio backend its port", ({ expect }) => {
 		expect.assertions(1);
 
@@ -225,7 +246,36 @@ describe(resolveBackendSettings, () => {
 			isStudioInstalled: () => true,
 		});
 
-		expect(settings).toStrictEqual({ kind: "studio-mcp", studioPath: STUDIO_EXECUTABLE });
+		expect(settings).toStrictEqual({
+			isAutoSelected: false,
+			kind: "studio-mcp",
+			studioPath: STUDIO_EXECUTABLE,
+		});
+	});
+
+	it("should name studio-mcp and mark it when auto selects it", ({ expect }) => {
+		expect.assertions(2);
+
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const { childProcess, studioPath } = headlessStudioInstall();
+		const settings = resolveBackendSettings({
+			childProcess,
+			cli: {},
+			config: makeConfig({ backend: "auto", studioPath }),
+			environment: {},
+			fileSystem: createMemoryFileSystem({ [studioPath]: "studio" }).fileSystem,
+			isStudioInstalled: () => false,
+			platform: "win32",
+		});
+
+		expect(settings).toStrictEqual({
+			isAutoSelected: true,
+			kind: "studio-mcp",
+			studioPath,
+		});
+		expect(stderr.mock.calls).toStrictEqual([
+			["Backend: studio-mcp (Headless Studio available)\n"],
+		]);
 	});
 
 	it("should default the r-engine executable to the one on PATH", ({ expect }) => {

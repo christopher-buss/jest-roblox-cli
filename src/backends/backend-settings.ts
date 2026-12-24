@@ -2,24 +2,19 @@ import { resolveCredentials } from "@isentinel/roblox-runner";
 import type { RunnerCredentials } from "@isentinel/roblox-runner";
 
 import process from "node:process";
+import { doNothing } from "remeda";
 
 import type { StudioHostMode } from "../config/config-types.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
 import { resolveWorkers, type WorkersConfig } from "../config/workers-option.ts";
 import type { BackendKind } from "./interface.ts";
-import {
-	configuredStudioPath,
-	discoverStudioPath,
-	isStudioDiscoveryOn,
-} from "./studio/discovery.ts";
+import { type BackendSelection, type BackendSelectionRequest, selectBackend } from "./selection.ts";
+import { discoverStudioPath, isStudioDiscoveryOn } from "./studio/discovery.ts";
 import { StudioNotFoundError } from "./studio/not-found-error.ts";
 
 const ENV_PREFIX = "JEST_";
 const STUDIO_CLI = "studio-cli" satisfies BackendKind;
 const STUDIO_MCP = "studio-mcp" satisfies BackendKind;
-
-/** Reports whether Roblox Studio is installed on this machine. */
-export type StudioInstalledCheck = () => boolean;
 
 /** The resolved settings of one backend kind. */
 export type BackendSettings =
@@ -33,10 +28,9 @@ export type BackendSettings =
 export type BackendConfigSource = Partial<ResolvedConfig> &
 	Pick<ResolvedConfig, "backend" | "port">;
 
-export interface BackendSettingsRequest {
+export interface BackendSettingsRequest extends BackendSelectionRequest {
 	readonly cli: CliOptions;
 	readonly config: BackendConfigSource;
-	readonly isStudioInstalled: StudioInstalledCheck;
 }
 
 /** What a run that uploads the place to Roblox needs. */
@@ -83,6 +77,8 @@ interface StudioCliBackendSettings {
 
 /** What a run in Headless Studio places needs. */
 interface StudioMcpBackendSettings {
+	/** Whether `auto` selected the backend. */
+	readonly isAutoSelected: boolean;
 	/** The backend kind. */
 	readonly kind: "studio-mcp";
 	/** Path of the Studio executable, if not discovered. */
@@ -98,12 +94,7 @@ export function isStudioDiscoverable(
 	}
 
 	try {
-		discover({
-			warn: () => {
-				// The run that starts Studio searches again and prints the
-				// warning.
-			},
-		});
+		discover({ warn: doNothing() });
 		return true;
 	} catch (err) {
 		if (err instanceof StudioNotFoundError) {
@@ -114,29 +105,23 @@ export function isStudioDiscoverable(
 	}
 }
 
-export function resolveBackendSettings({
-	cli,
-	config,
-	isStudioInstalled,
-}: BackendSettingsRequest): BackendSettings {
-	const kind = resolveAutoBackend(config, isStudioInstalled);
+export function resolveBackendSettings(request: BackendSettingsRequest): BackendSettings {
+	const { cli, config } = request;
+	const { autoReason, kind } = selectNamedBackend(request);
 	if (kind === "studio") {
 		return { kind, port: config.port };
 	}
 
 	if (kind === STUDIO_CLI) {
-		return {
-			headed: cli.headed,
-			hiddenDesktop: config.hiddenDesktop,
-			kind,
-			pluginsDirectory: config.pluginsDirectory,
-			studioHost: config.studioHost,
-			studioPath: config.studioPath,
-		};
+		return studioCliSettings({ cli, config });
 	}
 
 	if (kind === STUDIO_MCP) {
-		return { kind, studioPath: config.studioPath };
+		return {
+			isAutoSelected: autoReason !== undefined,
+			kind,
+			studioPath: config.studioPath,
+		};
 	}
 
 	if (kind === "r-engine") {
@@ -157,30 +142,27 @@ function rengineSettings({
 	};
 }
 
-function resolveBackendKind(
-	{ backend, studioPath }: Pick<BackendConfigSource, "backend" | "studioPath">,
-	isStudioInstalled: StudioInstalledCheck,
-): BackendKind {
-	if (backend !== "auto") {
-		return backend;
-	}
-
-	return configuredStudioPath(studioPath) !== undefined || isStudioInstalled()
-		? STUDIO_CLI
-		: "open-cloud";
+function studioCliSettings({
+	cli,
+	config,
+}: Pick<BackendSettingsRequest, "cli" | "config">): StudioCliBackendSettings {
+	return {
+		headed: cli.headed,
+		hiddenDesktop: config.hiddenDesktop,
+		kind: STUDIO_CLI,
+		pluginsDirectory: config.pluginsDirectory,
+		studioHost: config.studioHost,
+		studioPath: config.studioPath,
+	};
 }
 
-function resolveAutoBackend(
-	config: Pick<BackendConfigSource, "backend" | "studioPath">,
-	isStudioInstalled: StudioInstalledCheck,
-): BackendKind {
-	const kind = resolveBackendKind(config, isStudioInstalled);
-	if (config.backend === "auto") {
-		const reason = kind === "open-cloud" ? "Studio not found" : "Studio installed";
-		process.stderr.write(`Backend: ${kind} (${reason})\n`);
+function selectNamedBackend(request: BackendSettingsRequest): BackendSelection {
+	const selection = selectBackend(request);
+	if (selection.autoReason !== undefined) {
+		process.stderr.write(`Backend: ${selection.kind} (${selection.autoReason})\n`);
 	}
 
-	return kind;
+	return selection;
 }
 
 function resolveOpenCloudCredentials(
