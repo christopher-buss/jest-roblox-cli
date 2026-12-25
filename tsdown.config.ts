@@ -84,7 +84,7 @@ function customizeExports(
 ): ExportsMap {
 	return sortExports({
 		...exportsMap,
-		...(isPublish ? {} : sourceExports(ENTRY_NAMES)),
+		...(isPublish ? {} : { ...sourceExports(ENTRY_NAMES), "./config": "./src/config.ts" }),
 		"./loader": "./loaders/luau-raw.mjs",
 	});
 }

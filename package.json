@@ -38,6 +38,7 @@
 			"source": "./src/cli.ts",
 			"default": "./src/cli.ts"
 		},
+		"./config": "./src/config.ts",
 		"./loader": "./loaders/luau-raw.mjs",
 		"./package.json": "./package.json"
 	},

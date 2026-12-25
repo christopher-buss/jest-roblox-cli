@@ -189,6 +189,20 @@ const ARCHITECTURE_RULES = [
 			path: PRODUCTION,
 		},
 	},
+	{
+		name: "config-entry-reaches-only-config-types",
+		comment:
+			"Each config file that imports this entry puts every file it reaches in the lint and typecheck of its package.",
+		from: {
+			path: `^${SOURCE_ROOT}/config[.]ts$`,
+		},
+		severity: "error",
+		to: {
+			path: [SOURCE, "^libs/"],
+			pathNot: `^${SOURCE_ROOT}/(?:config|protocol|studio-host|studio-sign-in)/`,
+			reachable: true,
+		},
+	},
 	onlySeamImports(
 		"only-child-process-seam-spawns",
 		"^(?:node:)?child_process$",

@@ -45,4 +45,12 @@ describe("package exports", () => {
 
 		expect(missing).toStrictEqual([]);
 	});
+
+	it("should keep the config entry of this workspace out of the published package", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(packageJson.publishConfig.exports).not.toHaveProperty(["./config"]);
+	});
 });
