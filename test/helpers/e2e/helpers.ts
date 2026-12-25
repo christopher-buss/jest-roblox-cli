@@ -2,7 +2,7 @@ import type { JestResult } from "@isentinel/jest-roblox/api";
 
 import { type } from "arktype";
 import { type ChildProcess, execFile, execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -40,6 +40,10 @@ interface RunCliOptions {
 }
 
 const BIN = path.resolve(__dirname, "../../../bin/jest-roblox.js");
+
+const BUILT_CLI = path.resolve(__dirname, "../../../dist/cli.mjs");
+
+const BUILT_ENTRIES = import.meta.resolve("#test/helpers/e2e/built-entries.mjs");
 
 const SEA_BUNDLE = path.resolve(__dirname, "../../../dist/sea/sea-entry.cjs");
 
@@ -79,7 +83,7 @@ export function runCli(args: Array<string>, cwdOrOptions?: RunCliOptions | strin
 
 export function startCli(args: Array<string>, cwdOrOptions?: RunCliOptions | string): RunningCli {
 	return startExec({
-		args: [BIN, ...withIsolatedBackend(args)],
+		args: [...cliLauncher(), ...withIsolatedBackend(args)],
 		command: nodeProcess.execPath,
 		cwdOrOptions,
 	});
@@ -127,6 +131,15 @@ export function readMergedTestFilePaths(filePath: string): Array<string> {
 
 function normalizeRunOptions(options: RunCliOptions | string | undefined): RunCliOptions {
 	return typeof options === "string" ? { cwd: options } : (options ?? {});
+}
+
+function cliLauncher(): Array<string> {
+	if (nodeProcess.env["NX_TASK_TARGET_TARGET"] !== "e2e") {
+		return [BIN];
+	}
+
+	assert(existsSync(BUILT_CLI), `The build of the e2e target did not write ${BUILT_CLI}`);
+	return ["--import", BUILT_ENTRIES, BIN];
 }
 
 function signalExitCode(signal: NodeJS.Signals | null | undefined): number {
