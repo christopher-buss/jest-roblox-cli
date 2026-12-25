@@ -56,8 +56,9 @@ interface ProjectSource {
  *
  * @param directory - Directory to search.
  * @param fileSystem - Where the directory is read.
- * @returns `default.project.json` when present, else the first `*.project.json`, else
- *   undefined, also when the directory does not exist.
+ * @returns `default.project.json` when present, else the first
+ *   `*.project.json` whose name does not start with a dot, else undefined,
+ *   also when the directory does not exist.
  */
 export function findRojoProjectFile(directory: string, fileSystem: FileSystem): string | undefined {
 	const defaultPath = join(directory, DEFAULT_ROJO_PROJECT);
@@ -76,7 +77,9 @@ export function findRojoProjectFile(directory: string, fileSystem: FileSystem): 
 		throw err;
 	}
 
-	const projectFile = files.find((file) => file.endsWith(PROJECT_FILE_SUFFIX));
+	const projectFile = files.find((file) => {
+		return !file.startsWith(".") && file.endsWith(PROJECT_FILE_SUFFIX);
+	});
 	return projectFile === undefined ? undefined : join(directory, projectFile);
 }
 

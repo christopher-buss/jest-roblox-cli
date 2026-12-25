@@ -426,6 +426,21 @@ describe(findRojoProjectFile, () => {
 		);
 	});
 
+	it("should skip a hidden project file", ({ expect }) => {
+		expect.assertions(2);
+
+		const { directory, fileSystem } = makeFileSystem({
+			".generated.project.json": "{}",
+			"b.project.json": "{}",
+		});
+		const hidden = makeFileSystem({ ".generated.project.json": "{}" });
+
+		expect(findRojoProjectFile(directory, fileSystem)).toBe(
+			path.join(directory, "b.project.json"),
+		);
+		expect(findRojoProjectFile(hidden.directory, hidden.fileSystem)).toBeUndefined();
+	});
+
 	it("should answer undefined when there is no project file", ({ expect }) => {
 		expect.assertions(1);
 

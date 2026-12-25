@@ -175,6 +175,15 @@ describe(resolveRojoProject, () => {
 		expect(volume.existsSync(LAYOUT_PATH)).toBeFalse();
 	});
 
+	it("should use a package's own Rojo project over an earlier generated layout", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem, volume } = luauPackage({ [LAYOUT_PATH]: "{}" });
+		volume.writeFileSync("/repo/pkg/test.project.json", "{}");
+
+		expect(resolvePackage(fileSystem)).toBe(path.join("/repo/pkg", "test.project.json"));
+	});
+
 	it("should take a configured rojoProject over the file layout", ({ expect }) => {
 		expect.assertions(2);
 
