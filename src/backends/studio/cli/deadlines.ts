@@ -58,12 +58,14 @@ export function expiryTimer({
 export function startRunDeadlines({
 	bootTimeout,
 	fileSystem,
+	launchStep,
 	onExpired,
 	onStarted,
 	timeout,
 	...logs
 }: ResultDeadline & {
 	fileSystem: FileSystem;
+	launchStep?: (() => string) | undefined;
 	onExpired: (error: Error) => void;
 }): {
 	clear: () => void;
@@ -79,7 +81,7 @@ export function startRunDeadlines({
 	}
 
 	const arm = expiryTimer({ ...logs, fileSystem, onExpired });
-	boot = startBoot({ arm, bootTimeout, fileSystem, search: logs.studioLog });
+	boot = startBoot({ arm, bootTimeout, fileSystem, launchStep, search: logs.studioLog });
 
 	return {
 		clear,

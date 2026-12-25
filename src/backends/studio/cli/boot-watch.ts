@@ -11,7 +11,8 @@ const BOOT_CAP_FACTOR = 3;
 
 const BOOT_POLL_MS = 1000;
 
-const NOT_LOGGED_IN_CAUSE = "  Probable cause: Studio is not logged in.";
+const NO_LOG_CAUSE =
+	"  Found no log of this Studio, so the cause is not known. Open Roblox Studio to see that it starts and is logged in.";
 
 export type Headline =
 	| string
@@ -31,6 +32,7 @@ interface BootOptions {
 	arm: ArmExpiry;
 	bootTimeout: number;
 	fileSystem: FileSystem;
+	launchStep?: (() => string) | undefined;
 	search: StudioLogSearch;
 }
 
@@ -85,6 +87,7 @@ export function startBoot(options: BootOptions): Boot {
 			watch.clear();
 			watch = watchBoot({
 				...options,
+				launchStep: undefined,
 				search: { ...options.search, launchedAtMs: Date.now(), read },
 				update: { version },
 			});
@@ -96,27 +99,27 @@ function bootCapMs(bootTimeout: number): number {
 	return BOOT_CAP_FACTOR * bootTimeout;
 }
 
-function bootCause(ownLog: StudioLog | undefined): string {
+function bootCause(ownLog: StudioLog | undefined, launchStep: BootOptions["launchStep"]): string {
 	if (ownLog === undefined) {
-		return `${NOT_LOGGED_IN_CAUSE} Open Roblox Studio, log in, then run again.`;
+		return launchStep === undefined
+			? NO_LOG_CAUSE
+			: `${NO_LOG_CAUSE}\n  Last launch step: ${launchStep()}.`;
 	}
 
 	const step = readLoggedInBootStep(ownLog);
 	return step === undefined
-		? `${NOT_LOGGED_IN_CAUSE} Its own log shows no login. Open Roblox Studio, log in, then run again.`
+		? "  Probable cause: Studio is not logged in. Its own log shows no login. Open Roblox Studio, log in, then run again."
 		: `  Studio logged in, but did not start the run in time: a slow boot, or Studio stuck after login. Last boot step: ${step}`;
 }
 
 function bootFailureHeadline({
 	bootTimeout,
 	failure,
+	launchStep,
 	search,
 	update,
-}: {
-	bootTimeout: number;
+}: Pick<BootWatchOptions, "bootTimeout" | "launchStep" | "search" | "update"> & {
 	failure: BootFailure;
-	search: StudioLogSearch;
-	update: BootUpdate | undefined;
 }): Exclude<Headline, string> {
 	const studio =
 		update === undefined
@@ -131,7 +134,7 @@ function bootFailureHeadline({
 		describe: (ownLog) => {
 			return [
 				`${studio} ${failed}`,
-				bootCause(ownLog),
+				bootCause(ownLog, launchStep),
 				`  On a slow machine, set ${BOOT_TIMEOUT_ENV} to allow a slower boot.`,
 			].join("\n");
 		},
@@ -175,9 +178,9 @@ function trackOwnLog({
 }
 
 function watchBoot(options: BootWatchOptions): BootWatch {
-	const { arm, bootTimeout, search, update } = options;
+	const { arm, bootTimeout } = options;
 	function armFailure(ms: number, failure: BootFailure): NodeJS.Timeout {
-		return arm(ms, bootFailureHeadline({ bootTimeout, failure, search, update }));
+		return arm(ms, bootFailureHeadline({ ...options, failure }));
 	}
 
 	const ownLog = trackOwnLog(options);

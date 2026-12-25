@@ -73,11 +73,13 @@ export function launchThroughHelper(launch: HiddenHelperLaunch): StudioCliProces
 			);
 		},
 	});
-	watchHelper(helper, { events, kill: state, label, onPid });
+	const started = trackStudioStart(label, onPid);
+	watchHelper(helper, { events, kill: state, label, onPid: started.onPid });
 
 	return {
 		kill: terminateAsync,
 		killOnLockRelease: lockReleaseKill({ fileSystem, lockFile, terminateAsync }),
+		launchStep: started.launchStep,
 		onError: (listener) => {
 			events.on("failure", listener);
 		},
@@ -85,6 +87,25 @@ export function launchThroughHelper(launch: HiddenHelperLaunch): StudioCliProces
 			events.on("exit", listener);
 		},
 		...(launch.reportsStudioExit ? { onStudioExit: firstExitListener(events) } : {}),
+	};
+}
+
+function trackStudioStart(
+	label: string,
+	onPid: (pid: number) => void,
+): {
+	launchStep: () => string;
+	onPid: (pid: number) => void;
+} {
+	const launchedAtMs = Date.now();
+	let step = `the ${label} helper has not started Studio`;
+	return {
+		launchStep: () => step,
+		onPid: (pid) => {
+			const elapsedMs = Date.now() - launchedAtMs;
+			step = `Studio process ${pid.toString()} started after ${elapsedMs.toString()}ms`;
+			onPid(pid);
+		},
 	};
 }
 

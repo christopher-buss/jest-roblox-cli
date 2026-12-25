@@ -259,6 +259,47 @@ describe(startHostRun, () => {
 		expect(run.poll()).toStrictEqual([{ data: "hello\nbye\n", type: "output" }]);
 	});
 
+	it("should relay the run's Studio log after a poll read only the start of its header", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { dependencies, launches, volume } = fakeHostDependencies();
+		const run = startedRun(dependencies, launchMessage());
+		const logPath = path.join(HOST_LOGS, "0.1_Studio_X_last.log");
+		volume.writeFileSync(logPath, "[FLog::Output] All use of Roblox services\n");
+
+		expect(run.poll()).toBeEmpty();
+
+		volume.appendFileSync(logPath, `Command line:\n${launches[0]!.runScriptFile}\n`);
+
+		expect(run.poll()).toMatchObject([{ name: "0.1_Studio_X_last.log", type: "log" }]);
+	});
+
+	it("should relay each launch step once", ({ expect }) => {
+		expect.assertions(3);
+
+		const { dependencies, studio } = fakeHostDependencies();
+		const launchStep = vi
+			.fn<() => string>()
+			.mockReturnValue("the helper has not started Studio");
+		const run = startedRun(
+			{ ...dependencies, launch: () => ({ ...studio.process, launchStep }) },
+			launchMessage(),
+		);
+
+		expect(run.poll()).toStrictEqual([
+			{ step: "the helper has not started Studio", type: "started" },
+		]);
+		expect(run.poll()).toBeEmpty();
+
+		launchStep.mockReturnValue("Studio process 5 started after 9ms");
+
+		expect(run.poll()).toStrictEqual([
+			{ step: "Studio process 5 started after 9ms", type: "started" },
+		]);
+	});
+
 	it("should remove a run whose folder is already gone", ({ expect }) => {
 		expect.assertions(1);
 

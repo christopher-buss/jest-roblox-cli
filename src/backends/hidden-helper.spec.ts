@@ -79,6 +79,21 @@ describe(launchThroughHelper, () => {
 		},
 	);
 
+	it("should tell when Studio's process started", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		useFakeTimers(onTestFinished);
+		const { helper, studio } = makeLaunch();
+
+		expect(studio.launchStep!()).toBe("the test helper helper has not started Studio");
+
+		vi.advanceTimersByTime(1200);
+		helper.stdout.emit("data", "123\n");
+		vi.advanceTimersByTime(500);
+
+		expect(studio.launchStep!()).toBe("Studio process 123 started after 1200ms");
+	});
+
 	it("should take the PID before the helper exits", ({ expect }) => {
 		expect.assertions(1);
 

@@ -231,6 +231,19 @@ function relayFiles({
 	};
 }
 
+function relayLaunchStep(studio: StudioCliProcess): () => Array<StudioHostMessage> {
+	let sent: string | undefined;
+	return () => {
+		const step = studio.launchStep?.();
+		if (step === undefined || step === sent) {
+			return [];
+		}
+
+		sent = step;
+		return [{ step, type: "started" }];
+	};
+}
+
 function launchRun({ dependencies, request, runDirectory }: HostRunRequest): HostRun {
 	const base = launchBase(dependencies);
 	const files = writeRunFiles(dependencies.fileSystem, { request, runDirectory });
@@ -247,9 +260,12 @@ function launchRun({ dependencies, request, runDirectory }: HostRunRequest): Hos
 		headed: request.headed,
 		hiddenDesktop: request.hidden && !request.headed,
 	});
+	const pollLaunchStep = relayLaunchStep(studio);
 
 	return {
-		poll,
+		poll: () => {
+			return [...pollLaunchStep(), ...poll()];
+		},
 		process: studio,
 		remove: () => {
 			void removeRunDirectoryAsync(dependencies, runDirectory);

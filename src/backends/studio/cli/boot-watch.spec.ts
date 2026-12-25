@@ -6,6 +6,7 @@ import { assert, describe, it, type TestContext, vi } from "vitest";
 import {
 	growEachPoll,
 	LOGIN_LINES,
+	NO_STUDIO_LOG,
 	ownLogWriter,
 	recordExpiries,
 	SLOW_MACHINE,
@@ -16,13 +17,19 @@ import {
 import { signInGateWaitMs, startBoot, updateTarget } from "./boot-watch.ts";
 import type { StudioLog } from "./studio-log.ts";
 
-function boot(onTestFinished: TestContext["onTestFinished"]) {
+function boot(onTestFinished: TestContext["onTestFinished"], launchStep?: () => string) {
 	useFakeTimeouts(onTestFinished);
 	const { fileSystem, volume } = createMemoryFileSystem();
 	const { arm, expired } = recordExpiries(() => {
 		started.clear();
 	});
-	const started = startBoot({ arm, bootTimeout: 5000, fileSystem, search: STUDIO_LOG });
+	const started = startBoot({
+		arm,
+		bootTimeout: 5000,
+		fileSystem,
+		launchStep,
+		search: STUDIO_LOG,
+	});
 	return { expired, fileSystem, started, volume };
 }
 
@@ -110,7 +117,7 @@ describe(startBoot, () => {
 			for (let index = 0; index < others; index++) {
 				volume.writeFileSync(
 					path.join(STUDIO_LOGS, `0.751_Studio_X${String(index)}_last.log`),
-					"--runScriptFile C:/other/bootstrap.server.luau\n",
+					"Command line:\nStudio.exe --runScriptFile C:/other/bootstrap.server.luau\n",
 				);
 			}
 
@@ -160,10 +167,60 @@ describe(startBoot, () => {
 		expect(failure(expired)).toBe(
 			[
 				"studio-cli: Studio did not start the run within 5000ms.",
-				"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
+				NO_STUDIO_LOG,
 				SLOW_MACHINE,
 			].join("\n"),
 		);
+	});
+
+	it("should name the launch step at the boot timeout when Studio's own log is not found", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		let step = "not started";
+		const { expired } = boot(onTestFinished, () => step);
+		step = "Studio process 5 started after 9ms";
+		vi.advanceTimersByTime(5000);
+
+		expect(failure(expired)).toBe(
+			[
+				"studio-cli: Studio did not start the run within 5000ms.",
+				NO_STUDIO_LOG,
+				"  Last launch step: Studio process 5 started after 9ms.",
+				SLOW_MACHINE,
+			].join("\n"),
+		);
+		expect(failure(expired, { path: "a", text: LOGIN_LINES })).not.toContain("launch step");
+	});
+
+	it("should not name the first Studio's launch step for the updated Studio", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { expired, started } = boot(onTestFinished, () => "Studio process 5 started");
+		started.restart(undefined);
+		vi.advanceTimersByTime(5000);
+
+		expect(failure(expired)).not.toContain("launch step");
+	});
+
+	it("should keep waiting when a poll read only the start of Studio's own log", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { expired, volume } = boot(onTestFinished);
+		volume.mkdirSync(STUDIO_LOGS, { recursive: true });
+		volume.writeFileSync(path.join(STUDIO_LOGS, "0.751_Studio_A1_last.log"), "first line\n");
+		vi.advanceTimersByTime(1000);
+		growEachPoll(ownLogWriter(volume), 6000);
+
+		expect(expired).not.toHaveBeenCalled();
 	});
 
 	it("should fail at the boot timeout when Studio's own log cannot be stat'd", ({

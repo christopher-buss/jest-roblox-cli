@@ -48,9 +48,9 @@ export type StudioHostMessage =
 	  }
 	| { readonly message: string; readonly type: "error" }
 	| { readonly name: string; readonly text: string; readonly type: "log" }
+	| { readonly step?: string; readonly type: "started" }
 	| { readonly type: "exit" }
 	| { readonly type: "ready" }
-	| { readonly type: "started" }
 	| { readonly type: "studio-exit" };
 
 export type LaunchMessage = Extract<StudioHostClientMessage, { type: "launch" }>;
@@ -98,7 +98,7 @@ const hostMessageSchema = type
 		type({ type: "'ready'" })
 			.or({ message: "string", type: "'error'" })
 			.or({ "manualPlugins": "string[]", "pluginKey?": "string", "type": "'prepared'" })
-			.or({ type: "'started'" })
+			.or({ "step?": "string", "type": "'started'" })
 			.or({ data: "string", type: "'output'" })
 			.or({ name: "string", text: "string", type: "'log'" })
 			.or({ type: "'studio-exit'" })

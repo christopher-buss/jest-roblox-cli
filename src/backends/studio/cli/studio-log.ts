@@ -5,6 +5,7 @@ import type { FileSystem } from "../../../utils/file-system.ts";
 import { configuredStudioHome } from "../discovery.ts";
 
 const STUDIO_LOG_NAME_PATTERN = /_Studio_.*_last\.log$/u;
+const COMMAND_LINE_PATTERN = /^Command line:\r?\n[^\n]*\n/mu;
 const UPDATE_EXIT_LINE = "About to exit application due to update.";
 const LATEST_VERSION_PATTERN =
 	/interruptWithApplicationUpdateIfAvailable\b.*?Latest version (\S+)/u;
@@ -76,12 +77,16 @@ export function findStudioLog(
 	const candidates = unreadLogsSince(fileSystem, { ...search, read });
 	for (const logPath of candidates) {
 		const text = readLogText(fileSystem, logPath);
-		if (text === undefined || text === "") {
+		if (text === undefined) {
 			continue;
 		}
 
-		read.add(logPath);
-		if (text.includes(search.runScriptFile)) {
+		const isOwn = text.includes(search.runScriptFile);
+		if (isOwn || COMMAND_LINE_PATTERN.test(text)) {
+			read.add(logPath);
+		}
+
+		if (isOwn) {
 			return { path: logPath, text };
 		}
 	}

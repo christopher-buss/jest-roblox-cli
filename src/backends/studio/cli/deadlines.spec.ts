@@ -10,6 +10,7 @@ import {
 	BOOTING_LINE,
 	growEachPoll,
 	LOGIN_LINES,
+	NO_STUDIO_LOG,
 	OUTPUT_FILE,
 	ownLogWriter,
 	SLOW_MACHINE,
@@ -35,9 +36,6 @@ function deadlines({ bootTimeout = 100 } = {}) {
 	});
 	return { onExpired, onStarted, started, volume };
 }
-
-const NOT_LOGGED_IN =
-	"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.";
 
 function expiredMessage(onExpired: ReturnType<typeof deadlines>["onExpired"]): string {
 	return onExpired.mock.calls[0]![0].message;
@@ -68,7 +66,7 @@ describe(startRunDeadlines, () => {
 		expect(expiredMessage(onExpired)).toBe(
 			[
 				"studio-cli: Studio did not start the run within 40ms.",
-				"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
+				NO_STUDIO_LOG,
 				"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower boot.",
 				`  Studio log: ${OUTPUT_FILE}`,
 				"  Last lines Studio logged:",
@@ -138,7 +136,7 @@ describe(startRunDeadlines, () => {
 		expect(expiredMessage(onExpired)).toBe(
 			[
 				"studio-cli: Studio exited to install version 0.751.0.7511587, and the updated Studio did not start the run within 100ms.",
-				NOT_LOGGED_IN,
+				NO_STUDIO_LOG,
 				SLOW_MACHINE,
 				`  Studio log: ${OUTPUT_FILE}`,
 			].join("\n"),

@@ -39,6 +39,7 @@ export function remoteStudioProcess({
 	...files
 }: RemoteStudioOptions): StudioCliProcess {
 	const events = new EventEmitter<HostProcessEvents>();
+	const readLaunchStep = trackLaunchStep(channel);
 	let hasExited = false;
 	events.once("exit", () => {
 		hasExited = true;
@@ -58,8 +59,28 @@ export function remoteStudioProcess({
 	});
 	return {
 		...hostControls({ channel, closeTimeoutMs }, events),
+		launchStep: readLaunchStep,
 		studioLogDirectory: files.logDirectory,
 	};
+}
+
+function trackLaunchStep(channel: ClientSideChannel): () => string {
+	const sentAtMs = Date.now();
+	let taken = "studio-host has not taken the launch";
+	let hostStep = "";
+	channel.onMessage((message) => {
+		if (message.type !== "started") {
+			return;
+		}
+
+		if (message.step === undefined) {
+			const elapsedMs = Date.now() - sentAtMs;
+			taken = `studio-host took the launch after ${elapsedMs.toString()}ms`;
+		} else {
+			hostStep = `; ${message.step}`;
+		}
+	});
+	return () => `${taken}${hostStep}`;
 }
 
 function mirror(

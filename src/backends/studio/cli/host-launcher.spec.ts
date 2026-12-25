@@ -405,6 +405,32 @@ describe(studioHostConnector, () => {
 		await expect(again).resolves.toBeUndefined();
 	});
 
+	it("should tell how far the host's launch came", async ({ expect, onTestFinished }) => {
+		expect.assertions(3);
+
+		vi.useFakeTimers({ now: 1000, toFake: ["Date"] });
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const { host, studio } = await launchedAsync();
+
+		expect(studio.launchStep!()).toBe("studio-host has not taken the launch");
+
+		vi.setSystemTime(1700);
+		host.reply({ type: "started" });
+		await settleAsync();
+
+		expect(studio.launchStep!()).toBe("studio-host took the launch after 700ms");
+
+		vi.setSystemTime(3000);
+		host.reply({ step: "Studio process 5 started after 9ms", type: "started" });
+		await settleAsync();
+
+		expect(studio.launchStep!()).toBe(
+			"studio-host took the launch after 700ms; Studio process 5 started after 9ms",
+		);
+	});
+
 	it("should prepare the run with the token and version", async ({ expect }) => {
 		expect.assertions(3);
 

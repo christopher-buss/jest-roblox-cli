@@ -23,6 +23,9 @@ export const LOGIN_LINES = [
 	"",
 ].join("\n");
 
+export const NO_STUDIO_LOG =
+	"  Found no log of this Studio, so the cause is not known. Open Roblox Studio to see that it starts and is logged in.";
+
 export const SLOW_MACHINE =
 	"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower boot.";
 

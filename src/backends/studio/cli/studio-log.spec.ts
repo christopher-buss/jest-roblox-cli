@@ -146,6 +146,33 @@ describe(findStudioLog, () => {
 		});
 	});
 
+	it("should find the log however much of its header an earlier search read", ({ expect }) => {
+		expect.assertions(1);
+
+		const header = [
+			"[FLog::Output] All use of Roblox services must comply with the Terms of Use.",
+			"2026-12-25T11:23:03.150Z,0.150323,6da4,6,Info [FLog::StudioMain] ",
+			"",
+			"Command line:",
+			`C:/Roblox/RobloxStudioBeta.exe --task RunScript --runScriptFile ${BOOTSTRAP} `,
+			"",
+		].join("\r\n");
+		const missed = Array.from({ length: header.length }, (_, length) => length).filter(
+			(length) => {
+				const { fileSystem, volume } = createMemoryFileSystem();
+				const log = { name: "0.1_Studio_a_last.log", mtimeMs: 1_001_000 };
+				const read = new Set<string>();
+				writeLog(volume, { ...log, text: header.slice(0, length) });
+				const early = findStudioLog(fileSystem, { ...search(), read });
+				writeLog(volume, { ...log, text: header });
+				const late = findStudioLog(fileSystem, { ...search(), read });
+				return [early, late].every((found) => found === undefined);
+			},
+		);
+
+		expect(missed).toBeEmpty();
+	});
+
 	it("should find nothing and read no file when the log folder is missing or unknown", ({
 		expect,
 	}) => {

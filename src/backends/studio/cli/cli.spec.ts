@@ -19,6 +19,7 @@ import { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
 import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
+import { NO_STUDIO_LOG } from "#test/helpers/unit/studio-cli-logs.ts";
 import {
 	envelope,
 	studioRequest,
@@ -961,12 +962,31 @@ describe(StudioCliBackend, () => {
 		expect(caught.message).toBe(
 			[
 				"studio-cli: Studio did not start the run within 100ms.",
-				"  Probable cause: Studio is not logged in. Open Roblox Studio, log in, then run again.",
+				NO_STUDIO_LOG,
 				"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower boot.",
 				`  Studio log: ${path.normalize(studio.outputFile())}`,
 			].join("\n"),
 		);
 		expect(studio.process.kill).toHaveBeenCalledExactlyOnceWith();
+	});
+
+	it("should name the launch step when the run never starts", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { settled, studio } = startBootingRun({
+			extra: { bootTimeout: 100 },
+			onTestFinished,
+		});
+		studio.process.launchStep = () => "Studio process 5 started after 9ms";
+		await vi.advanceTimersByTimeAsync(100);
+
+		await expect(settled).resolves.toHaveProperty(
+			"message",
+			expect.stringContaining("\n  Last launch step: Studio process 5 started after 9ms.\n"),
+		);
 	});
 
 	it("should read the boot timeout from JEST_ROBLOX_STUDIO_BOOT_TIMEOUT", async ({

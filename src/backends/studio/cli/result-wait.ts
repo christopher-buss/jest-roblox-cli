@@ -198,7 +198,11 @@ function startWatches({
 }: Except<StudioCliResultWait, "reject" | "resolve" | "server"> & {
 	onExpired: (error: Error) => void;
 }): Pick<RunFrameRoute, "deadlines" | "nilRelay"> & { settle: () => void } {
-	const deadlines = startRunDeadlines({ ...deadlineOptions, onExpired });
+	const deadlines = startRunDeadlines({
+		...deadlineOptions,
+		launchStep: child.launchStep,
+		onExpired,
+	});
 	const nilRelay = startNilReturnRelay({ ...deadlineOptions, onExpired, requestId });
 	const processWatch = startProcessWatch({
 		...deadlineOptions,
