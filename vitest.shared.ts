@@ -111,6 +111,9 @@ export const sharedConfig = defineConfig({
 			ignoreNode: ignoreEntryPoint,
 			thresholds: FULL_COVERAGE,
 		},
+		deps: {
+			interopDefault: false,
+		},
 		forceRerunTriggers: [
 			`${PROJECT_GLOB}/**/package.json`,
 			`${PROJECT_GLOB}/**/{vitest,vite}.config.*`,
