@@ -39,8 +39,8 @@ describe(syncNonInstrumentedFiles, () => {
 		expect.assertions(3);
 
 		const { fileSystem, volume } = createMemoryFileSystem({
-			"/source/data.json": "payload",
-			"/source/module.cov-map.json": "{}",
+			"/source/module.cov-map": "{}",
+			"/source/module.cov-map.json": "payload",
 		});
 		const result = syncNonInstrumentedFiles({
 			excluded: new Set(),
@@ -51,9 +51,9 @@ describe(syncNonInstrumentedFiles, () => {
 			shadowDir: "/shadow",
 		});
 
-		expect(volume.existsSync("/shadow/module.cov-map.json")).toBeFalse();
-		expect(volume.readFileSync("/shadow/data.json", "utf8")).toBe("payload");
-		expect(Object.keys(result.files)).toStrictEqual(["/source/data.json"]);
+		expect(volume.existsSync("/shadow/module.cov-map")).toBeFalse();
+		expect(volume.readFileSync("/shadow/module.cov-map.json", "utf8")).toBe("payload");
+		expect(Object.keys(result.files)).toStrictEqual(["/source/module.cov-map.json"]);
 	});
 
 	describe("changed", () => {

@@ -25,7 +25,9 @@ import type { FileOriginResolver } from "./file-origin.ts";
 import { insertProbes } from "./probe-inserter.ts";
 import { clearDirectoryAtFilePath, createShadowDirectory } from "./shadow-entry.ts";
 
-export const INSTRUMENTER_VERSION = 10;
+export const INSTRUMENTER_VERSION = 11;
+
+export const COV_MAP_SUFFIX = ".cov-map";
 
 const LUAU_EXTENSION = /\.luau?$/;
 
@@ -282,7 +284,7 @@ function instrumentFile(
 	// Join key: `insertProbes` bakes this same string into the preamble.
 	const fileKey = underRoot(luauRoot, relativePath);
 	const shadowFilePath = path.join(shadowDir, relativePath);
-	const coverageMapOutputPath = shadowFilePath.replace(LUAU_EXTENSION, ".cov-map.json");
+	const coverageMapOutputPath = shadowFilePath.replace(LUAU_EXTENSION, () => COV_MAP_SUFFIX);
 
 	const sourceBuffer = timing.profile("read-source", () => {
 		return fileSystem.readFileSync(path.resolve(fileKey));

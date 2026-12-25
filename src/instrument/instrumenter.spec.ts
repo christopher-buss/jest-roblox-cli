@@ -418,8 +418,8 @@ describe("nodeInstrumenter output", () => {
 
 			callInstrumentWithDefaults(fileSystem);
 
-			expect(volume.existsSync("/shadow/init.cov-map.json")).toBeTrue();
-			expect(volume.existsSync("/shadow/shared/player.cov-map.json")).toBeTrue();
+			expect(volume.existsSync("/shadow/init.cov-map")).toBeTrue();
+			expect(volume.existsSync("/shadow/shared/player.cov-map")).toBeTrue();
 		});
 
 		it("should write covmap sidecar without clobbering .lua source", ({ expect }) => {
@@ -431,7 +431,7 @@ describe("nodeInstrumenter output", () => {
 
 			callInstrumentWithDefaults(fileSystem);
 
-			expect(volume.existsSync("/shadow/RuntimeLib.cov-map.json")).toBeTrue();
+			expect(volume.existsSync("/shadow/RuntimeLib.cov-map")).toBeTrue();
 			expect(volume.readFileSync("/shadow/RuntimeLib.lua", "utf-8")).not.toStartWith("{");
 		});
 	});

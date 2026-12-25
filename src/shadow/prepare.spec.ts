@@ -297,7 +297,7 @@ function makeFileRecord(
 ): InstrumentedFileRecord {
 	return {
 		branchCount: 0,
-		coverageMapPath: overrides.key.replace(/\.luau$/, ".cov-map.json"),
+		coverageMapPath: overrides.key.replace(/\.luau$/, ".cov-map"),
 		functionCount: 0,
 		instrumentedLuauPath: `.jest-roblox/coverage/${overrides.key}`,
 		originalLuauPath: overrides.key,
@@ -316,7 +316,7 @@ function setupMemoryMocks() {
 function packageRecord({ name, source }: { name: string; source: string }): InstrumentedFileRecord {
 	return makeFileRecord({
 		key: `packages/${name}/out/init.luau`,
-		coverageMapPath: `.jest-roblox/coverage/packages/${name}/out/init.cov-map.json`,
+		coverageMapPath: `.jest-roblox/coverage/packages/${name}/out/init.cov-map`,
 		instrumentedLuauPath: `.jest-roblox/coverage/packages/${name}/out/init.luau`,
 		sourceHash: sha256(source),
 	});
@@ -1230,7 +1230,7 @@ describe(prepareCoverageAsync, () => {
 					[`${options.luauRoot}/init.luau`]: {
 						key: `${options.luauRoot}/init.luau`,
 						branchCount: 0,
-						coverageMapPath: `${options.luauRoot}/init.cov-map.json`,
+						coverageMapPath: `${options.luauRoot}/init.cov-map`,
 						functionCount: 0,
 						instrumentedLuauPath: `.jest-roblox/coverage/${options.luauRoot}/init.luau`,
 						originalLuauPath: `${options.luauRoot}/init.luau`,
@@ -1581,7 +1581,7 @@ describe(prepareCoverageAsync, () => {
 				previousFiles: {
 					"out-tsc/test/deleted.luau": makeFileRecord({
 						key: "out-tsc/test/deleted.luau",
-						coverageMapPath: ".jest-roblox/coverage/out-tsc/test/deleted.cov-map.json",
+						coverageMapPath: ".jest-roblox/coverage/out-tsc/test/deleted.cov-map",
 						instrumentedLuauPath: ".jest-roblox/coverage/out-tsc/test/deleted.luau",
 					}),
 					"out-tsc/test/init.luau": makeFileRecord({ key: "out-tsc/test/init.luau" }),
@@ -1725,7 +1725,7 @@ describe(prepareCoverageAsync, () => {
 			await seedDeletedFileScenarioAsync({ fileSystem, volume });
 			volume.unlinkSync("out-tsc/test/deleted.luau");
 			volume.unlinkSync(".jest-roblox/coverage/out-tsc/test/deleted.luau");
-			volume.unlinkSync(".jest-roblox/coverage/out-tsc/test/deleted.cov-map.json");
+			volume.unlinkSync(".jest-roblox/coverage/out-tsc/test/deleted.cov-map");
 
 			const result = await prepareRootAsync({ childProcess, fileSystem, instrumenter });
 
@@ -2120,6 +2120,31 @@ describe(prepareCoverageAsync, () => {
 					"utf8",
 				),
 			).toContain("local x = 1");
+		});
+
+		it("should remove the maps an earlier instrumenter named as JSON modules", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+			const { childProcess } = setupMocks(volume);
+			const jsonMap = ".jest-roblox/coverage/out-tsc/test/init.cov-map.json";
+			await seedIncrementalScenarioAsync(fileSystem, {
+				previousFiles: {
+					[COVERED_FILE]: makeFileRecord({ key: COVERED_FILE, coverageMapPath: jsonMap }),
+				},
+				previousInstrumenterVersion: 10,
+				volume,
+			});
+
+			const { manifest } = await prepareCoverageAsync(
+				makeConfig({ luauRoots: ["out-tsc/test"] }),
+				{ childProcess, fileSystem, tsconfigReader: noTsconfig },
+			);
+
+			expect(volume.existsSync(jsonMap)).toBeFalse();
+			expect(volume.existsSync(manifest.files[COVERED_FILE]!.coverageMapPath)).toBeTrue();
 		});
 
 		it("should re-instrument all when manifest file record lacks sourceHash", async ({
@@ -2669,29 +2694,27 @@ describe(prepareCoverageAsync, () => {
 				).toBe("-- instrumented");
 			});
 
-			it("should keep a cov-map sidecar a user JSON pattern would match", async ({
-				expect,
-			}) => {
+			it("should keep a cov-map sidecar a user pattern would match", async ({ expect }) => {
 				expect.assertions(1);
 
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, {
-					copyIgnoreHash: digestCopyIgnore(["**/*.json"]),
+					copyIgnoreHash: digestCopyIgnore(["**/*.cov-map"]),
 					volume,
 				});
-				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.cov-map.json", "{}");
+				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.cov-map", "{}");
 
 				await prepareCoverageAsync(
 					makeConfig({
-						coverageCopyIgnorePatterns: ["**/*.json"],
+						coverageCopyIgnorePatterns: ["**/*.cov-map"],
 						luauRoots: ["out-tsc/test"],
 					}),
 					{ childProcess, fileSystem, instrumenter, tsconfigReader: noTsconfig },
 				);
 
 				expect(
-					volume.existsSync(".jest-roblox/coverage/out-tsc/test/init.cov-map.json"),
+					volume.existsSync(".jest-roblox/coverage/out-tsc/test/init.cov-map"),
 				).toBeTrue();
 			});
 
@@ -2736,7 +2759,7 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/gone.cov-map.json", "{}");
+				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/gone.cov-map", "{}");
 
 				await prepareCoverageAsync(makeConfig({ luauRoots: ["out-tsc/test"] }), {
 					childProcess,
@@ -2746,7 +2769,7 @@ describe(prepareCoverageAsync, () => {
 				});
 
 				expect(
-					volume.existsSync(".jest-roblox/coverage/out-tsc/test/gone.cov-map.json"),
+					volume.existsSync(".jest-roblox/coverage/out-tsc/test/gone.cov-map"),
 				).toBeFalse();
 			});
 
@@ -2758,7 +2781,7 @@ describe(prepareCoverageAsync, () => {
 				const { childProcess, fileSystem, instrumenter, volume } = setupMemoryMocks();
 
 				await seedIncrementalScenarioAsync(fileSystem, { volume });
-				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.cov-map.json", "{}");
+				volume.writeFileSync(".jest-roblox/coverage/out-tsc/test/init.cov-map", "{}");
 
 				await prepareCoverageAsync(makeConfig({ luauRoots: ["out-tsc/test"] }), {
 					childProcess,
@@ -2768,7 +2791,7 @@ describe(prepareCoverageAsync, () => {
 				});
 
 				expect(
-					volume.existsSync(".jest-roblox/coverage/out-tsc/test/init.cov-map.json"),
+					volume.existsSync(".jest-roblox/coverage/out-tsc/test/init.cov-map"),
 				).toBeTrue();
 			});
 

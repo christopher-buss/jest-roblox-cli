@@ -84,7 +84,7 @@ function createInstrumenter(): MockedFunction<Instrumenter> {
 		return {
 			[key]: {
 				key,
-				coverageMapPath: `${luauRoot}/init.cov-map.json`,
+				coverageMapPath: `${luauRoot}/init.cov-map`,
 				instrumentedLuauPath: `${luauRoot}/init.luau`,
 				originalLuauPath: `${luauRoot}/init.luau`,
 				sourceHash: "deadbeef",
@@ -175,7 +175,7 @@ function cachedOutManifest(overrides: Partial<CoverageManifest>): CoverageManife
 		files: {
 			[fileKey]: {
 				key: fileKey,
-				coverageMapPath: `${FOO_SHADOW}/out/init.cov-map.json`,
+				coverageMapPath: `${FOO_SHADOW}/out/init.cov-map`,
 				instrumentedLuauPath: `${FOO_SHADOW}/out/init.luau`,
 				originalLuauPath: fileKey,
 				sourceHash: sha256(OUT_SOURCE),
@@ -201,7 +201,7 @@ function seedCachedOut(
 	volume.fromJSON({ [FOO_MANIFEST_PATH]: JSON.stringify(manifest) });
 	if (shadowOutputs) {
 		volume.fromJSON({
-			[`${FOO_SHADOW}/out/init.cov-map.json`]: "{}",
+			[`${FOO_SHADOW}/out/init.cov-map`]: "{}",
 			[`${FOO_SHADOW}/out/init.luau`]: "instrumented",
 		});
 	}
@@ -222,7 +222,7 @@ function priorRootsManifest({
 		files: {
 			[fileKey]: {
 				key: fileKey,
-				coverageMapPath: `${fileKey}.cov-map.json`,
+				coverageMapPath: `${fileKey}.cov-map`,
 				instrumentedLuauPath: fileKey,
 				originalLuauPath: fileKey,
 				sourceHash: sha256(content),
@@ -698,7 +698,7 @@ describe(prepareWorkspaceCoverage, () => {
 			files: {
 				[helperKey]: {
 					key: helperKey,
-					coverageMapPath: `${packageShadow}/out-test/test/fixtures.cov-map.json`,
+					coverageMapPath: `${packageShadow}/out-test/test/fixtures.cov-map`,
 					instrumentedLuauPath: `${packageShadow}/out-test/test/fixtures.luau`,
 					originalLuauPath: helperKey,
 					sourceHash: sha256(helperContent),
@@ -721,7 +721,7 @@ describe(prepareWorkspaceCoverage, () => {
 		} satisfies CoverageManifest;
 
 		volume.fromJSON({
-			[`${packageShadow}/out-test/test/fixtures.cov-map.json`]: "{}",
+			[`${packageShadow}/out-test/test/fixtures.cov-map`]: "{}",
 			[`${packageShadow}/out-test/test/fixtures.luau`]: "instrumented",
 			...fooProject({
 				$className: "DataModel",
@@ -1316,7 +1316,7 @@ describe(prepareWorkspaceCoverage, () => {
 				files: {
 					[fileKey]: {
 						key: fileKey,
-						coverageMapPath: `${fileKey}.cov-map.json`,
+						coverageMapPath: `${fileKey}.cov-map`,
 						instrumentedLuauPath: `${packageShadow}/src/init.luau`,
 						originalLuauPath: fileKey,
 						sourceHash: sha256("local x = 1"),
@@ -1347,7 +1347,7 @@ describe(prepareWorkspaceCoverage, () => {
 			);
 			volume.writeFileSync(`${packageShadow}/src/build.tsbuildinfo`, "{}");
 
-			volume.writeFileSync(`${packageShadow}/src/init.cov-map.json`, "{}");
+			volume.writeFileSync(`${packageShadow}/src/init.cov-map`, "{}");
 
 			const [result] = prepareFoo({
 				descriptor: {
@@ -1745,13 +1745,13 @@ describe(prepareWorkspaceCoverage, () => {
 			volume.fromJSON({
 				[path.join(packageShadow, "coverage-manifest.json")]:
 					JSON.stringify(previousManifest),
-				[path.join(packageShadow, "out/init.cov-map.json")]: "{}",
+				[path.join(packageShadow, "out/init.cov-map")]: "{}",
 			});
 			const instrumenter = createInstrumenter();
 
 			prepareFoo({ fileSystem, instrumenter });
 
-			expect(volume.existsSync(path.join(packageShadow, "out/init.cov-map.json"))).toBeTrue();
+			expect(volume.existsSync(path.join(packageShadow, "out/init.cov-map"))).toBeTrue();
 		});
 
 		it("should skip rojo $path entries that escape the package directory", async ({

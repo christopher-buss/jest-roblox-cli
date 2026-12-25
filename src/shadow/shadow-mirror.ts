@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { NonInstrumentedFileRecord } from "../coverage-data/manifest/manifest.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import { isInstrumentableFile, walkLuauDirectory } from "../instrument/discover-files.ts";
+import { COV_MAP_SUFFIX } from "../instrument/instrumenter.ts";
 import {
 	clearDirectoryAtFilePath,
 	createShadowDirectory,
@@ -12,7 +13,6 @@ import type { FileSystem } from "../utils/file-system.ts";
 import { hashBuffer } from "../utils/hash.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { underRoot } from "../utils/normalize-windows-path.ts";
-import { COV_MAP_SUFFIX } from "./shadow-reconcile.ts";
 
 export interface SyncResult {
 	changed: boolean;

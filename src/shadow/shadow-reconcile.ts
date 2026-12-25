@@ -2,6 +2,7 @@ import * as path from "node:path";
 
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import { isSkippedDirectory } from "../instrument/discover-files.ts";
+import { COV_MAP_SUFFIX } from "../instrument/instrumenter.ts";
 import type { FileSystem } from "../utils/file-system.ts";
 import type { PosixRoot } from "../utils/normalize-windows-path.ts";
 import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
@@ -29,8 +30,6 @@ interface PruneContext {
 	luauRoot: PosixRoot;
 	shadowRoot: string;
 }
-
-export const COV_MAP_SUFFIX = ".cov-map.json";
 
 export function tryRemove(deleteEntry: () => void): boolean {
 	let wasRemoved = false;

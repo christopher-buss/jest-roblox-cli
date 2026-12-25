@@ -605,7 +605,7 @@ function readTwin(sandbox: string, name: string): string {
 
 function readAuthoredLabels(sandbox: string, fixture = "authored"): AuthoredLabels {
 	const { authored } = authoredMapSchema.assert(
-		JSON.parse(readTwin(sandbox, `${fixture}.cov-map.json`)),
+		JSON.parse(readTwin(sandbox, `${fixture}.cov-map`)),
 	);
 	const lines = fs.readFileSync(path.join(sandbox, `src/${fixture}.ts`), "utf-8").split(/\r?\n/u);
 	return {
@@ -620,9 +620,7 @@ function readAuthoredLabels(sandbox: string, fixture = "authored"): AuthoredLabe
 }
 
 function armCountsByDecision(sandbox: string, hits: RawFile, name = "branches"): Array<string> {
-	const { authored } = authoredMapSchema.assert(
-		JSON.parse(readTwin(sandbox, `${name}.cov-map.json`)),
-	);
+	const { authored } = authoredMapSchema.assert(JSON.parse(readTwin(sandbox, `${name}.cov-map`)));
 	return Object.entries(authored.branches).map(([id, { construct, location }]) => {
 		const counts = hits.b[Number(id) - 1] ?? [];
 		return `${construct}@${String(location.start.line)} ${counts.join(",")}`;
@@ -886,7 +884,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			);
 			const twin = readTwin(sandbox, "expression-entry.luau");
 			const map = coverageMapSchema.assert(
-				JSON.parse(readTwin(sandbox, "expression-entry.cov-map.json")),
+				JSON.parse(readTwin(sandbox, "expression-entry.cov-map")),
 			);
 
 			const clean = runModule(source, EXPRESSION_CALLS, lute);
@@ -949,7 +947,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			);
 			const twin = readTwin(sandbox, "statement-arms.luau");
 			const map = coverageMapSchema.assert(
-				JSON.parse(readTwin(sandbox, "statement-arms.cov-map.json")),
+				JSON.parse(readTwin(sandbox, "statement-arms.cov-map")),
 			);
 
 			const clean = runModule(source, `local function DUMP() end\n${STATEMENT_CALLS}`, lute);
@@ -1015,7 +1013,7 @@ describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () =>
 			const lute = { directory: sandbox, timeout: task.timeout };
 			const twin = readTwin(sandbox, "statement-arms.luau");
 			const map = coverageMapSchema.assert(
-				JSON.parse(readTwin(sandbox, "statement-arms.cov-map.json")),
+				JSON.parse(readTwin(sandbox, "statement-arms.cov-map")),
 			);
 
 			const { credited, hits } = attributionSchema.assert(
