@@ -57,7 +57,7 @@ function readPhysicalCores(platform: NodeJS.Platform, run: ReadCommand): number 
 					"-NoProfile",
 					"-NonInteractive",
 					"-Command",
-					"(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum",
+					"(Get-CimInstance Win32_Processor -Property NumberOfCores | Measure-Object NumberOfCores -Sum).Sum",
 				],
 				COMMAND_OPTIONS,
 			),

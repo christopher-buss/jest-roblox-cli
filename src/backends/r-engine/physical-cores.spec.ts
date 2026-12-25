@@ -111,7 +111,7 @@ describe(physicalCoreCount, () => {
 				"-NoProfile",
 				"-NonInteractive",
 				"-Command",
-				"(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum",
+				"(Get-CimInstance Win32_Processor -Property NumberOfCores | Measure-Object NumberOfCores -Sum).Sum",
 			],
 			{ encoding: "utf8", timeout: 5000, windowsHide: true },
 		);
