@@ -1,5 +1,4 @@
-import { precompile } from "@ark/aot/unplugin";
-
+import { join } from "node:path";
 import { defineConfig, mergeConfig } from "vitest/config";
 
 import {
@@ -20,8 +19,8 @@ export default mergeConfig(
 				reporter: ["text", "json", "json-summary"],
 			},
 			projects: [
-				mergeConfig(unitProject, {
-					plugins: [precompile.vite({ cwd: import.meta.dirname })],
+				mergeConfig(mergeConfig(sharedConfig, unitProject), {
+					extends: join(import.meta.dirname, "test/setup/precompile.config.ts"),
 					test: {
 						deps: {
 							optimizer: {

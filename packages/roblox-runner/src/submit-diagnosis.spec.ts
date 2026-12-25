@@ -5,6 +5,7 @@ import {
 	RetryDelayExceededError,
 } from "@bedrock-rbx/ocale";
 
+import { type } from "arktype";
 import { describe, it, vi } from "vitest";
 
 import {
@@ -15,6 +16,10 @@ import {
 } from "./submit-diagnosis.ts";
 
 const TASK = { apiKey: "secret", placeVersion: 4, timeoutSeconds: 6 };
+
+function createSchema() {
+	return type("'definition'");
+}
 
 describe(toSubmitError, () => {
 	it("should preserve a submission failure's original cause", ({ expect }) => {
@@ -192,5 +197,13 @@ describe(refuseRememberedLockout, () => {
 				`  An earlier run on this machine recorded the refusal in ${readPaths[0]}.`,
 			].join("\n"),
 		);
+	});
+});
+
+describe("unit test validators", () => {
+	it("should be precompiled, with no definition left to parse", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(createSchema.toString()).not.toContain("definition");
 	});
 });
