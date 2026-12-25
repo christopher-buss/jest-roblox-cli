@@ -327,7 +327,7 @@ index 7c6eedeb4a8ec308a53a246c73a3e15cca15b949..3afd08c4cf9bf742224df515fe4ae267
  function collectTestName({ name, suite, }, separator) {
      const nameParts = [name];
 diff --git a/dist/src/vitest-test-runner.js b/dist/src/vitest-test-runner.js
-index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e89b220db 100644
+index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..ca345466295957104a04a08ca1df1409cee2405d 100644
 --- a/dist/src/vitest-test-runner.js
 +++ b/dist/src/vitest-test-runner.js
 @@ -7,6 +7,8 @@ import { commonTokens, tokens, } from '@stryker-mutator/api/plugin';
@@ -339,9 +339,11 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
  import { VITEST_MODERN_TEST_NAME_SEPARATOR, VITEST_LEGACY_TEST_NAME_SEPARATOR, } from './test-helpers.js';
  import { convertTestToTestResult, fromTestId, collectTestsFromSuite, normalizeCoverage, isErrorCodeError, VITEST_ERROR_CODES, } from './vitest-helpers.js';
  const STRYKER_SETUP = fileURLToPath(new URL('./stryker-setup.js', import.meta.url));
-@@ -20,7 +22,9 @@ export class VitestTestRunner {
+@@ -19,8 +21,11 @@ export class VitestTestRunner {
+         'globalNamespace',
      ];
      ctx;
++    filteredTestFiles = [];
      options;
 -    localSetupFile = path.resolve(`./stryker-setup-${process.env.STRYKER_MUTATOR_WORKER ?? 0}.js`);
 +    reusablePools = new Map();
@@ -350,7 +352,7 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
      constructor(options, log, globalNamespace) {
          this.log = log;
          this.globalNamespace = globalNamespace;
-@@ -137,6 +141,7 @@ export class VitestTestRunner {
+@@ -137,6 +142,7 @@ export class VitestTestRunner {
              dir: this.options.vitest.dir,
              bail: this.options.disableBail ? 0 : 1,
              onConsoleLog: () => false,
@@ -358,10 +360,11 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
          });
          this.ctx.provide('globalNamespace', this.globalNamespace);
          this.ctx.provide('isGreaterThanVitest4Point1', semver.gte(vitestWrapper.version, '4.1.0'));
-@@ -149,12 +154,34 @@ export class VitestTestRunner {
+@@ -149,12 +155,61 @@ export class VitestTestRunner {
              ];
              project.config.browser.screenshotFailures = false;
          });
++        this.#sequenceByTestFilter();
 +        if (this.options.vitest.reuseWorkers) {
 +            this.#enableWorkerReuse(this.ctx);
 +        }
@@ -369,6 +372,32 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
              this.log.debug(`vitest final config: ${JSON.stringify(this.ctx.config, null, 2)}`);
          }
      }
++    /**
++     * Run the test files of a mutant run in the order of the test filter.
++     * Test files that aren't in there keep the order of the configured sequencer.
++     */
++    #sequenceByTestFilter() {
++        const { sequence } = this.ctx.config;
++        const ConfiguredSequencer = sequence.sequencer;
++        // vitest < 2.1 doesn't provide a moduleId
++        const rankOf = ({ moduleId = '' }) => {
++            const rank = this.filteredTestFiles.indexOf(normalizeFileName(path.relative(process.cwd(), moduleId)));
++            return rank === -1 ? this.filteredTestFiles.length : rank;
++        };
++        sequence.sequencer = class {
++            sequencer;
++            constructor(ctx) {
++                this.sequencer = new ConfiguredSequencer(ctx);
++            }
++            shard(files) {
++                return this.sequencer.shard(files);
++            }
++            async sort(files) {
++                const sorted = await this.sequencer.sort(files);
++                return sorted.sort((a, b) => rankOf(a) - rankOf(b));
++            }
++        };
++    }
 +    #enableWorkerReuse(ctx) {
 +        // 4.0.16 is the first version that exports `setupEnvironment` from `vitest/worker`
 +        if (!semver.gte(vitestWrapper.version, '4.0.16')) {
@@ -393,7 +422,7 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
          // If testFilter is provided, use those files directly instead of relying on related files
          // We still need to pass relatedFiles for vitest to properly resolve the test files
          const testResult = testFilesProvided(options)
-@@ -181,6 +208,8 @@ export class VitestTestRunner {
+@@ -181,6 +236,8 @@ export class VitestTestRunner {
      }
      async mutantRun(options) {
          this.ctx.provide('mode', 'mutant');
@@ -402,7 +431,7 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
          this.ctx.provide('hitLimit', options.hitLimit);
          this.ctx.provide('mutantActivation', options.mutantActivation);
          this.ctx.provide('activeMutant', options.activeMutant.id);
-@@ -192,8 +221,38 @@ export class VitestTestRunner {
+@@ -192,15 +249,48 @@ export class VitestTestRunner {
          const timeOut = determineHitLimitReached(hitCount, options.hitLimit);
          return toMutantRunResult(timeOut ?? dryRunResult);
      }
@@ -438,10 +467,31 @@ index ea9f88cbc22d06e514c049ccbfdb0b46439df1aa..9824c0ce82e715b3f776d5ebac69cd8e
          this.resetContext();
 +        this.runId++;
 +        this.reusablePools.forEach((_, project) => project.provide('runId', this.runId));
++        const parsedTests = testIds.map(fromTestId);
++        // Test ids that name a test come from the coverage, so run them even when vitest doesn't see them as related.
++        const filterNamesTests = parsedTests.some(({ test }) => test);
          this.ctx.config.related =
-             this.options.vitest.related && relatedFiles
+-            this.options.vitest.related && relatedFiles
++            this.options.vitest.related && relatedFiles && !filterNamesTests
                  ? relatedFiles.map(normalizeFileName)
-@@ -315,7 +374,23 @@ export class VitestTestRunner {
+                 : undefined;
++        this.filteredTestFiles = [];
+         let testFilesToRun = explicitTestFiles;
+-        if (testIds.length > 0) {
+-            const parsedTests = testIds.map(fromTestId);
++        if (parsedTests.length > 0) {
+             // Anchor the end of the pattern: it is matched against the full test name, so without it
+             // a filter for "calc add" would also select "calc add negative". The start can't be anchored,
+             // as vitest prefixes the name. Allow trailing whitespace: test ids have it trimmed, the full name doesn't.
+@@ -209,6 +299,7 @@ export class VitestTestRunner {
+                 .join('|');
+             const regex = new RegExp(`(?:${regexTestNameFilter})\\s*$`);
+             testFilesToRun = parsedTests.map(({ file }) => file);
++            this.filteredTestFiles = [...new Set(testFilesToRun)];
+             this.ctx.projects.forEach((project) => {
+                 project.config.testNamePattern = regex;
+             });
+@@ -315,7 +406,23 @@ export class VitestTestRunner {
              return fs.promises.rm(this.localSetupFile, { force: true });
          });
          await this.ctx?.close();

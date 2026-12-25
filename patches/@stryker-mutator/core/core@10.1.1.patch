@@ -84,10 +84,10 @@ index ad9fcee4ac4b56b5f48d842cb63769da9b863e79..14d99cbe4fab7a6d617c79b55e752a72
 +{"version":3,"file":"concurrency-token-provider.d.ts","sourceRoot":"","sources":["../../../src/concurrent/concurrency-token-provider.ts"],"names":[],"mappings":"AAIA,OAAO,EAAE,cAAc,EAAE,MAAM,2BAA2B,CAAC;AAC3D,OAAO,EAAmB,UAAU,EAAE,MAAM,MAAM,CAAC;AACnD,OAAO,EAAE,UAAU,EAAU,MAAM,cAAc,CAAC;AAElD,OAAO,EAAE,MAAM,EAAE,MAAM,8BAA8B,CAAC;AAkBtD,qBAAa,wBAAyB,YAAW,UAAU;IAyBvD,OAAO,CAAC,QAAQ,CAAC,GAAG;IAxBtB,OAAO,CAAC,QAAQ,CAAC,sBAAsB,CAA0B;IACjE,OAAO,CAAC,QAAQ,CAAC,yBAAyB,CAA0B;IACpE,OAAO,CAAC,QAAQ,CAAC,WAAW,CAAU;IACtC,OAAO,CAAC,QAAQ,CAAC,QAAQ,CAAU;IACnC,OAAO,CAAC,gBAAgB,CAAS;IACjC,OAAO,CAAC,aAAa,CAAK;IAC1B,OAAO,CAAC,gBAAgB,CAAK;IAC7B,OAAO,CAAC,kBAAkB,CAAU;IACpC,OAAO,CAAC,qBAAqB,CAAS;IACtC,OAAO,CAAC,aAAa,CAAS;IAC9B,OAAO,CAAC,mBAAmB,CAAS;IACpC,OAAO,CAAC,oBAAoB,CAAqB;IACjD,OAAO,CAAC,yBAAyB,CAAS;IAC1C,OAAO,CAAC,cAAc,CAA6B;IAEnD,SAAgB,aAAa,EAAE,UAAU,CAAC,MAAM,CAAC,CAAC;IAClD,SAAgB,gBAAgB,EAAE,UAAU,CAAC,MAAM,CAAC,CAAC;IACrD,gBAAuB,MAAM,MAG3B;gBAGA,OAAO,EAAE,IAAI,CAAC,cAAc,EAAE,UAAU,GAAG,aAAa,CAAC,EACxC,GAAG,EAAE,MAAM;IAqDvB,YAAY,IAAI,IAAI;IAYpB,OAAO,IAAI,IAAI;IAUtB,OAAO,CAAC,QAAQ,CAAC,SAAS,CAyBxB;IAEF,OAAO,CAAC,QAAQ,CAAC,YAAY,CAE3B;IAEF,OAAO,CAAC,QAAQ,CAAC,kBAAkB,CAKjC;IAEF,OAAO,CAAC,aAAa;IAarB,OAAO,CAAC,oBAAoB;IAQ5B,OAAO,CAAC,qBAAqB;IAwB7B,OAAO,CAAC,iCAAiC;IAUzC,OAAO,CAAC,kBAAkB;CA4B3B"}
 \ No newline at end of file
 diff --git a/dist/src/concurrent/concurrency-token-provider.js b/dist/src/concurrent/concurrency-token-provider.js
-index cccf0353d5de9ba8686000210feb740e713926d1..81b72872a0f9424248a749571c7b36801ea711cc 100644
+index cccf0353d5de9ba8686000210feb740e713926d1..c1db9ceeee5deff65ee03bd308c978149249fb15 100644
 --- a/dist/src/concurrent/concurrency-token-provider.js
 +++ b/dist/src/concurrent/concurrency-token-provider.js
-@@ -1,34 +1,173 @@
+@@ -1,34 +1,176 @@
  import os from 'os';
 -import { ReplaySubject, range } from 'rxjs';
 +import process from 'node:process';
@@ -100,6 +100,7 @@ index cccf0353d5de9ba8686000210feb740e713926d1..81b72872a0f9424248a749571c7b3680
 +const SET_CAPACITY_MESSAGE = 'stryker-set-capacity';
 +const CAPACITY_APPLIED_MESSAGE = 'stryker-capacity-applied';
 +const PROTOCOL_VERSION = 1;
++const WORKERS_PER_CHECKER = 4;
 +const SAFE_CAPACITY = '2 <= number.integer <= 9007199254740991';
 +const adaptiveCapacityEnvironmentSchema = type({
 +    [`${ADAPTIVE_CAPACITY_ENV}?`]: type('string.numeric.parse').to(SAFE_CAPACITY),
@@ -188,6 +189,7 @@ index cccf0353d5de9ba8686000210feb740e713926d1..81b72872a0f9424248a749571c7b3680
 +    freeCheckers() {
 +        if (this.hasCheckers && !this.checkersFreed) {
 +            this.checkersFreed = true;
++            this.checkerActual = 0;
 +            this.log.debug('Checking done, assigning all %s workers to test runners', this.totalConcurrency);
 +            this.checkerCapacitySubject.next(0);
 +            this.growTestRunnersAfterCheckersDrain();
@@ -232,9 +234,10 @@ index cccf0353d5de9ba8686000210feb740e713926d1..81b72872a0f9424248a749571c7b3680
 +    };
 +    splitCapacity() {
 +        if (this.hasCheckers && !this.checkersFreed) {
++            const checkers = Math.ceil(this.totalConcurrency / WORKERS_PER_CHECKER);
 +            return {
-+                checkers: Math.max(Math.ceil(this.totalConcurrency / 2), 1),
-+                testRunners: Math.max(Math.floor(this.totalConcurrency / 2), 1),
++                checkers,
++                testRunners: Math.max(this.totalConcurrency - checkers, 1),
 +            };
 +        }
 +        return {
@@ -280,7 +283,7 @@ index cccf0353d5de9ba8686000210feb740e713926d1..81b72872a0f9424248a749571c7b3680
      }
      computeConcurrency(concurrencyOption, availableParallelism) {
          if (typeof concurrencyOption === 'string') {
-@@ -43,26 +182,9 @@ export class ConcurrencyTokenProvider {
+@@ -43,26 +185,9 @@ export class ConcurrencyTokenProvider {
          if (typeof concurrencyOption === 'number') {
              return concurrencyOption;
          }
@@ -318,7 +321,7 @@ index a991dd802fc617d31a953a0d28c2b05b9adce7a3..548d885847be210d4eb86c6565a4a6c4
 +{"version":3,"file":"concurrency-token-provider.js","sourceRoot":"","sources":["../../../src/concurrent/concurrency-token-provider.ts"],"names":[],"mappings":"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"}
 \ No newline at end of file
 diff --git a/dist/src/concurrent/pool.d.ts b/dist/src/concurrent/pool.d.ts
-index 5cbb5e5ca41d63b7f1656884150b4a3795517b28..bfdf0d67ccf0e43640766ffda896f99e568b0aae 100644
+index 5cbb5e5ca41d63b7f1656884150b4a3795517b28..81fd97adf00fcad4fc8af2efc8a7bebf552928e6 100644
 --- a/dist/src/concurrent/pool.d.ts
 +++ b/dist/src/concurrent/pool.d.ts
 @@ -2,6 +2,8 @@ import { TestRunner } from '@stryker-mutator/api/test-runner';
@@ -330,7 +333,7 @@ index 5cbb5e5ca41d63b7f1656884150b4a3795517b28..bfdf0d67ccf0e43640766ffda896f99e
  /**
   * Represents a TestRunner that is also a Resource (with an init and dispose)
   */
-@@ -10,48 +12,49 @@ export interface Resource extends Partial<Disposable> {
+@@ -10,48 +12,52 @@ export interface Resource extends Partial<Disposable> {
      init?(): Promise<void>;
  }
  export interface PoolOptions {
@@ -381,6 +384,8 @@ index 5cbb5e5ca41d63b7f1656884150b4a3795517b28..bfdf0d67ccf0e43640766ffda896f99e
 +    private desiredCapacity;
 +    private lastReportedCapacity;
 +    private pendingCreates;
++    private createMs;
++    private taskMs;
 +    private disposed;
 +    private failed;
 +    private initialized;
@@ -399,6 +404,7 @@ index 5cbb5e5ca41d63b7f1656884150b4a3795517b28..bfdf0d67ccf0e43640766ffda896f99e
      dispose(): Promise<void>;
 +    private setCapacity;
 +    private reconcile;
++    private isGrowthWorthwhile;
 +    private startCreate;
 +    private createResource;
 +    private dispatch;
@@ -419,7 +425,7 @@ index b47fd0f4fbe79413b143d3a8929b286bb04b5625..40d07b667fdd5b1bb25c054b4afe5bf0
 +{"version":3,"file":"pool.d.ts","sourceRoot":"","sources":["../../../src/concurrent/pool.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,UAAU,EAAE,MAAM,kCAAkC,CAAC;AAC9D,OAAO,EAA2B,UAAU,EAAwC,MAAM,MAAM,CAAC;AACjG,OAAO,EAAE,UAAU,EAAU,MAAM,cAAc,CAAC;AAElD,OAAO,EAAE,aAAa,EAAE,MAAM,qBAAqB,CAAC;AASpD,yEAAyE;AACzE,wBAAgB,wBAAwB,CACtC,SAAS,EAAE,UAAU,CAAC,MAAM,CAAC,EAC7B,QAAQ,EAAE,CAAC,MAAM,EAAE,MAAM,KAAK,IAAI,GACjC,UAAU,CAAC,MAAM,CAAC,CAGpB;AAED;;GAEG;AACH,MAAM,MAAM,kBAAkB,GAAG,QAAQ,GAAG,UAAU,CAAC;AAEvD,MAAM,WAAW,QAAS,SAAQ,OAAO,CAAC,UAAU,CAAC;IACnD,IAAI,CAAC,IAAI,OAAO,CAAC,IAAI,CAAC,CAAC;CACxB;AAED,MAAM,WAAW,WAAW;IAC1B,mCAAmC,CAAC,EAAE,OAAO,CAAC;CAC/C;AAMD,wBAAgB,oBAAoB,CAClC,OAAO,EAAE,MAAM,kBAAkB,EACjC,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,GACpC,IAAI,CAAC,UAAU,CAAC,CAIlB;yBAPe,oBAAoB;;;AAapC,wBAAgB,iBAAiB,CAC/B,OAAO,EAAE,MAAM,aAAa,EAC5B,iBAAiB,EAAE,UAAU,CAAC,MAAM,CAAC,GACpC,IAAI,CAAC,aAAa,CAAC,CAErB;yBALe,iBAAiB;;;AAiDjC;;;;GAIG;AACH,qBAAa,IAAI,CAAC,SAAS,SAAS,QAAQ,CAAE,YAAW,UAAU;IAe/D,OAAO,CAAC,QAAQ,CAAC,OAAO;IACxB,OAAO,CAAC,QAAQ,CAAC,SAAS;IAC1B,OAAO,CAAC,QAAQ,CAAC,OAAO;IAhB1B,OAAO,CAAC,QAAQ,CAAC,WAAW,CAA8B;IAC1D,OAAO,CAAC,QAAQ,CAAC,WAAW,CAA4B;IACxD,OAAO,CAAC,QAAQ,CAAC,SAAS,CAAkC;IAC5D,OAAO,CAAC,QAAQ,CAAC,IAAI,CAAuC;IAC5D,OAAO,CAAC,QAAQ,CAAC,oBAAoB,CAAe;IACpD,OAAO,CAAC,eAAe,CAAqB;IAC5C,OAAO,CAAC,oBAAoB,CAAqB;IACjD,OAAO,CAAC,cAAc,CAAK;IAC3B,OAAO,CAAC,QAAQ,CAAS;IACzB,OAAO,CAAC,MAAM,CAAS;IACvB,OAAO,CAAC,WAAW,CAAS;IAC5B,OAAO,CAAC,kBAAkB,CAAS;gBAGhB,OAAO,EAAE,MAAM,SAAS,EACxB,SAAS,EAAE,UAAU,CAAC,MAAM,CAAC,EAC7B,OAAO,GAAE,WAAgB;IAQ/B,IAAI,IAAI,OAAO,CAAC,IAAI,CAAC;IAI3B,QAAQ,CAAC,GAAG,EAAE,IAAI,EACvB,MAAM,EAAE,UAAU,CAAC,GAAG,CAAC,EACvB,IAAI,EAAE,CAAC,QAAQ,EAAE,SAAS,EAAE,KAAK,EAAE,GAAG,KAAK,OAAO,CAAC,IAAI,CAAC,GAAG,IAAI,GAC9D,UAAU,CAAC,IAAI,CAAC;IAeN,OAAO,IAAI,OAAO,CAAC,IAAI,CAAC;IAWrC,OAAO,CAAC,WAAW;IASnB,OAAO,CAAC,SAAS;IAwCjB,OAAO,CAAC,WAAW;YASL,cAAc;IAsC5B,OAAO,CAAC,QAAQ;IAkBhB,OAAO,CAAC,YAAY;IAuBpB,OAAO,CAAC,qBAAqB;IAiB7B,OAAO,CAAC,mBAAmB;IAa3B,OAAO,CAAC,IAAI;CAUb"}
 \ No newline at end of file
 diff --git a/dist/src/concurrent/pool.js b/dist/src/concurrent/pool.js
-index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab1723ecb6004 100644
+index 946786179a7b3e19b0a5385ee16794ccf2b20e44..b48ea0e250f12b5ad0efe89fff7e285eb9608abc 100644
 --- a/dist/src/concurrent/pool.js
 +++ b/dist/src/concurrent/pool.js
 @@ -1,8 +1,13 @@
@@ -449,7 +455,7 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
      constructor(input, task) {
          this.input = input;
          this.task = task;
-@@ -47,106 +48,204 @@ class WorkItem {
+@@ -47,106 +48,218 @@ class WorkItem {
      }
  }
  /**
@@ -533,6 +539,8 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +    desiredCapacity;
 +    lastReportedCapacity;
 +    pendingCreates = 0;
++    createMs = 0;
++    taskMs = 0;
 +    disposed = false;
 +    failed = false;
 +    initialized = false;
@@ -568,6 +576,7 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +            else {
 +                this.todo.push(workItem);
 +                this.dispatch();
++                this.reconcile();
 +            }
              return workItem.result$;
          }));
@@ -621,6 +630,7 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +            void this.disposeState(state).catch(() => undefined);
 +        });
 +        while (!this.failed &&
++            this.isGrowthWorthwhile() &&
 +            this.resources.length + this.pendingCreates < this.desiredCapacity &&
 +            this.pendingCreates <
 +                (this.options.warmUpSharedCachesWithFirstResource && !this.sharedCachesWarmed
@@ -632,6 +642,12 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +        this.completeInitIfReady();
 +        this.reportAppliedCapacity();
 +    }
++    isGrowthWorthwhile() {
++        const waitingMs = this.todo.length * this.taskMs;
++        return (!this.initialized ||
++            waitingMs >=
++                this.createMs * (this.resources.length + this.pendingCreates));
++    }
 +    startCreate() {
 +        const task = this.createResource();
 +        this.createTasks.add(task);
@@ -639,6 +655,7 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +    }
 +    async createResource() {
 +        this.pendingCreates++;
++        const startedAt = performance.now();
 +        let resource;
 +        try {
 +            resource = this.factory();
@@ -665,6 +682,7 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +        };
 +        this.resources.push(state);
 +        this.sharedCachesWarmed = true;
++        this.createMs = performance.now() - startedAt;
 +        this.pendingCreates--;
 +        if (this.disposed) {
 +            await this.disposeState(state);
@@ -681,8 +699,10 @@ index 946786179a7b3e19b0a5385ee16794ccf2b20e44..474026fe356b6c5babd211d3ba5ab172
 +            }
 +            const workItem = this.todo.shift();
 +            state.busy = true;
++            const startedAt = performance.now();
 +            void workItem.execute(state.resource).then(() => {
 +                state.busy = false;
++                this.taskMs = (this.taskMs + performance.now() - startedAt) / 2;
 +                this.reconcile();
 +            });
 +        }
@@ -764,7 +784,7 @@ index d033c648ec75b206e5e44371ef44ae2e0eade633..159d0b9492012a5f67e9ff52a7f6c28a
      matches(fileName: string): boolean;
  }
 diff --git a/dist/src/config/file-matcher.js b/dist/src/config/file-matcher.js
-index 9f0141b6a6ad09a6e53f10d3e4b7928360867177..1a198225d36033808223989e02c6c401059ef967 100644
+index 9f0141b6a6ad09a6e53f10d3e4b7928360867177..c376c56b2b053539cb20da6e885f2337ac31df41 100644
 --- a/dist/src/config/file-matcher.js
 +++ b/dist/src/config/file-matcher.js
 @@ -1,31 +1,29 @@
@@ -809,6 +829,7 @@ index 9f0141b6a6ad09a6e53f10d3e4b7928360867177..1a198225d36033808223989e02c6c401
      }
  }
  //# sourceMappingURL=file-matcher.js.map
+\ No newline at end of file
 diff --git a/dist/src/fs/file-system.d.ts b/dist/src/fs/file-system.d.ts
 index 89a242329105789a9ebb28f2e3e492a65eeb6648..64ec786ddc10a6556d74e17e31830f87f7bfb2ea 100644
 --- a/dist/src/fs/file-system.d.ts
@@ -855,9 +876,18 @@ index e0d0b18715b55299abea44bfef22201c4fd0082f..9ce3c71d291f49fc22bdebea810c69a7
  //# sourceMappingURL=mutant-test-planner.d.ts.map
 \ No newline at end of file
 diff --git a/dist/src/mutants/mutant-test-planner.js b/dist/src/mutants/mutant-test-planner.js
-index 04bcfffb655d1805c4c391ec9945a94a2a10d1ee..4dd3d818f1a8f5fa717238c39d065234673fcc52 100644
+index 04bcfffb655d1805c4c391ec9945a94a2a10d1ee..2716bb06a324002f7d98a050f9502913769c1717 100644
 --- a/dist/src/mutants/mutant-test-planner.js
 +++ b/dist/src/mutants/mutant-test-planner.js
+@@ -76,7 +76,7 @@ export class MutantTestPlanner {
+                     netTime,
+                     coveredBy,
+                     isStatic,
+-                    testFilter: coveredBy,
++                    testFilter: toTestIds(orderForBail(tests, mutant.fileName)),
+                 });
+             }
+             else if (this.options.ignoreStatic) {
 @@ -181,38 +181,42 @@ export class MutantTestPlanner {
              }
          }
@@ -931,8 +961,37 @@ index 04bcfffb655d1805c4c391ec9945a94a2a10d1ee..4dd3d818f1a8f5fa717238c39d065234
  }
  function calculateTotalTime(testResults) {
      let total = 0;
+@@ -221,6 +225,28 @@ function calculateTotalTime(testResults) {
+     }
+     return total;
+ }
++/**
++ * Orders tests per test file, so that a test runner that bails is likely to kill the mutant early.
++ * Test files that share the longest path with the mutated file go first, then the fastest test files.
++ */
++function orderForBail(tests, mutatedFileName) {
++    return [...Map.groupBy(tests, ({ fileName = '' }) => fileName)]
++        .map(([fileName, testsInFile]) => ({
++        testsInFile,
++        sharedPathLength: sharedPrefixLength(fileName, mutatedFileName),
++        timeSpentMs: calculateTotalTime(testsInFile),
++    }))
++        .sort((a, b) => b.sharedPathLength - a.sharedPathLength ||
++        a.timeSpentMs - b.timeSpentMs)
++        .flatMap(({ testsInFile }) => testsInFile);
++}
++function sharedPrefixLength(a, b) {
++    let length = 0;
++    while (length < a.length && a[length] === b[length]) {
++        length++;
++    }
++    return length;
++}
+ function toTestIds(testResults) {
+     const result = [];
+     for (const test of testResults) {
 diff --git a/dist/src/process/2-mutant-instrumenter-executor.d.ts b/dist/src/process/2-mutant-instrumenter-executor.d.ts
-index 3ac08e7fe9092b97c60542fab423f9984bfd7680..55038647edad65bbbb1a74d04541f1e3c7edf96d 100644
+index 3ac08e7fe9092b97c60542fab423f9984bfd7680..0c4199b404523855cc7a351062a25cf802dadbf2 100644
 --- a/dist/src/process/2-mutant-instrumenter-executor.d.ts
 +++ b/dist/src/process/2-mutant-instrumenter-executor.d.ts
 @@ -1,6 +1,7 @@
@@ -944,7 +1003,7 @@ index 3ac08e7fe9092b97c60542fab423f9984bfd7680..55038647edad65bbbb1a74d04541f1e3
  import { Reporter } from '@stryker-mutator/api/report';
  import { I } from '@stryker-mutator/util';
  import { coreTokens, PluginCreator } from '../di/index.js';
-@@ -30,9 +31,15 @@ export declare class MutantInstrumenterExecutor {
+@@ -30,9 +31,21 @@ export declare class MutantInstrumenterExecutor {
      private readonly project;
      private readonly options;
      private readonly pluginCreator;
@@ -960,14 +1019,21 @@ index 3ac08e7fe9092b97c60542fab423f9984bfd7680..55038647edad65bbbb1a74d04541f1e3
 +     */
 +    execute(): Promise<Injector<DryRunContext> | MutantResult[]>;
 +    private reportWithoutTesting;
++    /**
++     * Checkers read the project from disk during initialization, so the files they read should not change in the meantime.
++     * They do when mutating in place, and they might when the build command writes outside of the sandbox.
++     * The sandbox itself can be part of the project, because a tsconfig file only excludes directories that start with a dot by default.
++     */
++    private shouldInitializeCheckersFirst;
      private readFilesToMutate;
      private writeInstrumentedFiles;
  }
 diff --git a/dist/src/process/2-mutant-instrumenter-executor.js b/dist/src/process/2-mutant-instrumenter-executor.js
-index 5b24c5b76436fca2f315ca83446efa6ea7351b61..8e41fac3eac4815201abb8ece52c0dd2a9330d10 100644
+index 5b24c5b76436fca2f315ca83446efa6ea7351b61..402d6304a682580a0385e3d6d089ff99f0db6af2 100644
 --- a/dist/src/process/2-mutant-instrumenter-executor.js
 +++ b/dist/src/process/2-mutant-instrumenter-executor.js
-@@ -1,29 +1,56 @@
+@@ -1,34 +1,62 @@
++import path from 'path';
  import { tokens, commonTokens, PluginKind, } from '@stryker-mutator/api/plugin';
  import { createInstrumenter, } from '@stryker-mutator/instrumenter';
 +import { DryRunStatus, } from '@stryker-mutator/api/test-runner';
@@ -1026,7 +1092,24 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..8e41fac3eac4815201abb8ece52c0dd2
          // Preprocess the project
          const preprocess = this.injector.injectFunction(createPreprocessor);
          this.writeInstrumentedFiles(instrumentResult);
-@@ -46,6 +73,21 @@ export class MutantInstrumenterExecutor {
+         await preprocess.preprocess(this.project);
+-        // Initialize the checker pool
++        // Create the checker pool, the checkers initialize in the background
+         const concurrencyTokenProviderProvider = this.injector.provideClass(coreTokens.concurrencyTokenProvider, ConcurrencyTokenProvider);
+         const concurrencyTokenProvider = concurrencyTokenProviderProvider.resolve(coreTokens.concurrencyTokenProvider);
+         const checkerPoolProvider = concurrencyTokenProviderProvider
+@@ -37,7 +65,9 @@ export class MutantInstrumenterExecutor {
+             .provideFactory(coreTokens.checkerFactory, createCheckerFactory)
+             .provideFactory(coreTokens.checkerPool, createCheckerPool);
+         const checkerPool = checkerPoolProvider.resolve(coreTokens.checkerPool);
+-        await checkerPool.init();
++        if (this.shouldInitializeCheckersFirst()) {
++            await checkerPool.init();
++        }
+         // Feed the sandbox
+         const dryRunProvider = checkerPoolProvider
+             .provideClass(coreTokens.sandbox, Sandbox)
+@@ -46,6 +76,31 @@ export class MutantInstrumenterExecutor {
          await sandbox.init();
          return dryRunProvider;
      }
@@ -1045,10 +1128,20 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..8e41fac3eac4815201abb8ece52c0dd2
 +            .injectClass(NoMutantsToTestExecutor)
 +            .execute();
 +    }
++    /**
++     * Checkers read the project from disk during initialization, so the files they read should not change in the meantime.
++     * They do when mutating in place, and they might when the build command writes outside of the sandbox.
++     * The sandbox itself can be part of the project, because a tsconfig file only excludes directories that start with a dot by default.
++     */
++    shouldInitializeCheckersFirst() {
++        return (this.options.inPlace ||
++            Boolean(this.options.buildCommand) ||
++            !path.basename(path.resolve(this.options.tempDirName)).startsWith('.'));
++    }
      readFilesToMutate() {
          return Promise.all([...this.project.filesToMutate.values()].map((file) => file.toInstrumenterFile()));
      }
-@@ -55,4 +97,7 @@ export class MutantInstrumenterExecutor {
+@@ -55,4 +110,7 @@ export class MutantInstrumenterExecutor {
          }
      }
  }
@@ -1057,6 +1150,54 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..8e41fac3eac4815201abb8ece52c0dd2
 +}
  //# sourceMappingURL=2-mutant-instrumenter-executor.js.map
 \ No newline at end of file
+diff --git a/dist/src/process/3-dry-run-executor.d.ts b/dist/src/process/3-dry-run-executor.d.ts
+index bbeecbcebddcfa5702489bb813f39a403b6cb8a7..1a5e43ca189a4a3c395fb31c0135ad913ca51426 100644
+--- a/dist/src/process/3-dry-run-executor.d.ts
++++ b/dist/src/process/3-dry-run-executor.d.ts
+@@ -24,8 +24,9 @@ export declare class DryRunExecutor {
+     private readonly concurrencyTokenProvider;
+     private readonly sandbox;
+     private readonly reporter;
+-    static readonly inject: ["$injector", "logger", "options", "timer", "concurrencyTokenProvider", "sandbox", "reporter"];
+-    constructor(injector: Injector<DryRunContext>, log: Logger, options: StrykerOptions, timer: I<Timer>, concurrencyTokenProvider: I<ConcurrencyTokenProvider>, sandbox: I<Sandbox>, reporter: StrictReporter);
++    private readonly checkerPool;
++    static readonly inject: ["$injector", "logger", "options", "timer", "concurrencyTokenProvider", "sandbox", "reporter", "checkerPool"];
++    constructor(injector: Injector<DryRunContext>, log: Logger, options: StrykerOptions, timer: I<Timer>, concurrencyTokenProvider: I<ConcurrencyTokenProvider>, sandbox: I<Sandbox>, reporter: StrictReporter, checkerPool: I<Pool<I<CheckerFacade>>>);
+     execute(): Promise<Injector<MutationTestContext>>;
+     private validateResultCompleted;
+     private executeDryRun;
+diff --git a/dist/src/process/3-dry-run-executor.js b/dist/src/process/3-dry-run-executor.js
+index 06079c92940fb90f0a168d402992860dfa8e31cc..cde106d50aafa26c7fb2ecc303bc45e3b49f815f 100644
+--- a/dist/src/process/3-dry-run-executor.js
++++ b/dist/src/process/3-dry-run-executor.js
+@@ -24,8 +24,9 @@ export class DryRunExecutor {
+     concurrencyTokenProvider;
+     sandbox;
+     reporter;
+-    static inject = tokens(commonTokens.injector, commonTokens.logger, commonTokens.options, coreTokens.timer, coreTokens.concurrencyTokenProvider, coreTokens.sandbox, coreTokens.reporter);
+-    constructor(injector, log, options, timer, concurrencyTokenProvider, sandbox, reporter) {
++    checkerPool;
++    static inject = tokens(commonTokens.injector, commonTokens.logger, commonTokens.options, coreTokens.timer, coreTokens.concurrencyTokenProvider, coreTokens.sandbox, coreTokens.reporter, coreTokens.checkerPool);
++    constructor(injector, log, options, timer, concurrencyTokenProvider, sandbox, reporter, checkerPool) {
+         this.injector = injector;
+         this.log = log;
+         this.options = options;
+@@ -33,6 +34,7 @@ export class DryRunExecutor {
+         this.concurrencyTokenProvider = concurrencyTokenProvider;
+         this.sandbox = sandbox;
+         this.reporter = reporter;
++        this.checkerPool = checkerPool;
+     }
+     async execute() {
+         const testRunnerInjector = this.injector
+@@ -46,6 +48,7 @@ export class DryRunExecutor {
+         if (!result.tests.length && !this.options.allowEmpty) {
+             throw new ConfigError('No tests were executed. Stryker will exit prematurely. Please check your configuration.');
+         }
++        await this.checkerPool.init();
+         return testRunnerInjector
+             .provideValue(coreTokens.timeOverheadMS, timing.overhead)
+             .provideValue(coreTokens.dryRunResult, result)
 diff --git a/dist/src/process/index.d.ts b/dist/src/process/index.d.ts
 index d5050f2732ac66212a43e053d08bfbcb931c3fea..147b45eeb78938d327d9be8d6f4836f31f376aa6 100644
 --- a/dist/src/process/index.d.ts
@@ -1371,10 +1512,10 @@ index 810bdb1112ad22265b1b37fec5676a83f1d510f8..58d27f7986981234ae9b1701632767d9
  
      // Check if the checker returned all the mutants that was given
 diff --git a/src/concurrent/concurrency-token-provider.ts b/src/concurrent/concurrency-token-provider.ts
-index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062deda1b301d 100644
+index b37fdbcefbec347ccd625303061e8498d853b66c..847043929ab3b516015ce6fe6540cd00d12e3039 100644
 --- a/src/concurrent/concurrency-token-provider.ts
 +++ b/src/concurrent/concurrency-token-provider.ts
-@@ -1,20 +1,47 @@
+@@ -1,20 +1,48 @@
  import os from 'os';
 +import process from 'node:process';
  
@@ -1392,6 +1533,7 @@ index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062de
 +const SET_CAPACITY_MESSAGE = 'stryker-set-capacity';
 +const CAPACITY_APPLIED_MESSAGE = 'stryker-capacity-applied';
 +const PROTOCOL_VERSION = 1;
++const WORKERS_PER_CHECKER = 4;
 +const SAFE_CAPACITY = '2 <= number.integer <= 9007199254740991';
 +const adaptiveCapacityEnvironmentSchema = type({
 +  [`${ADAPTIVE_CAPACITY_ENV}?`]: type('string.numeric.parse').to(SAFE_CAPACITY),
@@ -1429,7 +1571,7 @@ index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062de
    public static readonly inject = tokens(
      commonTokens.options,
      commonTokens.logger,
-@@ -24,32 +51,170 @@ export class ConcurrencyTokenProvider implements Disposable {
+@@ -24,32 +52,172 @@ export class ConcurrencyTokenProvider implements Disposable {
      options: Pick<StrykerOptions, 'checkers' | 'concurrency'>,
      private readonly log: Logger,
    ) {
@@ -1503,6 +1645,7 @@ index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062de
 +  public freeCheckers(): void {
 +    if (this.hasCheckers && !this.checkersFreed) {
 +      this.checkersFreed = true;
++      this.checkerActual = 0;
 +      this.log.debug(
 +        'Checking done, assigning all %s workers to test runners',
 +        this.totalConcurrency,
@@ -1564,9 +1707,10 @@ index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062de
 +
 +  private splitCapacity(): { checkers: number; testRunners: number } {
 +    if (this.hasCheckers && !this.checkersFreed) {
++      const checkers = Math.ceil(this.totalConcurrency / WORKERS_PER_CHECKER);
 +      return {
-+        checkers: Math.max(Math.ceil(this.totalConcurrency / 2), 1),
-+        testRunners: Math.max(Math.floor(this.totalConcurrency / 2), 1),
++        checkers,
++        testRunners: Math.max(this.totalConcurrency - checkers, 1),
 +      };
 +    }
 +    return {
@@ -1618,7 +1762,7 @@ index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062de
    }
  
    private computeConcurrency(
-@@ -76,31 +241,8 @@ export class ConcurrencyTokenProvider implements Disposable {
+@@ -76,31 +244,8 @@ export class ConcurrencyTokenProvider implements Disposable {
      if (typeof concurrencyOption === 'number') {
        return concurrencyOption;
      }
@@ -1651,7 +1795,7 @@ index b37fdbcefbec347ccd625303061e8498d853b66c..5e7f32886a09ccfcf2fecdbf11c062de
 -  }
  }
 diff --git a/src/concurrent/pool.ts b/src/concurrent/pool.ts
-index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d638f25ba 100644
+index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..2b63ed81687262b7625644e3f00cae765e1634c7 100644
 --- a/src/concurrent/pool.ts
 +++ b/src/concurrent/pool.ts
 @@ -1,24 +1,24 @@
@@ -1716,7 +1860,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
    constructor(
      private readonly input: TIn,
      private readonly task: (
-@@ -100,113 +91,48 @@ class WorkItem<TResource extends Resource, TIn, TOut> {
+@@ -100,113 +91,50 @@ class WorkItem<TResource extends Resource, TIn, TOut> {
    }
  }
  
@@ -1762,6 +1906,8 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +  private desiredCapacity: number | undefined;
 +  private lastReportedCapacity: number | undefined;
 +  private pendingCreates = 0;
++  private createMs = 0;
++  private taskMs = 0;
 +  private disposed = false;
 +  private failed = false;
 +  private initialized = false;
@@ -1860,7 +2006,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
    public schedule<TIn, TOut>(
      input$: Observable<TIn>,
      task: (resource: TResource, input: TIn) => Promise<TOut> | TOut,
-@@ -214,25 +140,203 @@ export class Pool<TResource extends Resource> implements Disposable {
+@@ -214,25 +142,218 @@ export class Pool<TResource extends Resource> implements Disposable {
      return input$.pipe(
        mergeMap((input) => {
          const workItem = new WorkItem(input, task);
@@ -1870,6 +2016,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +        } else {
 +          this.todo.push(workItem);
 +          this.dispatch();
++          this.reconcile();
 +        }
          return workItem.result$;
        }),
@@ -1933,6 +2080,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +
 +    while (
 +      !this.failed &&
++      this.isGrowthWorthwhile() &&
 +      this.resources.length + this.pendingCreates < this.desiredCapacity &&
 +      this.pendingCreates <
 +        (this.options.warmUpSharedCachesWithFirstResource && !this.sharedCachesWarmed
@@ -1947,6 +2095,15 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +    this.reportAppliedCapacity();
 +  }
 +
++  private isGrowthWorthwhile(): boolean {
++    const waitingMs = this.todo.length * this.taskMs;
++    return (
++      !this.initialized ||
++      waitingMs >=
++        this.createMs * (this.resources.length + this.pendingCreates)
++    );
++  }
++
 +  private startCreate(): void {
 +    const task = this.createResource();
 +    this.createTasks.add(task);
@@ -1958,6 +2115,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +
 +  private async createResource(): Promise<void> {
 +    this.pendingCreates++;
++    const startedAt = performance.now();
 +    let resource: TResource | undefined;
 +    try {
 +      resource = this.factory();
@@ -1986,6 +2144,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +    };
 +    this.resources.push(state);
 +    this.sharedCachesWarmed = true;
++    this.createMs = performance.now() - startedAt;
 +    this.pendingCreates--;
 +    if (this.disposed) {
 +      await this.disposeState(state);
@@ -1999,14 +2158,16 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +      const state = this.resources.find(
 +        (candidate) =>
 +          !candidate.busy && !candidate.disposing && !candidate.retiring,
-+      );
+       );
 +      if (!state) {
 +        return;
 +      }
 +      const workItem = this.todo.shift()!;
 +      state.busy = true;
++      const startedAt = performance.now();
 +      void workItem.execute(state.resource).then(() => {
 +        state.busy = false;
++        this.taskMs = (this.taskMs + performance.now() - startedAt) / 2;
 +        this.reconcile();
 +      });
 +    }
@@ -2031,7 +2192,7 @@ index b565d0b1b7ec5cba6cc6522a6d47d715fcac5998..3d90c0bcf3ff039822b92f5d1a5d9f7d
 +          this.fail(error);
 +          throw error;
 +        },
-       );
++      );
 +    return state.disposePromise;
 +  }
 +
@@ -2145,9 +2306,18 @@ index 631045ce17d68c51038642d77a4de97d19dd8b8c..17fde0020bca5af6f6b4daf5b8bb2e62
    public readonly readdir = this.forward('readdir');
  
 diff --git a/src/mutants/mutant-test-planner.ts b/src/mutants/mutant-test-planner.ts
-index 8ea60bc47f4966e17fc3f07c542345494525bc92..c367774627e90f34543d0790884e8ebc38f10e9e 100644
+index 8ea60bc47f4966e17fc3f07c542345494525bc92..badb6fdbc0ed18d8600352760918d94f8bed2d0a 100644
 --- a/src/mutants/mutant-test-planner.ts
 +++ b/src/mutants/mutant-test-planner.ts
+@@ -109,7 +109,7 @@ export class MutantTestPlanner {
+           netTime,
+           coveredBy,
+           isStatic,
+-          testFilter: coveredBy,
++          testFilter: toTestIds(orderForBail(tests, mutant.fileName)),
+         });
+       } else if (this.options.ignoreStatic) {
+         // Static (w/o perTest coverage) and ignoreStatic is on -> Ignore.
 @@ -268,65 +268,81 @@ export class MutantTestPlanner {
      }
    }
@@ -2282,11 +2452,54 @@ index 8ea60bc47f4966e17fc3f07c542345494525bc92..c367774627e90f34543d0790884e8ebc
  }
  
  function calculateTotalTime(testResults: Iterable<TestResult>): number {
+@@ -337,6 +353,36 @@ function calculateTotalTime(testResults: Iterable<TestResult>): number {
+   return total;
+ }
+ 
++/**
++ * Orders tests per test file, so that a test runner that bails is likely to kill the mutant early.
++ * Test files that share the longest path with the mutated file go first, then the fastest test files.
++ */
++function orderForBail(
++  tests: Iterable<TestResult>,
++  mutatedFileName: string,
++): TestResult[] {
++  return [...Map.groupBy(tests, ({ fileName = '' }) => fileName)]
++    .map(([fileName, testsInFile]) => ({
++      testsInFile,
++      sharedPathLength: sharedPrefixLength(fileName, mutatedFileName),
++      timeSpentMs: calculateTotalTime(testsInFile),
++    }))
++    .sort(
++      (a, b) =>
++        b.sharedPathLength - a.sharedPathLength ||
++        a.timeSpentMs - b.timeSpentMs,
++    )
++    .flatMap(({ testsInFile }) => testsInFile);
++}
++
++function sharedPrefixLength(a: string, b: string): number {
++  let length = 0;
++  while (length < a.length && a[length] === b[length]) {
++    length++;
++  }
++  return length;
++}
++
+ function toTestIds(testResults: Iterable<TestResult>): string[] {
+   const result = [];
+   for (const test of testResults) {
 diff --git a/src/process/2-mutant-instrumenter-executor.ts b/src/process/2-mutant-instrumenter-executor.ts
-index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66bdaf0311 100644
+index 9cab4f72631fdb1393079214f45cef00cca05235..0a8e123761b3122d95be778d436388f474ee2488 100644
 --- a/src/process/2-mutant-instrumenter-executor.ts
 +++ b/src/process/2-mutant-instrumenter-executor.ts
-@@ -10,9 +10,18 @@ import {
+@@ -1,3 +1,5 @@
++import path from 'path';
++
+ import type { execaCommand } from 'execa';
+ import {
+   Injector,
+@@ -10,9 +12,18 @@ import {
    createInstrumenter,
    InstrumentResult,
  } from '@stryker-mutator/instrumenter';
@@ -2307,7 +2520,7 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66
  
  import { coreTokens, PluginCreator } from '../di/index.js';
  import { Sandbox } from '../sandbox/sandbox.js';
-@@ -27,8 +36,11 @@ import { TemporaryDirectory } from '../utils/temporary-directory.js';
+@@ -27,8 +38,11 @@ import { TemporaryDirectory } from '../utils/temporary-directory.js';
  import { UnexpectedExitHandler } from '../unexpected-exit-handler.js';
  import { FileSystem, Project } from '../fs/index.js';
  import { IdGenerator } from '../child-proxy/id-generator.js';
@@ -2319,7 +2532,7 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66
  
  export interface MutantInstrumenterContext extends PluginContext {
    [commonTokens.options]: StrykerOptions;
-@@ -51,15 +63,21 @@ export class MutantInstrumenterExecutor {
+@@ -51,15 +65,21 @@ export class MutantInstrumenterExecutor {
      coreTokens.project,
      commonTokens.options,
      coreTokens.pluginCreator,
@@ -2342,7 +2555,7 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66
      // Create the checker and instrumenter
      const instrumenter = this.injector.injectFunction(createInstrumenter);
  
-@@ -72,6 +90,27 @@ export class MutantInstrumenterExecutor {
+@@ -72,12 +92,33 @@ export class MutantInstrumenterExecutor {
        { ignorers, ...this.options.mutator },
      );
  
@@ -2370,7 +2583,25 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66
      // Preprocess the project
      const preprocess = this.injector.injectFunction(createPreprocessor);
      this.writeInstrumentedFiles(instrumentResult);
-@@ -106,6 +145,27 @@ export class MutantInstrumenterExecutor {
+     await preprocess.preprocess(this.project);
+ 
+-    // Initialize the checker pool
++    // Create the checker pool, the checkers initialize in the background
+     const concurrencyTokenProviderProvider = this.injector.provideClass(
+       coreTokens.concurrencyTokenProvider,
+       ConcurrencyTokenProvider,
+@@ -95,7 +136,9 @@ export class MutantInstrumenterExecutor {
+       .provideFactory(coreTokens.checkerFactory, createCheckerFactory)
+       .provideFactory(coreTokens.checkerPool, createCheckerPool);
+     const checkerPool = checkerPoolProvider.resolve(coreTokens.checkerPool);
+-    await checkerPool.init();
++    if (this.shouldInitializeCheckersFirst()) {
++      await checkerPool.init();
++    }
+ 
+     // Feed the sandbox
+     const dryRunProvider = checkerPoolProvider
+@@ -106,6 +149,40 @@ export class MutantInstrumenterExecutor {
      return dryRunProvider;
    }
  
@@ -2395,10 +2626,23 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66
 +      .execute();
 +  }
 +
++  /**
++   * Checkers read the project from disk during initialization, so the files they read should not change in the meantime.
++   * They do when mutating in place, and they might when the build command writes outside of the sandbox.
++   * The sandbox itself can be part of the project, because a tsconfig file only excludes directories that start with a dot by default.
++   */
++  private shouldInitializeCheckersFirst(): boolean {
++    return (
++      this.options.inPlace ||
++      Boolean(this.options.buildCommand) ||
++      !path.basename(path.resolve(this.options.tempDirName)).startsWith('.')
++    );
++  }
++
    private readFilesToMutate() {
      return Promise.all(
        [...this.project.filesToMutate.values()].map((file) =>
-@@ -120,3 +180,7 @@ export class MutantInstrumenterExecutor {
+@@ -120,3 +197,7 @@ export class MutantInstrumenterExecutor {
      }
    }
  }
@@ -2406,6 +2650,34 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..7b27cd724ec568d93ff09e8ff594da66
 +function hasMutantsToTest(mutants: readonly Mutant[]): boolean {
 +  return mutants.some(({ status }) => status !== 'Ignored');
 +}
+diff --git a/src/process/3-dry-run-executor.ts b/src/process/3-dry-run-executor.ts
+index 565a9bddbab519ac85fbaf54cc6234c192b59f67..358cea8492f39dc4a179793a10259752f7890528 100644
+--- a/src/process/3-dry-run-executor.ts
++++ b/src/process/3-dry-run-executor.ts
+@@ -65,6 +65,7 @@ export class DryRunExecutor {
+     coreTokens.concurrencyTokenProvider,
+     coreTokens.sandbox,
+     coreTokens.reporter,
++    coreTokens.checkerPool,
+   );
+ 
+   constructor(
+@@ -75,6 +76,7 @@ export class DryRunExecutor {
+     private readonly concurrencyTokenProvider: I<ConcurrencyTokenProvider>,
+     private readonly sandbox: I<Sandbox>,
+     private readonly reporter: StrictReporter,
++    private readonly checkerPool: I<Pool<I<CheckerFacade>>>,
+   ) {}
+ 
+   public async execute(): Promise<Injector<MutationTestContext>> {
+@@ -101,6 +103,7 @@ export class DryRunExecutor {
+         'No tests were executed. Stryker will exit prematurely. Please check your configuration.',
+       );
+     }
++    await this.checkerPool.init();
+ 
+     return testRunnerInjector
+       .provideValue(coreTokens.timeOverheadMS, timing.overhead)
 diff --git a/src/process/index.ts b/src/process/index.ts
 index d0911d31ddcf321b6d9c39ec4d63ff647d7fe741..09fc81a24715eca4b6582cc9ccf5bed393204195 100644
 --- a/src/process/index.ts
