@@ -1029,7 +1029,7 @@ index 3ac08e7fe9092b97c60542fab423f9984bfd7680..0c4199b404523855cc7a351062a25cf8
      private writeInstrumentedFiles;
  }
 diff --git a/dist/src/process/2-mutant-instrumenter-executor.js b/dist/src/process/2-mutant-instrumenter-executor.js
-index 5b24c5b76436fca2f315ca83446efa6ea7351b61..402d6304a682580a0385e3d6d089ff99f0db6af2 100644
+index df5e5b63774017674aff93f56ced0b70172d7638..2fbdce9f121e9f730a285d6e8aeac6652eceb4bf 100644
 --- a/dist/src/process/2-mutant-instrumenter-executor.js
 +++ b/dist/src/process/2-mutant-instrumenter-executor.js
 @@ -1,34 +1,62 @@
@@ -1139,9 +1139,9 @@ index 5b24c5b76436fca2f315ca83446efa6ea7351b61..402d6304a682580a0385e3d6d089ff99
 +            !path.basename(path.resolve(this.options.tempDirName)).startsWith('.'));
 +    }
      readFilesToMutate() {
-         return Promise.all([...this.project.filesToMutate.values()].map((file) => file.toInstrumenterFile()));
-     }
-@@ -55,4 +110,7 @@ export class MutantInstrumenterExecutor {
+         return Promise.all(this.project.filesToMutate
+             .values()
+@@ -57,4 +112,7 @@ export class MutantInstrumenterExecutor {
          }
      }
  }
@@ -1337,7 +1337,7 @@ index a076dfc6f6e4a8c8bff56a0363c0fc0f60d13b59..ac8edc145b25887eb41e7c2cd17e5b4a
      private mutationTestReport;
      private toFileResults;
 diff --git a/dist/src/reporters/mutation-test-report-helper.js b/dist/src/reporters/mutation-test-report-helper.js
-index a192b93286cd9f6ad9ac3e93505ec3546a2f6c0c..7bf26eea5b29098b0ad1e46423994cb5388f5368 100644
+index e611c11d20acab5f244ca29f87817de48e550e7b..c23b7ab2c21d26de80ac86cc1a20303fa3265e82 100644
 --- a/dist/src/reporters/mutation-test-report-helper.js
 +++ b/dist/src/reporters/mutation-test-report-helper.js
 @@ -7,6 +7,9 @@ import { CheckStatus, } from '@stryker-mutator/api/check';
@@ -2490,7 +2490,7 @@ index 8ea60bc47f4966e17fc3f07c542345494525bc92..badb6fdbc0ed18d8600352760918d94f
    const result = [];
    for (const test of testResults) {
 diff --git a/src/process/2-mutant-instrumenter-executor.ts b/src/process/2-mutant-instrumenter-executor.ts
-index 9cab4f72631fdb1393079214f45cef00cca05235..0a8e123761b3122d95be778d436388f474ee2488 100644
+index f3b78a295ea3ad2e18abdcc5430332331e9a09e2..2147af92fcc6bff525d7a00f47e504df4d8109c0 100644
 --- a/src/process/2-mutant-instrumenter-executor.ts
 +++ b/src/process/2-mutant-instrumenter-executor.ts
 @@ -1,3 +1,5 @@
@@ -2641,7 +2641,7 @@ index 9cab4f72631fdb1393079214f45cef00cca05235..0a8e123761b3122d95be778d436388f4
 +
    private readFilesToMutate() {
      return Promise.all(
-       [...this.project.filesToMutate.values()].map((file) =>
+       this.project.filesToMutate
 @@ -120,3 +197,7 @@ export class MutantInstrumenterExecutor {
      }
    }
@@ -2773,7 +2773,7 @@ index 0000000000000000000000000000000000000000..e04a45135a950dfe5e1d2190051ee7ab
 +  };
 +}
 diff --git a/src/reporters/mutation-test-report-helper.ts b/src/reporters/mutation-test-report-helper.ts
-index c26eda95a9af2330656a82e5954dfd6557be0179..03cd32458c1dd4f9b4b25bb88a53aa6f8b129c85 100644
+index d17db3b06f54b3e3dc05a81a097be42866826e30..fa59e7cd7d93d22b204700971369e1004805421a 100644
 --- a/src/reporters/mutation-test-report-helper.ts
 +++ b/src/reporters/mutation-test-report-helper.ts
 @@ -38,6 +38,10 @@ import { Project, FileSystem } from '../fs/index.js';
