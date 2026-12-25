@@ -492,7 +492,7 @@ export function createConfig({
 		],
 		options: {
 			combinedDependencies: false,
-			doNotFollow: "node_modules",
+			doNotFollow: ["node_modules", `^(?!${pathPrefix(projectRoot)})`],
 			enhancedResolveOptions: {
 				conditionNames: ["source", "types", "import", "node", "default"],
 				exportsFields: ["exports"],
