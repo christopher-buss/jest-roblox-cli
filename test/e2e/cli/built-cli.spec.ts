@@ -10,14 +10,14 @@ const RBXTS_FIXTURE = path.resolve(import.meta.dirname, "../fixtures/rbxts-proje
 
 const REPORT_MODULES = `
 	import { registerHooks } from "node:module";
-	const root = ${JSON.stringify(pathToFileURL(PACKAGE_ROOT).href)};
+	const root = ${JSON.stringify(`${pathToFileURL(PACKAGE_ROOT).href}/`)};
 	const entries = [];
 	let typescript = 0;
 	registerHooks({
 		load(url, context, nextLoad) {
 			typescript += /[.]ts(?:[?]|$)/.test(url) ? 1 : 0;
-			const entry = /(?:dist|src)[/](?:cli|index)[.]m?[jt]s$/.exec(url)?.[0];
-			if (url.startsWith(root) && entry !== undefined) entries.push(entry);
+			const file = url.replace(root, "");
+			if (/^(?:dist|src)[/](?:cli|index)[.]m?[jt]s$/.test(file)) entries.push(file);
 			return nextLoad(url, context);
 		},
 	});
