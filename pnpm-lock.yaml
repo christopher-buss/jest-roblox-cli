@@ -207,8 +207,8 @@ importers:
         specifier: 3.0.11
         version: 3.0.11
       c12:
-        specifier: 4.0.0-rc.4
-        version: 4.0.0-rc.4(jiti@2.7.0)(magicast@0.5.5)
+        specifier: 4.0.0-rc.5
+        version: 4.0.0-rc.5(jiti@2.7.0)(magicast@0.5.5)
       confbox:
         specifier: 0.2.4
         version: 0.2.4
@@ -412,8 +412,8 @@ importers:
         specifier: 3.0.11
         version: 3.0.11
       c12:
-        specifier: 4.0.0-rc.4
-        version: 4.0.0-rc.4(jiti@2.7.0)(magicast@0.5.5)
+        specifier: 4.0.0-rc.5
+        version: 4.0.0-rc.5(jiti@2.7.0)(magicast@0.5.5)
     devDependencies:
       '@interfere/landmines':
         specifier: 0.4.0
@@ -3970,8 +3970,8 @@ packages:
       magicast:
         optional: true
 
-  c12@4.0.0-rc.4:
-    resolution: {integrity: sha512-SdcZfDXUc7ownRiqbEf5yjaVlbWN9GuWS6SSPlKJ1cFOQYMrb1ouU8YWxZoPfXZbF/tw+f4HjjJS0tlXQJfkEg==}
+  c12@4.0.0-rc.5:
+    resolution: {integrity: sha512-1xvQrJD/gzpThDOWpZGXP1yw+eevOQ52o6g/Owi1/VICF44yZMj5/hN9lPrU7z0ucjTzYGpnpD+gGBJIwkf4Tg==}
     peerDependencies:
       dotenv: '*'
       giget: '>=3.3.1'
@@ -9196,7 +9196,7 @@ snapshots:
       jiti: 2.7.0
       magicast: 0.5.5
 
-  c12@4.0.0-rc.4(jiti@2.7.0)(magicast@0.5.5):
+  c12@4.0.0-rc.5(jiti@2.7.0)(magicast@0.5.5):
     dependencies:
       confbox: 0.3.2
       defu: 6.1.7
