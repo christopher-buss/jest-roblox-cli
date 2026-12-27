@@ -9,7 +9,8 @@
 	],
 	"ignoreIssues": {
 		"*.shared.ts": ["exports", "types", "files"],
-		"*.shared.config.ts": ["exports"]
+		"*.shared.config.ts": ["exports", "types"],
+		"types/*.d.ts": ["exports"]
 	},
 	"workspaces": {
 		".": {
@@ -17,6 +18,8 @@
 				"eslint-plugin-pnpm",
 				"oxlint-plugin-oxlint-comments",
 				"@rbxts/types",
+				"@cspell/parser-typescript",
+				"undici-types",
 				"better-typescript-lib",
 				"@isentinel/dict-rbxts",
 				"@isentinel/dict-roblox",
@@ -56,7 +59,7 @@
 			"vitest": {
 				"config": ["vitest{,.stryker}.config.ts"]
 			},
-			"ignoreBinaries": ["lute", "nr", "rojo", "strip"]
+			"ignoreBinaries": ["lute", "mise", "nr", "pwsh", "rojo", "strip"]
 		}
 	}
 }

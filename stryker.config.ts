@@ -19,7 +19,6 @@ const config: PartialStrykerOptions = {
 	disableTypeChecks: false,
 	ignorePatterns: [
 		...(sharedConfig.ignorePatterns ?? []),
-		".standalone",
 		"test/e2e/cli/.tmp/**",
 		"test/e2e/fixtures/live-place/node_modules/**",
 	],

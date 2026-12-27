@@ -13,6 +13,7 @@ import {
 	liveQuotaLockout,
 	skipUnlessLive,
 } from "#test/helpers/e2e/live-gate.ts";
+import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
 import { quotaUnlockTime } from "#test/setup/quota-skip.ts";
 
 const LIVE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/live-place");
@@ -73,6 +74,7 @@ describe("live pipeline", () => {
 			});
 
 			const sandbox = createFixtureSandbox(LIVE_FIXTURE_PATH);
+			writeRbxtsJsProject(sandbox);
 			const gameOutputPath = path.join(sandbox, "game-output.json");
 			const result = await runCliAsync(
 				[

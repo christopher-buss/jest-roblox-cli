@@ -18,7 +18,7 @@
 					},
 					"@rbxts-js": {
 						"$className": "Folder",
-						"$path": "../../../../../../node_modules/@rbxts-js.project.json"
+						"$path": "node_modules/@rbxts-js.project.json"
 					}
 				}
 			}

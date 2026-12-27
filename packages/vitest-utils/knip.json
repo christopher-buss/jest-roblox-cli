@@ -1,4 +1,5 @@
 {
+	"ignore": ["packages/vitest-utils/test/fixtures/**"],
 	"workspaces": {
 		"packages/vitest-utils": {
 			"ignoreDependencies": ["eslint-plugin-pnpm", "oxlint-plugin-oxlint-comments"],

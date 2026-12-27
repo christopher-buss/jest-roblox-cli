@@ -51,14 +51,14 @@ describe("workspace --parallel work-stealing", () => {
 			const server = await startFakeOpenCloudServerAsync([
 				{
 					jestOutput: buildPassingJestOutput({
-						"ReplicatedStorage/Foo/__snapshots__/hal-165.spec.snap.luau": fooSnapshot,
+						"ReplicatedStorage/Foo/__snapshots__/counter.spec.snap.luau": fooSnapshot,
 					}),
 					pkg: "@e2e/foo",
 					project: "foo",
 				},
 				{
 					jestOutput: buildPassingJestOutput({
-						"ReplicatedStorage/Bar/__snapshots__/hal-165.spec.snap.luau": barSnapshot,
+						"ReplicatedStorage/Bar/__snapshots__/counter.spec.snap.luau": barSnapshot,
 					}),
 					pkg: "@e2e/bar",
 					project: "bar",
@@ -100,11 +100,11 @@ describe("workspace --parallel work-stealing", () => {
 
 			expect({
 				bar: fs.readFileSync(
-					path.join(sandbox, "packages/bar/src/__snapshots__/hal-165.spec.snap.luau"),
+					path.join(sandbox, "packages/bar/src/__snapshots__/counter.spec.snap.luau"),
 					"utf-8",
 				),
 				foo: fs.readFileSync(
-					path.join(sandbox, "packages/foo/src/__snapshots__/hal-165.spec.snap.luau"),
+					path.join(sandbox, "packages/foo/src/__snapshots__/counter.spec.snap.luau"),
 					"utf-8",
 				),
 			}).toStrictEqual({ bar: barSnapshot, foo: fooSnapshot });

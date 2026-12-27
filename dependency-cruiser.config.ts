@@ -249,10 +249,7 @@ export default createConfig({
 		"virtual:jest-patches",
 		"virtual:runner-plugin-sources",
 	],
-	exclude: [
-		`^${RegExp.escape(E2E_ROOT)}/fixtures/`,
-		`^${RegExp.escape(PROJECT_ROOT)}/[.]standalone/`,
-	],
+	exclude: [`^${RegExp.escape(E2E_ROOT)}/fixtures/`],
 	fileSystemSeam: [
 		"src/utils/file-system.ts",
 		"bin/jest-roblox.js",

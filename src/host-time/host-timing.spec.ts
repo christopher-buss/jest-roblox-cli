@@ -6,7 +6,7 @@ import { describe, it, vi } from "vitest";
 
 import type { GapRecord } from "../gaps/gaps.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import { rankFiles, rankProjects, readHostTimings, recordHostTimings } from "./host-timing.ts";
+import { readHostTimings, recordHostTimings } from "./host-timing.ts";
 
 const ROOT = path.resolve("/repo");
 const CACHE_DIRECTORY = path.join(ROOT, ".jest-roblox");
@@ -311,106 +311,5 @@ describe(recordHostTimings, () => {
 		record(fileSystem, { client: { "a.spec": { hostMs: 10 } } });
 
 		expect(volume.readFileSync(CACHE_DIRECTORY, "utf8")).toBe("a file where the folder goes");
-	});
-});
-
-describe(rankProjects, () => {
-	it("should move a timed project ahead of a project with no timing in either input order", ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const timed = { displayName: "timed" };
-		const pendingProject = { displayName: "pending" };
-		const timings = { timed: { "file.spec": { durationMs: 5, failed: false } } };
-
-		expect(rankProjects([pendingProject, timed], timings).map(({ job }) => job)).toStrictEqual([
-			timed,
-			pendingProject,
-		]);
-		expect(rankProjects([timed, pendingProject], timings).map(({ job }) => job)).toStrictEqual([
-			timed,
-			pendingProject,
-		]);
-	});
-
-	it("should order each project's files failed first, then the longest", ({ expect }) => {
-		expect.assertions(1);
-
-		const ranked = rankProjects([{ displayName: "client" }], {
-			client: {
-				"failed-fast.spec": { durationMs: 1, failed: true },
-				"failed-slow.spec": { durationMs: 90, failed: true },
-				"fast.spec": { durationMs: 5, failed: false },
-				"slow.spec": { durationMs: 400, failed: false },
-			},
-		});
-
-		expect(ranked.map(({ fileOrder }) => fileOrder)).toStrictEqual([
-			["failed-slow.spec", "failed-fast.spec", "slow.spec", "fast.spec"],
-		]);
-	});
-
-	it("should start the project whose first file comes first, then those with no entry", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const jobs = ["new-a", "fast", "slow", "new-b", "failed"].map((displayName) => {
-			return { displayName };
-		});
-		const ranked = rankProjects(jobs, {
-			failed: { "f.spec": { durationMs: 1, failed: true } },
-			fast: { "f.spec": { durationMs: 5, failed: false } },
-			slow: {
-				"f.spec": { durationMs: 1, failed: false },
-				"s.spec": { durationMs: 400, failed: false },
-			},
-		});
-
-		expect(
-			ranked.map(({ index, job }) => `${index.toString()} ${job.displayName}`),
-		).toStrictEqual(["4 failed", "2 slow", "1 fast", "0 new-a", "3 new-b"]);
-	});
-
-	it("should keep selection order and send no file order when no file has an entry", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		expect(rankProjects([{ displayName: "b" }, { displayName: "a" }], {})).toStrictEqual([
-			{ fileOrder: [], index: 0, job: { displayName: "b" } },
-			{ fileOrder: [], index: 1, job: { displayName: "a" } },
-		]);
-	});
-});
-
-describe(rankFiles, () => {
-	it("should send failed files first, then the longest, then files with no time, across projects", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const ranked = rankFiles(
-			[
-				{ displayName: "a", files: ["a/new", "a/slow", "a/fast"], index: 0 },
-				{ displayName: "b", files: ["b/failed", "b/new"], index: 1 },
-			],
-			{
-				a: {
-					"a/fast": { durationMs: 1, failed: false },
-					"a/slow": { durationMs: 9, failed: false },
-				},
-				b: { "b/failed": { durationMs: 2, failed: true } },
-			},
-		);
-
-		expect(ranked).toStrictEqual([
-			{ durationMs: 2, file: "b/failed", index: 1 },
-			{ durationMs: 9, file: "a/slow", index: 0 },
-			{ durationMs: 1, file: "a/fast", index: 0 },
-			{ durationMs: undefined, file: "a/new", index: 0 },
-			{ durationMs: undefined, file: "b/new", index: 1 },
-		]);
 	});
 });

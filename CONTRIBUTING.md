@@ -2,7 +2,11 @@
 
 ## Setup
 
+Install [mise](https://mise.jdx.dev), then install the tools and dependencies.
+The tools include `lute` and `rojo`, which the build and the tests run.
+
 ```bash
+mise install
 pnpm install
 ```
 

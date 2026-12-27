@@ -13,18 +13,6 @@ export type HostTimings = Record<string, ProjectTimings>;
 /** File and test measurements taken on a backend's host clock. */
 export type HostTimeRecord = Pick<GapRecord, "attributed">;
 
-export interface RankedProject<Job> {
-	fileOrder: Array<string>;
-	index: number;
-	job: Job;
-}
-
-export interface RankedFile {
-	durationMs: number | undefined;
-	file: string;
-	index: number;
-}
-
 interface FileTiming {
 	durationMs: number;
 	failed: boolean;
@@ -83,10 +71,6 @@ export function readHostTimings(cache: HostTimingCache): HostTimings {
 	return timings;
 }
 
-export function isFailedFile(file: TestFileResult): boolean {
-	return file.numFailingTests > 0 || (file.failureMessage ?? "") !== "";
-}
-
 export function recordHostTimings({
 	includeMissingSamples,
 	jobs,
@@ -121,37 +105,12 @@ export function recordHostTimings({
 	}
 }
 
-export function rankProjects<Job extends { displayName: string }>(
-	jobs: ReadonlyArray<Job>,
-	timings: HostTimings,
-): Array<RankedProject<Job>> {
-	const ranked = jobs.map((job, index) => {
-		const files = timings[job.displayName] ?? {};
-		const fileOrder = orderByHostTime(Object.keys(files), (file) => files[file]);
-		const [lead] = fileOrder;
-		return { fileOrder, index, job, lead: lead === undefined ? undefined : files[lead] };
-	});
-	return orderByHostTime(ranked, ({ lead }) => lead).map(({ fileOrder, index, job }) => {
-		return { fileOrder, index, job };
-	});
-}
-
-export function rankFiles(
-	projects: ReadonlyArray<{ displayName: string; files: ReadonlyArray<string>; index: number }>,
-	timings: HostTimings,
-): Array<RankedFile> {
-	const files = projects.flatMap(({ displayName, files: names, index }) => {
-		return names.map((file) => {
-			return { file, index, timing: timings[displayName]?.[file] };
-		});
-	});
-	return orderByHostTime(files, ({ timing }) => timing).map(({ file, index, timing }) => {
-		return { durationMs: timing?.durationMs, file, index };
-	});
-}
-
 function cachePath({ cacheKey, rootDirectory }: HostTimingCache): string {
 	return path.join(rootDirectory, WORK_DIRECTORY, `${cacheKey}-host-timings.json`);
+}
+
+function isFailedFile(file: TestFileResult): boolean {
+	return file.numFailingTests > 0 || (file.failureMessage ?? "") !== "";
 }
 
 function fileTimingsOf(
@@ -208,27 +167,4 @@ function timingsOfRun({
 	}
 
 	return Object.fromEntries(ran);
-}
-
-function missingRank(timing: FileTiming | undefined): number {
-	return Number(timing === undefined);
-}
-
-function compareTimings(left: FileTiming | undefined, right: FileTiming | undefined): number {
-	if (left === undefined || right === undefined) {
-		return missingRank(left) - missingRank(right);
-	}
-
-	if (left.failed !== right.failed) {
-		return Number(right.failed) - Number(left.failed);
-	}
-
-	return right.durationMs - left.durationMs;
-}
-
-function orderByHostTime<T>(
-	items: ReadonlyArray<T>,
-	timingOf: (item: T) => FileTiming | undefined,
-): Array<T> {
-	return items.toSorted((left, right) => compareTimings(timingOf(left), timingOf(right)));
 }

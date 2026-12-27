@@ -81,14 +81,6 @@ export function runCli(args: Array<string>, cwdOrOptions?: RunCliOptions | strin
 	}
 }
 
-export function startCli(args: Array<string>, cwdOrOptions?: RunCliOptions | string): RunningCli {
-	return startExec({
-		args: [...cliLauncher(), ...withIsolatedBackend(args)],
-		command: nodeProcess.execPath,
-		cwdOrOptions,
-	});
-}
-
 export async function runCliAsync(
 	args: Array<string>,
 	cwdOrOptions?: RunCliOptions | string,
@@ -180,6 +172,14 @@ function startExec({
 		},
 	);
 	return { child, result };
+}
+
+function startCli(args: Array<string>, cwdOrOptions?: RunCliOptions | string): RunningCli {
+	return startExec({
+		args: [...cliLauncher(), ...withIsolatedBackend(args)],
+		command: nodeProcess.execPath,
+		cwdOrOptions,
+	});
 }
 
 const FIXTURE_RUN_ARTIFACTS = new Set([".jest-roblox", "coverage"]);

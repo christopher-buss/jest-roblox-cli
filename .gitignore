@@ -25,7 +25,6 @@ src/run-once.bundled.luau
 src/run-once.bundled.luau.map
 plugin/src/version.luau
 plugin/out/
-.standalone/.preview
 dist/
 plugin/JestRobloxRunner.rbxm
 

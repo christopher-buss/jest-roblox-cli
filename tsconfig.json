@@ -24,7 +24,6 @@
 		"*.config.ts",
 		"vitest.shared.ts",
 		"dependency-cruiser.shared.ts",
-		"oxlint.mirror.ts",
 		"oxlint.shared.ts"
 	]
 }

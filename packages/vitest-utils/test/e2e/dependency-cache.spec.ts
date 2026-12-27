@@ -36,8 +36,9 @@ const FILES = {
 
 function linkModules(root: string): void {
 	const modules = path.join(root, "node_modules");
-	fs.mkdirSync(path.join(modules, "@halcyon"), { recursive: true });
-	fs.symlinkSync(PACKAGE_ROOT, path.join(modules, "@isentinel/dev-vitest-utils"), "junction");
+	const link = path.join(modules, "@isentinel/dev-vitest-utils");
+	fs.mkdirSync(path.dirname(link), { recursive: true });
+	fs.symlinkSync(PACKAGE_ROOT, link, "junction");
 	fs.symlinkSync(fs.realpathSync(VITEST_ROOT), path.join(modules, "vitest"), "junction");
 }
 

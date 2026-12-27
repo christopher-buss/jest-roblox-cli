@@ -33,12 +33,10 @@ import {
 	type TypecheckPass,
 } from "./pipeline.ts";
 import { buildProjectRunPolicy } from "./project-run-policy.ts";
-import type { RunDiscovery, TestPlan } from "./run-plan.ts";
-import { buildTestPlan } from "./run-plan.ts";
+import { buildTestPlan, type RunDiscovery, type TestPlan } from "./run-plan.ts";
 import type { RunSeams } from "./seams.ts";
 import { readRunRojoTree, resolveRunProjectsAsync } from "./single-projects.ts";
-import type { StagedRun } from "./staging.ts";
-import { stageRunAsync } from "./staging.ts";
+import { type StagedRun, stageRunAsync } from "./staging.ts";
 
 export interface ProjectLayoutInput {
 	cli: CliOptions;
@@ -91,38 +89,6 @@ interface SelectProjectsOptions {
 	fileBase: string;
 	projectNames: Array<string> | undefined;
 	rootDirectory: string;
-}
-
-export function createProjectLayout(input: ProjectLayoutInput): RunLayout<ProjectLayoutTypes> {
-	const { cli, fileSystem, rootConfig: config, seams } = input;
-	const context = {
-		...input,
-		cliTypecheck: toTypecheckCliOptions(cli),
-		rootConfig: withRojoProject(config, fileSystem),
-	} satisfies ProjectLayoutContext;
-
-	return {
-		buildResult: (run) => buildProjectResult(context, run),
-		dispatchAsync: async ({ backend, selection, staged }) => {
-			return dispatchProjectJobsAsync(context, {
-				backend,
-				plan: selection.plan,
-				staged,
-			});
-		},
-		noRuntime: () => noProjectRuntime(input.rootConfig),
-		openBackend: () => {
-			const { childProcess, platform } = seams;
-			const host = { childProcess, fileSystem, platform };
-			return seams.openBackend({ ...host, cli, config, workspace: false });
-		},
-		resolveUnitsAsync: async () => resolveProjectUnitsAsync(context),
-		selectTests: ({ allProjects }) => selectProjectTests(context, allProjects),
-		stageAsync: async ({ backend, selection }) => {
-			return stageProjectsAsync(context, { backend, selection });
-		},
-		typecheckAsync: async ({ plan }) => typecheckProjectsAsync(context, plan),
-	};
 }
 
 export async function runProjectLayoutAsync(input: ProjectLayoutInput): Promise<RunResult> {
@@ -321,4 +287,36 @@ function noProjectRuntime(
 		stagingMs: 0,
 	};
 	return { dispatched: [], staged: { placeBuildMs: 0, staged } };
+}
+
+function createProjectLayout(input: ProjectLayoutInput): RunLayout<ProjectLayoutTypes> {
+	const { cli, fileSystem, rootConfig: config, seams } = input;
+	const context = {
+		...input,
+		cliTypecheck: toTypecheckCliOptions(cli),
+		rootConfig: withRojoProject(config, fileSystem),
+	} satisfies ProjectLayoutContext;
+
+	return {
+		buildResult: (run) => buildProjectResult(context, run),
+		dispatchAsync: async ({ backend, selection, staged }) => {
+			return dispatchProjectJobsAsync(context, {
+				backend,
+				plan: selection.plan,
+				staged,
+			});
+		},
+		noRuntime: () => noProjectRuntime(input.rootConfig),
+		openBackend: () => {
+			const { childProcess, platform } = seams;
+			const host = { childProcess, fileSystem, platform };
+			return seams.openBackend({ ...host, cli, config, workspace: false });
+		},
+		resolveUnitsAsync: async () => resolveProjectUnitsAsync(context),
+		selectTests: ({ allProjects }) => selectProjectTests(context, allProjects),
+		stageAsync: async ({ backend, selection }) => {
+			return stageProjectsAsync(context, { backend, selection });
+		},
+		typecheckAsync: async ({ plan }) => typecheckProjectsAsync(context, plan),
+	};
 }

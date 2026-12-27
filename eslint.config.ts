@@ -2,11 +2,11 @@ import { GLOB_SRC, isentinel } from "@isentinel/eslint-config";
 
 const SOURCE_FILES = ["src/**/*.ts"];
 const MODULE_MOCK_MESSAGE =
-	"vi.mock breaks `isolate: false` for the whole unit project. Take the dependency as a parameter instead. See 'Testing patterns' in AGENTS.md.";
+	"vi.mock breaks `isolate: false` for the whole unit project. Take the dependency as a parameter instead.";
 
 export default isentinel(
 	{
-		name: "tools/jest-roblox-cli",
+		name: "jest-roblox-cli",
 		antiSlop: true,
 		ignores: [
 			"!**/coverage",
@@ -14,13 +14,8 @@ export default isentinel(
 			"**/__fixtures__/**/*",
 			"**/fixtures/**/*",
 			"**/out-tsc/**/*",
-			"docs/**/*",
-			".standalone/**/*",
-			"plans/**/*",
-			"reference/**/*",
 			"reports/mutation/**/*",
 			"reports/stryker-incremental.json",
-			"spike/**/*",
 		],
 		jsdoc: true,
 		namedConfigs: true,

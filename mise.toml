@@ -13,11 +13,6 @@ node = "26.14.0"
 pnpm = "12.21.0"
 watchexec = "2.8.0"
 
-[tasks.dev]
-description = "Starts the Rojo server and compiler in watch mode"
-alias = "d"
-depends = ["watch-drillbit", "compile --watch", "serve"]
-
 [tasks.drillbit]
 run = ["pnpm build:plugin", "drillbit"]
 # `plugin/JestRobloxRunner.rbxm` and `plugin/src/version.luau` are build outputs;

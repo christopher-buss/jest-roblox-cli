@@ -5,7 +5,7 @@ import { standaloneOxlint } from "./oxlint.shared.ts";
 const config: OxlintConfig = {
 	...(await standaloneOxlint(
 		{
-			name: "tools/jest-roblox-cli",
+			name: "jest-roblox-cli",
 			antiSlop: true,
 			configDirectory: import.meta.dirname,
 			ignores: [
@@ -14,13 +14,8 @@ const config: OxlintConfig = {
 				"**/__fixtures__/**/*",
 				"**/fixtures/**/*",
 				"**/out-tsc/**/*",
-				"docs/**/*",
-				".standalone/**/*",
-				"plans/**/*",
-				"reference/**/*",
 				"reports/mutation/**/*",
 				"reports/stryker-incremental.json",
-				"spike/**/*",
 			],
 			jsdoc: true,
 			test: {

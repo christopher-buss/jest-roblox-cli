@@ -56,7 +56,8 @@
 		"!bin/*.ts",
 		"!dist/sea",
 		"!dist/**/*.map",
-		"!dist/**/*.tsbuildinfo"
+		"!dist/**/*.tsbuildinfo",
+		"!loaders/*.spec*.ts"
 	],
 	"scripts": {
 		"bench": "vitest bench --project \"unit (bench)\"",
