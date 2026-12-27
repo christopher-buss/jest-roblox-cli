@@ -25,7 +25,7 @@ jobs:
         run: nci
 
       - name: Build
-        run: nr build
+        run: pnpm build
 
   lint:
     runs-on: ubuntu-latest
@@ -51,10 +51,50 @@ jobs:
             eslint-cache-${{ runner.os }}-
 
       - name: Build
-        run: nr build
+        run: pnpm build
 
       - name: Lint
-        run: nr lint:ci
+        run: pnpm lint:ci
+
+      - name: Knip
+        run: pnpm knip
+
+      - name: Boundaries
+        run: pnpm boundaries
+
+      - name: Duplicate code
+        run: pnpm cpd
+
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+
+      - name: Install
+        run: nci
+
+      - name: Build
+        run: pnpm build
 
       - name: Test
-        run: nr test
+        run: pnpm test
+
+  test-packages:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+
+      - name: Install
+        run: nci
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test packages
+        run: pnpm test-packages

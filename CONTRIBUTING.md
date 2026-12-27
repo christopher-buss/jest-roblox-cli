@@ -15,7 +15,7 @@ pnpm install
 ```bash
 pnpm build         # Full build
 pnpm watch         # Watch mode
-pnpm typecheck     # Check types
+pnpm typecheck     # Check types, in the root and in packages/
 ```
 
 ## Run from source
@@ -37,6 +37,7 @@ pnpm test-unit     # Unit tests, without coverage
 pnpm test-type     # Type tests
 pnpm integration   # Integration tests
 pnpm test-luau     # Luau harness tests in lute
+pnpm test-packages # All tests of the packages in packages/
 ```
 
 `test-unit` and `integration` build the bundled Luau test runner
@@ -63,10 +64,13 @@ pnpm mutation
 
 ```bash
 pnpm lint          # oxlint, then ESLint
+pnpm lint:ci       # The same, but a warning fails the run
 pnpm boundaries    # Import boundaries (dependency-cruiser)
 pnpm cpd           # Duplicate code (jscpd), production then specs
 pnpm knip          # Unused files, exports and dependencies
 ```
+
+`boundaries`, `cpd` and `knip` check the root, then each package in `packages/`.
 
 Remove a clone that `pnpm cpd` finds with a shared helper. Keep a
 `// jscpd:ignore-start` / `// jscpd:ignore-end` pair only with a comment that
