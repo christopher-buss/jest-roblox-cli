@@ -80,6 +80,12 @@ It builds from that tag and uploads the missing Linux x64, macOS arm64 and
 Windows x64 archives. It keeps existing assets, and does not publish to npm or
 change the tag.
 
+## Pull requests
+
+This repository is generated, so a pull request is not merged here. A maintainer
+applies your change to the source, then closes the pull request. The commit that
+publishes the change names you as co-author.
+
 ## Guidelines
 
 - 100% test coverage is enforced. Write tests first. Every PR must maintain full
