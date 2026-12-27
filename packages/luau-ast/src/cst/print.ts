@@ -262,10 +262,12 @@ function printBlock(printer: Printer, block: CstBlock): void {
 }
 
 function printInterpolation(printer: Printer, { parts }: CstInterpString): void {
+	let isTouching: boolean | undefined;
 	for (const part of parts) {
-		const isOpened = !isToken(part) && printer.lastCode === "{";
+		const isOpened = isTouching === true && !isToken(part) && printer.lastCode === "{";
 		printer.writer.follow(isOpened ? INTERPOLATION_OPEN : undefined);
 		walk(printer, part);
+		isTouching = isToken(part) && part.trailing.length === 0;
 	}
 }
 

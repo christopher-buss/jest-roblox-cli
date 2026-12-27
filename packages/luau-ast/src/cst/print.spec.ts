@@ -635,6 +635,21 @@ describe("touching tokens", () => {
 		},
 	);
 
+	it("should print the trivia of an interpolation hole without another space", ({ expect }) => {
+		expect.assertions(1);
+
+		const { value } = touchingTokens("", "{");
+		const open = numberToken("`a{");
+		open.trailing = [{ kind: "whitespace", text: " " }];
+		const interpolation = {
+			location: value.location,
+			parts: [open, value, numberToken("}`")],
+			type: "InterpString",
+		} satisfies CstNode;
+
+		expect(printCst(interpolation)).toBe("`a{ {}`");
+	});
+
 	it("should leave folded interpolation text touching its segments", ({ expect }) => {
 		expect.assertions(1);
 

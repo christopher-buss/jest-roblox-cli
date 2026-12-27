@@ -279,9 +279,9 @@ export interface CstIfElse extends CstNodeBase<"IfElse"> {
 }
 
 /**
- * Alternating string segments and expressions. A segment token carries its
- * delimiters and the whitespace inside the braces, so the parts tile the
- * literal.
+ * Alternating string segments and expressions. A segment token starts and ends
+ * with its delimiters: a backtick or a brace. Whitespace and comments inside
+ * the braces are trivia.
  */
 export interface CstInterpString extends CstNodeBase<"InterpString"> {
 	/** Alternating literal segment tokens and embedded expressions. */

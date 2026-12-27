@@ -1319,18 +1319,19 @@ struct CstWriter
         }
         else if (auto n = node->as<Luau::AstExprInterpString>())
         {
+            Luau::CstExprInterpString* data = cstOf<Luau::CstExprInterpString>(n, "interpolated string");
+            if (!data)
+                return;
             begin("InterpString", n->location);
             key("parts");
             openArr();
-            Luau::Position cursor = n->location.begin;
-            for (size_t i = 0; i < n->expressions.size; i++)
+            for (size_t i = 0; i < data->stringPositions.size; i++)
             {
-                Luau::AstExpr* expression = n->expressions.data[i];
-                tokenValue(cursor, expression->location.begin);
-                expr(expression);
-                cursor = expression->location.end;
+                Luau::Position start = data->stringPositions.data[i];
+                tokenValue(start, positionOf(offsetOf(start) + data->sourceStrings.data[i].size + 2));
+                if (i < n->expressions.size)
+                    expr(n->expressions.data[i]);
             }
-            tokenValue(cursor, n->location.end);
             closeArr();
             closeObj();
         }
