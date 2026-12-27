@@ -6,7 +6,6 @@ import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud
 import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -46,7 +45,7 @@ function passingOutput({ duration, setup }: { duration: number; setup: number })
 }
 
 describe("multi-project user-authored config replacement", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should stage a generated stub in place of a user-authored jest.config.luau and leave the user file untouched",
 		async ({ expect }) => {
 			expect.assertions(10);

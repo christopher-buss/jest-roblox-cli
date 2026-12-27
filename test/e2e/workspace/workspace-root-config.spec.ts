@@ -7,7 +7,6 @@ import {
 	buildPassingJestOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -90,7 +89,7 @@ async function runWorkspaceAsync(sandbox: string): Promise<RunSnapshot> {
 }
 
 describe("workspace run vs a config at the invocation directory", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should produce the same output, files, and exit code with a hostile root config",
 		async ({ expect }) => {
 			expect.assertions(5);

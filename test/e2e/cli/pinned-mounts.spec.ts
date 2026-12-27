@@ -1,6 +1,5 @@
 import { describe, it } from "vitest";
 
-import { rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import {
 	buildFixturePlaceAsync,
 	FIXTURE_PACKAGE,
@@ -50,7 +49,7 @@ async function buildServiceModelPlaceAsync(models: Record<string, string>): Prom
 	});
 }
 
-describe.skipIf(!rojoOnPath())("staged pinned classes", () => {
+describe("staged pinned classes", () => {
 	it("should build a place with no parent-pinned class inside the stage", async ({ expect }) => {
 		expect.assertions(2);
 

@@ -6,7 +6,6 @@ import { startFakeOpenCloudServerAsync } from "#test/helpers/e2e/fake-open-cloud
 import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runSeaBundleAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -55,7 +54,7 @@ async function runCoverageAsync(
 }
 
 describe("sea bundle coverage reporters", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should render the text table and write a summary the bundle carries no reporter file for",
 		async ({ expect }) => {
 			expect.assertions(3);
@@ -69,7 +68,7 @@ describe("sea bundle coverage reporters", () => {
 		RUN_TIMEOUT_MS + 5000,
 	);
 
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should write the default lcov report with the html assets it copies off disk",
 		async ({ expect }) => {
 			expect.assertions(4);

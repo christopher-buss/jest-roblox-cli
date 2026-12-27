@@ -7,7 +7,6 @@ import {
 	buildPassingJestOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 	runSeaExecutableAsync,
@@ -41,7 +40,7 @@ async function runSeaOnFakeOpenCloudAsync(
 }
 
 describe("luau configs", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should run to completion on a jest.config.luau under the sea executable",
 		async ({ expect }) => {
 			expect.assertions(2);
@@ -62,7 +61,7 @@ describe("luau configs", () => {
 		RUN_TIMEOUT_MS * 2,
 	);
 
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should run a jest.config.luau that holds code with lute under the sea executable",
 		async ({ expect }) => {
 			expect.assertions(2);
@@ -87,7 +86,7 @@ describe("luau configs", () => {
 		RUN_TIMEOUT_MS * 2,
 	);
 
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should stage a stub without cli keys for a jest.config.luau that is also the top-level config",
 		async ({ expect }) => {
 			expect.assertions(6);

@@ -1,6 +1,5 @@
 import { describe, it } from "vitest";
 
-import { rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import type { FixtureInstance } from "#test/helpers/e2e/place-fixture.ts";
 import {
 	buildFixturePlaceAsync,
@@ -17,7 +16,7 @@ const PROP = {
 	instanceClass: "Model",
 } satisfies FixtureInstance;
 
-describe.skipIf(!rojoOnPath())("staged plain models", () => {
+describe("staged plain models", () => {
 	it("should stage a mounted model with its own class and children", async ({ expect }) => {
 		expect.assertions(2);
 

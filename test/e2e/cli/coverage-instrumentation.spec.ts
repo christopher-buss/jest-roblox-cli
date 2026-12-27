@@ -11,7 +11,6 @@ import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
 	readJsonSync,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -836,7 +835,7 @@ async function reportThroughCliAsync(
 	return reportSchema.assert(readJsonSync(path.join(sandbox, "coverage/coverage-final.json")));
 }
 
-describe.skipIf(!rojoOnPath())("coverage instrumentation through the CLI", () => {
+describe("coverage instrumentation through the CLI", () => {
 	it(
 		"should write instrumented twins that lute runs with branch counts intact",
 		async ({ expect, task }) => {

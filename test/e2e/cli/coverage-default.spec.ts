@@ -9,7 +9,6 @@ import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
 	readJsonSync,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -17,7 +16,7 @@ import {
 const FIXTURE = path.resolve(__dirname, "../fixtures/luau-project");
 const reportSchema = type({ "[string]": { s: "Record<string, number>" } });
 
-describe.skipIf(!rojoOnPath())("single-mode coverage default", () => {
+describe("single-mode coverage default", () => {
 	it.for<{ collectCoverageFrom: Array<string> | undefined; expected: Array<string> }>([
 		{ collectCoverageFrom: undefined, expected: ["selected.luau"] },
 		{ collectCoverageFrom: ["src/*.luau"], expected: ["selected.luau", "untested.luau"] },

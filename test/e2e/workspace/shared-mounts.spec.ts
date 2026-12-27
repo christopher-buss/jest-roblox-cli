@@ -1,7 +1,6 @@
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
-import { rojoOnPath } from "#test/helpers/e2e/helpers.ts";
 import {
 	childNames,
 	namedNodes,
@@ -31,7 +30,7 @@ function sharingPackage(name: string): WorkspacePackage {
 	};
 }
 
-describe.skipIf(!rojoOnPath())("workspace place shared mounts", () => {
+describe("workspace place shared mounts", () => {
 	it("should build a single file two packages mount into the place once", async ({ expect }) => {
 		expect.assertions(3);
 

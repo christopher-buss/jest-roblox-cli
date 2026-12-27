@@ -7,7 +7,6 @@ import {
 	buildPassingJestOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -27,7 +26,7 @@ async function runPassingOpenCloudAsync(sandbox: string) {
 }
 
 describe("bare no-projects config", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should synthesize a project from the rojo tree and give it a generated stub",
 		async ({ expect }) => {
 			expect.assertions(11);
@@ -75,7 +74,7 @@ describe("bare no-projects config", () => {
 		RUN_TIMEOUT_MS + 5000,
 	);
 
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should synthesize from an explicit luauRoots rather than the rojo tree",
 		async ({ expect }) => {
 			expect.assertions(3);

@@ -10,7 +10,6 @@ import { initGitRepository } from "#test/helpers/e2e/git-repository.ts";
 import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
 import {
@@ -98,7 +97,7 @@ function createChangedRepository(config: string): GitRepository & { sandbox: str
 	return { ...repository, sandbox };
 }
 
-describe.skipIf(!rojoOnPath())("--changed", () => {
+describe("--changed", () => {
 	it(
 		"should dispatch the specs that reach a staged or untracked change, with their setup files",
 		async ({ expect }) => {

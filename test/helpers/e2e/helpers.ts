@@ -7,7 +7,7 @@ import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import nodeProcess from "node:process";
-import { assert, inject, onTestFinished } from "vitest";
+import { assert, onTestFinished } from "vitest";
 
 import { buildCliEnvironment } from "#test/helpers/e2e/cli-environment.ts";
 import { absolutizeEscapingProjectPaths } from "#test/helpers/e2e/project-path-rewrite.ts";
@@ -110,10 +110,6 @@ export async function runSeaExecutableAsync(
 
 export function readJsonSync(filePath: string): JSONValue {
 	return JSON.parse(readFileSync(filePath, "utf-8"));
-}
-
-export function rojoOnPath(): boolean {
-	return inject("rojoOnPath");
 }
 
 export function readMergedTestFilePaths(filePath: string): Array<string> {

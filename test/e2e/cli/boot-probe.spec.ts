@@ -12,7 +12,6 @@ import {
 	createOpenCloudEnvironment,
 	createRbxtsFixtureSandbox,
 	patchSandboxConfig,
-	rojoOnPath,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
 
@@ -87,24 +86,21 @@ describe("the boot probe gate", () => {
 			expect(server.requests).toHaveLength(2);
 		});
 
-		it.skipIf(!rojoOnPath())(
-			"should probe again when the place bytes change",
-			async ({ expect }) => {
-				expect.assertions(3);
+		it("should probe again when the place bytes change", async ({ expect }) => {
+			expect.assertions(3);
 
-				const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
-				const server = await startFakeOpenCloudServerAsync([PASSING_TASK, PASSING_TASK]);
-				const environment = createOpenCloudEnvironment(server.baseUrl);
+			const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+			const server = await startFakeOpenCloudServerAsync([PASSING_TASK, PASSING_TASK]);
+			const environment = createOpenCloudEnvironment(server.baseUrl);
 
-				await runCliAsync([], { cwd: sandbox, env: environment });
-				appendFileSync(path.join(sandbox, "out", "example.luau"), "\n-- changed\n");
-				const second = await runCliAsync([], { cwd: sandbox, env: environment });
+			await runCliAsync([], { cwd: sandbox, env: environment });
+			appendFileSync(path.join(sandbox, "out", "example.luau"), "\n-- changed\n");
+			const second = await runCliAsync([], { cwd: sandbox, env: environment });
 
-				expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
-				expect(server.uploadCount).toBe(2);
-				expect(server.calls.filter(isTaskCreatePost)).toHaveLength(4);
-			},
-		);
+			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
+			expect(server.uploadCount).toBe(2);
+			expect(server.calls.filter(isTaskCreatePost)).toHaveLength(4);
+		});
 
 		it("should probe again when the target place changes", async ({ expect }) => {
 			expect.assertions(3);

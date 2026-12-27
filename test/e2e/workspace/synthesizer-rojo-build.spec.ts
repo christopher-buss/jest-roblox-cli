@@ -3,7 +3,7 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, inject, it, type TestContext } from "vitest";
+import { describe, it, type TestContext } from "vitest";
 
 import { buildPlaceAsync } from "#src/staging/place-builder.ts";
 import type { PackageDescriptor } from "#src/staging/synthesizer.ts";
@@ -98,89 +98,85 @@ function writeSharedDependencies(workspace: string): void {
 }
 
 describe("synthesizer + rojo build integration", () => {
-	it.skipIf(!inject("rojoOnPath"))(
-		"should build a directory two packages mount into the place once",
-		async ({ expect, onTestFinished }) => {
-			expect.assertions(4);
+	it("should build a directory two packages mount into the place once", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(4);
 
-			const workspace = createTemporaryDirectory(onTestFinished);
-			const shared = path.join(workspace, "shared");
-			fs.mkdirSync(shared, { recursive: true });
-			fs.writeFileSync(path.join(shared, "sharedModule.luau"), "return {}\n");
+		const workspace = createTemporaryDirectory(onTestFinished);
+		const shared = path.join(workspace, "shared");
+		fs.mkdirSync(shared, { recursive: true });
+		fs.writeFileSync(path.join(shared, "sharedModule.luau"), "return {}\n");
 
-			const synthDirectory = path.join(workspace, ".jest-roblox/workspace");
-			const synthProjectPath = path.join(synthDirectory, "synthesized.project.json");
-			await buildPlaceAsync({
-				childProcess: nodeChildProcessRunner,
-				fileSystem: nodeFileSystem,
-				jestPatches: false,
-				packages: [
-					writePackage({ name: "foo", shared: VENDOR_SHARED, workspace }),
-					writePackage({ name: "bar", shared: VENDOR_SHARED, workspace }),
-				],
-				placeFile: path.join(synthDirectory, "synthesized.rbxl"),
-				projectFile: synthProjectPath,
-			});
+		const synthDirectory = path.join(workspace, ".jest-roblox/workspace");
+		const synthProjectPath = path.join(synthDirectory, "synthesized.project.json");
+		await buildPlaceAsync({
+			childProcess: nodeChildProcessRunner,
+			fileSystem: nodeFileSystem,
+			jestPatches: false,
+			packages: [
+				writePackage({ name: "foo", shared: VENDOR_SHARED, workspace }),
+				writePackage({ name: "bar", shared: VENDOR_SHARED, workspace }),
+			],
+			placeFile: path.join(synthDirectory, "synthesized.rbxl"),
+			projectFile: synthProjectPath,
+		});
 
-			const root = readSourcemap(synthProjectPath);
-			const pool = namedNodes(root, "__shared");
+		const root = readSourcemap(synthProjectPath);
+		const pool = namedNodes(root, "__shared");
 
-			expect(namedNodes(root, "sharedModule")).toHaveLength(1);
-			expect(pool).toHaveLength(1);
-			expect(childNames(pool[0]!)).toHaveLength(1);
-			expect(namedNodes(root, "Shared").map((node) => childNames(node))).toStrictEqual([
-				[],
-				[],
-			]);
-		},
-	);
+		expect(namedNodes(root, "sharedModule")).toHaveLength(1);
+		expect(pool).toHaveLength(1);
+		expect(childNames(pool[0]!)).toHaveLength(1);
+		expect(namedNodes(root, "Shared").map((node) => childNames(node))).toStrictEqual([[], []]);
+	});
 
-	it.skipIf(!inject("rojoOnPath"))(
-		"should build one copy of a shared include tree that keeps its own children",
-		async ({ expect, onTestFinished }) => {
-			expect.assertions(5);
+	it("should build one copy of a shared include tree that keeps its own children", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(5);
 
-			const workspace = createTemporaryDirectory(onTestFinished);
-			writeSharedDependencies(workspace);
+		const workspace = createTemporaryDirectory(onTestFinished);
+		writeSharedDependencies(workspace);
 
-			const synthDirectory = path.join(workspace, ".jest-roblox/workspace");
-			const synthProjectPath = path.join(synthDirectory, "synthesized.project.json");
-			await buildPlaceAsync({
-				childProcess: nodeChildProcessRunner,
-				fileSystem: nodeFileSystem,
-				jestPatches: false,
-				packages: [
-					writePackage({ name: "foo", shared: RBXTS_INCLUDE, workspace }),
-					writePackage({ name: "bar", shared: RBXTS_INCLUDE, workspace }),
-				],
-				placeFile: path.join(synthDirectory, "synthesized.rbxl"),
-				projectFile: synthProjectPath,
-			});
+		const synthDirectory = path.join(workspace, ".jest-roblox/workspace");
+		const synthProjectPath = path.join(synthDirectory, "synthesized.project.json");
+		await buildPlaceAsync({
+			childProcess: nodeChildProcessRunner,
+			fileSystem: nodeFileSystem,
+			jestPatches: false,
+			packages: [
+				writePackage({ name: "foo", shared: RBXTS_INCLUDE, workspace }),
+				writePackage({ name: "bar", shared: RBXTS_INCLUDE, workspace }),
+			],
+			placeFile: path.join(synthDirectory, "synthesized.rbxl"),
+			projectFile: synthProjectPath,
+		});
 
-			const root = readSourcemap(synthProjectPath);
+		const root = readSourcemap(synthProjectPath);
 
-			expect(nodesBuiltFrom(root, path.join(workspace, "include/runtime.luau"))).toHaveLength(
-				1,
-			);
-			expect(
-				NODE_MODULES_LEAVES.flatMap((leaf) => {
-					return nodesBuiltFrom(
-						root,
-						path.join(workspace, `vendor/packages/${leaf}/${leaf}Helper.luau`),
-					);
-				}),
-			).toHaveLength(NODE_MODULES_LEAVES.length);
-			expect(namedNodes(root, "rbxts_include").map((node) => childNames(node))).toStrictEqual(
-				[["node_modules"], ["node_modules"]],
-			);
-			expect(
-				namedNodes(root, "rbxts_include").map((stage) => {
-					return NODE_MODULES_LEAVES.map(
-						(leaf) => descend(stage, "node_modules", "@rbxts", leaf)!.name,
-					);
-				}),
-			).toStrictEqual([NODE_MODULES_LEAVES, NODE_MODULES_LEAVES]);
-			expect(namedNodes(root, "__shared")).toHaveLength(1);
-		},
-	);
+		expect(nodesBuiltFrom(root, path.join(workspace, "include/runtime.luau"))).toHaveLength(1);
+		expect(
+			NODE_MODULES_LEAVES.flatMap((leaf) => {
+				return nodesBuiltFrom(
+					root,
+					path.join(workspace, `vendor/packages/${leaf}/${leaf}Helper.luau`),
+				);
+			}),
+		).toHaveLength(NODE_MODULES_LEAVES.length);
+		expect(namedNodes(root, "rbxts_include").map((node) => childNames(node))).toStrictEqual([
+			["node_modules"],
+			["node_modules"],
+		]);
+		expect(
+			namedNodes(root, "rbxts_include").map((stage) => {
+				return NODE_MODULES_LEAVES.map(
+					(leaf) => descend(stage, "node_modules", "@rbxts", leaf)!.name,
+				);
+			}),
+		).toStrictEqual([NODE_MODULES_LEAVES, NODE_MODULES_LEAVES]);
+		expect(namedNodes(root, "__shared")).toHaveLength(1);
+	});
 });

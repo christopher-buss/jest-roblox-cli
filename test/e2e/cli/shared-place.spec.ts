@@ -14,7 +14,6 @@ import {
 	buildPassingPayload,
 	createOpenCloudEnvironment,
 	createRbxtsFixtureSandbox,
-	rojoOnPath,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
 import { descendants, readPlaceTree } from "#test/helpers/e2e/place-tree.ts";
@@ -43,7 +42,7 @@ export default defineConfig({
 
 const EXACT_VERSION_TASKS = `/places/456/versions/1${TASK_CREATE_SUFFIX}`;
 
-describe.skipIf(!rojoOnPath())("an ordinary Open Cloud run on a Shared Place", () => {
+describe("an ordinary Open Cloud run on a Shared Place", () => {
 	it("should upload one complete place and pin the probe and the tests to its version", async ({
 		expect,
 	}) => {

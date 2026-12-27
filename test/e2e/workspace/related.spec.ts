@@ -7,14 +7,13 @@ import {
 	buildPassingJestOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
 
 const FIXTURE = path.resolve(__dirname, "../fixtures/workspace");
 
-describe.skipIf(!rojoOnPath())("workspace related summary", () => {
+describe("workspace related summary", () => {
 	it.for(["foo", "bar"])(
 		"should print the workspace-relative path for %s with two packages",
 		async (name, { expect }) => {

@@ -10,7 +10,6 @@ import {
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
 	readJsonSync,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -96,7 +95,7 @@ function readVendoredShadow(sandbox: string) {
 }
 
 describe("workspace coverage: $path mounts specs alongside helpers", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should preserve spec files in the shadow and reach backend dispatch",
 		async ({ expect }) => {
 			expect.assertions(4);
@@ -137,7 +136,7 @@ describe("workspace coverage: $path mounts specs alongside helpers", () => {
 });
 
 describe("workspace coverage: collectCoverageFrom scopes instrumentation", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should mirror an out-of-universe file verbatim and leave it out of the manifest",
 		async ({ expect }) => {
 			expect.assertions(5);
@@ -175,7 +174,7 @@ describe("workspace coverage: collectCoverageFrom scopes instrumentation", () =>
 });
 
 describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", () => {
-	it.skipIf(!rojoOnPath()).for([
+	it.for([
 		{
 			name: "instrument only the luauRoot-listed mounts, skipping vendored $path dirs",
 			configure: (_sandbox: string) => {},
@@ -288,7 +287,7 @@ async function runMixedCoverageAsync(sandbox: string): Promise<Record<string, nu
 }
 
 describe("workspace coverage: declared file origins", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should reuse both twins of a mixed package and rebuild only the one whose map changed",
 		async ({ expect }) => {
 			expect.assertions(3);

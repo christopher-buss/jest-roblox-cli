@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from "node:util";
 import { describe, it } from "vitest";
 
 import { initGitRepository } from "#test/helpers/e2e/git-repository.ts";
-import { createFixtureSandbox, rojoOnPath } from "#test/helpers/e2e/helpers.ts";
+import { createFixtureSandbox } from "#test/helpers/e2e/helpers.ts";
 import type { PartialRunResult } from "#test/helpers/e2e/partial-run.ts";
 import {
 	PARTIAL_RUN_TIMEOUT_MS as RUN_TIMEOUT_MS,
@@ -90,7 +90,7 @@ async function runRbxtsRelatedAsync(files: Array<string>): Promise<PartialRunRes
 	return runPartialAsync(createRbxtsSandbox(), ["related", ...files]);
 }
 
-describe.skipIf(!rojoOnPath())("related", () => {
+describe("related", () => {
 	it(
 		"should dispatch only the spec that reaches a module two string requires below it",
 		async ({ expect }) => {

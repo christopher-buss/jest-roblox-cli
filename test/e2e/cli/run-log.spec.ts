@@ -7,7 +7,6 @@ import {
 	buildPassingJestOutput,
 	createFixtureSandbox,
 	createOpenCloudEnvironment,
-	rojoOnPath,
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
@@ -15,7 +14,7 @@ import {
 const LUAU_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/luau-project");
 
 describe("run log", () => {
-	it.skipIf(!rojoOnPath())(
+	it(
 		"should keep the run's output on disk and tell the agent formatter where",
 		async ({ expect }) => {
 			expect.assertions(3);
