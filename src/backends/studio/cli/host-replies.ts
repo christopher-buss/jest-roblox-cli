@@ -1,4 +1,5 @@
-import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/protocol.ts";
+import type { StudioHostMessage } from "../../../studio-host/messages.ts";
+import type { ClientSideChannel } from "../../../studio-host/protocol.ts";
 
 export class HostReplies {
 	private readonly queue: Array<Error | StudioHostMessage> = [];

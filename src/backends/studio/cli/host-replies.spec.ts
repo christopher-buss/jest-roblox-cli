@@ -1,7 +1,8 @@
 import { EventEmitter } from "node:events";
 import { describe, it, type TestContext, vi } from "vitest";
 
-import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/protocol.ts";
+import type { StudioHostMessage } from "../../../studio-host/messages.ts";
+import type { ClientSideChannel } from "../../../studio-host/protocol.ts";
 import { HostReplies } from "./host-replies.ts";
 
 const TIMEOUT_MS = 1000;

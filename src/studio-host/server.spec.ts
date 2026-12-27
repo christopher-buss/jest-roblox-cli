@@ -6,6 +6,7 @@ import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import {
 	fakeHostDependencies,
+	helloMessage,
 	HOST_LOGS,
 	launchMessage,
 	lineClient,
@@ -17,6 +18,7 @@ import type { StudioHostDependencies } from "./launch.ts";
 import { serveStudioHostConnection } from "./server.ts";
 
 const TOKEN = "a".repeat(64);
+const HELLO = helloMessage({ token: TOKEN, version: "1.0.0" });
 const STUDIO_LOG = path.join(HOST_LOGS, "0.1_Studio_new_last.log");
 const CODE_LINE = `QR Create returned error: body=${JSON.stringify({
 	code: "42V7DB",
@@ -58,7 +60,7 @@ async function launchedAsync(onTestFinished: TestContext["onTestFinished"]) {
 		vi.useRealTimers();
 	});
 	const connection = connect();
-	connection.client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+	connection.client.send(HELLO);
 	connection.client.send({ type: "prepare" });
 	await settleAsync();
 	connection.client.send(launchMessage());
@@ -103,7 +105,7 @@ describe(serveStudioHostConnection, () => {
 			vi.useRealTimers();
 		});
 		const { client, closed, received } = connect();
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		await settleAsync();
 		vi.advanceTimersByTime(10_000);
 		await settleAsync();
@@ -134,7 +136,7 @@ describe(serveStudioHostConnection, () => {
 		expect.assertions(2);
 
 		const { client, closed, received } = connect();
-		client.send({ token: "b".repeat(64), type: "hello", version: "1.0.0" });
+		client.send({ ...HELLO, token: "b".repeat(64) });
 		await settleAsync();
 
 		expect(received).toStrictEqual([
@@ -146,20 +148,30 @@ describe(serveStudioHostConnection, () => {
 		expect(closed).toHaveBeenCalledOnce();
 	});
 
-	it("should name both versions when they differ", async ({ expect }) => {
+	it("should greet a run of another version with the same protocol", async ({ expect }) => {
 		expect.assertions(1);
 
 		const { client, received } = connect();
-		client.send({ token: TOKEN, type: "hello", version: "2.0.0" });
+		client.send({ ...HELLO, version: "2.0.0" });
+		await settleAsync();
+
+		expect(received).toStrictEqual([{ type: "ready" }]);
+	});
+
+	it("should refuse another protocol, name both versions and close", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { client, closed, received } = connect();
+		client.send({ ...HELLO, protocol: HELLO.protocol + 1, version: "2.0.0" });
 		await settleAsync();
 
 		expect(received).toStrictEqual([
 			{
-				message:
-					"studio-host: the host runs jest-roblox 1.0.0 and this run uses 2.0.0. Run the same version on both.",
+				message: `studio-host: the host runs jest-roblox 1.0.0 (host protocol ${HELLO.protocol}) and this run uses 2.0.0 (host protocol ${HELLO.protocol + 1}). Run the same version on both.`,
 				type: "error",
 			},
 		]);
+		expect(closed).toHaveBeenCalledOnce();
 	});
 
 	it("should refuse a launch before the handshake", async ({ expect }) => {
@@ -176,21 +188,10 @@ describe(serveStudioHostConnection, () => {
 	});
 
 	it.for([
-		[
-			"a second hello",
-			[
-				{ token: TOKEN, type: "hello", version: "1.0.0" },
-				{ token: TOKEN, type: "hello", version: "1.0.0" },
-			],
-			[{ type: "ready" }],
-		],
+		["a second hello", [HELLO, HELLO], [{ type: "ready" }]],
 		["a prepare before the handshake", [{ type: "prepare" }], []],
 		["a sign-in before the handshake", [{ type: "sign-in" }], []],
-		[
-			"a launch before the plugin install",
-			[{ token: TOKEN, type: "hello", version: "1.0.0" }, launchMessage()],
-			[{ type: "ready" }],
-		],
+		["a launch before the plugin install", [HELLO, launchMessage()], [{ type: "ready" }]],
 	] as const)("should refuse %s", async ([, messages, replies], { expect }) => {
 		expect.assertions(2);
 
@@ -216,7 +217,7 @@ describe(serveStudioHostConnection, () => {
 				.fn<StudioHostDependencies["installPluginAsync"]>()
 				.mockRejectedValue("rojo missing"),
 		});
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		client.send({ type: "prepare" });
 		await settleAsync();
 
@@ -230,7 +231,7 @@ describe(serveStudioHostConnection, () => {
 		expect.assertions(1);
 
 		const { client, received } = connect();
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		client.send({ type: "prepare" });
 		client.send({ type: "kill" });
 		await settleAsync();
@@ -245,7 +246,7 @@ describe(serveStudioHostConnection, () => {
 		expect.assertions(2);
 
 		const { client, launches, received } = connect();
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		client.send({ type: "prepare" });
 		await settleAsync();
 		client.send(fromAny({ ...launchMessage(), placeExtension: ".exe" }));
@@ -267,7 +268,7 @@ describe(serveStudioHostConnection, () => {
 		expect.assertions(1);
 
 		const { client, launches } = connect();
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		client.send({ type: "prepare" });
 		await settleAsync();
 		client.send({ ...launchMessage(), place: "A".repeat(128 * 1024) });
@@ -284,7 +285,7 @@ describe(serveStudioHostConnection, () => {
 				throw new Error("Roblox Studio not found");
 			},
 		});
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		client.send({ type: "prepare" });
 		await settleAsync();
 		client.send(launchMessage());
@@ -441,7 +442,7 @@ describe(serveStudioHostConnection, () => {
 			},
 		});
 		vi.spyOn(dependencies.fileSystem, "rmSync").mockImplementationOnce(refuseAccess);
-		client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		client.send(HELLO);
 		client.send({ type: "prepare" });
 		await settleAsync();
 		client.send(launchMessage());
@@ -526,7 +527,7 @@ describe("studio-host sign-in", () => {
 
 	function signInOn(host: ReturnType<typeof fakeHostDependencies>) {
 		const connection = connectTo(host);
-		connection.client.send({ token: TOKEN, type: "hello", version: "1.0.0" });
+		connection.client.send(HELLO);
 		connection.client.send({ type: "sign-in" });
 		return connection;
 	}

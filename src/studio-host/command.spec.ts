@@ -8,6 +8,7 @@ import { describe, it, type TestContext, vi } from "vitest";
 
 import { FakeHelper } from "#test/helpers/unit/spec-fake-helper.ts";
 import {
+	helloMessage,
 	launchMessage,
 	type LineClient,
 	lineClient,
@@ -79,7 +80,7 @@ function hostWithLeavingClient(
 			const [hostEnd, clientEnd] = duplexPair();
 			onConnection(hostEnd);
 			const client = lineClient(clientEnd);
-			client.send({ token: TOKEN, type: "hello", version: packageJson.version });
+			client.send(helloMessage({ token: TOKEN, version: packageJson.version }));
 			const afterLeave = await useHostAsync({ client, helper });
 			if (leaves === "never") {
 				return;
@@ -216,7 +217,7 @@ describe(runStudioHostCommandAsync, () => {
 			clientEnd.once("data", resolve);
 		});
 		clientEnd.write(
-			`${JSON.stringify({ token: TOKEN, type: "hello", version: packageJson.version })}\n`,
+			`${JSON.stringify(helloMessage({ token: TOKEN, version: packageJson.version }))}\n`,
 		);
 
 		await expect(reply).resolves.toBe('{"type":"ready"}\n');

@@ -11,7 +11,7 @@ import {
 } from "#test/helpers/unit/studio-host.ts";
 import type { HostRun, StudioHostDependencies } from "./launch.ts";
 import { prepareHostRunAsync, signInOnHostAsync, startHostRun } from "./launch.ts";
-import type { LaunchMessage } from "./protocol.ts";
+import type { LaunchMessage } from "./messages.ts";
 
 function startedRun(dependencies: StudioHostDependencies, request: LaunchMessage): HostRun {
 	const run = startHostRun(dependencies, request);

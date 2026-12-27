@@ -19,7 +19,7 @@ import { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
 import { studioLogDirectory } from "../backends/studio/cli/studio-log.ts";
 import { discoverEnvironmentStudioPath } from "../backends/studio/discovery.ts";
 import { watchStudioInterrupt } from "../backends/studio/interrupt.ts";
-import type { StudioHostMessage } from "../studio-host/protocol.ts";
+import type { StudioHostMessage } from "../studio-host/messages.ts";
 import {
 	clientChannel,
 	isSignInEvent,

@@ -323,8 +323,9 @@ session, and `studio-cli` runs from the service start Studio through it. The
 host starts only Studio: it runs no command that a run sends.
 
 1. Install the CLI from a fixed folder, not from a project checkout, so a CI job
-   cannot change the code the host runs. Use the same version as your projects:
-   the host refuses a run from another version.
+   cannot change the code the host runs. Use the same version as your projects.
+   Another version works only while the messages between the two stay the same;
+   if they changed, the run fails.
 2. Start `jest-roblox studio-host` at logon of the desktop user, for example
    with a Task Scheduler task. Rojo must be on that user's `PATH`.
 3. On its first start the host writes a token to

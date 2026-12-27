@@ -20,7 +20,7 @@ import { studioSignInIo } from "../studio-sign-in/studio-io.ts";
 import type { ChildProcessRunner } from "../utils/child-process.ts";
 import { errorMessage } from "../utils/error-message.ts";
 import type { FileSystem } from "../utils/file-system.ts";
-import type { LaunchMessage, StudioHostMessage } from "./protocol.ts";
+import type { LaunchMessage, StudioHostMessage } from "./messages.ts";
 
 export interface StudioHostDependencies {
 	readonly acquireSignInGateAsync: typeof acquireSignInGateAsync;

@@ -2,7 +2,8 @@ import { EventEmitter } from "node:events";
 import * as path from "node:path";
 import type { Except } from "type-fest";
 
-import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/protocol.ts";
+import type { StudioHostMessage } from "../../../studio-host/messages.ts";
+import type { ClientSideChannel } from "../../../studio-host/protocol.ts";
 import { isSignInEvent } from "../../../studio-host/protocol.ts";
 import type { SignInEvent } from "../../../studio-sign-in/sign-in.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";

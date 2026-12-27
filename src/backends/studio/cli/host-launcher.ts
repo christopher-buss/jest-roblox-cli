@@ -4,11 +4,12 @@ import type { Duplex } from "node:stream";
 import type { Except } from "type-fest";
 
 import type { StudioHostMode } from "../../../config/config-types.ts";
-import type { ClientSideChannel, StudioHostMessage } from "../../../studio-host/protocol.ts";
+import type { StudioHostMessage } from "../../../studio-host/messages.ts";
+import { PLACE_EXTENSIONS, STUDIO_HOST_PROTOCOL } from "../../../studio-host/messages.ts";
+import type { ClientSideChannel } from "../../../studio-host/protocol.ts";
 import {
 	clientChannel,
 	defaultStudioHostTokenFile,
-	PLACE_EXTENSIONS,
 	STUDIO_HOST_MODES,
 	STUDIO_HOST_PIPE_ENV,
 	STUDIO_HOST_TOKEN_FILE_ENV,
@@ -70,7 +71,7 @@ export async function greetStudioHostAsync(
 		version,
 	}: Pick<StudioHostConnectOptions, "replyTimeoutMs" | "version"> & { readonly token: string },
 ): Promise<void> {
-	channel.send({ token, type: "hello", version });
+	channel.send({ protocol: STUDIO_HOST_PROTOCOL, token, type: "hello", version });
 	const ready = await replies.nextAsync(replyTimeoutMs);
 	if (ready.type !== "ready") {
 		throw unexpected(ready, "ready");

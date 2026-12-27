@@ -5,12 +5,9 @@ import type { Duplex } from "node:stream";
 import { errorMessage } from "../utils/error-message.ts";
 import type { HostRun, StudioHostDependencies } from "./launch.ts";
 import { prepareHostRunAsync, signInOnHostAsync, startHostRun } from "./launch.ts";
-import type {
-	HostSideChannel,
-	LaunchMessage,
-	StudioHostClientMessage,
-	StudioHostMessage,
-} from "./protocol.ts";
+import type { LaunchMessage, StudioHostClientMessage, StudioHostMessage } from "./messages.ts";
+import { STUDIO_HOST_PROTOCOL } from "./messages.ts";
+import type { HostSideChannel } from "./protocol.ts";
 import { hostChannel } from "./protocol.ts";
 
 const POLL_INTERVAL_MS = 1000;
@@ -75,14 +72,14 @@ function greet(
 	const { channel, options } = connection;
 	if (!timingSafeEqual(digest(options.token), digest(message.token))) {
 		fail(channel, "studio-host: the token does not match the host's token file.");
-	} else if (message.version === options.version) {
+	} else if (message.protocol === STUDIO_HOST_PROTOCOL) {
 		connection.stage = "prepare";
 		channel.markGreeted();
 		channel.send({ type: "ready" });
 	} else {
 		fail(
 			channel,
-			`studio-host: the host runs jest-roblox ${options.version} and this run uses ${message.version}. Run the same version on both.`,
+			`studio-host: the host runs jest-roblox ${options.version} (host protocol ${STUDIO_HOST_PROTOCOL}) and this run uses ${message.version} (host protocol ${message.protocol}). Run the same version on both.`,
 		);
 	}
 }

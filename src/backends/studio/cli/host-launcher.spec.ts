@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { type Duplex, duplexPair } from "node:stream";
 import { assert, describe, it, type TestContext, vi } from "vitest";
 
-import { lineClient } from "#test/helpers/unit/studio-host.ts";
+import { helloMessage, lineClient } from "#test/helpers/unit/studio-host.ts";
 import type { ChildProcessRunner } from "../../../utils/child-process.ts";
 import type { StudioCliLaunchRequest, StudioCliProcess } from "./cli-types.ts";
 import { type StudioHostConnectOptions, studioHostConnector } from "./host-launcher.ts";
@@ -446,7 +446,7 @@ describe(studioHostConnector, () => {
 		});
 		expect(connect).toHaveBeenCalledExactlyOnceWith(PIPE);
 		expect(host.received).toStrictEqual([
-			{ token: TOKEN, type: "hello", version: "1.0.0" },
+			helloMessage({ token: TOKEN, version: "1.0.0" }),
 			{ type: "prepare" },
 		]);
 	});
@@ -463,8 +463,7 @@ describe(studioHostConnector, () => {
 		await run.installPluginAsync();
 
 		expect(host.received[0]).toStrictEqual({
-			token: TOKEN,
-			type: "hello",
+			...helloMessage({ token: TOKEN, version: "" }),
 			version: expect.stringMatching(/^\d+\.\d+\.\d+/u),
 		});
 	});

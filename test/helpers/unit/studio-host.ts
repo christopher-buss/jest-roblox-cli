@@ -12,7 +12,8 @@ import type {
 	StudioCliProcess,
 } from "#src/backends/studio/cli/cli-types.ts";
 import type { StudioHostDependencies } from "#src/studio-host/launch.ts";
-import type { LaunchMessage, StudioHostClientMessage } from "#src/studio-host/protocol.ts";
+import type { LaunchMessage, StudioHostClientMessage } from "#src/studio-host/messages.ts";
+import { STUDIO_HOST_PROTOCOL } from "#src/studio-host/messages.ts";
 import type { ChildProcessRunner } from "#src/utils/child-process.ts";
 
 export const CLIENT_SCRIPT = "C:/ci/work/.jest-roblox/studio-cli/bootstrap.server.luau";
@@ -39,6 +40,8 @@ interface StudioEvents {
 	exit: [];
 	studioExit: [];
 }
+
+type HelloMessage = Extract<StudioHostClientMessage, { type: "hello" }>;
 
 export async function settleAsync(rounds = 5): Promise<void> {
 	for (let index = 0; index < rounds; index++) {
@@ -72,6 +75,12 @@ export function lineClient(socket: Duplex): LineClient {
 			socket.write(`${JSON.stringify(message)}\n`);
 		},
 	};
+}
+
+export function helloMessage(
+	hello: Partial<HelloMessage> & Pick<HelloMessage, "token" | "version">,
+): HelloMessage {
+	return { protocol: STUDIO_HOST_PROTOCOL, type: "hello", ...hello };
 }
 
 export function launchMessage(): LaunchMessage {

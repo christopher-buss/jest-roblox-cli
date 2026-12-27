@@ -1,13 +1,12 @@
 import { duplexPair } from "node:stream";
 import { describe, it, vi } from "vitest";
 
+import type { StudioHostClientMessage, StudioHostMessage } from "./messages.ts";
 import {
 	clientChannel,
 	defaultStudioHostTokenFile,
 	hostChannel,
 	isSignInEvent,
-	type StudioHostClientMessage,
-	type StudioHostMessage,
 	studioHostPipePath,
 } from "./protocol.ts";
 
@@ -77,6 +76,18 @@ describe(isSignInEvent, () => {
 });
 
 describe(hostChannel, () => {
+	it("should read a hello without a protocol number as protocol 1", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { clientEnd, received } = connectedChannels();
+		clientEnd.write('{"token":"t","type":"hello","version":"0.5.1"}\n');
+		await settleAsync();
+
+		expect(received).toStrictEqual([
+			{ protocol: 1, token: "t", type: "hello", version: "0.5.1" },
+		]);
+	});
+
 	it("should pass messages both ways, split across chunks", async ({ expect }) => {
 		expect.assertions(2);
 
