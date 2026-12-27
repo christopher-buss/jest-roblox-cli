@@ -117,7 +117,7 @@ describe(resolveLuauFunctionsAsync, () => {
 				},
 				layer: { name: "a", options: { tags: () => [] }, roots: () => [] },
 			},
-			{ binary: { path: "lute", variable: "WIDGET_LUTE_PATH" }, ports, schema },
+			{ binary: { path: "lute", setting: "WIDGET_LUTE_PATH" }, ports, schema },
 		);
 
 		expect(JSON.parse(calls[0]!)).toStrictEqual([

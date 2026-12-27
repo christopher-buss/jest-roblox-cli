@@ -9,7 +9,7 @@ import type { LutePorts } from "../ports.ts";
 import { readLuauConfigAsync } from "./read-luau.ts";
 
 const CONFIG_FILE = path.resolve("/project/widget.config.luau");
-const BINARY = { path: "lute", variable: "WIDGET_LUTE_PATH" };
+const BINARY = { path: "lute", setting: "WIDGET_LUTE_PATH" };
 const READ = {
 	binary: BINARY,
 	configFile: CONFIG_FILE,

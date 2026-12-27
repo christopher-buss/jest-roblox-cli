@@ -1,5 +1,7 @@
 /// <reference path="./content.d.ts" />
 
+import { checkLuteAsync, type LuteBinary } from "@isentinel/luau-ast/lute";
+
 import type { ExecException } from "node:child_process";
 import * as path from "node:path";
 
@@ -16,17 +18,10 @@ import {
 } from "./bootstrap-output.ts";
 import bootstrapSource from "./bootstrap.luau";
 import type { LuauLiteral } from "./eval-literals.ts";
-import { isSupportedLuteVersion, SUPPORTED_LUTE_MAJOR } from "./lute-version.ts";
 
-const [DEFAULT_BINARY, RUN_SUBCOMMAND] = ["lute", "run"] as const;
-const SHARED_BINARY_VARIABLE = "LUTE_PATH";
+const RUN_SUBCOMMAND = "run";
 const CONFIG_DIRECTORY_ALIAS = "luau-config-directory";
 const LUTE_EVALUATION_TIMEOUT = 30_000;
-
-export interface LuteBinary {
-	readonly path: string;
-	readonly variable: string;
-}
 
 export interface LuauFunctionCallRequest {
 	readonly binary: LuteBinary;
@@ -60,26 +55,14 @@ interface LuteRun {
 	readonly stdout: string;
 }
 
-export function findLuteBinary(
-	environment: Readonly<Record<string, string | undefined>>,
-	variable: string,
-): LuteBinary {
-	for (const name of [variable, SHARED_BINARY_VARIABLE]) {
-		const value = environment[name];
-		if (value !== undefined && value !== "") {
-			return { path: value, variable };
-		}
-	}
-
-	return { path: DEFAULT_BINARY, variable };
-}
-
 export async function evaluateWithLuteAsync(
-	request: LuteEvaluationRequest,
+	{ binary, configFile, unreadable }: LuteEvaluationRequest,
 	ports: LutePorts,
 ): Promise<LuauEvaluation> {
-	await assertLuteVersionAsync(request, ports);
-	const { binary, configFile } = request;
+	const purpose = `Luau config ${configFile}:${String(unreadable.line)} holds ${unreadable.syntax}, so it`;
+	await checkLuteAsync({ binary, purpose }, async (file, args) => {
+		return runLuteAsync(ports, { args, binary: file });
+	});
 	return readEvaluation({
 		configFile,
 		run: await runBootstrapAsync({ binary, configFile }, ports),
@@ -92,6 +75,23 @@ export async function callLuauFunctionsAsync(
 ): Promise<Array<LuauLiteral>> {
 	const run = await runBootstrapAsync(request, ports);
 	return readCallResults({ configFile: request.configFile, run });
+}
+
+async function runLuteAsync(
+	{ childProcess }: LutePorts,
+	{ args, binary, cwd }: { args: Array<string>; binary: string; cwd?: string },
+): Promise<LuteRun> {
+	return new Promise<LuteRun>((resolve) => {
+		childProcess.execFile(
+			binary,
+			args,
+			{ cwd, encoding: "utf-8", timeout: LUTE_EVALUATION_TIMEOUT, windowsHide: true },
+			// eslint-disable-next-line better-max-params/better-max-params -- Node fixes the execFile callback signature.
+			(error, stdout, stderr) => {
+				resolve({ error, stderr, stdout });
+			},
+		);
+	});
 }
 
 function renderBootstrap(): string {
@@ -120,23 +120,6 @@ function writeBootstrap({
 	);
 
 	return bootstrapFile;
-}
-
-async function runLuteAsync(
-	{ childProcess }: LutePorts,
-	{ args, binary, cwd }: { args: Array<string>; binary: string; cwd?: string },
-): Promise<LuteRun> {
-	return new Promise<LuteRun>((resolve) => {
-		childProcess.execFile(
-			binary,
-			args,
-			{ cwd, encoding: "utf-8", timeout: LUTE_EVALUATION_TIMEOUT, windowsHide: true },
-			// eslint-disable-next-line better-max-params/better-max-params -- Node fixes the execFile callback signature.
-			(error, stdout, stderr) => {
-				resolve({ error, stderr, stdout });
-			},
-		);
-	});
 }
 
 function timeoutError(configFile: string): Error {
@@ -177,41 +160,5 @@ async function runBootstrapAsync(
 		return run;
 	} finally {
 		fileSystem.rmSync(directory, { recursive: true });
-	}
-}
-
-function installHint(binary: LuteBinary): string {
-	return `Install lute ${String(SUPPORTED_LUTE_MAJOR)}.x (https://github.com/luau-lang/lute) or set ${binary.variable} to its path.`;
-}
-
-async function assertLuteVersionAsync(
-	{ binary, configFile, unreadable }: LuteEvaluationRequest,
-	ports: LutePorts,
-): Promise<void> {
-	const { error, stdout } = await runLuteAsync(ports, {
-		args: ["--version"],
-		binary: binary.path,
-	});
-	if (error?.code === "ENOENT") {
-		throw new Error(
-			`Luau config ${configFile}:${String(unreadable.line)} holds ${unreadable.syntax}, which needs lute to run, and "${binary.path}" was not found. ${installHint(binary)}`,
-		);
-	}
-
-	if (error?.killed === true) {
-		throw timeoutError(configFile);
-	}
-
-	if (error !== null) {
-		throw new Error(
-			`Luau config ${configFile} needs lute, but "${binary.path} --version" failed: ${error.message}`,
-		);
-	}
-
-	const printed = stdout.trim();
-	if (!isSupportedLuteVersion(printed)) {
-		throw new Error(
-			`Luau config ${configFile} needs lute ${String(SUPPORTED_LUTE_MAJOR)}.x, but "${binary.path} --version" printed "${printed}". ${installHint(binary)}`,
-		);
 	}
 }

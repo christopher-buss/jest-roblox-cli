@@ -1,3 +1,5 @@
+import { findLute, type LuteBinary } from "@isentinel/luau-ast/lute";
+
 import { type ArkErrors, type } from "arktype";
 import assert from "node:assert/strict";
 import * as path from "node:path";
@@ -18,7 +20,6 @@ import {
 	luauFunctionsOf,
 	resolveLuauFunctionsAsync,
 } from "./luau/functions.ts";
-import { findLuteBinary, type LuteBinary } from "./luau/lute.ts";
 import { type LuauExport, readLuauConfigAsync } from "./luau/read-luau.ts";
 import { type ConfigPorts, nodePorts } from "./ports.ts";
 
@@ -224,7 +225,10 @@ function parseBase({ base }: LoadRequest): ConfigRecord {
 function contextOf<T extends object>(source: ConfigSource<T>, request: LoadRequest): Context<T> {
 	return {
 		base: parseBase(request),
-		binary: findLuteBinary(request.environment ?? process.env, source.luteVariable),
+		binary: findLute({
+			environment: request.environment ?? process.env,
+			variable: source.luteVariable,
+		}),
 		joinsBase: new Set(source.joinsBase?.map(basePathKey)),
 		ports: { ...nodePorts(), ...request.ports },
 		source,

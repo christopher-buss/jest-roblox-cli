@@ -316,7 +316,7 @@ describe("luau configs through loadConfig", () => {
 		);
 
 		await expect(loadConfig({ cwd: directory })).rejects.toThrow(
-			`Luau config ${path.join(directory, "jest.config.luau")}:2 holds a function call, which needs lute to run`,
+			`Luau config ${path.join(directory, "jest.config.luau")}:2 holds a function call, so it needs lute 1.x`,
 		);
 	});
 

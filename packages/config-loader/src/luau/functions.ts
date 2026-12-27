@@ -1,10 +1,12 @@
+import type { LuteBinary } from "@isentinel/luau-ast/lute";
+
 import assert from "node:assert/strict";
 
 import { type ConfigRecord, type ConfigValue, isConfigRecord } from "../config-value.ts";
 import { emptyTablesToListsAt, type PathSchema } from "../empty-tables.ts";
 import type { LutePorts } from "../ports.ts";
 import { formatKeyPath, type LuauKeyPath } from "./bootstrap-output.ts";
-import { callLuauFunctionsAsync, type LuteBinary } from "./lute.ts";
+import { callLuauFunctionsAsync } from "./lute.ts";
 
 export interface LuauFunctions {
 	readonly configFile: string;

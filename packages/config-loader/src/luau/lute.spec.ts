@@ -5,11 +5,10 @@ import type * as childProcess from "node:child_process";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
-import type { ChildProcessRunner, FileSystem } from "../ports.ts";
+import type { ChildProcessRunner } from "../ports.ts";
 import {
 	callLuauFunctionsAsync,
 	evaluateWithLuteAsync,
-	findLuteBinary,
 	type LuauFunctionCallRequest,
 } from "./lute.ts";
 
@@ -44,25 +43,18 @@ interface ExecOptions {
 function setup({
 	binary = "lute",
 	configFile = CONFIG_FILE,
-	fileSystemOverrides = {},
 	run,
-	seed = {},
 	version = { stdout: "1.0.1\n" },
 }: {
 	binary?: string;
 	configFile?: string;
-	fileSystemOverrides?: Partial<FileSystem>;
 	run?: Reply;
-	seed?: Record<string, string>;
 	version?: Reply;
 }) {
-	const memory = createMemoryFileSystem({
+	const { fileSystem, volume } = createMemoryFileSystem({
 		[configFile]: "return {}",
 		[path.join(TEMPORARY_DIRECTORY, "keep")]: "",
-		...seed,
 	});
-	const { volume } = memory;
-	const fileSystem = { ...memory.fileSystem, ...fileSystemOverrides } satisfies FileSystem;
 	const invocations: Array<Invocation> = [];
 	const execFile: typeof childProcess.execFile = fromAny(
 		// eslint-disable-next-line better-max-params/better-max-params -- fakes the Node execFile signature.
@@ -94,7 +86,7 @@ function setup({
 	async function evaluateAsync() {
 		return evaluateWithLuteAsync(
 			{
-				binary: { path: binary, variable: "WIDGET_LUTE_PATH" },
+				binary: { path: binary, setting: "WIDGET_LUTE_PATH" },
 				configFile,
 				unreadable: { line: 4, syntax: "a function call" },
 			},
@@ -104,7 +96,7 @@ function setup({
 
 	async function callAsync(calls: LuauFunctionCallRequest["calls"]) {
 		return callLuauFunctionsAsync(
-			{ binary: { path: binary, variable: "WIDGET_LUTE_PATH" }, calls, configFile },
+			{ binary: { path: binary, setting: "WIDGET_LUTE_PATH" }, calls, configFile },
 			{ childProcess: runner, fileSystem, temporaryDirectory: TEMPORARY_DIRECTORY },
 		);
 	}
@@ -320,7 +312,7 @@ describe(evaluateWithLuteAsync, () => {
 
 		await expect(evaluateAsync()).rejects.toThrowWithMessage(
 			Error,
-			`Luau config ${CONFIG_FILE}:4 holds a function call, which needs lute to run, and "/missing/binary" was not found. Install lute 1.x (https://github.com/luau-lang/lute) or set WIDGET_LUTE_PATH to its path.`,
+			`Luau config ${CONFIG_FILE}:4 holds a function call, so it needs lute 1.x, but "/missing/binary" was not found. Install lute 1.x (https://github.com/luau-lang/lute) or set WIDGET_LUTE_PATH to its path.`,
 		);
 		expect(invocations).toHaveLength(1);
 	});
@@ -333,7 +325,7 @@ describe(evaluateWithLuteAsync, () => {
 			const { evaluateAsync } = setup({ version: { stdout: `${printed}\n` } });
 
 			await expect(evaluateAsync()).rejects.toThrow(
-				`Luau config ${CONFIG_FILE} needs lute 1.x, but "`,
+				`Luau config ${CONFIG_FILE}:4 holds a function call, so it needs lute 1.x, but "`,
 			);
 		},
 	);
@@ -356,16 +348,13 @@ describe(evaluateWithLuteAsync, () => {
 			version: { error: { code: "EACCES", message: "denied" } },
 		});
 
-		await expect(evaluateAsync()).rejects.toThrow(/--version" failed: denied$/);
+		await expect(evaluateAsync()).rejects.toThrow(/--version" failed: denied\./);
 	});
 
-	it.for([
-		["the version check", { version: { error: { killed: true } } }],
-		["the run", { run: { error: { killed: true }, stdout: "partial" } }],
-	] as const)("should name the file when %s times out", async ([, replies], { expect }) => {
+	it("should name the file when the run times out", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { evaluateAsync } = setup(replies);
+		const { evaluateAsync } = setup({ run: { error: { killed: true }, stdout: "partial" } });
 
 		await expect(evaluateAsync()).rejects.toThrow(
 			new RegExp(
@@ -476,24 +465,5 @@ describe(callLuauFunctionsAsync, () => {
 		await expect(callAsync([{ below: 1, path: ["threshold"] }])).rejects.toThrow(
 			`Luau config ${CONFIG_FILE} did not finish in lute within`,
 		);
-	});
-});
-
-describe(findLuteBinary, () => {
-	it.for([
-		["the tool's variable", { LUTE_PATH: "/shared", WIDGET_LUTE_PATH: "/tool" }, "/tool"],
-		[
-			"LUTE_PATH when the tool's is empty",
-			{ LUTE_PATH: "/shared", WIDGET_LUTE_PATH: "" },
-			"/shared",
-		],
-		["lute on PATH when neither is set", { LUTE_PATH: "" }, "lute"],
-	] as const)("should take %s", ([, environment, expected], { expect }) => {
-		expect.assertions(1);
-
-		expect(findLuteBinary(environment, "WIDGET_LUTE_PATH")).toStrictEqual({
-			path: expected,
-			variable: "WIDGET_LUTE_PATH",
-		});
 	});
 });

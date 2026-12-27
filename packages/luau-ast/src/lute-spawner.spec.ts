@@ -4,63 +4,50 @@ import path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
+import type { RunSync } from "./lute-binary.ts";
 import { spawnLute, writeTemporaryLuauScript } from "./lute-spawner.ts";
 
+function fakeRun(...replies: Array<() => string>) {
+	const run = vi.fn<RunSync>();
+	for (const reply of [() => "lute 1.0.1\n", ...replies]) {
+		run.mockImplementationOnce(reply);
+	}
+
+	return run;
+}
+
 describe(spawnLute, () => {
-	it("should return stdout on successful execution", ({ expect }) => {
+	it("should run the script with the lute that LUTE_PATH names", ({ expect }) => {
 		expect.assertions(2);
 
-		const execute = vi
-			.fn<NonNullable<Parameters<typeof spawnLute>[1]>>()
-			.mockReturnValue("output data");
-		const result = spawnLute(
-			{ args: ["arg1", "arg2"], scriptPath: "/tmp/script.luau" },
-			execute,
-		);
+		const run = fakeRun(() => "output data");
+		const host = { environment: { LUTE_PATH: "/tools/lute" }, execute: run };
 
-		expect(result).toBe("output data");
-		expect(execute).toHaveBeenCalledWith(
-			"lute",
+		expect(spawnLute({ args: ["arg1", "arg2"], scriptPath: "/tmp/script.luau" }, host)).toBe(
+			"output data",
+		);
+		expect(run).toHaveBeenLastCalledWith(
+			"/tools/lute",
 			["run", "/tmp/script.luau", "--", "arg1", "arg2"],
-			{
-				encoding: "utf-8",
-				maxBuffer: 1024 * 1024,
-				timeout: 30_000,
-				windowsHide: true,
-			},
+			{ encoding: "utf-8", maxBuffer: 1024 * 1024, timeout: 30_000, windowsHide: true },
 		);
 	});
 
-	it("should throw helpful message when lute is not found (ENOENT)", ({ expect }) => {
-		expect.assertions(1);
+	it("should reject an unsupported lute before it runs the script", ({ expect }) => {
+		expect.assertions(2);
 
-		const error = Object.assign(new Error("spawn lute ENOENT"), { code: "ENOENT" });
-		const execute = vi.fn<NonNullable<Parameters<typeof spawnLute>[1]>>(() => {
-			throw error;
-		});
+		const run = vi.fn<RunSync>(() => "lute 2.0.0\n");
 
-		expect(() => spawnLute({ args: [], scriptPath: "/tmp/script.luau" }, execute)).toThrow(
-			"lute is required but was not found on PATH",
-		);
-	});
-
-	it("should re-throw non-ENOENT errors", ({ expect }) => {
-		expect.assertions(1);
-
-		const error = new Error("some other error");
-		const execute = vi.fn<NonNullable<Parameters<typeof spawnLute>[1]>>(() => {
-			throw error;
-		});
-
-		expect(() => spawnLute({ args: [], scriptPath: "/tmp/script.luau" }, execute)).toThrow(
-			error,
-		);
+		expect(() => {
+			return spawnLute({ args: [], scriptPath: "x.luau" }, { environment: {}, execute: run });
+		}).toThrow('This Luau script needs lute 1.x, but "lute --version" printed "lute 2.0.0".');
+		expect(run).toHaveBeenCalledOnce();
 	});
 
 	it("should pass custom maxBuffer and timeout", ({ expect }) => {
 		expect.assertions(1);
 
-		const execute = vi.fn<NonNullable<Parameters<typeof spawnLute>[1]>>().mockReturnValue("");
+		const run = fakeRun(() => "");
 		spawnLute(
 			{
 				args: ["x"],
@@ -68,10 +55,10 @@ describe(spawnLute, () => {
 				scriptPath: "/tmp/script.luau",
 				timeout: 60_000,
 			},
-			execute,
+			{ environment: {}, execute: run },
 		);
 
-		expect(execute).toHaveBeenCalledWith("lute", ["run", "/tmp/script.luau", "--", "x"], {
+		expect(run).toHaveBeenLastCalledWith("lute", ["run", "/tmp/script.luau", "--", "x"], {
 			encoding: "utf-8",
 			maxBuffer: 5 * 1024 * 1024,
 			timeout: 60_000,
@@ -79,30 +66,17 @@ describe(spawnLute, () => {
 		});
 	});
 
-	it("should rethrow a non-Error process failure unchanged", ({ expect }) => {
+	it("should pass on a failure of the script unchanged", ({ expect }) => {
 		expect.assertions(1);
 
-		const failure = Object.assign(new Error("process failure"), { code: "ENOENT" });
-		Object.setPrototypeOf(failure, Object.prototype);
-		const execute = vi.fn<NonNullable<Parameters<typeof spawnLute>[1]>>(() => {
+		const failure = Object.assign(new Error("process denied"), { code: "EACCES" });
+		const run = fakeRun(() => {
 			throw failure;
 		});
 
-		expect(() => spawnLute({ args: [], scriptPath: "script.luau" }, execute)).toThrow(
-			"process failure",
-		);
-	});
-
-	it("should include the install URL in the missing-Lute diagnostic", ({ expect }) => {
-		expect.assertions(1);
-
-		const execute = vi.fn<NonNullable<Parameters<typeof spawnLute>[1]>>(() => {
-			throw Object.assign(new Error("missing"), { code: "ENOENT" });
-		});
-
-		expect(() => spawnLute({ args: [], scriptPath: "script.luau" }, execute)).toThrow(
-			"lute is required but was not found on PATH. Install it from https://github.com/luau-lang/lute",
-		);
+		expect(() => {
+			return spawnLute({ args: [], scriptPath: "x.luau" }, { environment: {}, execute: run });
+		}).toThrow(failure);
 	});
 });
 
@@ -132,22 +106,4 @@ describe(writeTemporaryLuauScript, () => {
 			[script, "return 7"],
 		]);
 	});
-});
-
-describe("process error codes", () => {
-	it.for(["EACCES", "ETIMEDOUT"])(
-		"should preserve a process failure with code %s",
-		(code, { expect }) => {
-			expect.assertions(1);
-
-			const failure = Object.assign(new Error("process denied"), { code });
-			const execute = vi.fn<NonNullable<Parameters<typeof spawnLute>[1]>>(() => {
-				throw failure;
-			});
-
-			expect(() => spawnLute({ args: [], scriptPath: "script.luau" }, execute)).toThrow(
-				failure,
-			);
-		},
-	);
 });

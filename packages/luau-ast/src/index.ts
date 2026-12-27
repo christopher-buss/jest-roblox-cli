@@ -74,7 +74,11 @@ export type { CstFailure, CstParseResult, CstSuccess } from "./cst/materialize.t
 export type { CstPosition, CstSourcemapSegment, PrintedCst, PrintOptions } from "./cst/print.ts";
 export { printCst, printCstMapped } from "./cst/print.ts";
 
-export type { LuteSpawnOptions, TemporaryLuauScriptOptions } from "./lute-spawner.ts";
+export type {
+	LuteSpawnHost,
+	LuteSpawnOptions,
+	TemporaryLuauScriptOptions,
+} from "./lute-spawner.ts";
 export { spawnLute, writeTemporaryLuauScript } from "./lute-spawner.ts";
 
 export type {

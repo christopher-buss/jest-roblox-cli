@@ -1,3 +1,4 @@
+import type { LuteBinary } from "@isentinel/luau-ast/lute";
 import { loadLuauParser, type LuauParser } from "@isentinel/luau-ast/parser";
 
 import type { ConfigValue } from "../config-value.ts";
@@ -6,7 +7,7 @@ import type { LutePorts } from "../ports.ts";
 import type { LuauEvaluation, LuauKeyPath } from "./bootstrap-output.ts";
 import { evalLuauReturnLiterals } from "./eval-literals.ts";
 import { placeLuauFunctions } from "./functions.ts";
-import { evaluateWithLuteAsync, type LuteBinary } from "./lute.ts";
+import { evaluateWithLuteAsync } from "./lute.ts";
 
 export interface LuauConfigRead {
 	readonly binary: LuteBinary;

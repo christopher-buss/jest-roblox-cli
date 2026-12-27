@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { type LuteSearch, resolveLute, type RunSync } from "./lute-binary.ts";
+
 const DEFAULT_MAX_BUFFER = 1024 * 1024;
 const DEFAULT_TIMEOUT = 30_000;
 
@@ -27,11 +29,24 @@ export interface TemporaryLuauScriptOptions {
 	source: string;
 }
 
+/** Finds and runs lute for {@link spawnLute}. */
+export interface LuteSpawnHost {
+	/** The variables that can name the executable. */
+	readonly environment: LuteSearch["environment"];
+	/** Runs a program to its end. */
+	readonly execute: RunSync;
+}
+
+const NODE_HOST = {
+	environment: process.env,
+	execute: cp.execFileSync,
+} satisfies LuteSpawnHost;
+
 /**
  * Spawn lute to run a Luau script and return its stdout.
  *
  * @param options - Spawn configuration.
- * @param execute - The subprocess host, defaulting to Node's synchronous executor.
+ * @param host - Finds and runs lute; defaults to this machine's.
  * @returns The stdout output from lute.
  */
 export function spawnLute(
@@ -41,29 +56,15 @@ export function spawnLute(
 		scriptPath,
 		timeout = DEFAULT_TIMEOUT,
 	}: LuteSpawnOptions,
-	execute: (
-		file: string,
-		args: ReadonlyArray<string>,
-		options: cp.ExecFileSyncOptionsWithStringEncoding,
-	) => string = cp.execFileSync,
+	{ environment, execute }: LuteSpawnHost = NODE_HOST,
 ): string {
-	try {
-		return execute("lute", ["run", scriptPath, "--", ...args], {
-			encoding: "utf-8",
-			maxBuffer,
-			timeout,
-			windowsHide: true,
-		});
-	} catch (err) {
-		if (err instanceof Error && "code" in err && err.code === "ENOENT") {
-			throw new Error(
-				"lute is required but was not found on PATH. " +
-					"Install it from https://github.com/luau-lang/lute",
-			);
-		}
-
-		throw err;
-	}
+	const lute = resolveLute({ environment, purpose: "This Luau script" }, execute);
+	return execute(lute, ["run", scriptPath, "--", ...args], {
+		encoding: "utf-8",
+		maxBuffer,
+		timeout,
+		windowsHide: true,
+	});
 }
 
 /**
