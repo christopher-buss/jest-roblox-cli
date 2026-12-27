@@ -23,8 +23,6 @@ export default mergeConfig(
 			},
 			projects: [
 				unitProject,
-				integrationProject,
-				contractProject,
 				{
 					extends: true,
 					test: {
@@ -38,6 +36,16 @@ export default mergeConfig(
 							only: true,
 							tsconfig: "./tsconfig.spec.json",
 						},
+					},
+				},
+				integrationProject,
+				contractProject,
+				{
+					extends: true,
+					test: {
+						name: "e2e",
+						include: ["test/e2e/**/*.spec.ts"],
+						testTimeout: 60_000,
 					},
 				},
 			],

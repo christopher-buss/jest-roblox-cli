@@ -198,7 +198,7 @@ const ARCHITECTURE_RULES = [
 		},
 		severity: "error",
 		to: {
-			path: [SOURCE, "^libs/"],
+			path: [SOURCE, "^packages/"],
 			pathNot: `^${SOURCE_ROOT}/(?:config|protocol|studio-host|studio-sign-in)/`,
 			reachable: true,
 		},

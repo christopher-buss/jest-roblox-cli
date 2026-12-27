@@ -1,5 +1,5 @@
-// Vendored from the monorepo, where these options are shared across every
-// mutation-tested project. Edits here are overwritten on the next sync.
+// Every mutation-tested package shares these options. This file is generated,
+// so an edit here is overwritten.
 
 import type { PartialStrykerOptions } from "@stryker-mutator/api/core";
 import { declareValuePlugin, PluginKind, type ValuePlugin } from "@stryker-mutator/api/plugin";
