@@ -17,7 +17,7 @@ import { writeRunSinksAsync } from "./sinks.ts";
 const OUTPUT_DIRECTORY = path.join("/workspace", ".jest-roblox", "output");
 const GAME_OUTPUT_ENTRY = { message: "hi", messageType: 0, timestamp: 0 } satisfies GameOutputEntry;
 const RAW_GAME_OUTPUT = JSON.stringify([GAME_OUTPUT_ENTRY]);
-const PER_UNIT_GAME_OUTPUT = path.join(OUTPUT_DIRECTORY, "@halcyon-foo--client.game-output.log");
+const PER_UNIT_GAME_OUTPUT = path.join(OUTPUT_DIRECTORY, "@example-foo--client.game-output.log");
 
 function makeSettings(overrides: Partial<OutputSettings> = {}): OutputSettings {
 	return {
@@ -39,9 +39,9 @@ function makeProject({
 	result = makeJestResult(),
 }: { gameOutput?: string; result?: JestResult } = {}): ProjectResult {
 	return {
-		displayName: "@halcyon/foo › client",
+		displayName: "@example/foo › client",
 		result: makeExecuteResult({ gameOutput, result }),
-		unit: { pkg: "@halcyon/foo", project: "client" },
+		unit: { pkg: "@example/foo", project: "client" },
 	};
 }
 
@@ -147,7 +147,7 @@ describe(writeRunSinksAsync, () => {
 			JSON.parse(
 				readSink(
 					volume,
-					path.join(OUTPUT_DIRECTORY, "@halcyon-foo--client.jest-output.log"),
+					path.join(OUTPUT_DIRECTORY, "@example-foo--client.jest-output.log"),
 				),
 			),
 		).toHaveProperty("timing", {
@@ -179,8 +179,8 @@ describe(writeRunSinksAsync, () => {
 			projectResults: [makeProject({ result: makeJestResult({ numPassedTests: 2 }) })],
 			settings: makeSettings({ perUnitOutputFile: true }),
 			typecheckUnits: [
-				{ pkg: "@halcyon/foo", project: "client", result: typecheck },
-				{ pkg: "@halcyon/foo", project: "types", result: typecheck },
+				{ pkg: "@example/foo", project: "client", result: typecheck },
+				{ pkg: "@example/foo", project: "types", result: typecheck },
 			],
 		});
 
@@ -188,12 +188,12 @@ describe(writeRunSinksAsync, () => {
 			JSON.parse(
 				readSink(
 					volume,
-					path.join(OUTPUT_DIRECTORY, "@halcyon-foo--client.jest-output.log"),
+					path.join(OUTPUT_DIRECTORY, "@example-foo--client.jest-output.log"),
 				),
 			),
 		).toMatchObject({ numPassedTests: 7 });
 		expect(
-			readSink(volume, path.join(OUTPUT_DIRECTORY, "@halcyon-foo--types.jest-output.log")),
+			readSink(volume, path.join(OUTPUT_DIRECTORY, "@example-foo--types.jest-output.log")),
 		).toBe(JSON.stringify(typecheck, null, 2));
 	});
 
@@ -221,7 +221,7 @@ describe(writeRunSinksAsync, () => {
 		});
 
 		expect(JSON.parse(readSink(volume, "/workspace/game.json"))).toStrictEqual([
-			{ entries: [GAME_OUTPUT_ENTRY], package: "@halcyon/foo", project: "client" },
+			{ entries: [GAME_OUTPUT_ENTRY], package: "@example/foo", project: "client" },
 		]);
 		expect(JSON.parse(readSink(volume, PER_UNIT_GAME_OUTPUT))).toStrictEqual([
 			GAME_OUTPUT_ENTRY,

@@ -104,8 +104,8 @@ describe(buildWorkspaceResult, () => {
 							coverageReporters: ["text"],
 							rootDir: "/ws/packages/foo",
 						},
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult({
 							coverageData: { "out/foo.luau": { s: { "1": 3 } } },
 						}),
@@ -135,7 +135,7 @@ describe(buildWorkspaceResult, () => {
 						coverageManifest: MANIFEST,
 						coverageSettings: coverageSettingsStub(),
 						displayName: "client",
-						pkg: "@halcyon/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult({
 							coverageData: { "out/foo.luau": { s: { "1": 3 } } },
 						}),
@@ -144,14 +144,14 @@ describe(buildWorkspaceResult, () => {
 						coverageManifest: MANIFEST,
 						coverageSettings: coverageSettingsStub(),
 						displayName: "server",
-						pkg: "@halcyon/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult({
 							coverageData: { "out/foo.luau": { s: { "1": 4 } } },
 						}),
 					},
 					{
-						displayName: "@halcyon/bar",
-						pkg: "@halcyon/bar",
+						displayName: "@example/bar",
+						pkg: "@example/bar",
 						result: makeExecuteResult(),
 					},
 				],
@@ -169,15 +169,15 @@ describe(buildWorkspaceResult, () => {
 					{
 						coverageManifest: MANIFEST,
 						coverageSettings: coverageSettingsStub(),
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 				],
 			});
 
 			expect(result.coverage).toStrictEqual({
-				notice: "Warning: coverage data was empty. The Rojo project may point at uninstrumented source (@halcyon/foo)",
+				notice: "Warning: coverage data was empty. The Rojo project may point at uninstrumented source (@example/foo)",
 				units: [],
 			});
 		});
@@ -186,7 +186,7 @@ describe(buildWorkspaceResult, () => {
 			expect.assertions(1);
 
 			const result = build({
-				results: ["@halcyon/foo", "@halcyon/bar"].map((name) => {
+				results: ["@example/foo", "@example/bar"].map((name) => {
 					return {
 						coverageManifest: MANIFEST,
 						coverageSettings: coverageSettingsStub(),
@@ -199,8 +199,8 @@ describe(buildWorkspaceResult, () => {
 
 			expect(result.coverage!.notice).toBe(
 				[
-					"Warning: coverage data was empty. The Rojo project may point at uninstrumented source (@halcyon/foo)",
-					"Warning: coverage data was empty. The Rojo project may point at uninstrumented source (@halcyon/bar)",
+					"Warning: coverage data was empty. The Rojo project may point at uninstrumented source (@example/foo)",
+					"Warning: coverage data was empty. The Rojo project may point at uninstrumented source (@example/bar)",
 				].join("\n"),
 			);
 		});
@@ -209,7 +209,7 @@ describe(buildWorkspaceResult, () => {
 			expect.assertions(1);
 
 			const result = build({
-				results: ["@halcyon/foo", "@halcyon/bar"].map((name) => {
+				results: ["@example/foo", "@example/bar"].map((name) => {
 					return {
 						coverageManifest: MANIFEST,
 						coverageSettings: coverageSettingsStub(),
@@ -233,8 +233,8 @@ describe(buildWorkspaceResult, () => {
 				mapCoverage,
 				results: [
 					{
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 				],
@@ -259,8 +259,8 @@ describe(buildWorkspaceResult, () => {
 							coverageThreshold: { statements: 90 },
 							rootDir: "/ws/packages/foo",
 						},
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult({
 							coverageData: { "out/foo.luau": { s: { "1": 3 } } },
 						}),
@@ -272,8 +272,8 @@ describe(buildWorkspaceResult, () => {
 							coverageReporters: ["lcov"],
 							rootDir: "/ws/packages/bar",
 						},
-						displayName: "@halcyon/bar",
-						pkg: "@halcyon/bar",
+						displayName: "@example/bar",
+						pkg: "@example/bar",
 						result: makeExecuteResult({
 							coverageData: { "out/bar.luau": { s: { "1": 1 } } },
 						}),
@@ -285,14 +285,14 @@ describe(buildWorkspaceResult, () => {
 				{
 					coverageDirectory: "/ws/packages/foo/coverage",
 					coverageThreshold: { statements: 90 },
-					label: "@halcyon/foo",
+					label: "@example/foo",
 					reporters: ["text"],
 					universe: { files: {} },
 				},
 				{
 					coverageDirectory: "/ws/packages/bar/coverage",
 					coverageThreshold: undefined,
-					label: "@halcyon/bar",
+					label: "@example/bar",
 					reporters: ["lcov"],
 					universe: { files: {} },
 				},

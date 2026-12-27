@@ -61,7 +61,7 @@ function writePackage({
 	);
 
 	return {
-		name: `@halcyon/${name}`,
+		name: `@example/${name}`,
 		rojoProjectPath: path.join(packageDirectory, "test.project.json"),
 	};
 }

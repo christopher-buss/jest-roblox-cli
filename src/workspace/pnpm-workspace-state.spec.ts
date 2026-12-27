@@ -38,14 +38,14 @@ describe(readPnpmWorkspaceProjects, () => {
 
 		const fileSystem = writeWorkspace(
 			stateWith({
-				[FOO]: { name: "@halcyon/foo", version: "1.0.0" },
-				[ROOT]: { name: "halcyon", version: "0.0.0" },
+				[FOO]: { name: "@example/foo", version: "1.0.0" },
+				[ROOT]: { name: "example", version: "0.0.0" },
 			}),
 		);
 
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toIncludeSameMembers([
-			{ name: "halcyon", packageDirectory: ROOT },
-			{ name: "@halcyon/foo", packageDirectory: FOO },
+			{ name: "example", packageDirectory: ROOT },
+			{ name: "@example/foo", packageDirectory: FOO },
 		]);
 	});
 
@@ -57,12 +57,12 @@ describe(readPnpmWorkspaceProjects, () => {
 			filteredInstall: false,
 			lastValidatedTimestamp: INSTALLED_AT,
 			pnpmfiles: ["/somewhere/pnpmfile.mjs"],
-			projects: { [ROOT]: { name: "halcyon", version: "0.0.0" } },
+			projects: { [ROOT]: { name: "example", version: "0.0.0" } },
 			settings: { autoInstallPeers: true },
 		});
 
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toStrictEqual([
-			{ name: "halcyon", packageDirectory: ROOT },
+			{ name: "example", packageDirectory: ROOT },
 		]);
 	});
 
@@ -97,7 +97,7 @@ describe(readPnpmWorkspaceProjects, () => {
 	it("should return undefined when the state file has no validation timestamp", ({ expect }) => {
 		expect.assertions(1);
 
-		const fileSystem = writeWorkspace({ projects: { [ROOT]: { name: "halcyon" } } });
+		const fileSystem = writeWorkspace({ projects: { [ROOT]: { name: "example" } } });
 
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toBeUndefined();
 	});
@@ -108,7 +108,7 @@ describe(readPnpmWorkspaceProjects, () => {
 		expect.assertions(1);
 
 		const fileSystem = writeWorkspace(
-			stateWith({ [ROOT]: { name: "halcyon" } }),
+			stateWith({ [ROOT]: { name: "example" } }),
 			AFTER_INSTALL,
 		);
 
@@ -121,12 +121,12 @@ describe(readPnpmWorkspaceProjects, () => {
 		expect.assertions(1);
 
 		const fileSystem = writeWorkspace(
-			stateWith({ [ROOT]: { name: "halcyon" } }),
+			stateWith({ [ROOT]: { name: "example" } }),
 			new Date(INSTALLED_AT),
 		);
 
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toStrictEqual([
-			{ name: "halcyon", packageDirectory: ROOT },
+			{ name: "example", packageDirectory: ROOT },
 		]);
 	});
 
@@ -134,7 +134,7 @@ describe(readPnpmWorkspaceProjects, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[STATE_PATH]: JSON.stringify(stateWith({ [ROOT]: { name: "halcyon" } })),
+			[STATE_PATH]: JSON.stringify(stateWith({ [ROOT]: { name: "example" } })),
 		});
 
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toBeUndefined();
@@ -151,7 +151,7 @@ describe(readPnpmWorkspaceProjects, () => {
 
 		volume.fromJSON({
 			[path.join(cwdRoot, "node_modules/.pnpm-workspace-state-v1.json")]: JSON.stringify(
-				stateWith({ "packages/foo": { name: "@halcyon/foo" } }),
+				stateWith({ "packages/foo": { name: "@example/foo" } }),
 			),
 			[path.join(cwdRoot, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
@@ -171,8 +171,8 @@ describe(readPnpmWorkspaceProjects, () => {
 
 		const fileSystem = writeWorkspace(
 			stateWith({
-				[path.resolve("/elsewhere/packages/foo")]: { name: "@halcyon/foo" },
-				[ROOT]: { name: "halcyon" },
+				[path.resolve("/elsewhere/packages/foo")]: { name: "@example/foo" },
+				[ROOT]: { name: "example" },
 			}),
 		);
 
@@ -185,12 +185,12 @@ describe(readPnpmWorkspaceProjects, () => {
 		const fileSystem = writeWorkspace(
 			stateWith({
 				[path.join(ROOT, "packages/anon")]: { version: "1.0.0" },
-				[ROOT]: { name: "halcyon" },
+				[ROOT]: { name: "example" },
 			}),
 		);
 
 		expect(readPnpmWorkspaceProjects(ROOT, fileSystem)).toStrictEqual([
-			{ name: "halcyon", packageDirectory: ROOT },
+			{ name: "example", packageDirectory: ROOT },
 		]);
 	});
 });

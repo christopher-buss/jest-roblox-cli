@@ -29,13 +29,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
-		expect(resolveOne({ name: "@halcyon/foo", fileSystem, workspaceRoot: ROOT })).toStrictEqual(
+		expect(resolveOne({ name: "@example/foo", fileSystem, workspaceRoot: ROOT })).toStrictEqual(
 			{
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				packageDirectory: path.join(ROOT, "packages/foo"),
 			},
 		);
@@ -45,20 +45,20 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(() => {
 			return resolveOne({
-				name: "@halcyon/baz",
+				name: "@example/baz",
 				fileSystem,
 				workspaceRoot: ROOT,
 			});
 		}).toThrowWithMessage(
 			Error,
-			'Package "@halcyon/baz" not found in workspace. Available: @halcyon/bar, @halcyon/foo',
+			'Package "@example/baz" not found in workspace. Available: @example/bar, @example/foo',
 		);
 	});
 
@@ -66,13 +66,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "apps/web/package.json")]: '{"name":"@halcyon/web"}',
-			[path.join(ROOT, "libs/core/package.json")]: '{"name":"@halcyon/core"}',
+			[path.join(ROOT, "apps/web/package.json")]: '{"name":"@example/web"}',
+			[path.join(ROOT, "libs/core/package.json")]: '{"name":"@example/core"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - apps/*\n  - libs/*\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/core", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/core", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "libs/core"));
 	});
 
@@ -80,13 +80,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "package.json")]: '{"name":"anime-rush"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "package.json")]: '{"name":"sample-app"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - .\n  - packages/*\n",
 		});
 
-		expect(resolveOne({ name: "anime-rush", fileSystem, workspaceRoot: ROOT })).toStrictEqual({
-			name: "anime-rush",
+		expect(resolveOne({ name: "sample-app", fileSystem, workspaceRoot: ROOT })).toStrictEqual({
+			name: "sample-app",
 			packageDirectory: ROOT,
 		});
 	});
@@ -95,13 +95,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				"packages:\n  - packages/*\n  - packages/foo\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/foo"));
 	});
 
@@ -125,20 +125,20 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "libs/bar/package.json")]: '{"name":"@halcyon/bar"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "libs/bar/package.json")]: '{"name":"@example/bar"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: 'packages:\n  - "   "\n  - packages/*\n',
 		});
 
 		expect(() => {
 			return resolveOne({
-				name: "@halcyon/bar",
+				name: "@example/bar",
 				fileSystem,
 				workspaceRoot: ROOT,
 			});
 		}).toThrowWithMessage(
 			Error,
-			'Package "@halcyon/bar" not found in workspace. Available: @halcyon/foo',
+			'Package "@example/bar" not found in workspace. Available: @example/foo',
 		);
 	});
 
@@ -146,13 +146,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "package.json")]: '{"name":"halcyon"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "package.json")]: '{"name":"example"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
-		expect(resolveOne({ name: "halcyon", fileSystem, workspaceRoot: ROOT })).toStrictEqual({
-			name: "halcyon",
+		expect(resolveOne({ name: "example", fileSystem, workspaceRoot: ROOT })).toStrictEqual({
+			name: "example",
 			packageDirectory: ROOT,
 		});
 	});
@@ -163,7 +163,7 @@ describe(resolvePackages, () => {
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				"packages:\n  - tools/**/*\n  - '!tools/*/tests/*'\n",
-			[path.join(ROOT, "tools/cli/package.json")]: '{"name":"@halcyon/cli"}',
+			[path.join(ROOT, "tools/cli/package.json")]: '{"name":"@example/cli"}',
 			[path.join(ROOT, "tools/cli/tests/fixture/package.json")]: '{"name":"@test/fixture"}',
 		});
 
@@ -175,7 +175,7 @@ describe(resolvePackages, () => {
 			});
 		}).toThrowWithMessage(
 			Error,
-			'Package "@test/fixture" not found in workspace. Available: @halcyon/cli',
+			'Package "@test/fixture" not found in workspace. Available: @example/cli',
 		);
 	});
 
@@ -184,18 +184,18 @@ describe(resolvePackages, () => {
 
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "packages/foo/out-tsc/vendored/package.json")]:
-				'{"name":"@halcyon/vendored"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+				'{"name":"@example/vendored"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				"packages:\n  - packages/**/*\n  - '!**/out-tsc/**'\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/foo"));
 		expect(() => {
 			return resolveOne({
-				name: "@halcyon/vendored",
+				name: "@example/vendored",
 				fileSystem,
 				workspaceRoot: ROOT,
 			});
@@ -206,13 +206,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				'packages:\n  - packages/*\n  - " !packages/foo "\n',
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/foo"));
 	});
 
@@ -220,13 +220,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				'packages:\n  - packages/*\n  - "! packages/foo"\n',
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/foo"));
 	});
 
@@ -234,12 +234,12 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "package.json")]: '{"name":"halcyon"}',
+			[path.join(ROOT, "package.json")]: '{"name":"example"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: 'packages:\n  - "!"\n',
 		});
 
 		expect(
-			resolveOne({ name: "halcyon", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "example", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(ROOT);
 	});
 
@@ -252,24 +252,24 @@ describe(resolvePackages, () => {
 
 		expect(() => {
 			return resolveOne({
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				fileSystem,
 				workspaceRoot: ROOT,
 			});
-		}).toThrowWithMessage(Error, 'Package "@halcyon/foo" not found in workspace. Available: ');
+		}).toThrowWithMessage(Error, 'Package "@example/foo" not found in workspace. Available: ');
 	});
 
 	it("should ignore a package.json that is not a JSON object (e.g. an array)", ({ expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
 			[path.join(ROOT, "packages/foo/package.json")]: "[]",
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/bar"));
 	});
 
@@ -277,13 +277,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
 			[path.join(ROOT, "packages/foo/package.json")]: '{"version":"1.0.0"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/bar"));
 	});
 
@@ -293,13 +293,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "packages/junk/README.md")]: "scratch",
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/foo", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/foo"));
 	});
 
@@ -307,13 +307,13 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "turbo.json")]: "{}",
 		});
 
 		expect(() => {
 			return resolveOne({
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				fileSystem,
 				workspaceRoot: ROOT,
 			});
@@ -330,20 +330,20 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(
 			resolvePackages({
 				fileSystem,
-				names: ["@halcyon/foo", "@halcyon/bar"],
+				names: ["@example/foo", "@example/bar"],
 				workspaceRoot: ROOT,
 			}),
 		).toStrictEqual([
-			{ name: "@halcyon/foo", packageDirectory: path.join(ROOT, "packages/foo") },
-			{ name: "@halcyon/bar", packageDirectory: path.join(ROOT, "packages/bar") },
+			{ name: "@example/foo", packageDirectory: path.join(ROOT, "packages/foo") },
+			{ name: "@example/bar", packageDirectory: path.join(ROOT, "packages/bar") },
 		]);
 	});
 
@@ -351,19 +351,19 @@ describe(resolvePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(() => {
 			return resolvePackages({
 				fileSystem,
-				names: ["@halcyon/foo", "@halcyon/baz"],
+				names: ["@example/foo", "@example/baz"],
 				workspaceRoot: ROOT,
 			});
 		}).toThrowWithMessage(
 			Error,
-			'Package "@halcyon/baz" not found in workspace. Available: @halcyon/foo',
+			'Package "@example/baz" not found in workspace. Available: @example/foo',
 		);
 	});
 
@@ -375,12 +375,12 @@ describe(resolvePackages, () => {
 
 			const fileSystem = writeInstalledWorkspace(
 				{ [path.join(ROOT, "packages/ghost/jest.config.ts")]: "" },
-				{ [path.join(ROOT, "packages/ghost")]: { name: "@halcyon/ghost" } },
+				{ [path.join(ROOT, "packages/ghost")]: { name: "@example/ghost" } },
 			);
 
 			expect(enumerateWorkspacePackages(ROOT, { fileSystem })).toStrictEqual([
 				{
-					name: "@halcyon/ghost",
+					name: "@example/ghost",
 					packageDirectory: path.join(ROOT, "packages/ghost"),
 				},
 			]);
@@ -391,21 +391,21 @@ describe(resolvePackages, () => {
 
 			const fileSystem = writeInstalledWorkspace(
 				{
-					[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
-					[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+					[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
+					[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 				},
-				{ [path.join(ROOT, "packages/foo")]: { name: "@halcyon/foo" } },
+				{ [path.join(ROOT, "packages/foo")]: { name: "@example/foo" } },
 			);
 
 			expect(
 				resolvePackages({
 					fileSystem,
-					names: ["@halcyon/foo", "@halcyon/bar"],
+					names: ["@example/foo", "@example/bar"],
 					workspaceRoot: ROOT,
 				}),
 			).toStrictEqual([
-				{ name: "@halcyon/foo", packageDirectory: path.join(ROOT, "packages/foo") },
-				{ name: "@halcyon/bar", packageDirectory: path.join(ROOT, "packages/bar") },
+				{ name: "@example/foo", packageDirectory: path.join(ROOT, "packages/foo") },
+				{ name: "@example/bar", packageDirectory: path.join(ROOT, "packages/bar") },
 			]);
 		});
 
@@ -413,19 +413,19 @@ describe(resolvePackages, () => {
 			expect.assertions(1);
 
 			const fileSystem = writeInstalledWorkspace(
-				{ [path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}' },
-				{ [path.join(ROOT, "packages/foo")]: { name: "@halcyon/foo" } },
+				{ [path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}' },
+				{ [path.join(ROOT, "packages/foo")]: { name: "@example/foo" } },
 			);
 
 			expect(() => {
 				return resolveOne({
-					name: "@halcyon/baz",
+					name: "@example/baz",
 					fileSystem,
 					workspaceRoot: ROOT,
 				});
 			}).toThrowWithMessage(
 				Error,
-				'Package "@halcyon/baz" not found in workspace. Available: @halcyon/foo',
+				'Package "@example/baz" not found in workspace. Available: @example/foo',
 			);
 		});
 
@@ -435,20 +435,20 @@ describe(resolvePackages, () => {
 			const fileSystem = writeInstalledWorkspace(
 				{},
 				{
-					[path.join(ROOT, "libs/foo")]: { name: "@halcyon/foo" },
-					[path.join(ROOT, "packages/foo")]: { name: "@halcyon/foo" },
+					[path.join(ROOT, "libs/foo")]: { name: "@example/foo" },
+					[path.join(ROOT, "packages/foo")]: { name: "@example/foo" },
 				},
 			);
 
 			expect(() => {
 				return resolveOne({
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					fileSystem,
 					workspaceRoot: ROOT,
 				});
 			}).toThrowWithMessage(
 				Error,
-				'Duplicate package name "@halcyon/foo" from libs/foo and packages/foo. ' +
+				'Duplicate package name "@example/foo" from libs/foo and packages/foo. ' +
 					"Add a package.json with a unique `name`, or rename a directory.",
 			);
 		});
@@ -460,12 +460,12 @@ describe(resolvePackages, () => {
 
 			const fileSystem = writeInstalledWorkspace(
 				{ [path.join(ROOT, "libs/bar/jest.config.ts")]: "" },
-				{ [path.join(ROOT, "packages/ghost")]: { name: "@halcyon/ghost" } },
+				{ [path.join(ROOT, "packages/ghost")]: { name: "@example/ghost" } },
 			);
 
 			expect(() => {
 				return resolveOne({
-					name: "@halcyon/ghost",
+					name: "@example/ghost",
 					fileSystem,
 					patterns: ["libs/*"],
 					workspaceRoot: ROOT,
@@ -498,11 +498,11 @@ describe(resolvePackages, () => {
 
 			const { fileSystem } = createMemoryFileSystem({
 				[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
-				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			});
 
 			const info = resolveOne({
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				fileSystem,
 				patterns: ["packages/*"],
 				workspaceRoot: ROOT,
@@ -516,12 +516,12 @@ describe(resolvePackages, () => {
 
 			const { fileSystem } = createMemoryFileSystem({
 				[path.join(ROOT, "jest.config.ts")]: "",
-				[path.join(ROOT, "package.json")]: '{"name":"anime-rush"}',
+				[path.join(ROOT, "package.json")]: '{"name":"sample-app"}',
 				[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
 			});
 
 			const info = resolveOne({
-				name: "anime-rush",
+				name: "sample-app",
 				fileSystem,
 				patterns: [".", "packages/*"],
 				workspaceRoot: ROOT,
@@ -555,7 +555,7 @@ describe(resolvePackages, () => {
 
 			const { fileSystem } = createMemoryFileSystem({
 				[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
-				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			});
 
 			expect(() => {
@@ -704,14 +704,14 @@ describe(resolvePackages, () => {
 
 			const { fileSystem } = createMemoryFileSystem({
 				[path.join(ROOT, "libs/bar/jest.config.ts")]: "",
-				[path.join(ROOT, "libs/bar/package.json")]: '{"name":"@halcyon/bar"}',
-				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+				[path.join(ROOT, "libs/bar/package.json")]: '{"name":"@example/bar"}',
+				[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 				[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 			});
 
 			expect(() => {
 				return resolveOne({
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					fileSystem,
 					patterns: ["libs/*"],
 					workspaceRoot: ROOT,
@@ -752,20 +752,20 @@ describe(resolvePackages, () => {
 
 			const { fileSystem } = createMemoryFileSystem({
 				[path.join(ROOT, "jest.config.ts")]: "",
-				[path.join(ROOT, "package.json")]: '{"name":"halcyon"}',
+				[path.join(ROOT, "package.json")]: '{"name":"example"}',
 				[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
 			});
 
 			expect(() => {
 				return resolveOne({
-					name: "halcyon",
+					name: "example",
 					fileSystem,
 					patterns: ["", "packages/*"],
 					workspaceRoot: ROOT,
 				});
 			}).toThrowWithMessage(
 				Error,
-				'Package "halcyon" not found in workspace. Available: foo',
+				'Package "example" not found in workspace. Available: foo',
 			);
 		});
 
@@ -794,14 +794,14 @@ describe(enumerateWorkspacePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
 			[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(enumerateWorkspacePackages(ROOT, { fileSystem })).toStrictEqual([
-			{ name: "@halcyon/foo", packageDirectory: path.join(ROOT, "packages/foo") },
+			{ name: "@example/foo", packageDirectory: path.join(ROOT, "packages/foo") },
 		]);
 	});
 
@@ -810,9 +810,9 @@ describe(enumerateWorkspacePackages, () => {
 
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "packages/bar/jest.config.ts")]: "",
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
 			[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
@@ -821,7 +821,7 @@ describe(enumerateWorkspacePackages, () => {
 			fileSystem,
 		});
 
-		expect(enumerated.map((info) => info.name)).toStrictEqual(["@halcyon/foo"]);
+		expect(enumerated.map((info) => info.name)).toStrictEqual(["@example/foo"]);
 	});
 
 	it("should apply an exclude to the config glob source too", ({ expect }) => {
@@ -864,12 +864,12 @@ describe(enumerateWorkspacePackages, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem({
-			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@halcyon/bar"}',
+			[path.join(ROOT, "packages/bar/package.json")]: '{"name":"@example/bar"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
 		expect(
-			resolveOne({ name: "@halcyon/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
+			resolveOne({ name: "@example/bar", fileSystem, workspaceRoot: ROOT }).packageDirectory,
 		).toBe(path.join(ROOT, "packages/bar"));
 	});
 });
@@ -880,16 +880,16 @@ describe("pnpm-workspace.yaml negation", () => {
 
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "packages/tests/fixture/jest.config.ts")]: "",
-			[path.join(ROOT, "packages/tests/fixture/package.json")]: '{"name":"@halcyon/fixture"}',
+			[path.join(ROOT, "packages/tests/fixture/package.json")]: '{"name":"@example/fixture"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				'packages:\n  - "!packages/tests/*"\n  - packages/*\n  - packages/**/*\n',
 		});
 
 		expect(
 			enumerateWorkspacePackages(ROOT, { fileSystem }).map((info) => info.name),
-		).toStrictEqual(["@halcyon/foo"]);
+		).toStrictEqual(["@example/foo"]);
 	});
 
 	it("should drop a package a ! pattern excludes at any depth", ({ expect }) => {
@@ -898,15 +898,15 @@ describe("pnpm-workspace.yaml negation", () => {
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "libs/core/jest.config.ts")]: "",
 			[path.join(ROOT, "libs/core/out-tsc/stale/jest.config.ts")]: "",
-			[path.join(ROOT, "libs/core/out-tsc/stale/package.json")]: '{"name":"@halcyon/stale"}',
-			[path.join(ROOT, "libs/core/package.json")]: '{"name":"@halcyon/core"}',
+			[path.join(ROOT, "libs/core/out-tsc/stale/package.json")]: '{"name":"@example/stale"}',
+			[path.join(ROOT, "libs/core/package.json")]: '{"name":"@example/core"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				'packages:\n  - "!**/out-tsc/**"\n  - libs/**/*\n',
 		});
 
 		expect(
 			enumerateWorkspacePackages(ROOT, { fileSystem }).map((info) => info.name),
-		).toStrictEqual(["@halcyon/core"]);
+		).toStrictEqual(["@example/core"]);
 	});
 
 	it("should apply a ! pattern to the config glob source too", ({ expect }) => {
@@ -927,7 +927,7 @@ describe("pnpm-workspace.yaml negation", () => {
 });
 
 describe(excludePackages, () => {
-	const packages = [{ name: "@halcyon/foo", packageDirectory: path.join(ROOT, "packages/foo") }];
+	const packages = [{ name: "@example/foo", packageDirectory: path.join(ROOT, "packages/foo") }];
 
 	it("should return the input untouched for an empty exclude list", ({ expect }) => {
 		expect.assertions(1);
@@ -988,14 +988,14 @@ describe("workspace enumeration edge cases", () => {
 			[path.join(ROOT, "jest.config.ts")]: "",
 			[path.join(ROOT, "package.json")]: '{"name":"repo-root"}',
 			[path.join(ROOT, "packages/foo/jest.config.ts")]: "",
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 		});
 
 		expect(
 			enumerateWorkspacePackages(ROOT, { fileSystem, patterns: ["  ", "packages/*"] }).map(
 				(info) => info.name,
 			),
-		).toStrictEqual(["@halcyon/foo"]);
+		).toStrictEqual(["@example/foo"]);
 	});
 
 	it("should find a jest.config beside a manifest at any depth", ({ expect }) => {
@@ -1003,13 +1003,13 @@ describe("workspace enumeration edge cases", () => {
 
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "a/b/c/jest.config.ts")]: "",
-			[path.join(ROOT, "a/b/c/package.json")]: '{"name":"@halcyon/deep"}',
+			[path.join(ROOT, "a/b/c/package.json")]: '{"name":"@example/deep"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - a/b/*\n",
 		});
 
 		expect(
 			enumerateWorkspacePackages(ROOT, { fileSystem }).map((info) => info.name),
-		).toStrictEqual(["@halcyon/deep"]);
+		).toStrictEqual(["@example/deep"]);
 	});
 
 	it("should not treat a dotted config suffix as a jest config", ({ expect }) => {
@@ -1017,7 +1017,7 @@ describe("workspace enumeration edge cases", () => {
 
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "packages/foo/jest.config.spec.ts")]: "",
-			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@halcyon/foo"}',
+			[path.join(ROOT, "packages/foo/package.json")]: '{"name":"@example/foo"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - packages/*\n",
 		});
 
@@ -1028,9 +1028,9 @@ describe("workspace enumeration edge cases", () => {
 function enumerateAppsAndLibs() {
 	const { fileSystem } = createMemoryFileSystem({
 		[path.join(ROOT, "apps/web/jest.config.ts")]: "",
-		[path.join(ROOT, "apps/web/package.json")]: '{"name":"@halcyon/web"}',
+		[path.join(ROOT, "apps/web/package.json")]: '{"name":"@example/web"}',
 		[path.join(ROOT, "libs/core/jest.config.ts")]: "",
-		[path.join(ROOT, "libs/core/package.json")]: '{"name":"@halcyon/core"}',
+		[path.join(ROOT, "libs/core/package.json")]: '{"name":"@example/core"}',
 		[path.join(ROOT, "pnpm-workspace.yaml")]: "packages:\n  - apps/*\n  - libs/*\n",
 	});
 
@@ -1178,7 +1178,7 @@ describe("workspace.exclude glob shapes", () => {
 
 		const { fileSystem } = createMemoryFileSystem({
 			[path.join(ROOT, "libs/core/jest.config.ts")]: "",
-			[path.join(ROOT, "libs/core/package.json")]: '{"name":"@halcyon/core"}',
+			[path.join(ROOT, "libs/core/package.json")]: '{"name":"@example/core"}',
 			[path.join(ROOT, "pnpm-workspace.yaml")]:
 				"packages:\n  - libs/*\n  - test/fixtures/**/*\n",
 			[path.join(ROOT, "test/fixtures/deep/nested/jest.config.ts")]: "",
@@ -1192,7 +1192,7 @@ describe("workspace.exclude glob shapes", () => {
 			fileSystem,
 		});
 
-		expect(enumerated.map((info) => info.name)).toStrictEqual(["@halcyon/core"]);
+		expect(enumerated.map((info) => info.name)).toStrictEqual(["@example/core"]);
 	});
 
 	it("should ignore a bare ! rather than delete the root package", ({ expect }) => {

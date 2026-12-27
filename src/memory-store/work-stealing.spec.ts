@@ -47,8 +47,8 @@ describe(prepareWorkStealingQueueAsync, () => {
 		await prepareWorkStealingQueueAsync({
 			credentials: CREDENTIALS,
 			packages: [
-				{ pkg: "@halcyon/foo", project: "alpha" },
-				{ pkg: "@halcyon/bar", project: "beta" },
+				{ pkg: "@example/foo", project: "alpha" },
+				{ pkg: "@example/bar", project: "beta" },
 			],
 			perPackageTimeoutSeconds: 60,
 			queueFactory: factory,
@@ -67,7 +67,7 @@ describe(prepareWorkStealingQueueAsync, () => {
 
 		await prepareWorkStealingQueueAsync({
 			credentials: CREDENTIALS,
-			packages: [{ pkg: "@halcyon/foo", project: "alpha" }],
+			packages: [{ pkg: "@example/foo", project: "alpha" }],
 			perPackageTimeoutSeconds: 60,
 			queueFactory: factory,
 			ttlSeconds: 120,
@@ -137,13 +137,13 @@ describe(prepareWorkStealingQueueAsync, () => {
 
 		await prepareWorkStealingQueueAsync({
 			credentials: CREDENTIALS,
-			packages: [{ pkg: "@halcyon/foo", project: "alpha" }],
+			packages: [{ pkg: "@example/foo", project: "alpha" }],
 			perPackageTimeoutSeconds: 60,
 			queueFactory: factory,
 			uuid: () => "qid",
 		});
 
-		expect(enqueueCalls[0]!.items).toStrictEqual([{ pkg: "@halcyon/foo", project: "alpha" }]);
+		expect(enqueueCalls[0]!.items).toStrictEqual([{ pkg: "@example/foo", project: "alpha" }]);
 	});
 
 	it("should call enqueue with empty items array when packages array is empty", async ({

@@ -97,7 +97,7 @@ function createInstrumenter(): MockedFunction<Instrumenter> {
 }
 
 const FOO_SHADOW = posixPath(
-	path.join(WORKSPACE_ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage"),
+	path.join(WORKSPACE_ROOT, ".jest-roblox/workspace/@example-foo/coverage"),
 );
 const FOO_MANIFEST_PATH = path.join(FOO_SHADOW, "coverage-manifest.json");
 
@@ -146,7 +146,7 @@ function prepareFoo({
 		instrumenter,
 		packages: [
 			{
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				...descriptor,
 				packageDirectory: FOO_DIR,
 				rojoProjectPath: FOO_PROJECT,
@@ -335,7 +335,7 @@ describe(prepareWorkspaceCoverage, () => {
 				fileSystem,
 				packages: [
 					{
-						name: "@halcyon/foo",
+						name: "@example/foo",
 						collectCoverageFrom: [glob],
 						packageDirectory: FOO_DIR,
 						rojoProjectPath: FOO_PROJECT,
@@ -409,7 +409,7 @@ describe(prepareWorkspaceCoverage, () => {
 			{
 				luauRoot: posixRoot("out"),
 				shadowDir: path
-					.join(WORKSPACE_ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out")
+					.join(WORKSPACE_ROOT, ".jest-roblox/workspace/@example-foo/coverage/out")
 					.replaceAll("\\", "/"),
 			},
 		]);
@@ -467,12 +467,12 @@ describe(prepareWorkspaceCoverage, () => {
 			instrumenter,
 			packages: [
 				{
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					packageDirectory: FOO_DIR,
 					rojoProjectPath: FOO_PROJECT,
 				},
 				{
-					name: "@halcyon/bar",
+					name: "@example/bar",
 					packageDirectory: BAR_DIR,
 					rojoProjectPath: BAR_PROJECT,
 				},
@@ -482,13 +482,13 @@ describe(prepareWorkspaceCoverage, () => {
 		const fooManifest = FOO_MANIFEST_PATH;
 		const barManifest = path.join(
 			WORKSPACE_ROOT,
-			".jest-roblox/workspace/@halcyon-bar/coverage/coverage-manifest.json",
+			".jest-roblox/workspace/@example-bar/coverage/coverage-manifest.json",
 		);
 
-		expect(result.find((entry) => entry.pkg === "@halcyon/foo")!.manifestPath).toBe(
+		expect(result.find((entry) => entry.pkg === "@example/foo")!.manifestPath).toBe(
 			fooManifest.replaceAll("\\", "/"),
 		);
-		expect(result.find((entry) => entry.pkg === "@halcyon/bar")!.manifestPath).toBe(
+		expect(result.find((entry) => entry.pkg === "@example/bar")!.manifestPath).toBe(
 			barManifest.replaceAll("\\", "/"),
 		);
 		expect(volume.existsSync(fooManifest)).toBeTrue();
@@ -640,7 +640,7 @@ describe(prepareWorkspaceCoverage, () => {
 			seedPackage(volume, { packageDirectory: FOO_DIR });
 			const manifestDirectory = path.join(
 				WORKSPACE_ROOT,
-				".jest-roblox/workspace/@halcyon-foo/coverage",
+				".jest-roblox/workspace/@example-foo/coverage",
 			);
 			volume.mkdirSync(manifestDirectory, { recursive: true });
 			volume.writeFileSync(path.join(manifestDirectory, "coverage-manifest.json"), body);
@@ -770,7 +770,7 @@ describe(prepareWorkspaceCoverage, () => {
 
 		expect(() => {
 			return prepareFoo({ fileSystem, instrumenter });
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	it("should skip $path entries that do not exist on disk", async ({ expect }) => {
@@ -787,7 +787,7 @@ describe(prepareWorkspaceCoverage, () => {
 
 		expect(() => {
 			return prepareFoo({ fileSystem, instrumenter });
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	it("should skip $path entries matching coveragePathIgnorePatterns", async ({ expect }) => {
@@ -806,7 +806,7 @@ describe(prepareWorkspaceCoverage, () => {
 
 		expect(() => {
 			return prepareFoo({ fileSystem, instrumenter });
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	it("should skip $path entries that resolve to files (not directories)", async ({ expect }) => {
@@ -824,7 +824,7 @@ describe(prepareWorkspaceCoverage, () => {
 
 		expect(() => {
 			return prepareFoo({ fileSystem, instrumenter });
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	it("should skip directories that contain no .luau files", async ({ expect }) => {
@@ -843,7 +843,7 @@ describe(prepareWorkspaceCoverage, () => {
 
 		expect(() => {
 			return prepareFoo({ fileSystem, instrumenter });
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	it("should discover ordinary .lua files without treating unrelated files as Luau", async ({
@@ -939,7 +939,7 @@ describe(prepareWorkspaceCoverage, () => {
 			{
 				luauRoot: posixRoot("out"),
 				shadowDir: path
-					.join(WORKSPACE_ROOT, ".jest-roblox/workspace/@halcyon-foo/coverage/out")
+					.join(WORKSPACE_ROOT, ".jest-roblox/workspace/@example-foo/coverage/out")
 					.replaceAll("\\", "/"),
 			},
 		]);
@@ -994,9 +994,9 @@ describe(prepareWorkspaceCoverage, () => {
 				fileSystem,
 				instrumenter,
 			});
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 		expect(stderrText()).toBe(
-			'Warning: luauRoot "unmounted" in @halcyon/foo does not correspond to any rojo $path mount, so it reports no coverage.\n',
+			'Warning: luauRoot "unmounted" in @example/foo does not correspond to any rojo $path mount, so it reports no coverage.\n',
 		);
 	});
 
@@ -1029,11 +1029,11 @@ describe(prepareWorkspaceCoverage, () => {
 				fileSystem,
 				instrumenter,
 			});
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 		expect(stderrText()).toBe(
 			[".", "../bar", outsideDirectory]
 				.map((root) => {
-					return `Warning: luauRoot "${root}" in @halcyon/foo is not a directory inside the package, so it reports no coverage.\n`;
+					return `Warning: luauRoot "${root}" in @example/foo is not a directory inside the package, so it reports no coverage.\n`;
 				})
 				.join(""),
 		);
@@ -1080,7 +1080,7 @@ describe(prepareWorkspaceCoverage, () => {
 				fileSystem,
 				instrumenter,
 			});
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	it("should use tsconfig output roots when no Rojo mount supplies roots", ({ expect }) => {
@@ -1097,7 +1097,7 @@ describe(prepareWorkspaceCoverage, () => {
 			fileSystem,
 			instrumenter,
 			packages: [
-				{ name: "@halcyon/foo", packageDirectory: FOO_DIR, rojoProjectPath: FOO_PROJECT },
+				{ name: "@example/foo", packageDirectory: FOO_DIR, rojoProjectPath: FOO_PROJECT },
 			],
 			tsconfigReader: () => {
 				return {
@@ -1125,14 +1125,14 @@ describe(prepareWorkspaceCoverage, () => {
 				instrumenter: createInstrumenter(),
 				packages: [
 					{
-						name: "@halcyon/foo",
+						name: "@example/foo",
 						packageDirectory: FOO_DIR,
 						rojoProjectPath: FOO_PROJECT,
 					},
 				],
 				tsconfigReader: () => null,
 			});
-		}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+		}).toThrow('Could not determine luauRoots for package "@example/foo"');
 	});
 
 	describe("multi-$path rojo tree with per-pkg descriptor fields", () => {
@@ -1230,11 +1230,11 @@ describe(prepareWorkspaceCoverage, () => {
 					descriptor: { luauRoots: ["build/out"] },
 					fileSystem,
 				});
-			}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+			}).toThrow('Could not determine luauRoots for package "@example/foo"');
 
 			expect(volume.existsSync(FOO_MANIFEST_PATH)).toBeFalse();
 
-			expect(stderrText()).toContain('luauRoot "build/out" in @halcyon/foo');
+			expect(stderrText()).toContain('luauRoot "build/out" in @example/foo');
 		});
 
 		it("should fall through to the rojo walk when descriptor.luauRoots is an empty array", async ({
@@ -1475,10 +1475,10 @@ describe(prepareWorkspaceCoverage, () => {
 					fileSystem,
 					instrumenter,
 				});
-			}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+			}).toThrow('Could not determine luauRoots for package "@example/foo"');
 
 			expect(stderrText()).toBe(
-				'Warning: luauRoot "src/../../bar" in @halcyon/foo is not a directory inside the package, so it reports no coverage.\n',
+				'Warning: luauRoot "src/../../bar" in @example/foo is not a directory inside the package, so it reports no coverage.\n',
 			);
 		});
 
@@ -1504,10 +1504,10 @@ describe(prepareWorkspaceCoverage, () => {
 					fileSystem,
 					instrumenter,
 				});
-			}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+			}).toThrow('Could not determine luauRoots for package "@example/foo"');
 
 			expect(stderrText()).toBe(
-				'Warning: luauRoot "src/.." in @halcyon/foo is not a directory inside the package, so it reports no coverage.\n',
+				'Warning: luauRoot "src/.." in @example/foo is not a directory inside the package, so it reports no coverage.\n',
 			);
 		});
 
@@ -1556,9 +1556,9 @@ describe(prepareWorkspaceCoverage, () => {
 
 			expect(() => {
 				return prepareFoo({ descriptor: { luauRoots: [""] }, fileSystem, instrumenter });
-			}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+			}).toThrow('Could not determine luauRoots for package "@example/foo"');
 			expect(stderrText()).toBe(
-				'Warning: luauRoot "" in @halcyon/foo is not a directory inside the package, so it reports no coverage.\n',
+				'Warning: luauRoot "" in @example/foo is not a directory inside the package, so it reports no coverage.\n',
 			);
 		});
 
@@ -1776,9 +1776,9 @@ describe(prepareWorkspaceCoverage, () => {
 					fileSystem,
 					instrumenter,
 				});
-			}).toThrow('Could not determine luauRoots for package "@halcyon/foo"');
+			}).toThrow('Could not determine luauRoots for package "@example/foo"');
 
-			expect(stderrText()).toContain('luauRoot "sibling" in @halcyon/foo');
+			expect(stderrText()).toContain('luauRoot "sibling" in @example/foo');
 		});
 	});
 });
@@ -1837,7 +1837,7 @@ describe(emitWorkspaceBuildManifests, () => {
 
 		const buildManifestPath = path.join(
 			WORKSPACE_ROOT,
-			".jest-roblox/workspace/@halcyon-foo/coverage/build-manifest.json",
+			".jest-roblox/workspace/@example-foo/coverage/build-manifest.json",
 		);
 
 		const manifest = fromAny<BuildManifest, JSONValue>(
@@ -1867,12 +1867,12 @@ describe(emitWorkspaceBuildManifests, () => {
 			instrumenter,
 			packages: [
 				{
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					packageDirectory: FOO_DIR,
 					rojoProjectPath: FOO_PROJECT,
 				},
 				{
-					name: "@halcyon/bar",
+					name: "@example/bar",
 					packageDirectory: BAR_DIR,
 					rojoProjectPath: BAR_PROJECT,
 				},
@@ -1886,10 +1886,10 @@ describe(emitWorkspaceBuildManifests, () => {
 			rebuilt: true,
 		});
 
-		const foo = readPackageBuildManifest(volume, "@halcyon-foo");
-		const bar = readPackageBuildManifest(volume, "@halcyon-bar");
-		const fooEntry = entries.find((entry) => entry.pkg === "@halcyon/foo");
-		const barEntry = entries.find((entry) => entry.pkg === "@halcyon/bar");
+		const foo = readPackageBuildManifest(volume, "@example-foo");
+		const bar = readPackageBuildManifest(volume, "@example-bar");
+		const fooEntry = entries.find((entry) => entry.pkg === "@example/foo");
+		const barEntry = entries.find((entry) => entry.pkg === "@example/bar");
 
 		expect(foo.buildId).toBe(fooEntry!.manifest.buildId);
 		expect(bar.buildId).toBe(barEntry!.manifest.buildId);
@@ -1916,7 +1916,7 @@ describe(emitWorkspaceBuildManifests, () => {
 			rebuilt: true,
 		});
 
-		const manifest = readPackageBuildManifest(volume, "@halcyon-foo");
+		const manifest = readPackageBuildManifest(volume, "@example-foo");
 		const expectedKey = `${path.join(FOO_DIR, "out").replaceAll("\\", "/")}/init.luau`;
 
 		expect(manifest.files).toStrictEqual({
@@ -1996,7 +1996,7 @@ describe("narrowing a workspace package to its coverage universe", () => {
 			volume.existsSync(
 				path.join(
 					WORKSPACE_ROOT,
-					".jest-roblox/workspace/@halcyon-foo/coverage/.spine/out/.self/loose.luau",
+					".jest-roblox/workspace/@example-foo/coverage/.spine/out/.self/loose.luau",
 				),
 			),
 		).toBeTrue();

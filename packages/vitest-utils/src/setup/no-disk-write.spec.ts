@@ -11,7 +11,7 @@ const { constants, promises: fsp } = fs;
 
 const MESSAGE = "Tests in this project may not write the real disk";
 const GUIDANCE = "Load fixtures into memfs or move the test to test/contract/.";
-const MISSING = "/halcyon-no-disk-write-missing/file.txt";
+const MISSING = "/no-disk-write-missing/file.txt";
 
 interface WriterCase {
 	readonly name: string;

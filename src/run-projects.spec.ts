@@ -2219,7 +2219,7 @@ describe(runProjectsAsync, () => {
 					config: createResolvedConfig(),
 					displayColor: "green",
 					displayName: "client",
-					pkg: "@halcyon/client",
+					pkg: "@example/client",
 					testFiles: ["src/a.spec.ts"],
 				},
 			],
@@ -2231,7 +2231,7 @@ describe(runProjectsAsync, () => {
 
 		expect(captured!.jobs[0].displayColor).toBe("green");
 		expect(captured!.jobs[0].displayName).toBe("client");
-		expect(captured!.jobs[0].pkg).toBe("@halcyon/client");
+		expect(captured!.jobs[0].pkg).toBe("@example/client");
 	});
 
 	it("should normalize a missing display name to an empty runtime label", async ({ expect }) => {

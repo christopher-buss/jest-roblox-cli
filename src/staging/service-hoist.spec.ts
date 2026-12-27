@@ -25,9 +25,9 @@ describe(mergeHoistedServices, () => {
 		expect.assertions(1);
 
 		const merged = mergeHoistedServices([
-			hoist("@halcyon/foo", service([["Workspace", "Workspace"]], { Gravity: 10 })),
+			hoist("@example/foo", service([["Workspace", "Workspace"]], { Gravity: 10 })),
 			hoist(
-				"@halcyon/bar",
+				"@example/bar",
 				service([["Workspace", "Workspace"]], { Gravity: 10, StreamingEnabled: true }),
 			),
 		]);
@@ -43,8 +43,8 @@ describe(mergeHoistedServices, () => {
 		expect.assertions(1);
 
 		const merged = mergeHoistedServices([
-			hoist("@halcyon/foo", service([["Shared", "Workspace"]], { Name: "shared" })),
-			hoist("@halcyon/bar", service([["Shared", "Terrain"]], { Name: "shared" })),
+			hoist("@example/foo", service([["Shared", "Workspace"]], { Name: "shared" })),
+			hoist("@example/bar", service([["Shared", "Terrain"]], { Name: "shared" })),
 		]);
 
 		expect(merged).toStrictEqual([service([["Shared", "Workspace"]], { Name: "shared" })]);
@@ -55,7 +55,7 @@ describe(mergeHoistedServices, () => {
 
 		const merged = mergeHoistedServices([
 			hoist(
-				"@halcyon/foo",
+				"@example/foo",
 				service(
 					[
 						["A", "A"],
@@ -82,19 +82,19 @@ describe(mergeHoistedServices, () => {
 		expect(() => {
 			mergeHoistedServices([
 				hoist(
-					"@halcyon/foo",
+					"@example/foo",
 					service([["Workspace", "Workspace"]], { StreamingEnabled: true }),
 				),
 				hoist(
-					"@halcyon/bar",
+					"@example/bar",
 					service([["Workspace", "Workspace"]], { StreamingEnabled: false }),
 				),
 			]);
 		}).toThrow(
 			configErrorLike(
 				"workspace packages disagree on `Workspace.StreamingEnabled`.\n\n" +
-					"  - true (declared by @halcyon/foo)\n" +
-					"  - false (declared by @halcyon/bar)\n\n" +
+					"  - true (declared by @example/foo)\n" +
+					"  - false (declared by @example/bar)\n\n" +
 					"Every package in a workspace run shares one synthesized place, so a\n" +
 					"service property is a property of the whole run. Either align the value\n" +
 					"across each package's rojo project, or run the odd package on its own.",
@@ -107,8 +107,8 @@ describe(mergeHoistedServices, () => {
 
 		expect(() => {
 			mergeHoistedServices([
-				hoist("@halcyon/foo", service([], { Name: "foo" })),
-				hoist("@halcyon/bar", service([], { Name: "bar" })),
+				hoist("@example/foo", service([], { Name: "foo" })),
+				hoist("@example/bar", service([], { Name: "bar" })),
 			]);
 		}).toThrow(/disagree on `DataModel\.Name`/);
 	});

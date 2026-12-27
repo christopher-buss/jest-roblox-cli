@@ -61,9 +61,9 @@ const PLACE_BYTES = "RBXL-BYTES";
 const FOO_DIR = path.join(ROOT, "packages/foo");
 const BAR_DIR = path.join(ROOT, "packages/bar");
 const BAZ_DIR = path.join(ROOT, "packages/baz");
-const FOO_INFO = { name: "@halcyon/foo", packageDirectory: FOO_DIR };
-const BAR_INFO = { name: "@halcyon/bar", packageDirectory: BAR_DIR };
-const BAZ_INFO = { name: "@halcyon/baz", packageDirectory: BAZ_DIR };
+const FOO_INFO = { name: "@example/foo", packageDirectory: FOO_DIR };
+const BAR_INFO = { name: "@example/bar", packageDirectory: BAR_DIR };
+const BAZ_INFO = { name: "@example/baz", packageDirectory: BAZ_DIR };
 
 interface BackendStubEntry {
 	gameOutput?: string;
@@ -458,7 +458,7 @@ function luauConfigs(...directories: Array<string>): Record<string, PreResolutio
 
 function clientServerFooFiles(): Record<string, string> {
 	return seedPackage(FOO_DIR, {
-		name: "@halcyon/foo",
+		name: "@example/foo",
 		specFiles: {
 			[path.join(FOO_DIR, "out/Client/foo.spec.luau")]: "",
 			[path.join(FOO_DIR, "out/Server/bar.spec.luau")]: "",
@@ -478,7 +478,7 @@ function customProjectBarFiles(): Record<string, string> {
 			tree: { $className: "DataModel", ReplicatedStorage: { Pkg: { $path: "src" } } },
 		}),
 		[path.join(BAR_DIR, "jest.config.ts")]: "export default {}",
-		[path.join(BAR_DIR, "package.json")]: packageJson({ name: "@halcyon/bar" }),
+		[path.join(BAR_DIR, "package.json")]: packageJson({ name: "@example/bar" }),
 		[path.join(BAR_DIR, "src/bar.spec.luau")]: "",
 	};
 }
@@ -507,7 +507,7 @@ async function runScenarioAsync({ configs, entries, files, run }: Scenario) {
 async function runLuauFooAsync(files: Record<string, string>, cli: CliOptions) {
 	return runScenarioAsync({
 		configs: { [FOO_DIR]: rooted(FOO_DIR, { testMatch: ["**/*.spec.luau"] }) },
-		entries: [passingProjectEntry("@halcyon/foo", "foo")],
+		entries: [passingProjectEntry("@example/foo", "foo")],
 		files,
 		run: { cli, packageInfos: [FOO_INFO] },
 	});
@@ -523,7 +523,7 @@ const SETUP = ["./src/Shared/setup.luau"];
 async function runSetupFooAsync(setup: Partial<PreResolutionConfig>) {
 	return runScenarioAsync({
 		configs: { [FOO_DIR]: rooted(FOO_DIR, setup) },
-		entries: [passingProjectEntry("@halcyon/foo", "foo")],
+		entries: [passingProjectEntry("@example/foo", "foo")],
 		files: seedSpec(FOO_INFO, "src/foo.spec.luau", "src/Shared/setup.luau"),
 		run: {
 			createSetupResolver: resolverReturning({
@@ -535,11 +535,11 @@ async function runSetupFooAsync(setup: Partial<PreResolutionConfig>) {
 }
 
 async function runCoverageFooAsync(config: Partial<PreResolutionConfig> = {}) {
-	const entry = coverageEntry("@halcyon/foo");
+	const entry = coverageEntry("@example/foo");
 	const prepareCoverage = vi.fn<PrepareCoverage>(() => [entry]);
 	const scenario = await runScenarioAsync({
 		configs: { [FOO_DIR]: rooted(FOO_DIR, { collectCoverage: true, ...config }) },
-		entries: passingEntries("@halcyon/foo"),
+		entries: passingEntries("@example/foo"),
 		files: seedSpec(FOO_INFO, "src/foo.spec.luau"),
 		run: {
 			cli: makeCli({ collectCoverage: true }),
@@ -581,7 +581,7 @@ async function typecheckFooFilesAsync(
 	runTypecheck.mockResolvedValue(makeTypeResult());
 	await runScenarioAsync({
 		configs: { [FOO_DIR]: rooted(FOO_DIR, { testMatch: ["**/*.spec.ts"], typecheck }) },
-		entries: [passingProjectEntry("@halcyon/foo", "foo")],
+		entries: [passingProjectEntry("@example/foo", "foo")],
 		files: seedSpec(FOO_INFO, ...specFiles),
 		run: { packageInfos: [FOO_INFO], runTypecheck },
 	});
@@ -591,7 +591,7 @@ async function typecheckFooFilesAsync(
 async function runLuauConfigOnStaleLuteAsync(): Promise<unknown> {
 	const { fileSystem } = stageWorkspace(
 		seedPackage(FOO_DIR, {
-			name: "@halcyon/foo",
+			name: "@example/foo",
 			extras: {
 				[path.join(FOO_DIR, "out/Client/jest.config.luau")]:
 					'return { displayName = "client" .. "-luau" }\n',
@@ -621,7 +621,7 @@ const it = baseIt
 		warmUp(async () => {
 			await runScenarioAsync({
 				configs: TIMEOUT_CONFIGS,
-				entries: passingEntries("@halcyon/foo", "@halcyon/bar"),
+				entries: passingEntries("@example/foo", "@example/bar"),
 				files: fooBarFiles(),
 				run: { packageInfos: [FOO_INFO, BAR_INFO] },
 			});
@@ -637,11 +637,11 @@ const it = baseIt
 			await runScenarioAsync({
 				configs: { [FOO_DIR]: rooted(FOO_DIR, { projects }) },
 				entries: [
-					passingProjectEntry("@halcyon/foo", "client"),
-					passingProjectEntry("@halcyon/foo", "server"),
+					passingProjectEntry("@example/foo", "client"),
+					passingProjectEntry("@example/foo", "server"),
 				],
 				files: seedPackage(FOO_DIR, {
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					specFiles: {
 						[path.join(FOO_DIR, "out/Client/foo.spec.luau")]: "",
 						[path.join(FOO_DIR, "out/Server/foo.spec.luau")]: "",
@@ -656,7 +656,7 @@ const it = baseIt
 	.extend("fooBarRun", { auto: true, scope: "file" }, async () => {
 		return runScenarioAsync({
 			configs: TIMEOUT_CONFIGS,
-			entries: passingEntries("@halcyon/foo", "@halcyon/bar"),
+			entries: passingEntries("@example/foo", "@example/bar"),
 			files: fooBarFiles(),
 			run: { packageInfos: [FOO_INFO, BAR_INFO] },
 		});
@@ -679,7 +679,7 @@ describe(createWorkspaceRunStages, () => {
 		const memory = stageWorkspace(seedSpec(FOO_INFO, "src/foo.spec.luau"), {
 			[FOO_DIR]: rooted(FOO_DIR),
 		});
-		const stub = createStubBackend(passingEntries("@halcyon/foo"));
+		const stub = createStubBackend(passingEntries("@example/foo"));
 		let captured: StudioDispatch | undefined;
 		const backend = {
 			kind: "studio",
@@ -717,7 +717,7 @@ describe(createWorkspaceRunStages, () => {
 				}),
 			},
 		);
-		const stub = createStubBackend(passingEntries("@halcyon/foo", "@halcyon/bar"));
+		const stub = createStubBackend(passingEntries("@example/foo", "@example/bar"));
 		await runStagedWorkspaceAsync({
 			backend: stub.backend,
 			fileSystem: memory.fileSystem,
@@ -740,7 +740,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const { captured } = await runScenarioAsync({
 			configs: { [FOO_DIR]: rooted(FOO_DIR) },
-			entries: passingEntries("@halcyon/foo"),
+			entries: passingEntries("@example/foo"),
 			files: seedSpec(FOO_INFO, "src/foo.spec.ts"),
 			run: {
 				packageInfos: [FOO_INFO],
@@ -759,7 +759,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const { captured } = await runScenarioAsync({
 			configs: { [BAR_DIR]: rooted(BAR_DIR) },
-			entries: passingEntries("@halcyon/bar"),
+			entries: passingEntries("@example/bar"),
 			files: seedSpec(BAR_INFO, "src/bar.spec.luau"),
 			run: {
 				packageInfos: [BAR_INFO],
@@ -816,7 +816,7 @@ describe(createWorkspaceRunStages, () => {
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, { projects }),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "main")],
+			entries: [passingProjectEntry("@example/foo", "main")],
 			files: {
 				...seedSpec(FOO_INFO, "src/deep/thing.spec.luau"),
 			},
@@ -849,7 +849,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const { captured, fileSystem } = await runScenarioAsync({
 			configs: luauConfigs(BAR_DIR, FOO_DIR),
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: fooBarFiles(),
 			run: {
 				cli: makeCli({ files: [path.join(FOO_DIR, "src/foo.spec.luau")] }),
@@ -857,10 +857,10 @@ describe(createWorkspaceRunStages, () => {
 			},
 		});
 
-		expect(captured.options!.jobs.map((job) => job.pkg)).toStrictEqual(["@halcyon/foo"]);
+		expect(captured.options!.jobs.map((job) => job.pkg)).toStrictEqual(["@example/foo"]);
 
-		expect(stagedPackages(fileSystem)).toStrictEqual(["@halcyon/foo"]);
-		expect(dispatchedScript(captured)).not.toContain("@halcyon/bar");
+		expect(stagedPackages(fileSystem)).toStrictEqual(["@example/foo"]);
+		expect(dispatchedScript(captured)).not.toContain("@example/bar");
 	});
 
 	it("should resolve a relative positional against the invocation directory", async ({
@@ -870,7 +870,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const { captured } = await runScenarioAsync({
 			configs: luauConfigs(BAR_DIR, FOO_DIR),
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: fooBarFiles(),
 			run: {
 				cli: makeCli({ files: ["src/foo.spec.luau"] }),
@@ -879,7 +879,7 @@ describe(createWorkspaceRunStages, () => {
 			},
 		});
 
-		expect(captured.options!.jobs.map((job) => job.pkg)).toStrictEqual(["@halcyon/foo"]);
+		expect(captured.options!.jobs.map((job) => job.pkg)).toStrictEqual(["@example/foo"]);
 	});
 
 	it("should narrow to the positional file's instance sub-path", async ({ expect }) => {
@@ -942,7 +942,7 @@ describe(createWorkspaceRunStages, () => {
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: seedSpec(FOO_INFO, "src/foo.spec.luau"),
 			run: {
 				packageInfos: [FOO_INFO],
@@ -960,7 +960,7 @@ describe(createWorkspaceRunStages, () => {
 			[FOO_DIR]: rooted(FOO_DIR),
 		});
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "foo")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "foo")]);
 
 		const { collector, paths } = recordingTimingCollector();
 		await runStagedWorkspaceAsync({
@@ -989,7 +989,7 @@ describe(createWorkspaceRunStages, () => {
 			[FOO_DIR]: rooted(FOO_DIR),
 		});
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "foo")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "foo")]);
 
 		const { collector, paths } = recordingTimingCollector();
 
@@ -1025,8 +1025,8 @@ describe(createWorkspaceRunStages, () => {
 				[FOO_DIR]: rooted(FOO_DIR, { projects }),
 			},
 			entries: [
-				passingProjectEntry("@halcyon/foo", "client"),
-				passingProjectEntry("@halcyon/foo", "server"),
+				passingProjectEntry("@example/foo", "client"),
+				passingProjectEntry("@example/foo", "server"),
 			],
 			files: clientServerFooFiles(),
 			run: {
@@ -1055,7 +1055,7 @@ describe(createWorkspaceRunStages, () => {
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, { projects }),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "main")],
+			entries: [passingProjectEntry("@example/foo", "main")],
 			files: seedSpec(FOO_INFO, "src/a.gen.spec.luau", "src/a.spec.luau"),
 			run: {
 				packageInfos: [FOO_INFO],
@@ -1076,7 +1076,7 @@ describe(createWorkspaceRunStages, () => {
 					exclude: ["**/*.gen.spec.luau"],
 				}),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: seedSpec(FOO_INFO, "src/a.gen.spec.luau", "src/a.spec.luau"),
 			run: {
 				packageInfos: [FOO_INFO],
@@ -1096,7 +1096,7 @@ describe(createWorkspaceRunStages, () => {
 		const leftoverStub = path.join(FOO_DIR, "out/Client/jest.config.luau");
 		volume.fromJSON({
 			...seedPackage(FOO_DIR, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				specFiles: { [path.join(FOO_DIR, "out/Client/spec.spec.luau")]: "" },
 				tree: {
 					$className: "DataModel",
@@ -1116,7 +1116,7 @@ describe(createWorkspaceRunStages, () => {
 			[FOO_DIR]: rooted(FOO_DIR, { projects }),
 		});
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "client")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "client")]);
 
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
@@ -1128,7 +1128,7 @@ describe(createWorkspaceRunStages, () => {
 
 		expect(volume.existsSync(leftoverStub)).toBeFalse();
 		expect(stderr).toHaveBeenCalledWith(
-			`jest-roblox: cleaned 1 leftover stub(s) from @halcyon/foo:\n  ${leftoverStub}\n`,
+			`jest-roblox: cleaned 1 leftover stub(s) from @example/foo:\n  ${leftoverStub}\n`,
 		);
 	});
 
@@ -1150,7 +1150,7 @@ describe(createWorkspaceRunStages, () => {
 		const userConfigPath = path.join(FOO_DIR, "out/Client/jest.config.luau");
 		volume.fromJSON({
 			...seedPackage(FOO_DIR, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				specFiles: { [path.join(FOO_DIR, "out/Client/spec.spec.luau")]: "" },
 				tree: {
 					$className: "DataModel",
@@ -1170,7 +1170,7 @@ describe(createWorkspaceRunStages, () => {
 			[FOO_DIR]: rooted(FOO_DIR, { projects }),
 		});
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "client")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "client")]);
 
 		await runStagedWorkspaceAsync({
 			backend,
@@ -1184,7 +1184,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const cacheStub = path.join(
 			ROOT,
-			".jest-roblox/workspace/@halcyon/foo/out/Client/jest.config.luau",
+			".jest-roblox/workspace/@example/foo/out/Client/jest.config.luau",
 		);
 
 		expect(volume.readFileSync(cacheStub, "utf8")).toStartWith(
@@ -1206,10 +1206,10 @@ describe(createWorkspaceRunStages, () => {
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, { projects }),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "client")],
+			entries: [passingProjectEntry("@example/foo", "client")],
 			files: {
 				...seedPackage(FOO_DIR, {
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					specFiles: { [path.join(FOO_DIR, "out/Client/spec.spec.luau")]: "" },
 					tree: {
 						$className: "DataModel",
@@ -1224,7 +1224,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const cacheStub = path.join(
 			ROOT,
-			".jest-roblox/workspace/@halcyon/foo/out/Client/jest.config.luau",
+			".jest-roblox/workspace/@example/foo/out/Client/jest.config.luau",
 		);
 		const sourceStub = path.join(FOO_DIR, "out/Client/jest.config.luau");
 
@@ -1249,14 +1249,14 @@ describe(createWorkspaceRunStages, () => {
 				[FOO_DIR]: rooted(FOO_DIR, { projects }),
 			},
 			entries: [
-				passingProjectEntry("@halcyon/foo", "client"),
-				passingProjectEntry("@halcyon/foo", "server"),
-				passingProjectEntry("@halcyon/bar", "client"),
-				passingProjectEntry("@halcyon/bar", "server"),
+				passingProjectEntry("@example/foo", "client"),
+				passingProjectEntry("@example/foo", "server"),
+				passingProjectEntry("@example/bar", "client"),
+				passingProjectEntry("@example/bar", "server"),
 			],
 			files: {
 				...seedPackage(FOO_DIR, {
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					specFiles: {
 						[path.join(FOO_DIR, "out/Client/foo.spec.luau")]: "",
 						[path.join(FOO_DIR, "out/Server/foo.spec.luau")]: "",
@@ -1268,7 +1268,7 @@ describe(createWorkspaceRunStages, () => {
 					},
 				}),
 				...seedPackage(BAR_DIR, {
-					name: "@halcyon/bar",
+					name: "@example/bar",
 					specFiles: {
 						[path.join(BAR_DIR, "out/Client/bar.spec.luau")]: "",
 						[path.join(BAR_DIR, "out/Server/bar.spec.luau")]: "",
@@ -1306,10 +1306,10 @@ describe(createWorkspaceRunStages, () => {
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, { projects }),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "client")],
+			entries: [passingProjectEntry("@example/foo", "client")],
 			files: {
 				...seedPackage(FOO_DIR, {
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					specFiles: {
 						[path.join(FOO_DIR, "out/Client/spec.spec.luau")]: "",
 						[path.join(FOO_DIR, "out/Server/spec.spec.luau")]: "",
@@ -1379,7 +1379,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const createSetupResolver = vi.fn<RunSeams["createSetupResolver"]>();
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "foo")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "foo")]);
 
 		await runStagedWorkspaceAsync({
 			backend,
@@ -1423,7 +1423,7 @@ describe(createWorkspaceRunStages, () => {
 				...customProjectBarFiles(),
 				[path.join(FOO_DIR, "jest.config.ts")]: "export default {}",
 				[path.join(FOO_DIR, "package.json")]: packageJson({
-					name: "@halcyon/foo",
+					name: "@example/foo",
 				}),
 				[path.join(FOO_DIR, "src/foo.spec.luau")]: "",
 				[path.join(FOO_DIR, "test.project.json")]: packageJson({
@@ -1443,8 +1443,8 @@ describe(createWorkspaceRunStages, () => {
 		);
 
 		const { backend, captured } = createStubBackend([
-			passingProjectEntry("@halcyon/foo", "foo"),
-			passingProjectEntry("@halcyon/bar", "bar"),
+			passingProjectEntry("@example/foo", "foo"),
+			passingProjectEntry("@example/bar", "bar"),
 		]);
 
 		const results = await runWorkspaceResultsAsync({
@@ -1454,7 +1454,7 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(captured.options!.jobs).toHaveLength(2);
-		expect(results!.map((entry) => entry.pkg)).toStrictEqual(["@halcyon/foo", "@halcyon/bar"]);
+		expect(results!.map((entry) => entry.pkg)).toStrictEqual(["@example/foo", "@example/bar"]);
 	});
 
 	it("should resolve a Nevermore-style subdir rojoProject that mounts the package via '..'", async ({
@@ -1463,7 +1463,7 @@ describe(createWorkspaceRunStages, () => {
 		expect.assertions(2);
 
 		const projects = makeProjectEntries([
-			{ test: { displayName: "@halcyon/foo", include: ["src/**/*.spec.lua"] } },
+			{ test: { displayName: "@example/foo", include: ["src/**/*.spec.lua"] } },
 		]);
 		const { captured, results } = await runScenarioAsync({
 			configs: {
@@ -1472,7 +1472,7 @@ describe(createWorkspaceRunStages, () => {
 					rojoProject: "test/default.project.json",
 				}),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "@halcyon/foo")],
+			entries: [passingProjectEntry("@example/foo", "@example/foo")],
 			files: {
 				[path.join(FOO_DIR, "default.project.json")]: packageJson({
 					name: "foo",
@@ -1480,7 +1480,7 @@ describe(createWorkspaceRunStages, () => {
 				}),
 				[path.join(FOO_DIR, "jest.config.ts")]: "export default {}",
 				[path.join(FOO_DIR, "package.json")]: packageJson({
-					name: "@halcyon/foo",
+					name: "@example/foo",
 				}),
 				[path.join(FOO_DIR, "src/foo.spec.lua")]: "",
 				[path.join(FOO_DIR, "test/default.project.json")]: packageJson({
@@ -1497,7 +1497,7 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(dispatchedScript(captured)).toContain('"projects":["ServerScriptService/Pkg"]');
-		expect(results![0]!.displayName).toBe("@halcyon/foo");
+		expect(results![0]!.displayName).toBe("@example/foo");
 	});
 
 	it("should NOT fall back to workspace-root config.rojoProject when the package config omits it", async ({
@@ -1541,11 +1541,11 @@ describe(createWorkspaceRunStages, () => {
 				}),
 				[FOO_DIR]: rooted(FOO_DIR),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: {
 				...seedSpec(FOO_INFO, "src/a.spec.luau", "src/b.spec.luau"),
 				...seedPackage(BAR_DIR, {
-					name: "@halcyon/bar",
+					name: "@example/bar",
 					extras: { [path.join(BAR_DIR, "src/init.luau")]: "return {}" },
 				}),
 			},
@@ -1555,7 +1555,7 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(captured.options!.jobs).toHaveLength(1);
-		expect(results!.map((entry) => entry.pkg)).toStrictEqual(["@halcyon/foo"]);
+		expect(results!.map((entry) => entry.pkg)).toStrictEqual(["@example/foo"]);
 	});
 
 	it("should pass with no tests when passWithNoTests is true and zero specs are discovered", async ({
@@ -1564,7 +1564,7 @@ describe(createWorkspaceRunStages, () => {
 		expect.assertions(2);
 
 		const { fileSystem } = stageWorkspace(
-			{ ...seedPackage(FOO_DIR, { name: "@halcyon/foo" }) },
+			{ ...seedPackage(FOO_DIR, { name: "@example/foo" }) },
 			{
 				[FOO_DIR]: rooted(FOO_DIR, {
 					passWithNoTests: true,
@@ -1602,7 +1602,7 @@ describe(createWorkspaceRunStages, () => {
 			},
 			entries: [],
 			files: {
-				...seedPackage(FOO_DIR, { name: "@halcyon/foo" }),
+				...seedPackage(FOO_DIR, { name: "@example/foo" }),
 			},
 			run: {
 				packageInfos: [FOO_INFO],
@@ -1622,9 +1622,9 @@ describe(createWorkspaceRunStages, () => {
 		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
 		volume.fromJSON({
-			...seedPackage(FOO_DIR, { name: "@halcyon/foo" }),
+			...seedPackage(FOO_DIR, { name: "@example/foo" }),
 			...seedPackage(BAR_DIR, {
-				name: "@halcyon/bar",
+				name: "@example/bar",
 				extras: { [path.join(BAR_DIR, "src/init.luau")]: "return {}" },
 			}),
 			...WORKSPACE_YAML,
@@ -1646,8 +1646,8 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(results).toBeUndefined();
-		expect(stderr).toHaveBeenCalledWith(expect.stringMatching(/@halcyon\/bar/));
-		expect(stderr).not.toHaveBeenCalledWith(expect.stringMatching(/@halcyon\/foo/));
+		expect(stderr).toHaveBeenCalledWith(expect.stringMatching(/@example\/bar/));
+		expect(stderr).not.toHaveBeenCalledWith(expect.stringMatching(/@example\/foo/));
 	});
 
 	it("should map each backend result to a WorkspaceProjectResult preserving pkg + project axes", async ({
@@ -1662,13 +1662,13 @@ describe(createWorkspaceRunStages, () => {
 				[FOO_DIR]: rooted(FOO_DIR),
 			},
 			entries: [
-				passingProjectEntry("@halcyon/foo", "foo"),
+				passingProjectEntry("@example/foo", "foo"),
 				{
 					jestOutput: failingResult(),
-					pkg: "@halcyon/bar",
+					pkg: "@example/bar",
 					project: "bar",
 				},
-				passingProjectEntry("@halcyon/baz", "baz"),
+				passingProjectEntry("@example/baz", "baz"),
 			],
 			files: {
 				...seedSpec(FOO_INFO, "src/foo.spec.luau"),
@@ -1681,9 +1681,9 @@ describe(createWorkspaceRunStages, () => {
 		});
 
 		expect(results!.map((entry) => entry.pkg)).toStrictEqual([
-			"@halcyon/foo",
-			"@halcyon/bar",
-			"@halcyon/baz",
+			"@example/foo",
+			"@example/bar",
+			"@example/baz",
 		]);
 		expect(results![0]!.displayName).toBe("foo");
 		expect(results![1]!.result.exitCode).toBe(1);
@@ -1707,7 +1707,7 @@ describe(createWorkspaceRunStages, () => {
 			entries: [],
 			files: {
 				[path.join(FOO_DIR, "package.json")]: packageJson({
-					name: "@halcyon/foo",
+					name: "@example/foo",
 				}),
 				[path.join(FOO_DIR, "src/init.luau")]: "return {}",
 				[path.join(FOO_DIR, "test.project.json")]: packageJson({
@@ -1740,10 +1740,10 @@ describe(createWorkspaceRunStages, () => {
 			configs: {
 				[FOO_DIR]: rooted(FOO_DIR, { luauRoots: ["src/has.dot"] }),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: {
 				[path.join(FOO_DIR, "package.json")]: packageJson({
-					name: "@halcyon/foo",
+					name: "@example/foo",
 				}),
 				[path.join(FOO_DIR, "src/has.dot/spec.spec.luau")]: "",
 				[path.join(FOO_DIR, "test.project.json")]: packageJson({
@@ -1791,12 +1791,12 @@ describe(createWorkspaceRunStages, () => {
 						version: MANIFEST_VERSION,
 					},
 					manifestPath: "/shadow/coverage-manifest.json",
-					pkg: "@halcyon/foo",
+					pkg: "@example/foo",
 					rootDir: FOO_DIR,
 				},
 			]);
 
-			const { backend, captured } = createStubBackend(passingEntries("@halcyon/foo"));
+			const { backend, captured } = createStubBackend(passingEntries("@example/foo"));
 
 			await runStagedWorkspaceAsync({
 				backend,
@@ -1837,12 +1837,12 @@ describe(createWorkspaceRunStages, () => {
 					coverageSpine: [],
 					manifest,
 					manifestPath: "/shadow/coverage-manifest.json",
-					pkg: "@halcyon/foo",
+					pkg: "@example/foo",
 					rootDir: FOO_DIR,
 				},
 			]);
 
-			const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+			const { backend } = createStubBackend(passingEntries("@example/foo"));
 
 			const results = await runWorkspaceResultsAsync({
 				backend,
@@ -1853,7 +1853,7 @@ describe(createWorkspaceRunStages, () => {
 			});
 
 			expect(results![0]!.coverageManifest).toBe(manifest);
-			expect(results![0]!.pkg).toBe("@halcyon/foo");
+			expect(results![0]!.pkg).toBe("@example/foo");
 		});
 
 		it("should carry the package's own coverage report settings onto the workspace result", async ({
@@ -1873,12 +1873,12 @@ describe(createWorkspaceRunStages, () => {
 
 			const prepareCoverage = vi.fn<PrepareCoverage>(() => [
 				{
-					...coverageEntry("@halcyon/foo"),
+					...coverageEntry("@example/foo"),
 					coveragePathIgnorePatterns: ["**/vendor/**"],
 				},
 			]);
 
-			const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+			const { backend } = createStubBackend(passingEntries("@example/foo"));
 
 			const results = await runWorkspaceResultsAsync({
 				backend,
@@ -1913,11 +1913,11 @@ describe(createWorkspaceRunStages, () => {
 				}),
 			});
 
-			const prepareCoverage = vi.fn<PrepareCoverage>(() => [coverageEntry("@halcyon/bar")]);
+			const prepareCoverage = vi.fn<PrepareCoverage>(() => [coverageEntry("@example/bar")]);
 
 			const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
-			const { backend } = createStubBackend(passingEntries("@halcyon/foo", "@halcyon/bar"));
+			const { backend } = createStubBackend(passingEntries("@example/foo", "@example/bar"));
 
 			await runStagedWorkspaceAsync({
 				backend,
@@ -1931,9 +1931,9 @@ describe(createWorkspaceRunStages, () => {
 				.filter((line) => line.includes("coverageThreshold"));
 
 			expect(warnings).toStrictEqual([
-				"jest-roblox: @halcyon/foo declares coverageThreshold but not collectCoverage; the threshold is not enforced\n",
+				"jest-roblox: @example/foo declares coverageThreshold but not collectCoverage; the threshold is not enforced\n",
 			]);
-			expect(warnings[0]).not.toContain("@halcyon/bar");
+			expect(warnings[0]).not.toContain("@example/bar");
 		});
 
 		it("should not call prepareWorkspaceCoverage when collectCoverage is false", async ({
@@ -1946,7 +1946,7 @@ describe(createWorkspaceRunStages, () => {
 			});
 
 			const prepareCoverage = vi.fn<PrepareCoverage>(() => []);
-			const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+			const { backend } = createStubBackend(passingEntries("@example/foo"));
 
 			await runStagedWorkspaceAsync({
 				backend,
@@ -1981,10 +1981,10 @@ describe(createWorkspaceRunStages, () => {
 				}),
 			});
 
-			const entry = coverageEntry("@halcyon/foo");
+			const entry = coverageEntry("@example/foo");
 			const prepareCoverage = vi.fn<PrepareCoverage>(() => [entry]);
 
-			const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+			const { backend } = createStubBackend(passingEntries("@example/foo"));
 
 			await expect(
 				runStagedWorkspaceAsync({
@@ -2007,7 +2007,7 @@ describe(createWorkspaceRunStages, () => {
 				configs: {
 					[FOO_DIR]: rooted(FOO_DIR),
 				},
-				entries: passingEntries("@halcyon/foo"),
+				entries: passingEntries("@example/foo"),
 				files: seedSpec(FOO_INFO, "src/foo.spec.luau"),
 				run: {
 					packageInfos: [FOO_INFO],
@@ -2016,7 +2016,7 @@ describe(createWorkspaceRunStages, () => {
 
 			expect(
 				fileSystem.existsSync(
-					buildManifestPath(coverageEntry("@halcyon/foo").manifestPath),
+					buildManifestPath(coverageEntry("@example/foo").manifestPath),
 				),
 			).toBeFalse();
 		});
@@ -2033,7 +2033,7 @@ describe(createWorkspaceRunStages, () => {
 		let wallMs = 1_000;
 		vi.spyOn(Date, "now").mockImplementation(() => wallMs);
 
-		const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+		const { backend } = createStubBackend(passingEntries("@example/foo"));
 
 		const output = await runStagedWorkspaceAsync({
 			backend,
@@ -2062,7 +2062,7 @@ describe(createWorkspaceRunStages, () => {
 
 		const clock = movableClockCollector(1_000);
 
-		const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+		const { backend } = createStubBackend(passingEntries("@example/foo"));
 
 		const output = await runStagedWorkspaceAsync({
 			backend,
@@ -2074,7 +2074,7 @@ describe(createWorkspaceRunStages, () => {
 			packageInfos: [FOO_INFO],
 			prepareCoverage: vi.fn<PrepareCoverage>(() => {
 				clock.advance(120);
-				return [coverageEntry("@halcyon/foo")];
+				return [coverageEntry("@example/foo")];
 			}),
 			timing: clock.timing,
 		});
@@ -2087,7 +2087,7 @@ describe(createWorkspaceRunStages, () => {
 		async function runStealingFooAsync(run: Partial<StagedRunOptions>) {
 			return runScenarioAsync({
 				configs: { [FOO_DIR]: rooted(FOO_DIR) },
-				entries: passingEntries("@halcyon/foo"),
+				entries: passingEntries("@example/foo"),
 				files: seedSpec(FOO_INFO, "src/foo.spec.luau"),
 				run: { packageInfos: [FOO_INFO], ...run },
 			});
@@ -2136,14 +2136,14 @@ describe(createWorkspaceRunStages, () => {
 				numFailedTests: 0,
 				numPassedTests: 1,
 				numPendingTests: 0,
-				pkg: "@halcyon/foo",
+				pkg: "@example/foo",
 				project: "foo",
 				success: true,
 			};
 			const { fileSystem } = stageWorkspace(seedSpec(FOO_INFO, "src/foo.spec.luau"), {
 				[FOO_DIR]: rooted(FOO_DIR),
 			});
-			const { backend } = createStubBackend(passingEntries("@halcyon/foo"));
+			const { backend } = createStubBackend(passingEntries("@example/foo"));
 			const wrappedBackend = {
 				kind: "open-cloud",
 				runTestsAsync: async (options) => {
@@ -2166,7 +2166,7 @@ describe(createWorkspaceRunStages, () => {
 				workspaceRoot: ROOT,
 			});
 
-			expect(seen).toStrictEqual(["@halcyon/foo"]);
+			expect(seen).toStrictEqual(["@example/foo"]);
 		});
 
 		it("should drop the packages a bailed run never reached", async ({ expect }) => {
@@ -2177,7 +2177,7 @@ describe(createWorkspaceRunStages, () => {
 				[FOO_DIR]: rooted(FOO_DIR),
 			});
 			const { backend } = createStubBackend(
-				[{ jestOutput: passingResult(), pkg: "@halcyon/bar" }],
+				[{ jestOutput: passingResult(), pkg: "@example/bar" }],
 				{ bailed: true },
 			);
 
@@ -2191,8 +2191,8 @@ describe(createWorkspaceRunStages, () => {
 			});
 
 			expect(output!.results).toHaveLength(1);
-			expect(output!.results[0]!.pkg).toBe("@halcyon/bar");
-			expect(output!.bailedPackages).toStrictEqual(["@halcyon/foo"]);
+			expect(output!.results[0]!.pkg).toBe("@example/bar");
+			expect(output!.bailedPackages).toStrictEqual(["@example/foo"]);
 		});
 
 		it("should not report a partly-run package as one the bail skipped", async ({ expect }) => {
@@ -2201,7 +2201,7 @@ describe(createWorkspaceRunStages, () => {
 			const { fileSystem } = stageWorkspace(
 				{
 					...seedPackage(FOO_DIR, {
-						name: "@halcyon/foo",
+						name: "@example/foo",
 						specFiles: {
 							[path.join(FOO_DIR, "out/Client/a.spec.luau")]: "",
 							[path.join(FOO_DIR, "out/Server/b.spec.luau")]: "",
@@ -2232,7 +2232,7 @@ describe(createWorkspaceRunStages, () => {
 					}),
 				},
 			);
-			const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "client")], {
+			const { backend } = createStubBackend([passingProjectEntry("@example/foo", "client")], {
 				bailed: true,
 			});
 
@@ -2269,12 +2269,12 @@ describe(createWorkspaceRunStages, () => {
 
 			expect(output!.typecheckUnits).toStrictEqual([
 				{
-					pkg: "@halcyon/foo",
+					pkg: "@example/foo",
 					project: "foo",
 					result: expect.objectContaining({
 						testResults: [
 							expect.objectContaining({
-								testFilePath: "@halcyon/foo/src/foo.spec-d.ts",
+								testFilePath: "@example/foo/src/foo.spec-d.ts",
 							}),
 						],
 					}),
@@ -2300,14 +2300,14 @@ describe(createWorkspaceRunStages, () => {
 							"ReplicatedStorage/Pkg/__snapshots__/foo.spec.snap.luau":
 								"foo-snap-content",
 						}),
-						pkg: "@halcyon/foo",
+						pkg: "@example/foo",
 					},
 					{
 						jestOutput: passingResult({
 							"ReplicatedStorage/Pkg/__snapshots__/bar.spec.snap.luau":
 								"bar-snap-content",
 						}),
-						pkg: "@halcyon/bar",
+						pkg: "@example/bar",
 					},
 				],
 				files: fooBarFiles(),
@@ -2349,14 +2349,14 @@ describe(createWorkspaceRunStages, () => {
 			const { backend } = createStubBackend([
 				{
 					jestOutput: failureEnvelope,
-					pkg: "@halcyon/foo",
+					pkg: "@example/foo",
 				},
 				{
 					jestOutput: passingResult({
 						"ReplicatedStorage/Pkg/__snapshots__/bar.spec.snap.luau":
 							"bar-snap-content",
 					}),
-					pkg: "@halcyon/bar",
+					pkg: "@example/bar",
 				},
 			]);
 
@@ -2375,10 +2375,10 @@ describe(createWorkspaceRunStages, () => {
 			).toBe("bar-snap-content");
 
 			expect(
-				output!.results.find((entry) => entry.pkg === "@halcyon/foo")!.result.result,
+				output!.results.find((entry) => entry.pkg === "@example/foo")!.result.result,
 			).toMatchObject({ success: false });
 			expect(
-				output!.results.find((entry) => entry.pkg === "@halcyon/bar")!.result.result,
+				output!.results.find((entry) => entry.pkg === "@example/bar")!.result.result,
 			).toMatchObject({ numPassedTests: 1, success: true });
 		});
 	});
@@ -2408,7 +2408,7 @@ describe("workspace type tests", () => {
 		runTypecheck.mockResolvedValue(makeTypeResult());
 		const { captured } = await runScenarioAsync({
 			configs: { [FOO_DIR]: rooted(FOO_DIR) },
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: seedSpec(FOO_INFO, "src/foo.spec-d.ts", "src/foo.spec.ts"),
 			run: { cli: makeCli({ typecheck: true }), packageInfos: [FOO_INFO], runTypecheck },
 		});
@@ -2444,7 +2444,7 @@ describe("workspace type tests", () => {
 
 		runTypecheck.mockResolvedValue(makeTypeResult());
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "foo")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "foo")]);
 
 		const result = await runStagedWorkspaceAsync({
 			backend,
@@ -2482,7 +2482,7 @@ describe("workspace type tests", () => {
 
 		runTypecheck.mockResolvedValue(makeTypeResult());
 
-		const { backend } = createStubBackend([passingProjectEntry("@halcyon/foo", "foo")]);
+		const { backend } = createStubBackend([passingProjectEntry("@example/foo", "foo")]);
 
 		const result = await runStagedWorkspaceAsync({
 			backend,
@@ -2544,7 +2544,7 @@ describe("workspace type tests", () => {
 					typecheck: { enabled: true },
 				}),
 			},
-			entries: [passingProjectEntry("@halcyon/foo", "foo")],
+			entries: [passingProjectEntry("@example/foo", "foo")],
 			files: seedSpec(FOO_INFO, "src/foo.spec-d.ts", "src/foo.spec.ts"),
 			run: {
 				cli: makeCli({ files: [path.join(FOO_DIR, "src/foo.spec.ts")] }),
@@ -2602,7 +2602,7 @@ describe("workspace type tests", () => {
 		const { fileSystem } = stageWorkspace(
 			{
 				...seedPackage(FOO_DIR, {
-					name: "@halcyon/foo",
+					name: "@example/foo",
 					specFiles: {
 						[path.join(FOO_DIR, "out/Client/a.spec-d.ts")]: "",
 						[path.join(FOO_DIR, "out/Client/a.spec.ts")]: "",
@@ -2627,8 +2627,8 @@ describe("workspace type tests", () => {
 		runTypecheck.mockResolvedValue(makeTypeResult());
 
 		const { backend } = createStubBackend([
-			passingProjectEntry("@halcyon/foo", "client"),
-			passingProjectEntry("@halcyon/foo", "server"),
+			passingProjectEntry("@example/foo", "client"),
+			passingProjectEntry("@example/foo", "server"),
 		]);
 
 		await runStagedWorkspaceAsync({
@@ -2673,8 +2673,8 @@ describe("workspace type tests", () => {
 		runTypecheck.mockResolvedValue(makeTypeResult());
 
 		const { backend } = createStubBackend([
-			passingProjectEntry("@halcyon/foo", "foo"),
-			passingProjectEntry("@halcyon/bar", "bar"),
+			passingProjectEntry("@example/foo", "foo"),
+			passingProjectEntry("@example/bar", "bar"),
 		]);
 
 		await runStagedWorkspaceAsync({
@@ -2733,8 +2733,8 @@ describe("workspace type tests", () => {
 		);
 
 		const { backend } = createStubBackend([
-			passingProjectEntry("@halcyon/foo", "foo"),
-			passingProjectEntry("@halcyon/bar", "bar"),
+			passingProjectEntry("@example/foo", "foo"),
+			passingProjectEntry("@example/bar", "bar"),
 		]);
 
 		const result = await runStagedWorkspaceAsync({
@@ -2746,8 +2746,8 @@ describe("workspace type tests", () => {
 
 		const paths = result!.typecheckResult!.testResults.map((file) => file.testFilePath);
 
-		expect(paths).toContain("@halcyon/foo/src/index.spec-d.ts");
-		expect(paths).toContain("@halcyon/bar/src/index.spec-d.ts");
+		expect(paths).toContain("@example/foo/src/index.spec-d.ts");
+		expect(paths).toContain("@example/bar/src/index.spec-d.ts");
 	});
 
 	it("should run the type pass concurrently with the Open Cloud run", async ({ expect }) => {
@@ -2822,7 +2822,7 @@ describe("workspace type tests", () => {
 		runTypecheck.mockResolvedValue(makeTypeResult());
 
 		const { backend, captured } = createStubBackend([
-			passingProjectEntry("@halcyon/foo", "foo"),
+			passingProjectEntry("@example/foo", "foo"),
 		]);
 
 		const result = await runStagedWorkspaceAsync({

@@ -199,7 +199,7 @@ function makeReportOptions(overrides: Partial<OutputSettings> = {}): OutputSetti
 function makeCoverageGate(overrides: Partial<CoverageReportUnit> = {}): CoverageReportUnit {
 	return {
 		coverageDirectory: "/workspace/packages/foo/coverage",
-		label: "@halcyon/foo",
+		label: "@example/foo",
 		reporters: ["text", "lcov"],
 		universe: fromAny({ files: { "foo.ts": {} } }),
 		...overrides,
@@ -210,7 +210,7 @@ function makeWorkspaceResult(overrides: Partial<RunResult> = {}): RunResult {
 	const result = {
 		coverageMs: 0,
 		output: makeReportOptions(),
-		projectResults: [makeProjectResult("@halcyon/foo")],
+		projectResults: [makeProjectResult("@example/foo")],
 		stagingMs: 0,
 		...overrides,
 	} satisfies RunResult;
@@ -428,7 +428,7 @@ describe("a one-project run", () => {
 			result: makeWorkspaceResult({
 				bail: { notRun: 2, ran: 1 },
 				projectResults: [
-					makeProjectResult("@halcyon/foo", {
+					makeProjectResult("@example/foo", {
 						result: makeJestResult({ numFailedTests: 1, success: false }),
 					}),
 				],
@@ -1108,7 +1108,7 @@ describe(outputMultiResultAsync, () => {
 		});
 
 		expect(code).toBe(0);
-		expect(spies.consoleLog).toHaveBeenCalledWith(expect.stringContaining("@halcyon/foo"));
+		expect(spies.consoleLog).toHaveBeenCalledWith(expect.stringContaining("@example/foo"));
 	});
 
 	it("should forward the result's coverage display filter to the reporter", async ({
@@ -1216,7 +1216,7 @@ describe("per-package coverage reports via outputMultiResult", () => {
 						}),
 						makeCoverageGate({
 							coverageDirectory: "/ws/packages/bar/cov",
-							label: "@halcyon/bar",
+							label: "@example/bar",
 							reporters: ["lcov"],
 						}),
 					],
@@ -1255,7 +1255,7 @@ describe("per-package coverage reports via outputMultiResult", () => {
 			rootConfig: makeOutputConfig(),
 		});
 
-		expect(spies.stdout).toHaveBeenCalledWith("\n@halcyon/foo\n");
+		expect(spies.stdout).toHaveBeenCalledWith("\n@example/foo\n");
 	});
 
 	it("should emit no report and no header when no package produced coverage", async ({
@@ -1411,7 +1411,7 @@ describe("per-package threshold gates via outputMultiResult", () => {
 						makeCoverageGate({ coverageThreshold: { lines: 70 } }),
 						makeCoverageGate({
 							coverageThreshold: { lines: 80 },
-							label: "@halcyon/bar",
+							label: "@example/bar",
 						}),
 					],
 				},
@@ -1421,7 +1421,7 @@ describe("per-package threshold gates via outputMultiResult", () => {
 
 		expect(code).toBe(1);
 		expect(spies.stderr).toHaveBeenCalledWith(
-			"Coverage threshold not met for @halcyon/bar lines: 75.00% < 80%\n",
+			"Coverage threshold not met for @example/bar lines: 75.00% < 80%\n",
 		);
 	});
 });

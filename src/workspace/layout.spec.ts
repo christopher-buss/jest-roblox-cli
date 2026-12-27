@@ -35,7 +35,7 @@ import type { WorkspaceRunnerOutput } from "./typecheck-pass.ts";
 const ROOT = path.resolve("/repo");
 const CONFIG_ROOT = path.resolve("/ws");
 
-const WORKSPACE_PACKAGES = ["@halcyon/bar", "@halcyon/foo", "a", "foo"];
+const WORKSPACE_PACKAGES = ["@example/bar", "@example/foo", "a", "foo"];
 
 const CREDENTIAL_SUFFIXES = ["OPEN_CLOUD_API_KEY", "PLACE_ID", "UNIVERSE_ID"];
 
@@ -392,14 +392,14 @@ async function runFooCoverageAsync(): Promise<Harness> {
 			{
 				coverageManifest: MANIFEST,
 				coverageSettings: coverageSettingsStub(),
-				displayName: "@halcyon/foo",
-				pkg: "@halcyon/foo",
+				displayName: "@example/foo",
+				pkg: "@example/foo",
 				result: makeExecuteResult({ coverageData: { "out/foo.luau": { s: { "1": 3 } } } }),
 			},
 		],
 	});
 	await runWorkspaceModeAsync({
-		cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+		cli: makeCli({ packages: "@example/foo", workspace: true }),
 		dependencies: harness.dependencies,
 	});
 	return harness;
@@ -794,26 +794,26 @@ describe(createWorkspaceLayout, () => {
 				...harness,
 				results: [
 					{
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 					{
-						displayName: "@halcyon/bar",
-						pkg: "@halcyon/bar",
+						displayName: "@example/bar",
+						pkg: "@example/bar",
 						result: makeExecuteResult(),
 					},
 				],
 			});
 
 			const result = await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo,@halcyon/bar", workspace: true }),
+				cli: makeCli({ packages: "@example/foo,@example/bar", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
 			expect(result.validationExitCode).toBeUndefined();
 			expect(result.projectResults).toHaveLength(2);
-			expect(packageNames(harness)).toStrictEqual(["@halcyon/foo", "@halcyon/bar"]);
+			expect(packageNames(harness)).toStrictEqual(["@example/foo", "@example/bar"]);
 		});
 
 		it("should emit the run header to stdout before running the workspace", async ({
@@ -825,8 +825,8 @@ describe(createWorkspaceLayout, () => {
 			const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
 
 			await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
-				cli: { packages: "@halcyon/foo" },
+				name: "@example/foo",
+				cli: { packages: "@example/foo" },
 			});
 
 			expect(stdout).toHaveBeenCalledWith(expect.stringContaining(" RUN "));
@@ -839,9 +839,9 @@ describe(createWorkspaceLayout, () => {
 			const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
 
 			await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				cli: {
-					packages: "@halcyon/foo",
+					packages: "@example/foo",
 					silent: true,
 				},
 			});
@@ -855,9 +855,9 @@ describe(createWorkspaceLayout, () => {
 			const harness = setupHappyPath();
 			harness.loadPackageConfig.mockResolvedValue({ gameOutput: true, outputFile: true });
 			const result = await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				cli: {
-					packages: "@halcyon/foo",
+					packages: "@example/foo",
 				},
 			});
 
@@ -869,12 +869,12 @@ describe(createWorkspaceLayout, () => {
 			expect.assertions(2);
 
 			const filtered = await runSinglePackageAsync(setupHappyPath(), {
-				name: "@halcyon/foo",
-				cli: { packages: "@halcyon/foo", testPathPattern: "math" },
+				name: "@example/foo",
+				cli: { packages: "@example/foo", testPathPattern: "math" },
 			});
 			const full = await runSinglePackageAsync(setupHappyPath(), {
-				name: "@halcyon/foo",
-				cli: { packages: "@halcyon/foo" },
+				name: "@example/foo",
+				cli: { packages: "@example/foo" },
 			});
 
 			expect(filtered.filteredRun).toBeTrue();
@@ -888,13 +888,13 @@ describe(createWorkspaceLayout, () => {
 
 			const harness = setupHappyPath();
 			const result = await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				cli: {
-					packages: "@halcyon/foo",
+					packages: "@example/foo",
 				},
 			});
 
-			expect(result.projectResults[0]!.displayName).toBe("@halcyon/foo");
+			expect(result.projectResults[0]!.displayName).toBe("@example/foo");
 		});
 
 		it("should pass an onStreamingResult hook when the default human formatter is active", async ({
@@ -905,7 +905,7 @@ describe(createWorkspaceLayout, () => {
 			const harness = setupHappyPath();
 
 			await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -920,7 +920,7 @@ describe(createWorkspaceLayout, () => {
 			const harness = setupHappyPath();
 
 			await runWorkspaceModeAsync({
-				cli: makeCli({ formatters: ["json"], packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ formatters: ["json"], packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -933,7 +933,7 @@ describe(createWorkspaceLayout, () => {
 			const harness = setupHappyPath();
 
 			await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", silent: true, workspace: true }),
+				cli: makeCli({ packages: "@example/foo", silent: true, workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -948,7 +948,7 @@ describe(createWorkspaceLayout, () => {
 			const harness = setupHappyPath();
 
 			await runWorkspaceModeAsync({
-				cli: makeCli({ formatters: ["agent"], packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ formatters: ["agent"], packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -969,7 +969,7 @@ describe(createWorkspaceLayout, () => {
 			});
 
 			await runWorkspaceModeAsync({
-				cli: makeCli({ color: false, packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ color: false, packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -979,13 +979,13 @@ describe(createWorkspaceLayout, () => {
 				numFailedTests: 0,
 				numPassedTests: 1,
 				numPendingTests: 0,
-				pkg: "@halcyon/foo",
-				project: "@halcyon/foo",
+				pkg: "@example/foo",
+				project: "@example/foo",
 				success: true,
 			});
 			writeSpy.mockRestore();
 
-			expect(writes.at(-1)).toBe("▶ @halcyon/foo  1 passed (42ms)\n");
+			expect(writes.at(-1)).toBe("▶ @example/foo  1 passed (42ms)\n");
 		});
 
 		it("should compose 'pkg › project' when names differ", async ({ expect }) => {
@@ -995,18 +995,18 @@ describe(createWorkspaceLayout, () => {
 			runWorkspaceReturns({
 				...harness,
 				results: [
-					{ displayName: "client", pkg: "@halcyon/foo", result: makeExecuteResult() },
-					{ displayName: "server", pkg: "@halcyon/foo", result: makeExecuteResult() },
+					{ displayName: "client", pkg: "@example/foo", result: makeExecuteResult() },
+					{ displayName: "server", pkg: "@example/foo", result: makeExecuteResult() },
 				],
 			});
 
 			const result = await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
-			expect(result.projectResults[0]!.displayName).toBe("@halcyon/foo › client");
-			expect(result.projectResults[1]!.displayName).toBe("@halcyon/foo › server");
+			expect(result.projectResults[0]!.displayName).toBe("@example/foo › client");
+			expect(result.projectResults[1]!.displayName).toBe("@example/foo › server");
 		});
 
 		it("should report how far a bailed run got, by package", async ({ expect }) => {
@@ -1014,22 +1014,22 @@ describe(createWorkspaceLayout, () => {
 
 			const harness = setupHappyPath();
 			harness.runWorkspace.mockResolvedValue({
-				bailedPackages: ["@halcyon/bar", "@halcyon/baz"],
+				bailedPackages: ["@example/bar", "@example/baz"],
 				coverageMs: 0,
 				results: [
 					{
 						displayName: "client",
-						pkg: "@halcyon/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 					{
 						displayName: "server",
-						pkg: "@halcyon/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 					{
 						displayName: "shared",
-						pkg: "@halcyon/qux",
+						pkg: "@example/qux",
 						result: makeExecuteResult(),
 					},
 				],
@@ -1037,7 +1037,7 @@ describe(createWorkspaceLayout, () => {
 			});
 
 			const result = await runWorkspaceModeAsync({
-				cli: makeCli({ bail: true, packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ bail: true, packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -1047,12 +1047,12 @@ describe(createWorkspaceLayout, () => {
 				bailedPackages: [],
 				coverageMs: 0,
 				results: [
-					{ displayName: "unit", pkg: "@halcyon/foo", result: makeExecuteResult() },
+					{ displayName: "unit", pkg: "@example/foo", result: makeExecuteResult() },
 				],
 				stagingMs: 0,
 			});
 			const complete = await runWorkspaceModeAsync({
-				cli: makeCli({ bail: true, packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ bail: true, packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -1066,9 +1066,9 @@ describe(createWorkspaceLayout, () => {
 
 			const harness = setupHappyPath();
 			const result = await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				cli: {
-					packages: "@halcyon/foo",
+					packages: "@example/foo",
 				},
 			});
 
@@ -1085,8 +1085,8 @@ describe(createWorkspaceLayout, () => {
 				...harness,
 				results: [
 					{
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 				],
@@ -1094,7 +1094,7 @@ describe(createWorkspaceLayout, () => {
 			});
 
 			const result = await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -1112,7 +1112,7 @@ describe(createWorkspaceLayout, () => {
 			runWorkspaceReturns({ ...harness, results: [], typecheckResult });
 
 			const result = await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", typecheckOnly: true, workspace: true }),
+				cli: makeCli({ packages: "@example/foo", typecheckOnly: true, workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -1137,7 +1137,7 @@ describe(createWorkspaceLayout, () => {
 			const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
 
 			await runWorkspaceModeAsync({
-				cli: makeCli({ backend: "auto", packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ backend: "auto", packages: "@example/foo", workspace: true }),
 				dependencies: { ...harness.dependencies, isStudioInstalled },
 			});
 
@@ -1188,19 +1188,19 @@ describe(createWorkspaceLayout, () => {
 			const harness = setupHappyPath(seedTurboWorkspace());
 			turboReturns({
 				childProcess: harness.childProcess,
-				names: ["@halcyon/foo", "@halcyon/bar"],
+				names: ["@example/foo", "@example/bar"],
 			});
 			runWorkspaceReturns({
 				...harness,
 				results: [
 					{
-						displayName: "@halcyon/foo",
-						pkg: "@halcyon/foo",
+						displayName: "@example/foo",
+						pkg: "@example/foo",
 						result: makeExecuteResult(),
 					},
 					{
-						displayName: "@halcyon/bar",
-						pkg: "@halcyon/bar",
+						displayName: "@example/bar",
+						pkg: "@example/bar",
 						result: makeExecuteResult(),
 					},
 				],
@@ -1217,7 +1217,7 @@ describe(createWorkspaceLayout, () => {
 				["ls", "--filter=...[main]", "--output=json"],
 				expect.objectContaining({ cwd: ROOT }),
 			);
-			expect(packageNames(harness)).toStrictEqual(["@halcyon/foo", "@halcyon/bar"]);
+			expect(packageNames(harness)).toStrictEqual(["@example/foo", "@example/bar"]);
 		});
 
 		it("should write a stdout notice and return empty when affected list is empty", async ({
@@ -1248,7 +1248,7 @@ describe(createWorkspaceLayout, () => {
 
 			await expect(
 				runWorkspaceModeAsync({
-					cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+					cli: makeCli({ packages: "@example/foo", workspace: true }),
 					dependencies,
 				}),
 			).rejects.toThrow("No workspace root");
@@ -1261,10 +1261,10 @@ describe(createWorkspaceLayout, () => {
 
 			await expect(
 				runWorkspaceModeAsync({
-					cli: makeCli({ packages: "@halcyon/absent", workspace: true }),
+					cli: makeCli({ packages: "@example/absent", workspace: true }),
 					dependencies,
 				}),
-			).rejects.toThrow('Package "@halcyon/absent" not found in workspace');
+			).rejects.toThrow('Package "@example/absent" not found in workspace');
 		});
 
 		it("should let credentials errors propagate", async ({ expect }) => {
@@ -1277,7 +1277,7 @@ describe(createWorkspaceLayout, () => {
 
 			await expect(
 				runWorkspaceModeAsync({
-					cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+					cli: makeCli({ packages: "@example/foo", workspace: true }),
 					dependencies,
 				}),
 			).rejects.toThrow("Open Cloud credentials are required");
@@ -1306,7 +1306,7 @@ describe(createWorkspaceLayout, () => {
 			harness.runWorkspace.mockResolvedValue(undefined);
 
 			const result = await runWorkspaceModeAsync({
-				cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+				cli: makeCli({ packages: "@example/foo", workspace: true }),
 				dependencies: harness.dependencies,
 			});
 
@@ -1325,7 +1325,7 @@ describe(createWorkspaceLayout, () => {
 
 			await expect(
 				runWorkspaceModeAsync({
-					cli: makeCli({ packages: "@halcyon/foo,@halcyon/bar", workspace: true }),
+					cli: makeCli({ packages: "@example/foo,@example/bar", workspace: true }),
 					dependencies: harness.dependencies,
 				}),
 			).rejects.toThrow("workspace packages disagree on `color`");
@@ -1338,14 +1338,14 @@ describe(createWorkspaceLayout, () => {
 
 			const harness = setupHappyPath();
 			await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
-				cli: { packages: "@halcyon/foo" },
+				name: "@example/foo",
+				cli: { packages: "@example/foo" },
 			});
 
 			expect(harness.loadPackageConfig).toHaveBeenCalledExactlyOnceWith({
 				childProcess: harness.dependencies.childProcess,
 				configPath: undefined,
-				cwd: packageDirectoryFor(ROOT, "@halcyon/foo"),
+				cwd: packageDirectoryFor(ROOT, "@example/foo"),
 				fileSystem: harness.dependencies.fileSystem,
 			});
 		});
@@ -1358,7 +1358,7 @@ describe(createWorkspaceLayout, () => {
 
 			await expect(
 				runWorkspaceModeAsync({
-					cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+					cli: makeCli({ packages: "@example/foo", workspace: true }),
 					dependencies: harness.dependencies,
 				}),
 			).rejects.toThrow("Bad config file");
@@ -1385,9 +1385,9 @@ describe(createWorkspaceLayout, () => {
 
 			const harness = setupHappyPath();
 			const result = await runSinglePackageAsync(harness, {
-				name: "@halcyon/foo",
+				name: "@example/foo",
 				cli: {
-					packages: "@halcyon/foo",
+					packages: "@example/foo",
 				},
 			});
 
@@ -1405,7 +1405,7 @@ describe(createWorkspaceLayout, () => {
 			results: [
 				{
 					displayName: "foo",
-					pkg: "@halcyon/foo",
+					pkg: "@example/foo",
 					result: makeExecuteResult(),
 				},
 			],
@@ -1413,7 +1413,7 @@ describe(createWorkspaceLayout, () => {
 		});
 
 		const result = await runWorkspaceModeAsync({
-			cli: makeCli({ packages: "@halcyon/foo", workspace: true }),
+			cli: makeCli({ packages: "@example/foo", workspace: true }),
 			dependencies: harness.dependencies,
 		});
 
