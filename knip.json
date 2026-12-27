@@ -59,7 +59,7 @@
 			"vitest": {
 				"config": ["vitest{,.stryker}.config.ts"]
 			},
-			"ignoreBinaries": ["lute", "mise", "nr", "pwsh", "rojo", "strip"]
+			"ignoreBinaries": ["lute", "mise", "nr", "pwsh", "rojo", "strip", "view"]
 		}
 	}
 }

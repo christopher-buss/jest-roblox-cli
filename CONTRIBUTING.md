@@ -76,17 +76,17 @@ Remove a clone that `pnpm cpd` finds with a shared helper. Keep a
 `// jscpd:ignore-start` / `// jscpd:ignore-end` pair only with a comment that
 says why the copy stays.
 
-## Recover missing release binaries
+## Release
 
-Run the **Release binaries** workflow for an existing release tag:
+A `v*` tag starts the **Release** workflow. It tests the tag, attaches the
+binaries to a draft GitHub release, publishes to npm, then publishes the GitHub
+release. When a run fails, start it again for the same tag:
 
 ```bash
-gh workflow run release-binaries.yaml --repo christopher-buss/jest-roblox-cli --ref main --field tag=<tag>
+gh workflow run release.yaml --repo christopher-buss/jest-roblox-cli --ref <tag>
 ```
 
-It builds from that tag and uploads the missing Linux x64, macOS arm64 and
-Windows x64 archives. It keeps existing assets, and does not publish to npm or
-change the tag.
+It does not publish again a version that npm has.
 
 ## Pull requests
 

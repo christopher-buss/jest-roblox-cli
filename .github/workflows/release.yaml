@@ -5,16 +5,39 @@ on:
     tags:
       - "v*"
 
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build-sea:
-    needs: release
+  binaries:
+    name: Build ${{ matrix.binary }}
     permissions:
-      contents: write
+      contents: read
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ${{ matrix.os }}
+    env:
+      ARCHIVE: ${{ matrix.archive }}
+      BINARY: ${{ matrix.binary }}
     steps:
+      - name: Configure LF checkout
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          cache: false
 
       - name: Install
         run: nci
@@ -22,21 +45,21 @@ jobs:
       - name: Build
         run: nr build
 
-      - name: Rename binary
+      - name: Archive binary
         run: |
           src="dist/sea/jest-roblox"
-          if [[ "${{ matrix.binary }}" == *.exe ]]; then src="${src}.exe"; fi
-          mv "$src" "dist/sea/${{ matrix.binary }}"
+          if [[ "$BINARY" == *.exe ]]; then src="${src}.exe"; fi
+          mv "$src" "dist/sea/$BINARY"
+          tar -C dist/sea -cJf "dist/sea/$ARCHIVE" "$BINARY"
 
-        shell: bash
-      - name: Archive binary
-        run: cd dist/sea && tar -cJf "${{ matrix.archive }}" "${{ matrix.binary }}"
-        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: asset-${{ matrix.archive }}
+          path: dist/sea/${{ matrix.archive }}
+          retention-days: 7
 
-      - env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        name: Upload archive to release
-        run: gh release upload "${{ github.ref_name }}" "dist/sea/${{ matrix.archive }}" --clobber
+    timeout-minutes: 30
 
     strategy:
       matrix:
@@ -53,18 +76,22 @@ jobs:
             binary: jest-roblox-windows-x64.exe
             os: windows-latest
 
-  release:
+  package:
+    name: Test and pack the package
     permissions:
-      contents: write
-      id-token: write
-
+      contents: read
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
+    outputs:
+      spec: ${{ steps.pack.outputs.spec }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          cache: false
 
       - name: Install
         run: nci
@@ -80,19 +107,101 @@ jobs:
           pnpm exec vitest run --project luau
           pnpm exec vitest run --project e2e --project e2e-studio
 
+      - id: pack
+        name: Pack the package and its release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          spec="$(jq -r '"\(.name)@\(.version)"' package.json)"
+          if [[ "$spec" != *"@$version" ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match $spec."
+            exit 1
+          fi
+          pnpm pack --out release/package.tgz --config.ignore-scripts=true
+          awk -v heading="## $version" '/^## /{on = $0 == heading; next} on' \
+            CHANGELOG.md > release/notes.md
+          echo "spec=$spec" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: package
+          path: release
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: asset-plugin
+          path: plugin/JestRobloxRunner.rbxm
+          retention-days: 7
+
+    timeout-minutes: 30
+
+  # Add no install or build here: a package could use the npm identity.
+  release:
+    name: Publish the release
+    permissions:
+      contents: write # makes the GitHub release
+      id-token: write # npm trusted publishing
+    needs: [binaries, package]
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mise.toml
+          sparse-checkout-cone-mode: false
+
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          cache: false
+          install_args: node pnpm
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+          path: assets
+          pattern: asset-*
+
+      - id: found
+        name: Find the GitHub release
+        run: |
+          draft="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.tag_name == env.TAG) | .draft')"
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+
+      - if: ${{ steps.found.outputs.draft == '' }}
+        name: Make a draft release
+        run: >-
+          gh release create "$TAG" --draft --verify-tag --title "$TAG"
+          --notes-file package/notes.md
+
+      - if: ${{ steps.found.outputs.draft != 'false' }}
+        name: Attach the assets
+        run: gh release upload "$TAG" assets/* --clobber
+
       - name: Publish to npm
-        run: pnpm publish --access public --no-git-checks
+        run: |
+          if pnpm view "$SPEC" version; then
+            echo "npm has $SPEC already."
+          else
+            pnpm publish package/package.tgz --access public --provenance --no-git-checks
+          fi
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
+          SPEC: ${{ needs.package.outputs.spec }}
 
-      - name: Generate changelog
-        run: pnpx changelogithub
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
+      - if: ${{ steps.found.outputs.draft != 'false' }}
+        name: Publish the GitHub release
+        run: gh release edit "$TAG" --draft=false
 
-      - name: Upload plugin to release
-        run: gh release upload "${{ github.ref_name }}" plugin/JestRobloxRunner.rbxm --clobber
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 15
