@@ -117,14 +117,6 @@ const function require(target: unknown)
 		return { addEventHandler = function() end }
 	end
 
-	if target == ExpectModule then
-		return {
-			getState = function()
-				return {}
-			end,
-		}
-	end
-
 	if target == RuntimeModule then
 		return { setGlobalsForRuntime = function() end }
 	end

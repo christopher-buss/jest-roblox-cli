@@ -58,6 +58,109 @@ index aa881a967496d34cb8899e844daf0bb73b6bdd25..b300bd0b924253081bcbd293c3443b6e
  	return expectation
  end
  
+diff --git a/src/jestMatchersObject.lua b/src/jestMatchersObject.lua
+index a0247a8403ffcd71d099cf4a655d059c9a2da1de..60efd1d8380f72f107280c7cc47324c5d5b0fc76 100644
+--- a/src/jestMatchersObject.lua
++++ b/src/jestMatchersObject.lua
+@@ -27,7 +27,7 @@ local jestMatchersObject_extracted = require(CurrentModule.jestMatchersObject_ex
+ -- Global matchers object holds the list of available matchers and
+ -- the state, that can hold matcher specific values that change over time.
+ -- ROBLOX deviation: extracted JEST_MATCHERS_OBJECT to jestMatchersObject_extracted to avoid circular dependency
+-local JEST_MATCHERS_OBJECT = jestMatchersObject_extracted.JEST_MATCHERS_OBJECT
++local matchersObject = jestMatchersObject_extracted.matchersObject
+ 
+ -- Notes a built-in/internal Jest matcher.
+ -- Jest may override the stack trace of Errors thrown by internal matchers.
+@@ -37,20 +37,6 @@ local INTERNAL_MATCHER_FLAG = Symbol.for_("$$jest-internal-matcher")
+ local TypeError = Error
+ -- ROBLOX deviation END
+ 
+-if not _G[JEST_MATCHERS_OBJECT] then
+-	local defaultState = {
+-		assertionCalls = 0,
+-		expectedAssertionsNumber = nil, -- doesn't have significance in Lua but kept for translation
+-		isExpectingAssertions = false,
+-		suppressedErrors = {},
+-	}
+-
+-	_G[JEST_MATCHERS_OBJECT] = {
+-		matchers = {},
+-		state = defaultState,
+-	}
+-end
+-
+ -- ROBLOX deviation: extracted getState to jestMatchersObject_extracted to avoid circular dependency
+ local getState = jestMatchersObject_extracted.getState
+ 
+@@ -60,7 +46,7 @@ local getState = jestMatchersObject_extracted.getState
+ 	export const setState = <State extends MatcherState = MatcherState>(
+ ]]
+ local function setState<State>(state: Partial<State>): ()
+-	Object.assign(_G[JEST_MATCHERS_OBJECT].state, state)
++	Object.assign(matchersObject.state, state)
+ end
+ 
+ --[[
+@@ -71,7 +57,7 @@ end
+ 	>(): MatchersObject<State> => (global as any)[JEST_MATCHERS_OBJECT].matchers;
+ ]]
+ local function getMatchers(): MatchersObject
+-	return _G[JEST_MATCHERS_OBJECT].matchers
++	return matchersObject.matchers
+ end
+ 
+ -- ROBLOX deviation: matchers does not have MatchersObject type annotation and expect
+@@ -150,7 +136,7 @@ local function setMatchers(matchers: MatchersObject, isInternal: boolean, expect
+ 		end
+ 	end
+ 
+-	Object.assign(_G[JEST_MATCHERS_OBJECT].matchers, matchers)
++	Object.assign(matchersObject.matchers, matchers)
+ end
+ 
+ return {
+diff --git a/src/jestMatchersObject_extracted.lua b/src/jestMatchersObject_extracted.lua
+index f72e24e40926a0da5b442a6b7d2cafb4ad8939dc..7b141e302fb1c95516591a49c9aecd3748632f77 100644
+--- a/src/jestMatchersObject_extracted.lua
++++ b/src/jestMatchersObject_extracted.lua
+@@ -9,16 +9,20 @@
+ --  */
+ 
+ local CurrentModule = script.Parent
+-local Packages = CurrentModule.Parent
+-
+-local Symbol = require(Packages.Symbol)
+ 
+ local Types = require(CurrentModule.types)
+ type MatcherState = Types.MatcherState
+ 
+ -- Global matchers object holds the list of available matchers and
+ -- the state, that can hold matcher specific values that change over time.
+-local JEST_MATCHERS_OBJECT = Symbol.for_("$$jest-matchers-object")
++local matchersObject: any = {
++	matchers = {},
++	state = {
++		assertionCalls = 0,
++		isExpectingAssertions = false,
++		suppressedErrors = {},
++	},
++}
+ 
+ --[[
+ 	ROBLOX TODO: add default generic param when possible
+@@ -26,10 +30,10 @@ local JEST_MATCHERS_OBJECT = Symbol.for_("$$jest-matchers-object")
+ 	export const getState = <State extends MatcherState = MatcherState>(): State =>
+ ]]
+ local function getState<State>(): State
+-	return _G[JEST_MATCHERS_OBJECT].state
++	return matchersObject.state
+ end
+ 
+ return {
+-	JEST_MATCHERS_OBJECT = JEST_MATCHERS_OBJECT,
++	matchersObject = matchersObject,
+ 	getState = getState,
+ }
 diff --git a/src/matchers.lua b/src/matchers.lua
 index ecde8aaa2813df23168b649dcc6c08d2476ee315..762fc2e638ca91a05ebd7d5ef144e91d3efa27c3 100644
 --- a/src/matchers.lua

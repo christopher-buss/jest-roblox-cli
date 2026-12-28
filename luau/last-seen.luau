@@ -33,7 +33,7 @@ type InstallOptions = {
 
 export type ArmOptions = {
 	circusState: ModuleScript,
-	getMatcherState: () -> MatcherState,
+	getMatcherState: (requireInternal: CircusHook.RequireInternal) -> MatcherState,
 	now: () -> number,
 	runtimeClass: unknown,
 }
@@ -133,9 +133,11 @@ function module.arm(options: ArmOptions): Watch
 
 	CircusHook.arm({
 		circusState = options.circusState,
-		install = function(addEventHandler)
+		install = function(addEventHandler, _requireCircus, requireInternal)
 			install(addEventHandler, {
-				getMatcherState = options.getMatcherState,
+				getMatcherState = function()
+					return options.getMatcherState(requireInternal)
+				end,
 				watch = watch,
 			})
 		end,

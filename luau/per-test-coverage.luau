@@ -19,7 +19,7 @@ export type Installation = {
 export type ArmOptions = {
 	circusState: ModuleScript,
 	getCoverage: () -> HitTable,
-	getMatcherState: () -> MatcherState,
+	getMatcherState: (requireInternal: CircusHook.RequireInternal) -> MatcherState,
 	runtimeClass: unknown,
 }
 
@@ -74,13 +74,10 @@ function module.arm(options: ArmOptions): Installation
 
 	CircusHook.arm({
 		circusState = options.circusState,
-		install = function(addEventHandler)
-			module.install(
-				addEventHandler,
-				options.getMatcherState,
-				options.getCoverage,
-				installation
-			)
+		install = function(addEventHandler, _requireCircus, requireInternal)
+			module.install(addEventHandler, function()
+				return options.getMatcherState(requireInternal)
+			end, options.getCoverage, installation)
 		end,
 		report = installation,
 		runtimeClass = options.runtimeClass,

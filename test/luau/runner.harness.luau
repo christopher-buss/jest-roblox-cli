@@ -184,8 +184,14 @@ end
 const function reachTest(fileName: string, caseName: string)
 	const circusState = makeCircusState()
 	const runtime = {
-		requireInternalModule = function()
-			return circusState
+		requireInternalModule = function(_self, target)
+			return if target.Name == "Expect"
+				then {
+					getState = function()
+						return matcherState
+					end,
+				}
+				else circusState
 		end,
 	}
 
@@ -425,14 +431,6 @@ const function require(target)
 
 	if target == RobloxSharedModule then
 		return RobloxSharedExports
-	end
-
-	if target == ExpectModule then
-		return {
-			getState = function()
-				return matcherState
-			end,
-		}
 	end
 
 	if target == RuntimeModule then

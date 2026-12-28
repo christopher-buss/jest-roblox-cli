@@ -1,8 +1,17 @@
 diff --git a/src/init.lua b/src/init.lua
-index 18c2477f368fb0a5ffd9db736b6d859fb03986cb..06b51e0868e6684b97a5cc1814b197b033f135e5 100644
+index 5d8748157c8cb4d9d612d219618f244e3eb191b3..02cbe6a98e3d5efb9a30d0e97023f3c7fbcc9838 100644
 --- a/src/init.lua
 +++ b/src/init.lua
-@@ -1671,6 +1671,11 @@ function Runtime_private:teardown(): ()
+@@ -1141,7 +1141,7 @@ function Runtime_private:requireModule<T>(
+ 	-- local moduleRegistry
+ 	local moduleRegistry: ModuleRegistry
+ 	-- ROBLOX deviation END
+-	if isInternal then
++	if isInternal or modulePath.Name == "jestMatchersObject_extracted" then
+ 		moduleRegistry = self._internalModuleRegistry
+ 		-- ROBLOX deviation START: simplify
+ 		-- elseif Boolean.toJSBoolean(self._isolatedModuleRegistry) then
+@@ -1685,6 +1685,11 @@ function Runtime_private:teardown(): ()
  	for _, cleanup in ipairs(self._cleanupFns) do
  		cleanup()
  	end

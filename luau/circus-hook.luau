@@ -7,7 +7,13 @@ export type AddEventHandler = (handler: EventHandler) -> ()
 
 export type RequireCircus = (name: string) -> unknown
 
-export type Installer = (addEventHandler: AddEventHandler, requireCircus: RequireCircus) -> ()
+export type RequireInternal = (target: Instance) -> unknown
+
+export type Installer = (
+	addEventHandler: AddEventHandler,
+	requireCircus: RequireCircus,
+	requireInternal: RequireInternal
+) -> ()
 
 export type Report = {
 	failure: string?,
@@ -64,6 +70,8 @@ const function serve(report: Report, entry: ArmedEntry, runtime: Runtime)
 			const sibling = (stateModule.Parent :: Instance):FindFirstChild(name)
 			assert(sibling, `jest-circus has no circus/{name} module`)
 			return runtime:requireInternalModule(sibling)
+		end, function(target)
+			return runtime:requireInternalModule(target)
 		end)
 	end)
 

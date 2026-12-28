@@ -73,10 +73,15 @@ const function hookModules(packages: JestPackages.Packages): HookModules
 	}
 end
 
-const function matcherStateGetter(packages: JestPackages.Packages): () -> LastSeen.MatcherState
-	return ((require :: (unknown) -> unknown)(JestPackages.expect(packages)) :: {
-		getState: () -> LastSeen.MatcherState,
-	}).getState
+const function matcherStateGetter(
+	packages: JestPackages.Packages
+): ((Instance) -> unknown) -> LastSeen.MatcherState
+	const expectModule = JestPackages.expect(packages)
+	return function(requireInternal)
+		return (requireInternal(expectModule) :: {
+			getState: () -> LastSeen.MatcherState,
+		}).getState()
+	end
 end
 
 const function armPerTestCoverage(
