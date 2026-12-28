@@ -1,6 +1,7 @@
 import { describe, it } from "vitest";
 
 import {
+	bundleHarness,
 	fillPlaceholders,
 	readHarness,
 	readLuauTree,
@@ -19,5 +20,17 @@ describe("workspace result budget under lute", () => {
 		const script = fillPlaceholders(HARNESS, { __MODULE__: MODULE_SOURCE });
 
 		expect(spawnHarness("result-budget-", script)).toContain("ALL OK");
+	});
+
+	it("should pass the harness assertions when weld bundles the module", ({ expect, task }) => {
+		expect.assertions(1);
+
+		const script = fillPlaceholders(HARNESS, {
+			__MODULE__: 'return require("./staging/result-budget")',
+		});
+
+		const bundled = bundleHarness(script, task.timeout);
+
+		expect(spawnHarness("result-budget-bundle-", bundled)).toContain("ALL OK");
 	});
 });

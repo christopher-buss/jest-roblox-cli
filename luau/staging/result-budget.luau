@@ -27,15 +27,13 @@ function module.new(budgetBytes: number?): Tracker
 	}
 end
 
-function module.measure(entry: Measurable): number
-	-- Nested, and seeded at zero: works around `weld` bugs in `rename-locals`
-	-- and `inline-trivial-aliases` that emit a nil call. Undo once fixed.
-	const function encodedLength(text: string): number
-		const _, specials = string.gsub(text, '[%c"\\]', "")
-		return #text + specials + 2
-	end
+const function encodedLength(text: string): number
+	const _, specials = string.gsub(text, '[%c"\\]', "")
+	return #text + specials + 2
+end
 
-	local total = 0
+function module.measure(entry: Measurable): number
+	local total = ENTRY_OVERHEAD_BYTES
 	total += encodedLength(entry.jestOutput)
 	total += encodedLength(entry.pkg)
 	total += encodedLength(entry.project)
@@ -50,7 +48,7 @@ function module.measure(entry: Measurable): number
 		total += encodedLength(bannerOutput)
 	end
 
-	return total + ENTRY_OVERHEAD_BYTES
+	return total
 end
 
 function module.add(tracker: Tracker, bytes: number)

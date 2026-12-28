@@ -1,12 +1,17 @@
+import { createTemporaryDirectory } from "@isentinel/dev-vitest-utils/integration";
 import { spawnLute } from "@isentinel/luau-ast";
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { onTestFinished } from "vitest";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 const LUAU_DIRECTORY = path.join(import.meta.dirname, "../../../luau");
 const HARNESS_DIRECTORY = path.join(import.meta.dirname, "../../luau");
+const WELD_BIN = fileURLToPath(
+	new URL("bin/weld.js", import.meta.resolve("@isentinel/weld/package.json")),
+);
 const RELATIVE_REQUIRE_PATTERN = /require\("(\.\.?\/[^"]+)"\)/g;
 const STUB_KEY_PATTERN = /(?:\[|==\s*)"(\.\.?\/[^"]+)"/g;
 
@@ -58,14 +63,29 @@ export function fillPlaceholders(
 	return result;
 }
 
-export function spawnHarness(prefix: string, script: string): string {
-	const directory = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-	onTestFinished(() => {
-		fs.rmSync(directory, { force: true, recursive: true });
+export function bundleHarness(script: string, timeout: number): string {
+	const luauRoot = createTemporaryDirectory("bundle-harness-", {
+		"harness.luau": script,
+		"weld.config.json": JSON.stringify({
+			entry: "harness.luau",
+			luauRoot: ".",
+			output: "harness.bundled.luau",
+			requireMode: "path",
+		}),
+	});
+	fs.cpSync(LUAU_DIRECTORY, luauRoot, { recursive: true });
+	execFileSync(process.execPath, ["--conditions=source", WELD_BIN], {
+		cwd: luauRoot,
+		stdio: "pipe",
+		timeout,
+		windowsHide: true,
 	});
 
-	const scriptPath = path.join(directory, "harness.luau");
-	fs.writeFileSync(scriptPath, script, "utf-8");
+	return fs.readFileSync(path.join(luauRoot, "harness.bundled.luau"), "utf-8");
+}
 
-	return spawnLute({ args: [], scriptPath });
+export function spawnHarness(prefix: string, script: string): string {
+	const directory = createTemporaryDirectory(prefix, { "harness.luau": script });
+
+	return spawnLute({ args: [], scriptPath: path.join(directory, "harness.luau") });
 }
