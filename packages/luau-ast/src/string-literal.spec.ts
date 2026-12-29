@@ -25,6 +25,15 @@ describe(decodeLuauString, () => {
 		expect(decodeLuauString(String.raw`"\226\136\158"`)).toBe("∞");
 	});
 
+	it.for([String.raw`"\u{FEFF}a"`, String.raw`"\xEF\xBB\xBFa"`, '"\uFEFF\\97"'])(
+		"should keep a byte order mark at the start of %j",
+		(text, { expect }) => {
+			expect.assertions(1);
+
+			expect(decodeLuauString(text)).toBe("\uFEFFa");
+		},
+	);
+
 	it("should treat an escaped newline as a newline and \\z as a whitespace skip", ({
 		expect,
 	}) => {
@@ -34,6 +43,24 @@ describe(decodeLuauString, () => {
 		expect(decodeLuauString('"a\\\r\nb"')).toBe("a\nb");
 		expect(decodeLuauString('"a\\z  \n  b"')).toBe("ab");
 	});
+
+	it.for([
+		['"a\\\rb"', "a\nb"],
+		['"a\\\r\\\nb"', "a\n\nb"],
+		['"a\\z \t\r\n\f\v\u00A0b"', "a\u00A0b"],
+		['"a\\\u2028b"', "a\u2028b"],
+		["[[\ra]]", "\ra"],
+		["[[\n\ra]]", "\ra"],
+		["[[\r\r\na]]", "\r\na"],
+		["[[a\r\nb\rc\n\rd\r\r\ne]]", "a\nb\rc\n\rd\r\ne"],
+	] satisfies Array<[string, string]>)(
+		"should read the line ends of %j as Luau does",
+		([text, value], { expect }) => {
+			expect.assertions(1);
+
+			expect(decodeLuauString(text)).toBe(value);
+		},
+	);
 
 	it("should drop only the first newline of a long bracket", ({ expect }) => {
 		expect.assertions(3);

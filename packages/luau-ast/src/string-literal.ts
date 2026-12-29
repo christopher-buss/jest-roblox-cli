@@ -1,8 +1,8 @@
 /**
- * The value a Luau string literal denotes, decoded the way the lexer reads
- * it: a quoted literal's escapes are resolved, and a long bracket's first
- * newline is dropped. The token text is the literal as written, delimiters
- * included.
+ * The value a Luau string literal denotes, decoded the way the lexer reads it:
+ * a quoted literal's escapes are resolved, a long bracket's first newline is
+ * dropped, and each other CR LF in it is a line feed. The token text is the
+ * literal as written, delimiters included.
  *
  * @param text - The literal's token text.
  * @returns The string value.
@@ -12,7 +12,8 @@ export function decodeLuauString(text: string): string {
 	if (longBracket) {
 		const opener = longBracket[0];
 		const body = text.slice(opener.length, text.length - opener.length);
-		return body.replace(LEADING_NEWLINE, "");
+		// https://github.com/luau-lang/luau/blob/0.750/Ast/src/Lexer.cpp#L1282-L1329
+		return body.replace(LEADING_NEWLINE, "").replaceAll("\r\n", "\n");
 	}
 
 	const body = text.slice(1, -1);
@@ -20,10 +21,11 @@ export function decodeLuauString(text: string): string {
 }
 
 const LONG_BRACKET_OPEN = /^\[=*\[/;
-const LEADING_NEWLINE = /^(?:\r\n|\n\r|\r|\n)/;
-const ESCAPE = /\\(?:z\s*|(\r\n|\n\r|\r|\n)|x([0-9A-Fa-f]{2})|u\{([0-9A-Fa-f]+)\}|(\d{1,3})|(.))/gu;
+const LEADING_NEWLINE = /^\r?\n/;
+const ESCAPE =
+	/\\(?:z[\t-\r ]*|(\r\n|\r|\n)|x([0-9A-Fa-f]{2})|u\{([0-9A-Fa-f]+)\}|(\d{1,3})|(.))/gsu;
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 const SIMPLE_ESCAPES: ReadonlyMap<string, number> = new Map([
 	["a", 0x07],
 	["b", 0x08],
@@ -41,6 +43,7 @@ function appendText(bytes: Array<number>, text: string): void {
 }
 
 function decodeEscapes(body: string): string {
+	// https://github.com/luau-lang/luau/blob/0.750/Ast/src/Lexer.cpp#L1135-L1280
 	const bytes: Array<number> = [];
 	let cursor = 0;
 	for (const match of body.matchAll(ESCAPE)) {

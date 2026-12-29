@@ -242,7 +242,8 @@ struct CstWriter
                     continue;
                 }
             }
-            while (offset < len && src[offset] != '\n')
+            // https://github.com/luau-lang/luau/blob/0.750/Ast/src/Lexer.cpp#L475-L500
+            while (offset < len && src[offset] != '\r' && src[offset] != '\n')
                 offset++;
         }
         return offset;

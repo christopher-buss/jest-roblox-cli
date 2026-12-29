@@ -66,6 +66,38 @@ describe("materialization", () => {
 			],
 		},
 		{
+			source: "--\n--\r--\r\n",
+			trivia: [
+				{ kind: "comment", text: "--" },
+				{ kind: "whitespace", text: "\n" },
+				{ kind: "comment", text: "--\r" },
+				{ kind: "comment", text: "--\r" },
+				{ kind: "whitespace", text: "\n" },
+			],
+		},
+		{
+			source: "--!native\r--!strict\r\r--[[a\rb]]\r",
+			trivia: [
+				{ kind: "comment", text: "--!native\r" },
+				{ kind: "comment", text: "--!strict\r" },
+				{ kind: "whitespace", text: "\r" },
+				{ kind: "blockComment", text: "--[[a\rb]]" },
+				{ kind: "whitespace", text: "\r" },
+			],
+		},
+		{
+			source: "-- a\r\n-- b\r\r\n-- c\n\r",
+			trivia: [
+				{ kind: "comment", text: "-- a\r" },
+				{ kind: "whitespace", text: "\n" },
+				{ kind: "comment", text: "-- b\r" },
+				{ kind: "whitespace", text: "\r\n" },
+				{ kind: "comment", text: "-- c" },
+				{ kind: "whitespace", text: "\n" },
+				{ kind: "whitespace", text: "\r" },
+			],
+		},
+		{
 			source: "--[=[first\nsecond]=]\n",
 			trivia: [
 				{ kind: "blockComment", text: "--[=[first\nsecond]=]" },

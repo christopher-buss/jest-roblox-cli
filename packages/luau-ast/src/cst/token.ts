@@ -4,7 +4,10 @@ import type { LuauSpan } from "../ast-types.ts";
 export interface Trivia {
 	/** Whether the trivia is whitespace, a line comment, or a block comment. */
 	kind: "blockComment" | "comment" | "whitespace";
-	/** Source spelling of this trivia segment. */
+	/**
+	 * Source spelling of this trivia segment. A line comment that a carriage
+	 * return ends keeps that carriage return.
+	 */
 	text: string;
 }
 

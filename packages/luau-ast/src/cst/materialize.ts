@@ -180,6 +180,7 @@ function attachTrivia(placed: Array<PlacedToken>, bytes: SourceBytes): string | 
 }
 
 const BLOCK_COMMENT_OPEN = /--\[(=*)\[/y;
+const LINE_COMMENT_END = /(?<=\r)|(?=\n)/g;
 const WHITESPACE = /[ \t\r\f\v]*\n|[ \t\r\f\v]+/y;
 const TRIVIA_START = /[ \t\r\n\f\v]|--/g;
 
@@ -187,8 +188,9 @@ function scanComment(gap: string, cursor: number): Trivia | undefined {
 	BLOCK_COMMENT_OPEN.lastIndex = cursor;
 	const block = BLOCK_COMMENT_OPEN.exec(gap);
 	if (!block) {
-		const newline = gap.indexOf("\n", cursor);
-		return { kind: "comment", text: gap.slice(cursor, newline === -1 ? gap.length : newline) };
+		// https://github.com/luau-lang/luau/blob/0.750/Ast/src/Lexer.cpp#L475-L500
+		LINE_COMMENT_END.lastIndex = cursor + 2;
+		return { kind: "comment", text: gap.slice(cursor, LINE_COMMENT_END.exec(gap)?.index) };
 	}
 
 	const close = `]${"=".repeat(block[0].length - 4)}]`;
