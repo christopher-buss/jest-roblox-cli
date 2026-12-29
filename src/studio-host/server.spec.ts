@@ -386,7 +386,7 @@ describe(serveStudioHostConnection, () => {
 		expect(vi.mocked(dependencies.sleepAsync).mock.calls).toStrictEqual(
 			Array.from({ length: 29 }, () => [1000]),
 		);
-		expect(dependencies.writeLine).toHaveBeenCalledExactlyOnceWith(
+		expect(dependencies.writeLine).toHaveBeenLastCalledWith(
 			`studio-host: left ${RUN_DIRECTORY} on the disk: EPERM, Permission denied`,
 		);
 		expect(volume.existsSync(RUN_DIRECTORY)).toBeTrue();

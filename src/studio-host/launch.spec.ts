@@ -300,6 +300,69 @@ describe(startHostRun, () => {
 		]);
 	});
 
+	it("should write one line with the longest poll gap when it finds the run's Studio log", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		let nowMs = 100;
+		const { dependencies, launches, studio, volume } = fakeHostDependencies({
+			now: () => nowMs,
+		});
+		const run = startedRun(
+			{
+				...dependencies,
+				launch: (request) => {
+					dependencies.launch(request);
+					return {
+						...studio.process,
+						launchStep: () => "Studio process 5 started after 9ms",
+					};
+				},
+			},
+			launchMessage(),
+		);
+		nowMs = 1100;
+		run.poll();
+		nowMs = 5600;
+		run.poll();
+
+		expect(dependencies.writeLine).not.toHaveBeenCalled();
+
+		const logPath = path.join(HOST_LOGS, "0.1_Studio_X_last.log");
+		volume.writeFileSync(logPath, `ran ${launches[0]!.runScriptFile}\n`);
+		nowMs = 6600;
+		run.poll();
+		volume.appendFileSync(logPath, "more\n");
+		nowMs = 20_000;
+		run.poll();
+		run.remove();
+
+		expect(dependencies.writeLine).toHaveBeenCalledExactlyOnceWith(
+			"studio-host: found 0.1_Studio_X_last.log (Studio process 5 started after 9ms); the longest time between two polls was 4500ms.",
+		);
+	});
+
+	it("should write one line with the longest poll gap when it removes a run without a Studio log", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		let nowMs = 100;
+		const { dependencies, volume } = fakeHostDependencies({ now: () => nowMs });
+		const run = startedRun(dependencies, launchMessage());
+		nowMs = 3100;
+		run.poll();
+		nowMs = 4100;
+		run.poll();
+		run.remove();
+
+		expect(dependencies.writeLine).toHaveBeenCalledExactlyOnceWith(
+			"studio-host: found no Studio log; the longest time between two polls was 3000ms.",
+		);
+		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
+	});
+
 	it("should remove a run whose folder is already gone", ({ expect }) => {
 		expect.assertions(1);
 

@@ -36,7 +36,7 @@ interface BootOptions {
 	search: StudioLogSearch;
 }
 
-type BootFailure = "cap" | "no-log" | "stall";
+type BootFailure = "cap" | "no-log" | "no-log-after-step" | "stall";
 
 interface BootUpdate {
 	version: string | undefined;
@@ -49,6 +49,17 @@ interface BootWatch {
 
 interface OwnLogTracker {
 	grownAt: (nowMs: number) => false | number;
+	isFound: () => boolean;
+	readLogs: () => Set<string>;
+}
+
+interface BootWindow {
+	failure: BootFailure;
+	ms: number;
+}
+
+interface ProgressTracker {
+	nextWindow: (nowMs: number) => BootWindow | undefined;
 	readLogs: () => Set<string>;
 }
 
@@ -128,6 +139,7 @@ function bootFailureHeadline({
 	const failed = {
 		"cap": `did not start the run within ${bootCapMs(bootTimeout).toString()}ms, the boot cap of ${BOOT_CAP_FACTOR.toString()} times the boot timeout, while its own log still grew.`,
 		"no-log": `did not start the run within ${bootTimeout.toString()}ms.`,
+		"no-log-after-step": `did not start the run within ${bootTimeout.toString()}ms of its last launch step.`,
 		"stall": `did not start the run, and its own log did not grow for ${bootTimeout.toString()}ms.`,
 	}[failure];
 	return {
@@ -173,7 +185,31 @@ function trackOwnLog({
 				return false;
 			}
 		},
+		isFound: () => logPath !== undefined,
 		readLogs: () => read,
+	};
+}
+
+function trackProgress(options: BootWatchOptions): ProgressTracker {
+	const { bootTimeout, launchStep } = options;
+	const ownLog = trackOwnLog(options);
+	let lastStep = launchStep?.();
+	return {
+		nextWindow: (nowMs): BootWindow | undefined => {
+			const grownAtMs = ownLog.grownAt(nowMs);
+			if (grownAtMs !== false) {
+				return { failure: "stall", ms: Math.max(0, grownAtMs + bootTimeout - nowMs) };
+			}
+
+			const step = launchStep?.();
+			if (step === lastStep || ownLog.isFound()) {
+				return undefined;
+			}
+
+			lastStep = step;
+			return { failure: "no-log-after-step", ms: bootTimeout };
+		},
+		readLogs: ownLog.readLogs,
 	};
 }
 
@@ -183,17 +219,16 @@ function watchBoot(options: BootWatchOptions): BootWatch {
 		return arm(ms, bootFailureHeadline({ ...options, failure }));
 	}
 
-	const ownLog = trackOwnLog(options);
-	let stallTimer = armFailure(bootTimeout, "no-log");
+	const progress = trackProgress(options);
+	let windowTimer = armFailure(bootTimeout, "no-log");
 	const capTimer = armFailure(bootCapMs(bootTimeout), "cap");
 	let pollTimer = setTimeout(poll, BOOT_POLL_MS).unref();
 
 	function poll(): void {
-		const nowMs = Date.now();
-		const grownAtMs = ownLog.grownAt(nowMs);
-		if (grownAtMs !== false) {
-			clearTimeout(stallTimer);
-			stallTimer = armFailure(Math.max(0, grownAtMs + bootTimeout - nowMs), "stall");
+		const next = progress.nextWindow(Date.now());
+		if (next !== undefined) {
+			clearTimeout(windowTimer);
+			windowTimer = armFailure(next.ms, next.failure);
 		}
 
 		pollTimer = setTimeout(poll, BOOT_POLL_MS).unref();
@@ -201,10 +236,10 @@ function watchBoot(options: BootWatchOptions): BootWatch {
 
 	return {
 		clear: () => {
-			clearTimeout(stallTimer);
+			clearTimeout(windowTimer);
 			clearTimeout(capTimer);
 			clearTimeout(pollTimer);
 		},
-		readLogs: ownLog.readLogs,
+		readLogs: progress.readLogs,
 	};
 }

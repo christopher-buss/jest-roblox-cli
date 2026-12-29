@@ -244,14 +244,69 @@ function relayLaunchStep(studio: StudioCliProcess): () => Array<StudioHostMessag
 	};
 }
 
+function trackPollGap(
+	now: () => number,
+	launchedAtMs: number,
+): { readonly longestMs: () => number; readonly polled: () => void } {
+	let lastPollMs = launchedAtMs;
+	let longestMs = 0;
+	return {
+		longestMs: () => longestMs,
+		polled: () => {
+			const polledAtMs = now();
+			longestMs = Math.max(longestMs, polledAtMs - lastPollMs);
+			lastPollMs = polledAtMs;
+		},
+	};
+}
+
+function logSearchReport(
+	{ now, writeLine }: StudioHostDependencies,
+	{ launchedAtMs, studio }: { readonly launchedAtMs: number; readonly studio: StudioCliProcess },
+): {
+	readonly polled: (messages: Array<StudioHostMessage>) => Array<StudioHostMessage>;
+	readonly removed: () => void;
+} {
+	const gap = trackPollGap(now, launchedAtMs);
+	let isWritten = false;
+	function write(result: string): void {
+		if (isWritten) {
+			return;
+		}
+
+		isWritten = true;
+		const step = studio.launchStep?.();
+		const suffix = step === undefined ? "" : ` (${step})`;
+		writeLine(
+			`studio-host: ${result}${suffix}; the longest time between two polls was ${gap.longestMs()}ms.`,
+		);
+	}
+
+	return {
+		polled: (messages) => {
+			gap.polled();
+			const log = messages.find((message) => message.type === "log");
+			if (log !== undefined) {
+				write(`found ${log.name}`);
+			}
+
+			return messages;
+		},
+		removed: () => {
+			write("found no Studio log");
+		},
+	};
+}
+
 function launchRun({ dependencies, request, runDirectory }: HostRunRequest): HostRun {
 	const base = launchBase(dependencies);
 	const files = writeRunFiles(dependencies.fileSystem, { request, runDirectory });
+	const launchedAtMs = dependencies.now();
 	const poll = relayFiles({
 		...files,
 		clientRunScriptFile: request.runScriptLabel,
 		dependencies,
-		launchedAtMs: dependencies.now(),
+		launchedAtMs,
 	});
 	const studio = hostLauncher(dependencies)({
 		...base,
@@ -261,13 +316,13 @@ function launchRun({ dependencies, request, runDirectory }: HostRunRequest): Hos
 		hiddenDesktop: request.hidden && !request.headed,
 	});
 	const pollLaunchStep = relayLaunchStep(studio);
+	const report = logSearchReport(dependencies, { launchedAtMs, studio });
 
 	return {
-		poll: () => {
-			return [...pollLaunchStep(), ...poll()];
-		},
+		poll: () => report.polled([...pollLaunchStep(), ...poll()]),
 		process: studio,
 		remove: () => {
+			report.removed();
 			void removeRunDirectoryAsync(dependencies, runDirectory);
 		},
 	};

@@ -9,7 +9,11 @@ export interface StudioCliProcess {
 	kill: () => Promise<void> | void;
 	/** Stops Studio when it frees its place lock or `graceCapMs` runs out. */
 	killOnLockRelease: (graceCapMs: number) => void;
-	/** Tells how far the launch came, if the launch can tell. */
+	/**
+	 * Tells how far the launch came, if the launch can tell. The text must
+	 * change only when the launch makes progress, because each change restarts
+	 * the boot timeout.
+	 */
 	launchStep?: (() => string) | undefined;
 	/** Calls back when the launch fails or its host connection is lost. */
 	onError: (listener: (error: Error) => void) => void;

@@ -17,7 +17,10 @@ import {
 import { signInGateWaitMs, startBoot, updateTarget } from "./boot-watch.ts";
 import type { StudioLog } from "./studio-log.ts";
 
-function boot(onTestFinished: TestContext["onTestFinished"], launchStep?: () => string) {
+function boot(
+	onTestFinished: TestContext["onTestFinished"],
+	{ bootTimeout = 5000, launchStep }: { bootTimeout?: number; launchStep?: () => string } = {},
+) {
 	useFakeTimeouts(onTestFinished);
 	const { fileSystem, volume } = createMemoryFileSystem();
 	const { arm, expired } = recordExpiries(() => {
@@ -25,7 +28,7 @@ function boot(onTestFinished: TestContext["onTestFinished"], launchStep?: () => 
 	});
 	const started = startBoot({
 		arm,
-		bootTimeout: 5000,
+		bootTimeout,
 		fileSystem,
 		launchStep,
 		search: STUDIO_LOG,
@@ -177,12 +180,16 @@ describe(startBoot, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
-		let step = "not started";
-		const { expired } = boot(onTestFinished, () => step);
-		step = "Studio process 5 started after 9ms";
-		vi.advanceTimersByTime(5000);
+		const { expired } = boot(onTestFinished, {
+			launchStep: () => "Studio process 5 started after 9ms",
+		});
+		vi.advanceTimersByTime(4999);
+
+		expect(expired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
 
 		expect(failure(expired)).toBe(
 			[
@@ -195,13 +202,110 @@ describe(startBoot, () => {
 		expect(failure(expired, { path: "a", text: LOGIN_LINES })).not.toContain("launch step");
 	});
 
+	it("should keep waiting for a Studio whose log is complete only after the boot timeout", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		let step = "studio-host has not taken the launch";
+		const { expired, volume } = boot(onTestFinished, {
+			bootTimeout: 45_000,
+			launchStep: () => step,
+		});
+		vi.advanceTimersByTime(3250);
+		step = "studio-host took the launch after 3250ms";
+		vi.advanceTimersByTime(1723);
+		step += "; Studio process 5 started after 1723ms";
+		vi.advanceTimersByTime(34_388);
+		volume.mkdirSync(STUDIO_LOGS, { recursive: true });
+		volume.writeFileSync(path.join(STUDIO_LOGS, "0.751_Studio_A1_last.log"), "first line\n");
+		vi.advanceTimersByTime(7392);
+		growEachPoll(ownLogWriter(volume), 60_000);
+
+		expect(expired).not.toHaveBeenCalled();
+	});
+
+	it("should fail one boot timeout after the last launch step when no log is found", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		let step = "studio-host took the launch after 115ms";
+		const { expired } = boot(onTestFinished, {
+			bootTimeout: 45_000,
+			launchStep: () => step,
+		});
+		vi.advanceTimersByTime(21_688);
+		step = "Studio process 5 started after 21573ms";
+		vi.advanceTimersByTime(45_311);
+
+		expect(expired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(failure(expired)).toBe(
+			[
+				"studio-cli: Studio did not start the run within 45000ms of its last launch step.",
+				NO_STUDIO_LOG,
+				"  Last launch step: Studio process 5 started after 21573ms.",
+				SLOW_MACHINE,
+			].join("\n"),
+		);
+	});
+
+	it("should ignore the launch step from the poll that finds Studio's own log", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		let step = "not started";
+		const { expired, volume } = boot(onTestFinished, { launchStep: () => step });
+		vi.advanceTimersByTime(3500);
+		const ownLog = ownLogWriter(volume);
+		const lastGrowth = (Date.now() - 2500) / 1000;
+		volume.utimesSync(ownLog.logPath, lastGrowth, lastGrowth);
+		step = "seen with the log";
+		vi.advanceTimersByTime(1000);
+		step = "seen after the log";
+		vi.advanceTimersByTime(1499);
+
+		expect(expired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(failure(expired)).toStartWith(
+			"studio-cli: Studio did not start the run, and its own log did not grow for 5000ms.\n",
+		);
+	});
+
+	it("should stop a boot at three boot timeouts however often the launch step changes", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { expired } = boot(onTestFinished, { launchStep: () => String(Date.now()) });
+		vi.advanceTimersByTime(14_999);
+
+		expect(expired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(expired).toHaveBeenCalledOnce();
+	});
+
 	it("should not name the first Studio's launch step for the updated Studio", ({
 		expect,
 		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
-		const { expired, started } = boot(onTestFinished, () => "Studio process 5 started");
+		const { expired, started } = boot(onTestFinished, {
+			launchStep: () => "Studio process 5 started",
+		});
 		started.restart(undefined);
 		vi.advanceTimersByTime(5000);
 
