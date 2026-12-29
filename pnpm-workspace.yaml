@@ -3,13 +3,13 @@ packages:
   - test/e2e/fixtures/live-place
 
 overrides:
-  "@typescript-eslint/eslint-plugin": 8.76.0
-  "@typescript-eslint/parser": 8.76.0
-  "@typescript-eslint/scope-manager": 8.76.0
-  "@typescript-eslint/type-utils": 8.76.0
-  "@typescript-eslint/types": 8.76.0
-  "@typescript-eslint/typescript-estree": 8.76.0
-  "@typescript-eslint/utils": 8.76.0
+  "@typescript-eslint/eslint-plugin": 8.79.0
+  "@typescript-eslint/parser": 8.79.0
+  "@typescript-eslint/scope-manager": 8.79.0
+  "@typescript-eslint/type-utils": 8.79.0
+  "@typescript-eslint/types": 8.79.0
+  "@typescript-eslint/typescript-estree": 8.79.0
+  "@typescript-eslint/utils": 8.79.0
   # weld's dts-bundle-generator needs the TypeScript JS API, which 7 lacks.
   dts-bundle-generator>typescript: 6.0.3
   # tinyexec 1.5.0 breaks pnpm .cmd shims on Windows: https://github.com/tinylibs/tinyexec/pull/204
@@ -61,6 +61,16 @@ minimumReleaseAgeExclude:
   - "@tsrs/linux-x64-musl@7.1.0"
   - "@tsrs/win32-arm64@7.1.0"
   - "@tsrs/win32-x64@7.1.0"
+  - "@typescript-eslint/eslint-plugin@8.79.0"
+  - "@typescript-eslint/parser@8.79.0"
+  - "@typescript-eslint/project-service@8.79.0"
+  - "@typescript-eslint/scope-manager@8.79.0"
+  - "@typescript-eslint/tsconfig-utils@8.79.0"
+  - "@typescript-eslint/type-utils@8.79.0"
+  - "@typescript-eslint/types@8.79.0"
+  - "@typescript-eslint/typescript-estree@8.79.0"
+  - "@typescript-eslint/utils@8.79.0"
+  - "@typescript-eslint/visitor-keys@8.79.0"
   - arktype@3.0.2
   - eslint-plugin-flawless
   - eslint-plugin-roblox-ts@1.5.0
