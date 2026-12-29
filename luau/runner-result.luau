@@ -213,6 +213,7 @@ function module.beginCoverage(
 end
 
 const CIRCULAR = "[Circular]"
+const MULTIPLE = "[Multiple]"
 
 const function rawCopy(source: { [unknown]: unknown }): { [unknown]: unknown }
 	const copy = {}
@@ -223,7 +224,11 @@ const function rawCopy(source: { [unknown]: unknown }): { [unknown]: unknown }
 	return copy
 end
 
-const function acyclic(value: unknown, ancestors: { [unknown]: true }): unknown
+const function encodableKey(key: unknown): number | string
+	return if type(key) == "string" or type(key) == "number" then key else `[{typeof(key)}]`
+end
+
+const function encodable(value: unknown, ancestors: { [unknown]: true }): unknown
 	if type(value) ~= "table" then
 		return value
 	end
@@ -236,10 +241,12 @@ const function acyclic(value: unknown, ancestors: { [unknown]: true }): unknown
 	const source = value :: { [unknown]: unknown }
 	local copy: { [unknown]: unknown }? = nil
 	for key, child in next, source do
-		const safe = acyclic(child, ancestors)
-		if safe ~= child then
+		const safeKey = encodableKey(key)
+		const safe = encodable(child, ancestors)
+		if safe ~= child or safeKey ~= key then
 			const target = copy or rawCopy(source)
-			target[key] = safe
+			target[key] = nil
+			target[safeKey] = if target[safeKey] ~= nil then MULTIPLE else safe
 			copy = target
 		end
 	end
@@ -290,7 +297,7 @@ function module.build(value: unknown, dimensions: Dimensions): Payload
 
 	const payload: Payload = {
 		success = true,
-		value = acyclic(value, {}),
+		value = encodable(value, {}),
 	}
 
 	if next((runner :: unknown) :: { [string]: unknown }) then

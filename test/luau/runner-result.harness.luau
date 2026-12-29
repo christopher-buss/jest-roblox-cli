@@ -430,6 +430,49 @@ const function testCyclicFailureStaysEncodable()
 	check(class.__index == class, "T21: Jest's own result is left as it was")
 end
 
+const function reportedActual(actual: unknown)
+	const failed = {
+		failureDetails = { { matcherResult = { actual = actual } } },
+		status = "failed",
+	}
+	const payload = RunnerResult.build({ testResults = { { testResults = { failed } } } }, {})
+	return payload.value.testResults[1].testResults[1].failureDetails[1].matcherResult.actual
+end
+
+const function countEntries(value: { [unknown]: unknown }): number
+	local count = 0
+	for _ in next, value do
+		count += 1
+	end
+
+	return count
+end
+
+const function testUnencodableKeysStayEncodable()
+	reset()
+	const owner = {}
+	const received = {
+		byFlag = { [true] = "yes" },
+		byOwner = { [owner] = { count = 1 } },
+		label = "hold",
+	}
+	const actual = reportedActual(received)
+	check(countEntries(actual.byFlag) == 1, "T24: no boolean key is left")
+	check(actual.byFlag["[boolean]"] == "yes", "T24: a boolean key names its type")
+	check(countEntries(actual.byOwner) == 1, "T24: no table key is left")
+	check(actual.byOwner["[table]"].count == 1, "T24: a table key names its type")
+	check(actual.label == "hold", "T24: a string key stays")
+	check(received.byOwner[owner].count == 1, "T24: Jest's own result is left as it was")
+
+	const crowded = reportedActual({ [{}] = "first", [{}] = "second", [{}] = "third" })
+	check(countEntries(crowded) == 1, "T24: keys of one type share one entry")
+	check(crowded["[table]"] == "[Multiple]", "T24: and no order picks the value it shows")
+
+	const list = reportedActual({ "one", "two", [owner] = "three" })
+	check(list[1] == "one" and list[2] == "two", "T24: array entries stay")
+	check(list["[table]"] == "three", "T24: beside a replaced key")
+end
+
 const function testAbandonReason()
 	reset()
 	const payload = RunnerResult.fail("Timed out after 5s, aborting tests", {
@@ -543,5 +586,6 @@ testFailureWithoutAbandon()
 testPhaseAndCaptureState()
 testEachDimensionRidesAlone()
 testCyclicFailureStaysEncodable()
+testUnencodableKeysStayEncodable()
 
 print("ALL OK")
