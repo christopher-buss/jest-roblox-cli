@@ -7,24 +7,16 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const LUAU_DIRECTORY = path.join(import.meta.dirname, "../../../luau");
+import { inlineModule, LUAU_DIRECTORY } from "#test/helpers/workspace/luau-source.ts";
+
 const HARNESS_DIRECTORY = path.join(import.meta.dirname, "../../luau");
 const WELD_BIN = fileURLToPath(
 	new URL("bin/weld.js", import.meta.resolve("@isentinel/weld/package.json")),
 );
-const RELATIVE_REQUIRE_PATTERN = /require\("(\.\.?\/[^"]+)"\)/g;
 const STUB_KEY_PATTERN = /(?:\[|==\s*)"(\.\.?\/[^"]+)"/g;
-
-export function readLuauModule(relativePath: string): string {
-	return fs.readFileSync(path.join(LUAU_DIRECTORY, relativePath), "utf-8");
-}
 
 export function readHarness(name: string): string {
 	return fs.readFileSync(path.join(HARNESS_DIRECTORY, `${name}.harness.luau`), "utf-8");
-}
-
-export function inlineModule(source: string): string {
-	return `(function()\n${source}\nend)()`;
 }
 
 export function stubbedModules(harness: string): ReadonlySet<string> {
@@ -32,22 +24,6 @@ export function stubbedModules(harness: string): ReadonlySet<string> {
 		Array.from(harness.matchAll(STUB_KEY_PATTERN), ([, request = ""]) => {
 			return path.posix.basename(request);
 		}),
-	);
-}
-
-export function readLuauTree(relativePath: string, stubbed: ReadonlySet<string>): string {
-	const directory = path.posix.dirname(relativePath);
-	return readLuauModule(relativePath).replace(
-		RELATIVE_REQUIRE_PATTERN,
-		(call, request: unknown) => {
-			const target = String(request);
-			if (stubbed.has(path.posix.basename(target))) {
-				return call;
-			}
-
-			const dependency = path.posix.join(directory, `${target}.luau`);
-			return inlineModule(readLuauTree(dependency, stubbed));
-		},
 	);
 }
 

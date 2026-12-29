@@ -1,11 +1,7 @@
 import { describe, it } from "vitest";
 
-import {
-	fillPlaceholders,
-	readHarness,
-	readLuauModule,
-	spawnHarness,
-} from "#test/helpers/luau/lute-harness.ts";
+import { fillPlaceholders, readHarness, spawnHarness } from "#test/helpers/luau/lute-harness.ts";
+import { readLuauModule } from "#test/helpers/workspace/luau-source.ts";
 
 const MODULE_SOURCE = readLuauModule("phase-timing.luau");
 const HARNESS = readHarness("phase-timing");

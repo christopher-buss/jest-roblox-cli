@@ -14,8 +14,8 @@ import {
 	RUN_TIMEOUT_MS,
 	runCliAsync,
 } from "#test/helpers/e2e/helpers.ts";
-import { readLuauTree } from "#test/helpers/luau/lute-harness.ts";
 import { buildSourceMap } from "#test/helpers/source-map.ts";
+import { readLuauTree } from "#test/helpers/workspace/luau-source.ts";
 
 const LUAU_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/luau-project");
 const COVERAGE_FIXTURES_PATH = path.resolve(__dirname, "../../fixtures/coverage-pipeline");

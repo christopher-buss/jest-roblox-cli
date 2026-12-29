@@ -4,10 +4,10 @@ import {
 	bundleHarness,
 	fillPlaceholders,
 	readHarness,
-	readLuauTree,
 	spawnHarness,
 	stubbedModules,
 } from "#test/helpers/luau/lute-harness.ts";
+import { readLuauTree } from "#test/helpers/workspace/luau-source.ts";
 
 const HARNESS = readHarness("result-budget");
 const STUBBED = stubbedModules(HARNESS);

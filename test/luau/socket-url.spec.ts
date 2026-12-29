@@ -1,11 +1,7 @@
 import { describe, it } from "vitest";
 
-import {
-	fillPlaceholders,
-	readHarness,
-	readLuauModule,
-	spawnHarness,
-} from "#test/helpers/luau/lute-harness.ts";
+import { fillPlaceholders, readHarness, spawnHarness } from "#test/helpers/luau/lute-harness.ts";
+import { readLuauModule } from "#test/helpers/workspace/luau-source.ts";
 
 describe("edit-mode plugin socket url under lute", () => {
 	it("should dial the port the place names, or the default", ({ expect }) => {

@@ -1,11 +1,7 @@
 import { describe, it } from "vitest";
 
-import {
-	fillPlaceholders,
-	readHarness,
-	readLuauModule,
-	spawnHarness,
-} from "#test/helpers/luau/lute-harness.ts";
+import { fillPlaceholders, readHarness, spawnHarness } from "#test/helpers/luau/lute-harness.ts";
+import { readLuauModule } from "#test/helpers/workspace/luau-source.ts";
 
 const HOOK_SOURCE = readLuauModule("circus-hook.luau");
 const MODULE_SOURCE = readLuauModule("cooperative-scheduler.luau");
