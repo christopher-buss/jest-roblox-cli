@@ -62,6 +62,7 @@ export type SharedRuleName =
 /** Names of the rules that check spec file structure. */
 type StructureRuleName = "no-cross-spec-imports" | "unit-spec-imports-only-sibling";
 
+const SPEC_OR_TYPE_TEST = "[.]spec(?:-d)?[.]tsx?$";
 const GENERATED_DIRECTORIES = ["coverage", "dist", "out-tsc", "reports"];
 
 /** Names of the rules that accept per-project allowed imports. */
@@ -112,7 +113,7 @@ function createImportRules({
 			name: "no-production-to-test",
 			from: {
 				path: pathPrefix(...sourceRoots),
-				pathNot: "[.]spec(?:-d)?[.]ts$",
+				pathNot: SPEC_OR_TYPE_TEST,
 			},
 			severity: "error",
 			to: {
@@ -140,7 +141,7 @@ function createStructureRules(
 	sourceRoots: ReadonlyArray<string>,
 ): ReadonlyArray<IForbiddenRuleType & { name: StructureRuleName }> {
 	const production = pathPrefix(...sourceRoots);
-	const spec = `^${alternation(sourceRoots)}/.+[.]spec[.]ts$`;
+	const spec = `^${alternation(sourceRoots)}/.+[.]spec[.]tsx?$`;
 
 	return [
 		{
@@ -156,13 +157,13 @@ function createStructureRules(
 		{
 			name: "unit-spec-imports-only-sibling",
 			from: {
-				path: `^(${alternation(sourceRoots)}/.+)[.]spec[.]ts$`,
+				path: `^(${alternation(sourceRoots)}/.+)[.]spec[.]tsx?$`,
 			},
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
 				path: production,
-				pathNot: "^$1[.](?:ts|mts|mjs)$",
+				pathNot: "^$1[.](?:d[.]ts|tsx?|mts|mjs)$",
 			},
 		},
 	];
@@ -181,7 +182,7 @@ function createTierRules({
 	unitHelperRoots = [`${testRoot}/helpers/unit`],
 }: TierRuleOptions): ReadonlyArray<IForbiddenRuleType & { name: SharedRuleName }> {
 	const production = pathPrefix(...sourceRoots);
-	const unitSpec = `^${alternation(sourceRoots)}/.+[.]spec[.]ts$`;
+	const unitSpec = `^${alternation(sourceRoots)}/.+[.]spec[.]tsx?$`;
 	const unitHelpers = pathPrefix(...unitHelperRoots);
 	const integration = [
 		pathPrefix(`${testRoot}/integration`),
@@ -209,7 +210,7 @@ function createTierRules({
 			...testAliasRule,
 			from: {
 				path: pathPrefix(projectRoot),
-				pathNot: [pathPrefix(`${testRoot}/fixtures`), "[.]spec(?:-d)?[.]ts$"],
+				pathNot: [pathPrefix(`${testRoot}/fixtures`), SPEC_OR_TYPE_TEST],
 			},
 			to: {
 				...testAliasTarget,
@@ -219,12 +220,12 @@ function createTierRules({
 		{
 			...testAliasRule,
 			from: {
-				path: `^(${projectDirectory}.+)[.]spec(?:-d)?[.]ts$`,
+				path: `^(${projectDirectory}.+)[.]spec(?:-d)?[.]tsx?$`,
 				pathNot: pathPrefix(`${testRoot}/fixtures`),
 			},
 			to: {
 				...testAliasTarget,
-				pathNot: [pathPrefix(`${testRoot}/fixtures`), "^$1[.]ts$"],
+				pathNot: [pathPrefix(`${testRoot}/fixtures`), "^$1[.]tsx?$"],
 			},
 		},
 
@@ -258,7 +259,7 @@ function createTierRules({
 				path: production,
 				pathNot: [
 					...[fileSystemSeam ?? []].flat().map((seam) => `^${RegExp.escape(seam)}$`),
-					"[.]spec[.]ts$",
+					"[.]spec[.]tsx?$",
 				],
 			},
 			severity: "error",
@@ -385,7 +386,7 @@ function createLibraryLayoutRules(projectRoot: string): {
 					"src/lib reaches nothing of its own package outside src/lib. A colocated spec is exempt, drawing its fixtures through #test/.",
 				from: {
 					path: library,
-					pathNot: "[.]spec(?:-d)?[.]tsx?$",
+					pathNot: SPEC_OR_TYPE_TEST,
 				},
 				severity: "error",
 				to: {
@@ -400,7 +401,7 @@ function createLibraryLayoutRules(projectRoot: string): {
 				comment: "An entry point exposes code from its own src/lib.",
 				module: {
 					path: entry,
-					pathNot: ["[.]spec(?:-d)?[.]tsx?$", "[.]d[.]ts$"],
+					pathNot: [SPEC_OR_TYPE_TEST, "[.]d[.]ts$"],
 				},
 				severity: "error",
 				to: {
@@ -415,7 +416,7 @@ function createLibraryLayoutRules(projectRoot: string): {
 				},
 				severity: "error",
 				to: {
-					path: `${library}$1[.]tsx?$`,
+					path: `${library}$1[.](?:d[.]ts|tsx?)$`,
 				},
 			},
 		],
