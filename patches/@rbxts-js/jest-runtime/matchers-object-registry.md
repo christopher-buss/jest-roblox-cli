@@ -5,6 +5,7 @@ files:
 kind: upstream-fix
 upstream:
   - https://github.com/Roblox/jest-roblox/issues/51
+  - https://github.com/Roblox/jest-roblox/pull/52
 ---
 
 # Copies of `expect` in one test file must share their matchers

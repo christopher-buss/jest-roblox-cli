@@ -6,6 +6,7 @@ files:
 kind: upstream-fix
 upstream:
   - https://github.com/Roblox/jest-roblox/issues/51
+  - https://github.com/Roblox/jest-roblox/pull/52
 ---
 
 # `expect` state and custom matchers leak into the next test file
@@ -38,7 +39,7 @@ their matchers.
 
 ## Removal
 
-The upstream issue has no PR. Drop this change together with the runtime change
-when a jest-roblox release gives each test file its own `expect` state. Before
+The upstream PR is open. Drop this change together with the runtime change when
+a jest-roblox release gives each test file its own `expect` state. Before
 dropping it, confirm an `expect` call in `afterAll` does not count in the next
 file.
