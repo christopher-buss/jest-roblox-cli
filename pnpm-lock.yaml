@@ -1748,8 +1748,16 @@ packages:
     resolution: {integrity: sha512-IiliFEotzhgqXr8Ps1MvHZLYCcVivOM/qsY1NnqK9io6s+kvx6p9reihU4IJ789G84DZzx6kpbeO6qJ5xDqhYw==}
     engines: {node: '>=22'}
 
+  '@isentinel/dict-rbxts@1.0.33':
+    resolution: {integrity: sha512-0oconWoUtqjWtynFgWV1wmRmlLb/yxQp+0VMOmHMLO9DjcdbVhFGozPZU/fhgDfDBeLB+uwnXxEdbELxbUNxMg==}
+    engines: {node: '>=22'}
+
   '@isentinel/dict-roblox@1.0.24':
     resolution: {integrity: sha512-XikfdNx5F72xpv50QrFP4LpkbFFzdUqa0yTl2QFkaWctOlvM5v2RnbFrc4LBteaToqLzWS2icS/wQQ3sd423+w==}
+    engines: {node: '>=20.18.0'}
+
+  '@isentinel/dict-roblox@1.0.26':
+    resolution: {integrity: sha512-8nYXcBi5vyLdDC+xPAf5hYxIc3wKwcmIe/6l3gkI5KqMLZYfwDcp+AYlE1PWJ4J0a+V+VhWbMk3erk2UPZajtw==}
     engines: {node: '>=20.18.0'}
 
   '@isentinel/eslint-config@9.3.0':
@@ -7411,7 +7419,11 @@ snapshots:
 
   '@isentinel/dict-rbxts@1.0.31': {}
 
+  '@isentinel/dict-rbxts@1.0.33': {}
+
   '@isentinel/dict-roblox@1.0.24': {}
+
+  '@isentinel/dict-roblox@1.0.26': {}
 
   '@isentinel/eslint-config@9.3.0(b432c716739b900bbfb5ad35aa698bdc)':
     dependencies:
@@ -7421,8 +7433,8 @@ snapshots:
       '@e18e/eslint-plugin': 0.8.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       '@eslint/markdown': 9.0.0(supports-color@11.0.0)
-      '@isentinel/dict-rbxts': 1.0.31
-      '@isentinel/dict-roblox': 1.0.24
+      '@isentinel/dict-rbxts': 1.0.33
+      '@isentinel/dict-roblox': 1.0.26
       '@isentinel/machine-budget': 0.2.1
       '@oxlint/plugins': 1.96.0
       '@pobammer-ts/small-rules': 3.14.0(typescript@6.0.3)
