@@ -8,6 +8,18 @@ describe(perTestCoverageSchema, () => {
 		expect.assertions(1);
 
 		const records = [
+			{ delta: { "a.luau": { hits: [2], s: [1] } }, testCaseId: "t", testFilePath: "a.spec" },
+		];
+
+		expect(perTestCoverageSchema(records)).toStrictEqual(records);
+	});
+
+	it("should accept a delta without hit counts, as an older Studio plugin reports it", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const records = [
 			{ delta: { "a.luau": { s: [1] } }, testCaseId: "t", testFilePath: "a.spec" },
 		];
 

@@ -55,7 +55,7 @@ export interface InstrumentedFileRecord {
 	sourceMapPath: string;
 	/** Number of statements probed. */
 	statementCount: number;
-	/** Statement ids hit but credited to no test. */
+	/** Statement ids hit outside every test, even when a test also hit them. */
 	staticStatementIds?: Array<string>;
 }
 

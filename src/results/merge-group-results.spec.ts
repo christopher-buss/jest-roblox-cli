@@ -26,7 +26,7 @@ describe(mergeFileGroupResults, () => {
 
 		expect(result.attribution).toStrictEqual({
 			coveringTestIds: { "source.luau": { "1": ["first", "second"], "2": ["second"] } },
-			staticStatementIds: { "source.luau": ["3"] },
+			staticStatementIds: { "source.luau": ["2", "3"] },
 			tests: [],
 		});
 	});

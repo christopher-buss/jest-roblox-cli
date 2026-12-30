@@ -14,6 +14,7 @@ import { applyFailureGaps, applyGapRecord } from "../gaps/gaps.ts";
 import { applyHostTime } from "../host-time/apply.ts";
 import { measureWorkItem } from "../host-time/work-item.ts";
 import { LuauScriptError } from "../jest-output/luau-script-error.ts";
+import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { SnapshotWrites } from "../protocol/runner-fields.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
@@ -31,12 +32,18 @@ import { buildProjectSourceMap, resolveTestFilePaths } from "./project-source-ma
 import { writeSnapshots } from "./snapshot-writer.ts";
 import { calculateTestsMs } from "./timing-spans.ts";
 
+const OLD_PLUGIN_NOTICE =
+	"Warning: The jest-roblox Studio plugin is old: it sends no hit counts with the per-test coverage. " +
+	"A statement that one test runs more than once counts as static. " +
+	"Update the plugin to match this CLI.";
+
 export type EntryContext = Except<ProcessProjectOptions, "config" | "raw">;
 
 interface ProcessProjectOptions {
 	backendTiming: BackendTiming;
 	config: ResolvedConfig;
 	fileSystem: FileSystem;
+	notices: Set<string>;
 	raw: RawBackendEntry;
 	startTime: number;
 	timing: TimingCollector;
@@ -107,9 +114,19 @@ function writeProjectSnapshots({
 	});
 }
 
+function noticeOldPlugin(
+	notices: Set<string>,
+	perTestCoverage: ReadonlyArray<PerTestCoverageEntry>,
+): void {
+	const deltas = perTestCoverage.flatMap(({ delta }) => Object.values(delta));
+	if (deltas.some(({ hits }) => hits === undefined)) {
+		notices.add(OLD_PLUGIN_NOTICE);
+	}
+}
+
 function collectProjectArtifacts({
 	coverageData,
-	options: { config, fileSystem, timing },
+	options: { config, fileSystem, notices, timing },
 	perTestCoverage,
 	result,
 	snapshotWrites,
@@ -134,6 +151,8 @@ function collectProjectArtifacts({
 	const sourceMapper = sourceMap?.sourceMapper;
 
 	const resolveTestSource = createTestSourceResolver({ fileSystem, result, sourceMapper });
+
+	noticeOldPlugin(notices, perTestCoverage ?? []);
 
 	const shouldHarvestStatic =
 		config.collectPerTestCoverage === true && coverageData !== undefined;

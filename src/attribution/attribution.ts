@@ -11,11 +11,13 @@ import type { TestSourceResolver } from "./test-source.ts";
 export interface AttributionResult {
 	/** Per Luau file: statement id → ids of the tests that covered it. */
 	coveringTestIds: Record<string, Record<string, Array<string>>>;
-	/** Per Luau file: Static Statement ids, hit but credited to no test. */
+	/** Per Luau file: Static Statement ids, hit outside every test. */
 	staticStatementIds: Record<string, Array<string>>;
 	/** Every test the run reported, including those that covered nothing. */
 	tests: Array<TestRecord>;
 }
+
+type HitCounts = Record<string, Record<string, number>>;
 
 export function harvestAttribution({
 	cumulative,
@@ -28,6 +30,7 @@ export function harvestAttribution({
 }): AttributionResult {
 	const tests: Array<TestRecord> = [];
 	const coveringTestIds: AttributionResult["coveringTestIds"] = {};
+	const creditedHits: HitCounts = {};
 
 	for (const entry of entries) {
 		const testId = `${entry.testFilePath}::${entry.testCaseId}`;
@@ -44,15 +47,17 @@ export function harvestAttribution({
 		);
 		for (const [fileKey, fileDelta] of coveredFiles) {
 			const fileAttribution = (coveringTestIds[fileKey] ??= {});
-			for (const statementId of fileDelta.s) {
-				(fileAttribution[String(statementId)] ??= []).push(testId);
+			const hits = (creditedHits[fileKey] ??= {});
+			for (const [index, statementId] of fileDelta.s.entries()) {
+				(fileAttribution[statementId] ??= []).push(testId);
+				hits[statementId] = (hits[statementId] ?? 0) + (fileDelta.hits?.[index] ?? 1);
 			}
 		}
 	}
 
 	return {
 		coveringTestIds,
-		staticStatementIds: deriveStatic(cumulative, coveringTestIds),
+		staticStatementIds: deriveStatic(cumulative, creditedHits),
 		tests,
 	};
 }
@@ -94,26 +99,20 @@ export function mergeAttribution(a: AttributionResult, b: AttributionResult): At
 		}
 	}
 
-	const staticStatementIds = mergeStatic({
-		a: a.staticStatementIds,
-		b: b.staticStatementIds,
-		coveringTestIds,
-	});
+	const staticStatementIds = mergeStatic(a.staticStatementIds, b.staticStatementIds);
 
 	return { coveringTestIds, staticStatementIds, tests: [...a.tests, ...b.tests] };
 }
 
 function deriveStatic(
 	cumulative: RawCoverageData,
-	coveringTestIds: AttributionResult["coveringTestIds"],
+	creditedHits: HitCounts,
 ): AttributionResult["staticStatementIds"] {
 	const staticStatementIds: AttributionResult["staticStatementIds"] = {};
 	for (const [fileKey, fileCoverage] of Object.entries(cumulative)) {
-		const credited = coveringTestIds[fileKey];
+		const credited = creditedHits[fileKey];
 		const ids = Object.entries(fileCoverage.s)
-			.filter(
-				([statementId, hitCount]) => hitCount > 0 && credited?.[statementId] === undefined,
-			)
+			.filter(([statementId, hitCount]) => hitCount > (credited?.[statementId] ?? 0))
 			.map(([statementId]) => statementId);
 		if (ids.length > 0) {
 			staticStatementIds[fileKey] = ids;
@@ -130,28 +129,16 @@ function clearAttribution(record: InstrumentedFileRecord): InstrumentedFileRecor
 	return cleared;
 }
 
-function mergeStatic({
-	a,
-	b,
-	coveringTestIds,
-}: {
-	a: AttributionResult["staticStatementIds"];
-	b: AttributionResult["staticStatementIds"];
-	coveringTestIds: AttributionResult["coveringTestIds"];
-}): AttributionResult["staticStatementIds"] {
+function mergeStatic(
+	a: AttributionResult["staticStatementIds"],
+	b: AttributionResult["staticStatementIds"],
+): AttributionResult["staticStatementIds"] {
 	const merged: AttributionResult["staticStatementIds"] = {};
 	const fileKeys = new Set([...Object.keys(a), ...Object.keys(b)]);
 	for (const fileKey of fileKeys) {
-		const credited = coveringTestIds[fileKey];
-		const statementIds = new Set([...(a[fileKey] ?? []), ...(b[fileKey] ?? [])]);
-		const ids = statementIds
-			.values()
-			.filter((statementId) => credited?.[statementId] === undefined)
-			.toArray()
-			.sort((first, second) => Number(first) - Number(second));
-		if (ids.length > 0) {
-			merged[fileKey] = ids;
-		}
+		merged[fileKey] = [...new Set([...(a[fileKey] ?? []), ...(b[fileKey] ?? [])])].sort(
+			(first, second) => Number(first) - Number(second),
+		);
 	}
 
 	return merged;

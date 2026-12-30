@@ -884,7 +884,7 @@ describe("execute single-project helper", () => {
 
 		const perTestCoverage: Array<PerTestCoverageEntry> = [
 			{
-				delta: { "out/m.luau": { s: [1] } },
+				delta: { "out/m.luau": { hits: [2], s: [1] } },
 				testCaseId: "math > adds",
 				testFilePath: "out/m.spec.luau",
 			},

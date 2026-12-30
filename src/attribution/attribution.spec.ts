@@ -250,6 +250,53 @@ describe(harvestAttribution, () => {
 		expect(result.staticStatementIds).toStrictEqual({});
 	});
 
+	it("should mark a statement as static when it also ran outside the tests that covered it", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const result = harvestAttribution({
+			cumulative: { "out/m.luau": { s: { "1": 3, "2": 3 } } },
+			entries: [
+				{
+					delta: { "out/m.luau": { hits: [1, 1], s: [1, 2] } },
+					testCaseId: "adds",
+					testFilePath: "out/m.spec.luau",
+				},
+				{
+					delta: { "out/m.luau": { hits: [1, 2], s: [1, 2] } },
+					testCaseId: "adds twice",
+					testFilePath: "out/m.spec.luau",
+				},
+			],
+			resolveTestSource: () => ({ testFileSourceHash: "hash-a" }),
+		});
+
+		expect(result.staticStatementIds).toStrictEqual({ "out/m.luau": ["1"] });
+		expect(result.coveringTestIds["out/m.luau"]).toHaveProperty("1", [
+			"out/m.spec.luau::adds",
+			"out/m.spec.luau::adds twice",
+		]);
+	});
+
+	it("should count one hit for each statement of a record without hit counts", ({ expect }) => {
+		expect.assertions(1);
+
+		const result = harvestAttribution({
+			cumulative: { "out/m.luau": { s: { "1": 1, "2": 2 } } },
+			entries: [
+				{
+					delta: { "out/m.luau": { s: [1, 2] } },
+					testCaseId: "adds",
+					testFilePath: "out/m.spec.luau",
+				},
+			],
+			resolveTestSource: () => ({ testFileSourceHash: "hash-a" }),
+		});
+
+		expect(result.staticStatementIds).toStrictEqual({ "out/m.luau": ["2"] });
+	});
+
 	it("should record an empty source hash when the test file cannot be resolved", ({ expect }) => {
 		expect.assertions(1);
 
@@ -425,7 +472,7 @@ describe(mergeAttribution, () => {
 		});
 	});
 
-	it("should union static sets but drop any id credited in another project", ({ expect }) => {
+	it("should keep a static id that a test in another project covers", ({ expect }) => {
 		expect.assertions(1);
 
 		const merged = mergeAttribution(
@@ -441,18 +488,16 @@ describe(mergeAttribution, () => {
 			},
 		);
 
-		expect(merged.staticStatementIds).toStrictEqual({ "out/m.luau": ["9"] });
+		expect(merged.staticStatementIds).toStrictEqual({ "out/m.luau": ["5", "9"] });
 	});
 
-	it("should union per-file static sets across projects, sorted and credited-filtered", ({
-		expect,
-	}) => {
+	it("should union per-file static sets across projects, sorted", ({ expect }) => {
 		expect.assertions(1);
 
 		const merged = mergeAttribution(
 			{
-				coveringTestIds: { "credited.luau": { "5": ["t"] } },
-				staticStatementIds: { "credited.luau": ["5"], "only-a.luau": ["9", "2"] },
+				coveringTestIds: {},
+				staticStatementIds: { "only-a.luau": ["9", "2"] },
 				tests: [],
 			},
 			{

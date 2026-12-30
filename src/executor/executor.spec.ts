@@ -1,13 +1,15 @@
 import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import { fromAny } from "@total-typescript/shoehorn";
 
-import { describe, it } from "vitest";
+import process from "node:process";
+import { describe, it, vi } from "vitest";
 
 import { createPassingResult } from "#test/helpers/unit/executor-spec-results.ts";
 import { fakeTimingCollector } from "#test/helpers/unit/fake-timing-collector.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { RawBackendEntry } from "../backends/interface.ts";
+import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { ConfiguredJob } from "./executor-types.ts";
 import { executeJobsAsync } from "./executor.ts";
 
@@ -67,6 +69,22 @@ function fileGroup(file: string, withArtifacts: boolean): RawBackendEntry {
 	};
 }
 
+function coverageBackend(delta: PerTestCoverageEntry["delta"]): Backend {
+	const jestOutput = JSON.stringify({
+		...createPassingResult(),
+		runner: { perTestCoverage: [{ delta, testCaseId: "adds", testFilePath: "m.spec" }] },
+	});
+	return {
+		kind: "studio",
+		runTestsAsync: async () => {
+			return {
+				rawResults: [0, 1].map((jobIndex) => ({ entry: { jestOutput }, jobIndex })),
+				timing: { executionMs: 0 },
+			};
+		},
+	};
+}
+
 function groupedBackend(rawResults: Array<RawBackendEntry>): Backend {
 	return {
 		kind: "r-engine",
@@ -75,6 +93,35 @@ function groupedBackend(rawResults: Array<RawBackendEntry>): Backend {
 }
 
 describe(executeJobsAsync, () => {
+	it("should tell the user once when the plugin sends no hit counts", async ({ expect }) => {
+		expect.assertions(1);
+
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+		await executeAsync(coverageBackend({ "m.luau": { s: [1] } }), [makeJob("a"), makeJob("b")]);
+
+		expect(stderr.mock.calls).toStrictEqual([
+			[
+				"Warning: The jest-roblox Studio plugin is old: it sends no hit counts with the per-test coverage. " +
+					"A statement that one test runs more than once counts as static. " +
+					"Update the plugin to match this CLI.\n",
+			],
+		]);
+	});
+
+	it.for<[string, PerTestCoverageEntry["delta"]]>([
+		["the hit counts are there", { "m.luau": { hits: [2], s: [1] } }],
+		["no test covered a statement", {}],
+	])("should print no plugin notice when %s", async ([, delta], { expect }) => {
+		expect.assertions(1);
+
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+		await executeAsync(coverageBackend(delta), [makeJob("a"), makeJob("b")]);
+
+		expect(stderr).not.toHaveBeenCalled();
+	});
+
 	it("should combine the results of each Open Cloud task into one timing item", async ({
 		expect,
 	}) => {

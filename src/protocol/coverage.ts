@@ -5,13 +5,13 @@ export const COVERAGE_GLOBAL = "__jest_roblox_cov";
 export type CoverageBucket = "b" | "f" | "s";
 
 export interface PerTestCoverageEntry {
-	delta: Record<string, { s: Array<number> }>;
+	delta: Record<string, { hits?: Array<number>; s: Array<number> }>;
 	testCaseId: string;
 	testFilePath: string;
 }
 
 export const perTestCoverageSchema: Type<Array<PerTestCoverageEntry>> = type({
-	delta: type({ "[string]": { s: "number[]" } }),
+	delta: type({ "[string]": { "hits?": "number[]", "s": "number[]" } }),
 	testCaseId: "string",
 	testFilePath: "string",
 }).array();

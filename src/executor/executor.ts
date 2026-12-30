@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import process from "node:process";
 import type { Except } from "type-fest";
 
 import { type Backend, dispatchAsync, type DispatchPlan } from "../backends/dispatch-request.ts";
@@ -96,6 +97,7 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 	const context = {
 		backendTiming: backendResult.timing,
 		fileSystem,
+		notices: new Set<string>(),
 		startTime: options.startTime,
 		timing,
 		tsconfigCache,
@@ -118,6 +120,8 @@ export async function executeJobsAsync(options: ExecuteJobsOptions): Promise<Run
 
 		return processed;
 	});
+
+	writeNotices(context.notices);
 
 	return { backendTiming: backendResult.timing, results };
 }
@@ -146,6 +150,12 @@ export function buildProjectJob({
 		runtimeInjectionPaths: project.runtimeInjectionPaths,
 		testFiles: project.testFiles,
 	};
+}
+
+function writeNotices(notices: ReadonlySet<string>): void {
+	for (const notice of notices) {
+		process.stderr.write(`${notice}\n`);
+	}
 }
 
 function measureTaskResults(

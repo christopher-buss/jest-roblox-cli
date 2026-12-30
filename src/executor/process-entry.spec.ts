@@ -23,6 +23,7 @@ function createContext(): EntryContext {
 	return {
 		backendTiming: { executionMs: 100, uploadMs: 50 },
 		fileSystem,
+		notices: new Set(),
 		startTime: Date.now(),
 		timing: clockTimingCollector(),
 		tsconfigCache: new Map(),
