@@ -5360,8 +5360,8 @@ packages:
     resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
     engines: {node: 20 || >=22}
 
-  minimatch@11.0.23:
-    resolution: {integrity: sha512-WHiydKyU5ZyO/Oyu3Cvgzx/P6Gxh8B7Gef9f+AprkOKVyFkCFuxPxvf1zCG1RUiQ1XkKINqazRCtpQSWgAm4Hw==}
+  minimatch@11.0.25:
+    resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -7229,7 +7229,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3(supports-color@11.0.0)
-      minimatch: 11.0.23
+      minimatch: 11.0.25
     transitivePeerDependencies:
       - supports-color
 
@@ -9059,7 +9059,7 @@ snapshots:
       '@typescript-eslint/types': 8.79.0(typescript@6.0.3)
       '@typescript-eslint/visitor-keys': 8.79.0(typescript@6.0.3)
       debug: 4.4.3(supports-color@11.0.0)
-      minimatch: 11.0.23
+      minimatch: 11.0.25
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -9582,7 +9582,7 @@ snapshots:
     dependencies:
       '@one-ini/wasm': 0.2.3
       commander: 15.1.0
-      minimatch: 11.0.23
+      minimatch: 11.0.25
       verkit: 0.5.0
 
   effect@4.2.1: {}
@@ -9977,7 +9977,7 @@ snapshots:
       globals: 17.15.0
       jsx-ast-utils-x: 0.1.0
       lodash.merge: 4.6.2
-      minimatch: 11.0.23
+      minimatch: 11.0.25
       scslre: 0.3.0
       semver: 7.8.6
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -10066,7 +10066,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.23
+      minimatch: 11.0.25
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -10579,7 +10579,7 @@ snapshots:
       ignore: 7.0.18
       jiti: 2.7.0
       jsonc-parser: 3.3.1
-      minimatch: 11.0.23
+      minimatch: 11.0.25
       oxfmt: 0.81.0
 
   locate-path@6.0.0:
@@ -10995,7 +10995,7 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6
 
-  minimatch@11.0.23:
+  minimatch@11.0.25:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6

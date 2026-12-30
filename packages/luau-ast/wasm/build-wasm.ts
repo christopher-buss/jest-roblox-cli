@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-const LUAU_TAG = "0.750";
+const LUAU_TAG = "0.751";
 const LUAU_REPOSITORY = "https://github.com/luau-lang/luau";
 const EMSDK_VERSION = "6.0.8";
 
