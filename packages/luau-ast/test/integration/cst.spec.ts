@@ -34,98 +34,6 @@ function reverseKeys<T>(value: T): unknown {
 	);
 }
 
-describe(parseCst, () => {
-	it.for([
-		"local x = 1 -- note\nreturn x\n",
-		"local s = `{ {1} }`\n",
-		"local s = `{--[[c]]{1}}`\n",
-	])("should print the zero-edit tree byte-identical to its source %j", (source, { expect }) => {
-		expect.assertions(1);
-
-		expect(printCst(parseCst(source))).toBe(source);
-	});
-
-	it("should report parse errors as an error result", ({ expect }) => {
-		expect.assertions(1);
-
-		const result = loadLuauParser().parseCst({ fileName: "bad.luau", source: "local = =" });
-
-		assert(!result.ok);
-
-		expect(result.errors[0]).toContain("Expected identifier");
-	});
-});
-
-describe("binding identity", () => {
-	it("should share one binding across a local's declaration and references", ({ expect }) => {
-		expect.assertions(1);
-
-		const root = parseCst("local x = 1\nx = x + 1\nprint(x)\n");
-
-		const [declaration, ...references] = bindingsNamed(root, "x");
-
-		expect(references).toStrictEqual([declaration!, declaration!, declaration!]);
-	});
-
-	it("should give a shadowing local a different binding from the outer one", ({ expect }) => {
-		expect.assertions(2);
-
-		const root = parseCst("local x = 1\ndo\n\tlocal x = 2\n\tprint(x)\nend\nprint(x)\n");
-
-		const [outer, inner, innerRef, outerRef] = bindingsNamed(root, "x");
-
-		expect([innerRef, outerRef]).toStrictEqual([inner, outer]);
-		expect(inner).not.toBe(outer);
-	});
-
-	it("should scope an `if local` binding to its then branch", ({ expect }) => {
-		expect.assertions(2);
-
-		const root = parseCst(
-			"local x = 1\nif local x = f() then\n\tprint(x)\nelse\n\tprint(x)\nend\n",
-		);
-
-		const [outer, condition, thenRef, elseRef] = bindingsNamed(root, "x");
-
-		expect([thenRef, elseRef]).toStrictEqual([condition, outer]);
-		expect(condition).not.toBe(outer);
-	});
-
-	it("should scope a `while local` binding to its body", ({ expect }) => {
-		expect.assertions(2);
-
-		const root = parseCst("local x = 1\nwhile local x = f(x) do\n\tprint(x)\nend\nreturn x\n");
-
-		const [outer, condition, conditionRef, bodyRef, afterRef] = bindingsNamed(root, "x");
-
-		expect([conditionRef, bodyRef, afterRef]).toStrictEqual([outer, condition, outer]);
-		expect(condition).not.toBe(outer);
-	});
-
-	it("should bind a parameter separately from a same-named outer local", ({ expect }) => {
-		expect.assertions(2);
-
-		const root = parseCst("local v = 1\nlocal function f(v)\n\treturn v\nend\nreturn v\n");
-
-		const [outer, parameter, parameterRef, outerRef] = bindingsNamed(root, "v");
-
-		expect([parameterRef, outerRef]).toStrictEqual([parameter, outer]);
-		expect(parameter).not.toBe(outer);
-	});
-
-	it("should bind a local referenced inside a typeof annotation to its declaration", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const root = parseCst("local v = 1\nlocal w: typeof(v) = v\nreturn w\n");
-
-		const [declaration, ...references] = bindingsNamed(root, "v");
-
-		expect(references).toStrictEqual([declaration!, declaration!]);
-	});
-});
-
 function isLocalStatement(node: CstNode): boolean {
 	return node.type === "Local";
 }
@@ -134,35 +42,134 @@ function isFunctionStatName(node: CstNode, slot: string): boolean {
 	return node.type === "FunctionStat" && slot === "name";
 }
 
-describe(walkCst, () => {
-	it("should visit slots in lexical order whatever the key order", ({ expect }) => {
-		expect.assertions(1);
+describe("cst", () => {
+	describe(parseCst, () => {
+		it.for([
+			"local x = 1 -- note\nreturn x\n",
+			"local s = `{ {1} }`\n",
+			"local s = `{--[[c]]{1}}`\n",
+		])(
+			"should print the zero-edit tree byte-identical to its source %j",
+			(source, { expect }) => {
+				expect.assertions(1);
 
-		const source = "type T = A | B\nlocal x = f(1, 2)\n";
+				expect(printCst(parseCst(source))).toBe(source);
+			},
+		);
 
-		expect(printCst(reverseKeys(parseCst(source)))).toBe(source);
+		it("should report parse errors as an error result", ({ expect }) => {
+			expect.assertions(1);
+
+			const result = loadLuauParser().parseCst({ fileName: "bad.luau", source: "local = =" });
+
+			assert(!result.ok);
+
+			expect(result.errors[0]).toContain("Expected identifier");
+		});
 	});
 
-	it("should skip a claimed node's children, and a slot on request", ({ expect }) => {
-		expect.assertions(1);
+	describe("binding identity", () => {
+		it("should share one binding across a local's declaration and references", ({ expect }) => {
+			expect.assertions(1);
 
-		const visited: Array<string> = [];
-		walkCst(parseCst("local Foo = {}\nfunction Foo.bar()\n\treturn Foo\nend\n").body, {
-			onNode: (node) => {
-				visited.push(node.type);
-				return isLocalStatement(node);
-			},
-			skipSlot: isFunctionStatName,
+			const root = parseCst("local x = 1\nx = x + 1\nprint(x)\n");
+
+			const [declaration, ...references] = bindingsNamed(root, "x");
+
+			expect(references).toStrictEqual([declaration!, declaration!, declaration!]);
 		});
 
-		expect(visited).toStrictEqual([
-			"Block",
-			"Local",
-			"FunctionStat",
-			"FunctionBody",
-			"Block",
-			"Return",
-			"LocalRef",
-		]);
+		it("should give a shadowing local a different binding from the outer one", ({ expect }) => {
+			expect.assertions(2);
+
+			const root = parseCst("local x = 1\ndo\n\tlocal x = 2\n\tprint(x)\nend\nprint(x)\n");
+
+			const [outer, inner, innerRef, outerRef] = bindingsNamed(root, "x");
+
+			expect([innerRef, outerRef]).toStrictEqual([inner, outer]);
+			expect(inner).not.toBe(outer);
+		});
+
+		it("should scope an `if local` binding to its then branch", ({ expect }) => {
+			expect.assertions(2);
+
+			const root = parseCst(
+				"local x = 1\nif local x = f() then\n\tprint(x)\nelse\n\tprint(x)\nend\n",
+			);
+
+			const [outer, condition, thenRef, elseRef] = bindingsNamed(root, "x");
+
+			expect([thenRef, elseRef]).toStrictEqual([condition, outer]);
+			expect(condition).not.toBe(outer);
+		});
+
+		it("should scope a `while local` binding to its body", ({ expect }) => {
+			expect.assertions(2);
+
+			const root = parseCst(
+				"local x = 1\nwhile local x = f(x) do\n\tprint(x)\nend\nreturn x\n",
+			);
+
+			const [outer, condition, conditionRef, bodyRef, afterRef] = bindingsNamed(root, "x");
+
+			expect([conditionRef, bodyRef, afterRef]).toStrictEqual([outer, condition, outer]);
+			expect(condition).not.toBe(outer);
+		});
+
+		it("should bind a parameter separately from a same-named outer local", ({ expect }) => {
+			expect.assertions(2);
+
+			const root = parseCst("local v = 1\nlocal function f(v)\n\treturn v\nend\nreturn v\n");
+
+			const [outer, parameter, parameterRef, outerRef] = bindingsNamed(root, "v");
+
+			expect([parameterRef, outerRef]).toStrictEqual([parameter, outer]);
+			expect(parameter).not.toBe(outer);
+		});
+
+		it("should bind a local referenced inside a typeof annotation to its declaration", ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const root = parseCst("local v = 1\nlocal w: typeof(v) = v\nreturn w\n");
+
+			const [declaration, ...references] = bindingsNamed(root, "v");
+
+			expect(references).toStrictEqual([declaration!, declaration!]);
+		});
+	});
+
+	describe(walkCst, () => {
+		it("should visit slots in lexical order whatever the key order", ({ expect }) => {
+			expect.assertions(1);
+
+			const source = "type T = A | B\nlocal x = f(1, 2)\n";
+
+			expect(printCst(reverseKeys(parseCst(source)))).toBe(source);
+		});
+
+		it("should skip a claimed node's children, and a slot on request", ({ expect }) => {
+			expect.assertions(1);
+
+			const visited: Array<string> = [];
+			walkCst(parseCst("local Foo = {}\nfunction Foo.bar()\n\treturn Foo\nend\n").body, {
+				onNode: (node) => {
+					visited.push(node.type);
+					return isLocalStatement(node);
+				},
+				skipSlot: isFunctionStatName,
+			});
+
+			expect(visited).toStrictEqual([
+				"Block",
+				"Local",
+				"FunctionStat",
+				"FunctionBody",
+				"Block",
+				"Return",
+				"LocalRef",
+			]);
+		});
 	});
 });

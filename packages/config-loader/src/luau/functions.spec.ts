@@ -48,87 +48,89 @@ function functionAt(value: ConfigValue, ...keys: Array<number | string>): Config
 	return found;
 }
 
-describe(placeLuauFunctions, () => {
-	it("should put a function at each key path, a list index counted from 1", ({ expect }) => {
-		expect.assertions(2);
+describe("functions", () => {
+	describe(placeLuauFunctions, () => {
+		it("should put a function at each key path, a list index counted from 1", ({ expect }) => {
+			expect.assertions(2);
 
-		const placed = placeLuauFunctions(
-			[{ name: "a" }, { name: "b", options: {} }],
-			[[2, "options", "tags"]],
-		);
+			const placed = placeLuauFunctions(
+				[{ name: "a" }, { name: "b", options: {} }],
+				[[2, "options", "tags"]],
+			);
 
-		expect(childOf(placed, 0)).toStrictEqual({ name: "a" });
-		expect(() => functionAt(placed, 1, "options", "tags")(undefined)).toThrow(
-			"The Luau function value at [2].options.tags was never called.",
-		);
-	});
-
-	it("should name a record key path when its function is called", ({ expect }) => {
-		expect.assertions(1);
-
-		const placed = placeLuauFunctions({}, [["roots"]]);
-
-		expect(() => functionAt(placed, "roots")(undefined)).toThrow(
-			"The Luau function value at roots was never called.",
-		);
-	});
-});
-
-describe(luauFunctionsOf, () => {
-	it("should keep the key paths under the prefix", ({ expect }) => {
-		expect.assertions(2);
-
-		const paths = [
-			[1, "roots"],
-			[2, "roots"],
-		];
-
-		expect(luauFunctionsOf({ configFile: CONFIG_FILE, paths, prefix: [2] })).toStrictEqual({
-			configFile: CONFIG_FILE,
-			paths: [[2, "roots"]],
-			prefix: [2],
+			expect(childOf(placed, 0)).toStrictEqual({ name: "a" });
+			expect(() => functionAt(placed, 1, "options", "tags")(undefined)).toThrow(
+				"The Luau function value at [2].options.tags was never called.",
+			);
 		});
-		expect(luauFunctionsOf({ configFile: CONFIG_FILE, paths: [] })).toBeUndefined();
+
+		it("should name a record key path when its function is called", ({ expect }) => {
+			expect.assertions(1);
+
+			const placed = placeLuauFunctions({}, [["roots"]]);
+
+			expect(() => functionAt(placed, "roots")(undefined)).toThrow(
+				"The Luau function value at roots was never called.",
+			);
+		});
 	});
-});
 
-describe(resolveLuauFunctionsAsync, () => {
-	it("should call each function with the value below it and replace it with the result", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
+	describe(luauFunctionsOf, () => {
+		it("should keep the key paths under the prefix", ({ expect }) => {
+			expect.assertions(2);
 
-		const calls: Array<string> = [];
-		const ports = portsReplying(
-			'<<config-loader:luau-config-value>>[{"value":["kept"]},{"value":{}}]\n',
-			calls,
-		);
+			const paths = [
+				[1, "roots"],
+				[2, "roots"],
+			];
 
-		const resolved = await resolveLuauFunctionsAsync(
-			{
-				below: { options: 3, roots: ["kept", "dropped"] },
-				functions: {
-					configFile: CONFIG_FILE,
-					paths: [
-						[1, "roots"],
-						[1, "options", "tags"],
-					],
-					prefix: [1],
+			expect(luauFunctionsOf({ configFile: CONFIG_FILE, paths, prefix: [2] })).toStrictEqual({
+				configFile: CONFIG_FILE,
+				paths: [[2, "roots"]],
+				prefix: [2],
+			});
+			expect(luauFunctionsOf({ configFile: CONFIG_FILE, paths: [] })).toBeUndefined();
+		});
+	});
+
+	describe(resolveLuauFunctionsAsync, () => {
+		it("should call each function with the value below it and replace it with the result", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const calls: Array<string> = [];
+			const ports = portsReplying(
+				'<<config-loader:luau-config-value>>[{"value":["kept"]},{"value":{}}]\n',
+				calls,
+			);
+
+			const resolved = await resolveLuauFunctionsAsync(
+				{
+					below: { options: 3, roots: ["kept", "dropped"] },
+					functions: {
+						configFile: CONFIG_FILE,
+						paths: [
+							[1, "roots"],
+							[1, "options", "tags"],
+						],
+						prefix: [1],
+					},
+					layer: { name: "a", options: { tags: () => [] }, roots: () => [] },
 				},
-				layer: { name: "a", options: { tags: () => [] }, roots: () => [] },
-			},
-			{ binary: { path: "lute", setting: "WIDGET_LUTE_PATH" }, ports, schema },
-		);
+				{ binary: { path: "lute", setting: "WIDGET_LUTE_PATH" }, ports, schema },
+			);
 
-		expect(JSON.parse(calls[0]!)).toStrictEqual([
-			{ below: ["kept", "dropped"], path: [1, "roots"] },
-			{ path: [1, "options", "tags"] },
-		]);
+			expect(JSON.parse(calls[0]!)).toStrictEqual([
+				{ below: ["kept", "dropped"], path: [1, "roots"] },
+				{ path: [1, "options", "tags"] },
+			]);
 
-		expect([
-			resolved["name"],
-			functionAt(resolved, "roots")(undefined),
-			functionAt(resolved, "options", "tags")(undefined),
-		]).toStrictEqual(["a", ["kept"], []]);
+			expect([
+				resolved["name"],
+				functionAt(resolved, "roots")(undefined),
+				functionAt(resolved, "options", "tags")(undefined),
+			]).toStrictEqual(["a", ["kept"], []]);
+		});
 	});
 });

@@ -20,96 +20,98 @@ function locationOf(fileSystem: TypesFileSystem) {
 	};
 }
 
-describe(writeLuauConfigTypes, () => {
-	it("should replace the type module in the versioned home folder", ({ expect }) => {
-		expect.assertions(2);
+describe("typedefs", () => {
+	describe(writeLuauConfigTypes, () => {
+		it("should replace the type module in the versioned home folder", ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem, volume } = createMemoryFileSystem({ [TYPE_MODULE]: "-- old" });
+			const { fileSystem, volume } = createMemoryFileSystem({ [TYPE_MODULE]: "-- old" });
 
-		const directory = writeLuauConfigTypes(locationOf(fileSystem));
+			const directory = writeLuauConfigTypes(locationOf(fileSystem));
 
-		expect(directory).toBe(path.dirname(TYPE_MODULE));
-		expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe(SOURCE);
+			expect(directory).toBe(path.dirname(TYPE_MODULE));
+			expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe(SOURCE);
+		});
+
+		it("should move a whole file into place so a parallel run never reads part of it", ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+			const moved: Array<string> = [];
+			const recording = {
+				...fileSystem,
+				renameSync: (from, to) => {
+					moved.push(fileSystem.readFileSync(from, "utf-8"));
+					fileSystem.renameSync(from, to);
+				},
+			} satisfies TypesFileSystem;
+
+			writeLuauConfigTypes(locationOf(recording));
+
+			expect(moved).toStrictEqual([SOURCE]);
+			expect(volume.readdirSync(path.dirname(TYPE_MODULE))).toStrictEqual(["config.luau"]);
+		});
 	});
 
-	it("should move a whole file into place so a parallel run never reads part of it", ({
-		expect,
-	}) => {
-		expect.assertions(2);
+	describe(ensureLuauConfigTypes, () => {
+		it("should write the type module when it is missing", ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
-		const moved: Array<string> = [];
-		const recording = {
-			...fileSystem,
-			renameSync: (from, to) => {
-				moved.push(fileSystem.readFileSync(from, "utf-8"));
-				fileSystem.renameSync(from, to);
-			},
-		} satisfies TypesFileSystem;
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		writeLuauConfigTypes(locationOf(recording));
+			expect(ensureLuauConfigTypes(locationOf(fileSystem))).toBeUndefined();
+			expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe(SOURCE);
+		});
 
-		expect(moved).toStrictEqual([SOURCE]);
-		expect(volume.readdirSync(path.dirname(TYPE_MODULE))).toStrictEqual(["config.luau"]);
-	});
-});
+		it("should keep a type module that is already there", ({ expect }) => {
+			expect.assertions(1);
 
-describe(ensureLuauConfigTypes, () => {
-	it("should write the type module when it is missing", ({ expect }) => {
-		expect.assertions(2);
+			const { fileSystem, volume } = createMemoryFileSystem({ [TYPE_MODULE]: "-- kept" });
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			ensureLuauConfigTypes(locationOf(fileSystem));
 
-		expect(ensureLuauConfigTypes(locationOf(fileSystem))).toBeUndefined();
-		expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe(SOURCE);
-	});
+			expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe("-- kept");
+		});
 
-	it("should keep a type module that is already there", ({ expect }) => {
-		expect.assertions(1);
+		it("should return the failure when the home folder cannot be written", ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem, volume } = createMemoryFileSystem({ [TYPE_MODULE]: "-- kept" });
+			const denied = new Error("EACCES: permission denied");
+			const { fileSystem } = createMemoryFileSystem();
+			const readOnly = {
+				...fileSystem,
+				mkdirSync: () => {
+					throw denied;
+				},
+			} satisfies TypesFileSystem;
 
-		ensureLuauConfigTypes(locationOf(fileSystem));
+			const failure = ensureLuauConfigTypes(locationOf(readOnly));
 
-		expect(volume.readFileSync(TYPE_MODULE, "utf-8")).toBe("-- kept");
-	});
+			expect(failure).toHaveProperty(
+				"message",
+				`Could not write the Luau config types to ${path.dirname(TYPE_MODULE)}: EACCES: permission denied`,
+			);
+			expect(failure).toHaveProperty("cause", denied);
+		});
 
-	it("should return the failure when the home folder cannot be written", ({ expect }) => {
-		expect.assertions(2);
+		it("should name a failure that is not an Error", ({ expect }) => {
+			expect.assertions(1);
 
-		const denied = new Error("EACCES: permission denied");
-		const { fileSystem } = createMemoryFileSystem();
-		const readOnly = {
-			...fileSystem,
-			mkdirSync: () => {
-				throw denied;
-			},
-		} satisfies TypesFileSystem;
+			const { fileSystem } = createMemoryFileSystem();
+			const failing = {
+				...fileSystem,
+				mkdirSync: () => {
+					// oxlint-disable-next-line typescript/only-throw-error -- a non-Error throw is the case under test
+					throw "disk full";
+				},
+			} satisfies TypesFileSystem;
 
-		const failure = ensureLuauConfigTypes(locationOf(readOnly));
-
-		expect(failure).toHaveProperty(
-			"message",
-			`Could not write the Luau config types to ${path.dirname(TYPE_MODULE)}: EACCES: permission denied`,
-		);
-		expect(failure).toHaveProperty("cause", denied);
-	});
-
-	it("should name a failure that is not an Error", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-		const failing = {
-			...fileSystem,
-			mkdirSync: () => {
-				// oxlint-disable-next-line typescript/only-throw-error -- a non-Error throw is the case under test
-				throw "disk full";
-			},
-		} satisfies TypesFileSystem;
-
-		expect(ensureLuauConfigTypes(locationOf(failing))).toHaveProperty(
-			"message",
-			`Could not write the Luau config types to ${path.dirname(TYPE_MODULE)}: disk full`,
-		);
+			expect(ensureLuauConfigTypes(locationOf(failing))).toHaveProperty(
+				"message",
+				`Could not write the Luau config types to ${path.dirname(TYPE_MODULE)}: disk full`,
+			);
+		});
 	});
 });

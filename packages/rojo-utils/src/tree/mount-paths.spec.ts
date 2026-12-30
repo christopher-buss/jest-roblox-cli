@@ -9,303 +9,314 @@ import {
 } from "./mount-paths.ts";
 import type { RojoTreeNode } from "./tree-node.ts";
 
-describe(collectPaths, () => {
-	it("should filter object metadata and optional-looking child properties", ({ expect }) => {
-		expect.assertions(2);
+describe("mount-paths", () => {
+	describe(collectPaths, () => {
+		it("should filter object metadata and optional-looking child properties", ({ expect }) => {
+			expect.assertions(2);
 
-		const tree = {
-			$properties: { Hidden: { $path: "hidden" } },
-			Child$: { Leaf: { $path: "visible" }, optional: "ordinary-field" },
-		};
-		const all: Array<string> = [];
-		const required: Array<string> = [];
-		collectPaths(tree, all);
-		collectRequiredPaths(tree, required);
+			const tree = {
+				$properties: { Hidden: { $path: "hidden" } },
+				Child$: { Leaf: { $path: "visible" }, optional: "ordinary-field" },
+			};
+			const all: Array<string> = [];
+			const required: Array<string> = [];
+			collectPaths(tree, all);
+			collectRequiredPaths(tree, required);
 
-		expect(all).toStrictEqual(["visible"]);
-		expect(required).toStrictEqual(["visible"]);
-	});
+			expect(all).toStrictEqual(["visible"]);
+			expect(required).toStrictEqual(["visible"]);
+		});
 
-	it("should collect all $path strings from a tree", ({ expect }) => {
-		expect.assertions(1);
+		it("should collect all $path strings from a tree", ({ expect }) => {
+			expect.assertions(1);
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				client: { $path: "out/client" },
-			},
-			ServerScriptService: {
-				server: { $path: "out/server" },
-			},
-		} satisfies RojoTreeNode;
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					client: { $path: "out/client" },
+				},
+				ServerScriptService: {
+					server: { $path: "out/server" },
+				},
+			} satisfies RojoTreeNode;
 
-		const result: Array<string> = [];
-		collectPaths(tree, result);
+			const result: Array<string> = [];
+			collectPaths(tree, result);
 
-		expect(result).toStrictEqual(["out/client", "out/server"]);
-	});
+			expect(result).toStrictEqual(["out/client", "out/server"]);
+		});
 
-	it("should normalize backslashes", ({ expect }) => {
-		expect.assertions(1);
+		it("should normalize backslashes", ({ expect }) => {
+			expect.assertions(1);
 
-		const tree = {
-			$className: "DataModel",
-			Workspace: { $path: "out\\workspace" },
-		} satisfies RojoTreeNode;
+			const tree = {
+				$className: "DataModel",
+				Workspace: { $path: "out\\workspace" },
+			} satisfies RojoTreeNode;
 
-		const result: Array<string> = [];
-		collectPaths(tree, result);
+			const result: Array<string> = [];
+			collectPaths(tree, result);
 
-		expect(result).toStrictEqual(["out/workspace"]);
-	});
+			expect(result).toStrictEqual(["out/workspace"]);
+		});
 
-	it("should collect the inner path of an optional $path", ({ expect }) => {
-		expect.assertions(1);
+		it("should collect the inner path of an optional $path", ({ expect }) => {
+			expect.assertions(1);
 
-		const tree = {
-			$className: "DataModel",
-			Workspace: { $path: { optional: "maybe\\workspace" } },
-		} satisfies RojoTreeNode;
+			const tree = {
+				$className: "DataModel",
+				Workspace: { $path: { optional: "maybe\\workspace" } },
+			} satisfies RojoTreeNode;
 
-		const result: Array<string> = [];
-		collectPaths(tree, result);
+			const result: Array<string> = [];
+			collectPaths(tree, result);
 
-		expect(result).toStrictEqual(["maybe/workspace"]);
-	});
+			expect(result).toStrictEqual(["maybe/workspace"]);
+		});
 
-	it("should descend into a child named optional", ({ expect }) => {
-		expect.assertions(1);
+		it("should descend into a child named optional", ({ expect }) => {
+			expect.assertions(1);
 
-		const tree = {
-			$className: "DataModel",
-			Workspace: { optional: { $path: "out/optional" } },
-		} satisfies RojoTreeNode;
+			const tree = {
+				$className: "DataModel",
+				Workspace: { optional: { $path: "out/optional" } },
+			} satisfies RojoTreeNode;
 
-		const result: Array<string> = [];
-		collectPaths(tree, result);
+			const result: Array<string> = [];
+			collectPaths(tree, result);
 
-		expect(result).toStrictEqual(["out/optional"]);
-	});
+			expect(result).toStrictEqual(["out/optional"]);
+		});
 
-	it("should return empty for a tree with no $path entries", ({ expect }) => {
-		expect.assertions(1);
+		it("should return empty for a tree with no $path entries", ({ expect }) => {
+			expect.assertions(1);
 
-		const tree = {
-			$className: "DataModel",
-		} satisfies RojoTreeNode;
+			const tree = {
+				$className: "DataModel",
+			} satisfies RojoTreeNode;
 
-		const result: Array<string> = [];
-		collectPaths(tree, result);
+			const result: Array<string> = [];
+			collectPaths(tree, result);
 
-		expect(result).toStrictEqual([]);
-	});
-});
-
-describe(collectRequiredPaths, () => {
-	it("should skip an optional $path", ({ expect }) => {
-		expect.assertions(1);
-
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				DevPackages: { $path: { optional: "DevPackages" } },
-				lib: { $path: "out\\lib" },
-			},
-		} satisfies RojoTreeNode;
-
-		const result: Array<string> = [];
-		collectRequiredPaths(tree, result);
-
-		expect(result).toStrictEqual(["out/lib"]);
-	});
-});
-
-describe(resolveMountPath, () => {
-	it("should join a relative mount onto the base directory", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(resolveMountPath("/repo/place", "out/client")).toBe("/repo/place/out/client");
-	});
-
-	it("should collapse traversal in a relative mount", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(resolveMountPath("/repo/place", "../shared/out")).toBe("/repo/shared/out");
-	});
-
-	it.for([
-		{ expected: "/external/out", mount: "/external/out" },
-		{ expected: "D:/external/out", mount: "D:/external/out" },
-		{ expected: "D:/external/out", mount: "D:\\external\\out" },
-		{ expected: "/external/out", mount: "\\external\\out" },
-	])("should return the absolute mount $mount unjoined", ({ expected, mount }, { expect }) => {
-		expect.assertions(1);
-
-		expect(resolveMountPath("C:/repo/place", mount)).toBe(expected);
-	});
-
-	it("should return a posix path for a backslash base directory", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(resolveMountPath("D:\\repo\\place", "out/client")).toBe("D:/repo/place/out/client");
-	});
-
-	it.for([
-		{ expected: "/repo/place/out", mount: "out/" },
-		{ expected: "/repo/place", mount: "./" },
-		{ expected: "/repo/place/out/client", mount: "out/client/" },
-		{ expected: "/external/out", mount: "/external/out/" },
-		{ expected: "D:/external/out", mount: "D:\\external\\out\\" },
-	])("should drop the trailing separator on $mount", ({ expected, mount }, { expect }) => {
-		expect.assertions(1);
-
-		expect(resolveMountPath("/repo/place", mount)).toBe(expected);
-	});
-
-	it.for([
-		{ label: "posix", mount: "/" },
-		{ label: "drive", mount: "D:/" },
-	])("should keep a bare $label root whole", ({ mount }, { expect }) => {
-		expect.assertions(1);
-
-		expect(resolveMountPath("/repo/place", mount)).toBe(mount);
-	});
-
-	it("should leave a mount that contains a root a valid prefix of what it holds", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const mount = resolveMountPath("/repo/place", "out/");
-		const root = resolveMountPath("/repo/place", "out/client");
-
-		expect(root.startsWith(`${mount}/`)).toBeTrue();
-	});
-});
-
-describe(rebaseTreePaths, () => {
-	it("should rebase nested directories without interpreting child optional fields as mounts", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const root = path.resolve("project");
-		const tree = {
-			$properties: { Hidden: { $path: "hidden" } },
-			Child$: {
-				Leaf: { $path: "source/deep" },
-				Maybe: { $path: { optional: "other/deep" } },
-				optional: "ordinary-field",
-			},
-		};
-
-		expect(
-			rebaseTreePaths({ fromDirectory: root, node: tree, toDirectory: path.dirname(root) }),
-		).toStrictEqual({
-			$properties: tree.$properties,
-			Child$: {
-				Leaf: { $path: "project/source/deep" },
-				Maybe: { $path: { optional: "project/other/deep" } },
-				optional: "ordinary-field",
-			},
+			expect(result).toStrictEqual([]);
 		});
 	});
 
-	it("should re-express $path strings from one base directory to another", ({ expect }) => {
-		expect.assertions(1);
+	describe(collectRequiredPaths, () => {
+		it("should skip an optional $path", ({ expect }) => {
+			expect.assertions(1);
 
-		const packageDirectory = path.resolve("repo", "pkg");
-		const testDirectory = path.join(packageDirectory, "test");
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					DevPackages: { $path: { optional: "DevPackages" } },
+					lib: { $path: "out\\lib" },
+				},
+			} satisfies RojoTreeNode;
 
-		const tree = {
-			$className: "DataModel",
-			ServerScriptService: {
-				rx: { $path: "../src" },
-			},
-		} satisfies RojoTreeNode;
+			const result: Array<string> = [];
+			collectRequiredPaths(tree, result);
 
-		const result = rebaseTreePaths({
-			fromDirectory: testDirectory,
-			node: tree,
-			toDirectory: packageDirectory,
-		});
-
-		expect(result).toStrictEqual({
-			$className: "DataModel",
-			ServerScriptService: {
-				rx: { $path: "src" },
-			},
+			expect(result).toStrictEqual(["out/lib"]);
 		});
 	});
 
-	it("should return $path unchanged when both bases are equal", ({ expect }) => {
-		expect.assertions(1);
+	describe(resolveMountPath, () => {
+		it("should join a relative mount onto the base directory", ({ expect }) => {
+			expect.assertions(1);
 
-		const base = path.resolve("repo", "pkg");
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				Src: { $path: "src" },
+			expect(resolveMountPath("/repo/place", "out/client")).toBe("/repo/place/out/client");
+		});
+
+		it("should collapse traversal in a relative mount", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(resolveMountPath("/repo/place", "../shared/out")).toBe("/repo/shared/out");
+		});
+
+		it.for([
+			{ expected: "/external/out", mount: "/external/out" },
+			{ expected: "D:/external/out", mount: "D:/external/out" },
+			{ expected: "D:/external/out", mount: "D:\\external\\out" },
+			{ expected: "/external/out", mount: "\\external\\out" },
+		])(
+			"should return the absolute mount $mount unjoined",
+			({ expected, mount }, { expect }) => {
+				expect.assertions(1);
+
+				expect(resolveMountPath("C:/repo/place", mount)).toBe(expected);
 			},
-		} satisfies RojoTreeNode;
+		);
 
-		const result = rebaseTreePaths({ fromDirectory: base, node: tree, toDirectory: base });
+		it("should return a posix path for a backslash base directory", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(result).toStrictEqual({
-			$className: "DataModel",
-			ReplicatedStorage: {
-				Src: { $path: "src" },
-			},
+			expect(resolveMountPath("D:\\repo\\place", "out/client")).toBe(
+				"D:/repo/place/out/client",
+			);
+		});
+
+		it.for([
+			{ expected: "/repo/place/out", mount: "out/" },
+			{ expected: "/repo/place", mount: "./" },
+			{ expected: "/repo/place/out/client", mount: "out/client/" },
+			{ expected: "/external/out", mount: "/external/out/" },
+			{ expected: "D:/external/out", mount: "D:\\external\\out\\" },
+		])("should drop the trailing separator on $mount", ({ expected, mount }, { expect }) => {
+			expect.assertions(1);
+
+			expect(resolveMountPath("/repo/place", mount)).toBe(expected);
+		});
+
+		it.for([
+			{ label: "posix", mount: "/" },
+			{ label: "drive", mount: "D:/" },
+		])("should keep a bare $label root whole", ({ mount }, { expect }) => {
+			expect.assertions(1);
+
+			expect(resolveMountPath("/repo/place", mount)).toBe(mount);
+		});
+
+		it("should leave a mount that contains a root a valid prefix of what it holds", ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const mount = resolveMountPath("/repo/place", "out/");
+			const root = resolveMountPath("/repo/place", "out/client");
+
+			expect(root.startsWith(`${mount}/`)).toBeTrue();
 		});
 	});
 
-	it("should rebase every $path in a nested tree", ({ expect }) => {
-		expect.assertions(1);
+	describe(rebaseTreePaths, () => {
+		it("should rebase nested directories without interpreting child optional fields as mounts", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const packageDirectory = path.resolve("repo", "pkg");
-		const testDirectory = path.join(packageDirectory, "test");
+			const root = path.resolve("project");
+			const tree = {
+				$properties: { Hidden: { $path: "hidden" } },
+				Child$: {
+					Leaf: { $path: "source/deep" },
+					Maybe: { $path: { optional: "other/deep" } },
+					optional: "ordinary-field",
+				},
+			};
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				Packages: { $path: "../node_modules" },
-				Src: { $path: "../src" },
-			},
-		} satisfies RojoTreeNode;
-
-		const result = rebaseTreePaths({
-			fromDirectory: testDirectory,
-			node: tree,
-			toDirectory: packageDirectory,
+			expect(
+				rebaseTreePaths({
+					fromDirectory: root,
+					node: tree,
+					toDirectory: path.dirname(root),
+				}),
+			).toStrictEqual({
+				$properties: tree.$properties,
+				Child$: {
+					Leaf: { $path: "project/source/deep" },
+					Maybe: { $path: { optional: "project/other/deep" } },
+					optional: "ordinary-field",
+				},
+			});
 		});
 
-		expect(result).toStrictEqual({
-			$className: "DataModel",
-			ReplicatedStorage: {
-				Packages: { $path: "node_modules" },
-				Src: { $path: "src" },
-			},
+		it("should re-express $path strings from one base directory to another", ({ expect }) => {
+			expect.assertions(1);
+
+			const packageDirectory = path.resolve("repo", "pkg");
+			const testDirectory = path.join(packageDirectory, "test");
+
+			const tree = {
+				$className: "DataModel",
+				ServerScriptService: {
+					rx: { $path: "../src" },
+				},
+			} satisfies RojoTreeNode;
+
+			const result = rebaseTreePaths({
+				fromDirectory: testDirectory,
+				node: tree,
+				toDirectory: packageDirectory,
+			});
+
+			expect(result).toStrictEqual({
+				$className: "DataModel",
+				ServerScriptService: {
+					rx: { $path: "src" },
+				},
+			});
 		});
-	});
 
-	it("should rebase an optional $path and keep its wrapper", ({ expect }) => {
-		expect.assertions(1);
+		it("should return $path unchanged when both bases are equal", ({ expect }) => {
+			expect.assertions(1);
 
-		const base = path.resolve("repo", "pkg");
-		const tree = {
-			$className: "DataModel",
-			Workspace: { $path: { optional: "../maybe" } },
-		} satisfies RojoTreeNode;
+			const base = path.resolve("repo", "pkg");
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					Src: { $path: "src" },
+				},
+			} satisfies RojoTreeNode;
 
-		const result = rebaseTreePaths({
-			fromDirectory: path.join(base, "test"),
-			node: tree,
-			toDirectory: base,
+			const result = rebaseTreePaths({ fromDirectory: base, node: tree, toDirectory: base });
+
+			expect(result).toStrictEqual({
+				$className: "DataModel",
+				ReplicatedStorage: {
+					Src: { $path: "src" },
+				},
+			});
 		});
 
-		expect(result).toStrictEqual({
-			$className: "DataModel",
-			Workspace: { $path: { optional: "maybe" } },
+		it("should rebase every $path in a nested tree", ({ expect }) => {
+			expect.assertions(1);
+
+			const packageDirectory = path.resolve("repo", "pkg");
+			const testDirectory = path.join(packageDirectory, "test");
+
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					Packages: { $path: "../node_modules" },
+					Src: { $path: "../src" },
+				},
+			} satisfies RojoTreeNode;
+
+			const result = rebaseTreePaths({
+				fromDirectory: testDirectory,
+				node: tree,
+				toDirectory: packageDirectory,
+			});
+
+			expect(result).toStrictEqual({
+				$className: "DataModel",
+				ReplicatedStorage: {
+					Packages: { $path: "node_modules" },
+					Src: { $path: "src" },
+				},
+			});
+		});
+
+		it("should rebase an optional $path and keep its wrapper", ({ expect }) => {
+			expect.assertions(1);
+
+			const base = path.resolve("repo", "pkg");
+			const tree = {
+				$className: "DataModel",
+				Workspace: { $path: { optional: "../maybe" } },
+			} satisfies RojoTreeNode;
+
+			const result = rebaseTreePaths({
+				fromDirectory: path.join(base, "test"),
+				node: tree,
+				toDirectory: base,
+			});
+
+			expect(result).toStrictEqual({
+				$className: "DataModel",
+				Workspace: { $path: { optional: "maybe" } },
+			});
 		});
 	});
 });

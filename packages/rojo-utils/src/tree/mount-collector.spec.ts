@@ -16,316 +16,323 @@ function makeClassifier(kinds: Record<string, PathKind>): PathClassifier {
 	return classify;
 }
 
-describe(collectMounts, () => {
-	it("should ignore object metadata while traversing child names ending in a dollar", ({
-		expect,
-	}) => {
-		expect.assertions(1);
+describe("mount-collector", () => {
+	describe(collectMounts, () => {
+		it("should ignore object metadata while traversing child names ending in a dollar", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const tree = { $properties: { Hidden: { $path: "hidden" } }, Child$: { $path: "visible" } };
+			const tree = {
+				$properties: { Hidden: { $path: "hidden" } },
+				Child$: { $path: "visible" },
+			};
 
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([{ dataModelPath: "Child$", fsPath: "visible" }]);
-	});
-
-	it("should return empty array for tree with no $path entries", ({ expect }) => {
-		expect.assertions(1);
-
-		const tree = { $className: "DataModel" } satisfies RojoTreeNode;
-
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([]);
-	});
-
-	it("should collect a single directory $path entry", ({ expect }) => {
-		expect.assertions(1);
-
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				client: { $path: "out/client" },
-			},
-		} satisfies RojoTreeNode;
-
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" }]);
-	});
-
-	it("should collect multiple $path entries in nested tree", ({ expect }) => {
-		expect.assertions(1);
-
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				client: { $path: "out/client" },
-				shared: { $path: "out/shared" },
-			},
-			ServerScriptService: {
-				server: { $path: "out/server" },
-			},
-		} satisfies RojoTreeNode;
-
-		const result = collectMounts({
-			classify: allDirectories,
-			currentDataModelPath: "",
-			node: tree,
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([{ dataModelPath: "Child$", fsPath: "visible" }]);
 		});
 
-		expect(result).toStrictEqual([
-			{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" },
-			{ dataModelPath: "ReplicatedStorage/shared", fsPath: "out/shared" },
-			{ dataModelPath: "ServerScriptService/server", fsPath: "out/server" },
-		]);
-	});
+		it("should return empty array for tree with no $path entries", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should normalize trailing slash in $path", ({ expect }) => {
-		expect.assertions(1);
+			const tree = { $className: "DataModel" } satisfies RojoTreeNode;
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				client: { $path: "out/client/" },
-			},
-		} satisfies RojoTreeNode;
-
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" }]);
-	});
-
-	it("should skip file-valued $path entries", ({ expect }) => {
-		expect.assertions(1);
-
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				Constants: { $path: "out/shared/Constants.luau" },
-				shared: { $path: "out/shared" },
-			},
-		} satisfies RojoTreeNode;
-
-		const classify = makeClassifier({
-			"out/shared": "directory",
-			"out/shared/Constants.luau": "file",
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([]);
 		});
 
-		expect(collectMounts({ classify, currentDataModelPath: "", node: tree })).toStrictEqual([
-			{ dataModelPath: "ReplicatedStorage/shared", fsPath: "out/shared" },
-		]);
-	});
+		it("should collect a single directory $path entry", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should skip missing paths silently", ({ expect }) => {
-		expect.assertions(1);
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					client: { $path: "out/client" },
+				},
+			} satisfies RojoTreeNode;
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				client: { $path: "out/client" },
-				missing: { $path: "out/missing" },
-			},
-		} satisfies RojoTreeNode;
-
-		const classify = makeClassifier({
-			"out/client": "directory",
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" }]);
 		});
 
-		const result = collectMounts({ classify, currentDataModelPath: "", node: tree });
+		it("should collect multiple $path entries in nested tree", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(result).toStrictEqual([
-			{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" },
-		]);
-	});
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					client: { $path: "out/client" },
+					shared: { $path: "out/shared" },
+				},
+				ServerScriptService: {
+					server: { $path: "out/server" },
+				},
+			} satisfies RojoTreeNode;
 
-	it("should skip $path entries pointing at .project.json files", ({ expect }) => {
-		expect.assertions(2);
+			const result = collectMounts({
+				classify: allDirectories,
+				currentDataModelPath: "",
+				node: tree,
+			});
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				nested: { $path: "packages/shared/default.project.json" },
-			},
-		} satisfies RojoTreeNode;
+			expect(result).toStrictEqual([
+				{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" },
+				{ dataModelPath: "ReplicatedStorage/shared", fsPath: "out/shared" },
+				{ dataModelPath: "ServerScriptService/server", fsPath: "out/server" },
+			]);
+		});
 
-		const classify = vi.fn<PathClassifier>();
+		it("should normalize trailing slash in $path", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(collectMounts({ classify, currentDataModelPath: "", node: tree })).toStrictEqual([]);
-		expect(classify).not.toHaveBeenCalled();
-	});
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					client: { $path: "out/client/" },
+				},
+			} satisfies RojoTreeNode;
 
-	it("should collect an optional directory $path entry", ({ expect }) => {
-		expect.assertions(1);
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" }]);
+		});
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				optional: { $path: { optional: "out/maybe" } },
-			},
-		} satisfies RojoTreeNode;
+		it("should skip file-valued $path entries", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([{ dataModelPath: "ReplicatedStorage/optional", fsPath: "out/maybe" }]);
-	});
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					Constants: { $path: "out/shared/Constants.luau" },
+					shared: { $path: "out/shared" },
+				},
+			} satisfies RojoTreeNode;
 
-	it("should skip keys that start with $", ({ expect }) => {
-		expect.assertions(1);
+			const classify = makeClassifier({
+				"out/shared": "directory",
+				"out/shared/Constants.luau": "file",
+			});
 
-		const tree = {
-			$className: "DataModel",
-			$properties: { Name: "Game" },
-		} satisfies RojoTreeNode;
+			expect(collectMounts({ classify, currentDataModelPath: "", node: tree })).toStrictEqual(
+				[{ dataModelPath: "ReplicatedStorage/shared", fsPath: "out/shared" }],
+			);
+		});
 
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([]);
-	});
+		it("should skip missing paths silently", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should skip non-object values", ({ expect }) => {
-		expect.assertions(1);
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					client: { $path: "out/client" },
+					missing: { $path: "out/missing" },
+				},
+			} satisfies RojoTreeNode;
 
-		const tree = {
-			$className: "DataModel",
-			$ignoreUnknownInstances: true,
-		} satisfies RojoTreeNode;
+			const classify = makeClassifier({
+				"out/client": "directory",
+			});
 
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([]);
-	});
+			const result = collectMounts({ classify, currentDataModelPath: "", node: tree });
 
-	it("should walk deeply nested tree structures", ({ expect }) => {
-		expect.assertions(1);
+			expect(result).toStrictEqual([
+				{ dataModelPath: "ReplicatedStorage/client", fsPath: "out/client" },
+			]);
+		});
 
-		const tree = {
-			$className: "DataModel",
-			ReplicatedStorage: {
-				Packages: {
-					friends: {
-						Client: { $path: "src/Client" },
-						Shared: { $path: "src/Shared" },
+		it("should skip $path entries pointing at .project.json files", ({ expect }) => {
+			expect.assertions(2);
+
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					nested: { $path: "packages/shared/default.project.json" },
+				},
+			} satisfies RojoTreeNode;
+
+			const classify = vi.fn<PathClassifier>();
+
+			expect(collectMounts({ classify, currentDataModelPath: "", node: tree })).toStrictEqual(
+				[],
+			);
+			expect(classify).not.toHaveBeenCalled();
+		});
+
+		it("should collect an optional directory $path entry", ({ expect }) => {
+			expect.assertions(1);
+
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					optional: { $path: { optional: "out/maybe" } },
+				},
+			} satisfies RojoTreeNode;
+
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([{ dataModelPath: "ReplicatedStorage/optional", fsPath: "out/maybe" }]);
+		});
+
+		it("should skip keys that start with $", ({ expect }) => {
+			expect.assertions(1);
+
+			const tree = {
+				$className: "DataModel",
+				$properties: { Name: "Game" },
+			} satisfies RojoTreeNode;
+
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([]);
+		});
+
+		it("should skip non-object values", ({ expect }) => {
+			expect.assertions(1);
+
+			const tree = {
+				$className: "DataModel",
+				$ignoreUnknownInstances: true,
+			} satisfies RojoTreeNode;
+
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([]);
+		});
+
+		it("should walk deeply nested tree structures", ({ expect }) => {
+			expect.assertions(1);
+
+			const tree = {
+				$className: "DataModel",
+				ReplicatedStorage: {
+					Packages: {
+						friends: {
+							Client: { $path: "src/Client" },
+							Shared: { $path: "src/Shared" },
+						},
 					},
 				},
-			},
-		} satisfies RojoTreeNode;
+			} satisfies RojoTreeNode;
 
-		expect(
-			collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
-		).toStrictEqual([
-			{
-				dataModelPath: "ReplicatedStorage/Packages/friends/Client",
-				fsPath: "src/Client",
-			},
-			{
-				dataModelPath: "ReplicatedStorage/Packages/friends/Shared",
-				fsPath: "src/Shared",
-			},
-		]);
+			expect(
+				collectMounts({ classify: allDirectories, currentDataModelPath: "", node: tree }),
+			).toStrictEqual([
+				{
+					dataModelPath: "ReplicatedStorage/Packages/friends/Client",
+					fsPath: "src/Client",
+				},
+				{
+					dataModelPath: "ReplicatedStorage/Packages/friends/Shared",
+					fsPath: "src/Shared",
+				},
+			]);
+		});
+
+		it("should build DataModel paths from given current prefix", ({ expect }) => {
+			expect.assertions(1);
+
+			const subtree = {
+				lib: { $path: "out/lib" },
+			} satisfies RojoTreeNode;
+
+			expect(
+				collectMounts({
+					classify: allDirectories,
+					currentDataModelPath: "ReplicatedStorage/shared",
+					node: subtree,
+				}),
+			).toStrictEqual([{ dataModelPath: "ReplicatedStorage/shared/lib", fsPath: "out/lib" }]);
+		});
 	});
 
-	it("should build DataModel paths from given current prefix", ({ expect }) => {
-		expect.assertions(1);
+	describe(pruneAncestors, () => {
+		it("should return empty array for empty input", ({ expect }) => {
+			expect.assertions(1);
 
-		const subtree = {
-			lib: { $path: "out/lib" },
-		} satisfies RojoTreeNode;
+			expect(pruneAncestors([])).toStrictEqual([]);
+		});
 
-		expect(
-			collectMounts({
-				classify: allDirectories,
-				currentDataModelPath: "ReplicatedStorage/shared",
-				node: subtree,
-			}),
-		).toStrictEqual([{ dataModelPath: "ReplicatedStorage/shared/lib", fsPath: "out/lib" }]);
-	});
-});
+		it("should pass unrelated paths through unchanged", ({ expect }) => {
+			expect.assertions(1);
 
-describe(pruneAncestors, () => {
-	it("should return empty array for empty input", ({ expect }) => {
-		expect.assertions(1);
+			const paths = ["ReplicatedStorage/Client", "ServerScriptService/Server"];
 
-		expect(pruneAncestors([])).toStrictEqual([]);
-	});
+			expect(pruneAncestors(paths)).toStrictEqual(paths);
+		});
 
-	it("should pass unrelated paths through unchanged", ({ expect }) => {
-		expect.assertions(1);
+		it("should drop descendant when ancestor is present", ({ expect }) => {
+			expect.assertions(1);
 
-		const paths = ["ReplicatedStorage/Client", "ServerScriptService/Server"];
+			expect(
+				pruneAncestors(["ReplicatedStorage/Client", "ReplicatedStorage/Client/Systems"]),
+			).toStrictEqual(["ReplicatedStorage/Client"]);
+		});
 
-		expect(pruneAncestors(paths)).toStrictEqual(paths);
-	});
+		it("should drop descendant regardless of input order", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should drop descendant when ancestor is present", ({ expect }) => {
-		expect.assertions(1);
+			expect(
+				pruneAncestors(["ReplicatedStorage/Client/Systems", "ReplicatedStorage/Client"]),
+			).toStrictEqual(["ReplicatedStorage/Client"]);
+		});
 
-		expect(
-			pruneAncestors(["ReplicatedStorage/Client", "ReplicatedStorage/Client/Systems"]),
-		).toStrictEqual(["ReplicatedStorage/Client"]);
-	});
+		it("should respect segment boundaries when testing ancestry", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should drop descendant regardless of input order", ({ expect }) => {
-		expect.assertions(1);
+			expect(
+				pruneAncestors(["ReplicatedStorage/Client", "ReplicatedStorage/ClientExtras"]),
+			).toStrictEqual(["ReplicatedStorage/Client", "ReplicatedStorage/ClientExtras"]);
+		});
 
-		expect(
-			pruneAncestors(["ReplicatedStorage/Client/Systems", "ReplicatedStorage/Client"]),
-		).toStrictEqual(["ReplicatedStorage/Client"]);
-	});
+		it("should keep identical paths unchanged (caller dedupes)", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should respect segment boundaries when testing ancestry", ({ expect }) => {
-		expect.assertions(1);
+			expect(pruneAncestors(["A/B", "A/B"])).toStrictEqual(["A/B", "A/B"]);
+		});
 
-		expect(
-			pruneAncestors(["ReplicatedStorage/Client", "ReplicatedStorage/ClientExtras"]),
-		).toStrictEqual(["ReplicatedStorage/Client", "ReplicatedStorage/ClientExtras"]);
-	});
+		it("should drop all descendants under a common ancestor", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should keep identical paths unchanged (caller dedupes)", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(pruneAncestors(["A/B", "A/B"])).toStrictEqual(["A/B", "A/B"]);
+			expect(
+				pruneAncestors([
+					"ReplicatedStorage/Client",
+					"ReplicatedStorage/Client/Systems",
+					"ReplicatedStorage/Client/Components",
+					"ServerScriptService/Server",
+				]),
+			).toStrictEqual(["ReplicatedStorage/Client", "ServerScriptService/Server"]);
+		});
 	});
 
-	it("should drop all descendants under a common ancestor", ({ expect }) => {
-		expect.assertions(1);
+	describe(listMounts, () => {
+		it("should list file and directory mounts as written, parents first", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(
-			pruneAncestors([
-				"ReplicatedStorage/Client",
-				"ReplicatedStorage/Client/Systems",
-				"ReplicatedStorage/Client/Components",
-				"ServerScriptService/Server",
-			]),
-		).toStrictEqual(["ReplicatedStorage/Client", "ServerScriptService/Server"]);
-	});
-});
+			const tree = {
+				$path: "root",
+				Nested: { $path: "nested.project.json" },
+				Shared: {
+					$path: { optional: "out/shared/" },
+					Snapshot: { $path: "src/suite.snap.luau" },
+				},
+			} satisfies RojoTreeNode;
 
-describe(listMounts, () => {
-	it("should list file and directory mounts as written, parents first", ({ expect }) => {
-		expect.assertions(1);
+			expect(listMounts(tree)).toStrictEqual([
+				{ dataModelPath: "Nested", fsPath: "nested.project.json" },
+				{ dataModelPath: "Shared", fsPath: "out/shared/" },
+				{ dataModelPath: "Shared/Snapshot", fsPath: "src/suite.snap.luau" },
+			]);
+		});
 
-		const tree = {
-			$path: "root",
-			Nested: { $path: "nested.project.json" },
-			Shared: {
-				$path: { optional: "out/shared/" },
-				Snapshot: { $path: "src/suite.snap.luau" },
-			},
-		} satisfies RojoTreeNode;
+		it("should prefix paths below a given instance path", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(listMounts(tree)).toStrictEqual([
-			{ dataModelPath: "Nested", fsPath: "nested.project.json" },
-			{ dataModelPath: "Shared", fsPath: "out/shared/" },
-			{ dataModelPath: "Shared/Snapshot", fsPath: "src/suite.snap.luau" },
-		]);
-	});
-
-	it("should prefix paths below a given instance path", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(listMounts({ Child: { $path: "child" } }, "Game")).toStrictEqual([
-			{ dataModelPath: "Game/Child", fsPath: "child" },
-		]);
+			expect(listMounts({ Child: { $path: "child" } }, "Game")).toStrictEqual([
+				{ dataModelPath: "Game/Child", fsPath: "child" },
+			]);
+		});
 	});
 });

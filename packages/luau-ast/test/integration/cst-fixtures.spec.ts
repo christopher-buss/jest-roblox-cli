@@ -122,99 +122,6 @@ function indexedFacts(root: CstRoot): IndexedFacts {
 	};
 }
 
-describe("fidelity fixtures", () => {
-	it("should have a CRLF fixture", ({ expect }) => {
-		expect.assertions(1);
-
-		const crlf = fixtures.find((fixture) => fixture.fileName === "crlf.luau");
-
-		expect(crlf!.source).toContain("\r\n");
-	});
-
-	it("should exercise every node kind the serializer emits", ({ expect }) => {
-		expect.assertions(1);
-
-		const seen = new Set<string>();
-		for (const { fileName, source } of fixtures) {
-			forEachCstNode(parseFixture(fileName, source), (node) => {
-				seen.add(node.type);
-			});
-		}
-
-		expect(seen).toStrictEqual(new Set(CST_NODE_KINDS));
-	});
-
-	it("should walk every node's slots in serializer order", ({ expect }) => {
-		expect.assertions(1);
-
-		const written = new Set<string>();
-		const listed = new Set<string>();
-		for (const { fileName, source } of fixtures) {
-			forEachCstNode(parseFixture(fileName, source), (node) => {
-				const keys = Object.keys(node).filter((key) => !NOT_SLOTS.has(key));
-				const slots: Array<string> = [];
-				walkCst(node, {
-					skipSlot: (owner, slot) => {
-						slots.push(...[slot].filter(() => owner === node));
-
-						return false;
-					},
-				});
-				written.add(`${node.type}: ${keys.join()}`);
-				listed.add(`${node.type}: ${slots.filter((slot) => slot in node).join()}`);
-			});
-		}
-
-		expect([...written]).toStrictEqual([...listed]);
-	});
-
-	it.for(fixtures)(
-		"should bound every node in $fileName by the first and last token it walks",
-		({ fileName, source }, { expect }) => {
-			expect.assertions(1);
-
-			const bounds: Array<TokenBounds | undefined> = [];
-			const walked: Array<TokenBounds | undefined> = [];
-			forEachCstNode(parseFixture(fileName, source), (node) => {
-				bounds.push(tokenBounds(node));
-				walked.push(walkedBounds(node));
-			});
-
-			expect(bounds).toStrictEqual(walked);
-		},
-	);
-
-	it.for(fixtures)(
-		"should index every node and token in $fileName as the walk reaches them",
-		({ fileName, source }, { expect }) => {
-			expect.assertions(1);
-
-			const root = parseFixture(fileName, source);
-
-			expect(indexedFacts(root)).toStrictEqual(walkedFacts(root));
-		},
-	);
-
-	it.for(fixtures)(
-		"should print $fileName byte-identical",
-		({ fileName, source }, { expect }) => {
-			expect.assertions(1);
-
-			const printed = printCst(parseFixture(fileName, source));
-
-			expect(printed).toBe(source);
-		},
-	);
-
-	it.for(fixtures)("should re-parse printed $fileName", ({ fileName, source }, { expect }) => {
-		expect.assertions(1);
-
-		const printed = printCst(parseFixture(fileName, source));
-
-		expect(loadLuauParser().parse(printed).ok).toBeTrue();
-	});
-});
-
 function tokenTexts(root: CstRoot): Array<string> {
 	const texts: Array<string> = [];
 	forEachToken(root, ({ text }) => {
@@ -223,37 +130,135 @@ function tokenTexts(root: CstRoot): Array<string> {
 	return texts.filter((text) => text !== "" && text !== ";");
 }
 
-describe("fixtures without trivia", () => {
-	it.for(fixtures)(
-		"should keep every token of $fileName apart",
-		({ fileName, source }, { expect }) => {
+describe("cst-fixtures", () => {
+	describe("fidelity fixtures", () => {
+		it("should have a CRLF fixture", ({ expect }) => {
 			expect.assertions(1);
 
-			const root = parseFixture(fileName, source);
-			forEachToken(root, (token) => {
-				token.leading = [];
-				token.trailing = [];
-			});
+			const crlf = fixtures.find((fixture) => fixture.fileName === "crlf.luau");
 
-			expect(tokenTexts(parseFixture(fileName, printCst(root)))).toStrictEqual(
-				tokenTexts(root),
-			);
-		},
-	);
-});
+			expect(crlf!.source).toContain("\r\n");
+		});
 
-describe("fidelity fixtures through the edit printer", () => {
-	it.for(fixtures)(
-		"should print $fileName byte-identical with an empty edit ledger and a map",
-		({ fileName, source }, { expect }) => {
+		it("should exercise every node kind the serializer emits", ({ expect }) => {
 			expect.assertions(1);
 
-			const printed = printCstMapped(parseFixture(fileName, source), {
-				edits: createCstEdits(),
-				source: indexSourceBytes(source),
-			});
+			const seen = new Set<string>();
+			for (const { fileName, source } of fixtures) {
+				forEachCstNode(parseFixture(fileName, source), (node) => {
+					seen.add(node.type);
+				});
+			}
 
-			expect(printed.code).toBe(source);
-		},
-	);
+			expect(seen).toStrictEqual(new Set(CST_NODE_KINDS));
+		});
+
+		it("should walk every node's slots in serializer order", ({ expect }) => {
+			expect.assertions(1);
+
+			const written = new Set<string>();
+			const listed = new Set<string>();
+			for (const { fileName, source } of fixtures) {
+				forEachCstNode(parseFixture(fileName, source), (node) => {
+					const keys = Object.keys(node).filter((key) => !NOT_SLOTS.has(key));
+					const slots: Array<string> = [];
+					walkCst(node, {
+						skipSlot: (owner, slot) => {
+							slots.push(...[slot].filter(() => owner === node));
+
+							return false;
+						},
+					});
+					written.add(`${node.type}: ${keys.join()}`);
+					listed.add(`${node.type}: ${slots.filter((slot) => slot in node).join()}`);
+				});
+			}
+
+			expect([...written]).toStrictEqual([...listed]);
+		});
+
+		it.for(fixtures)(
+			"should bound every node in $fileName by the first and last token it walks",
+			({ fileName, source }, { expect }) => {
+				expect.assertions(1);
+
+				const bounds: Array<TokenBounds | undefined> = [];
+				const walked: Array<TokenBounds | undefined> = [];
+				forEachCstNode(parseFixture(fileName, source), (node) => {
+					bounds.push(tokenBounds(node));
+					walked.push(walkedBounds(node));
+				});
+
+				expect(bounds).toStrictEqual(walked);
+			},
+		);
+
+		it.for(fixtures)(
+			"should index every node and token in $fileName as the walk reaches them",
+			({ fileName, source }, { expect }) => {
+				expect.assertions(1);
+
+				const root = parseFixture(fileName, source);
+
+				expect(indexedFacts(root)).toStrictEqual(walkedFacts(root));
+			},
+		);
+
+		it.for(fixtures)(
+			"should print $fileName byte-identical",
+			({ fileName, source }, { expect }) => {
+				expect.assertions(1);
+
+				const printed = printCst(parseFixture(fileName, source));
+
+				expect(printed).toBe(source);
+			},
+		);
+
+		it.for(fixtures)(
+			"should re-parse printed $fileName",
+			({ fileName, source }, { expect }) => {
+				expect.assertions(1);
+
+				const printed = printCst(parseFixture(fileName, source));
+
+				expect(loadLuauParser().parse(printed).ok).toBeTrue();
+			},
+		);
+	});
+
+	describe("fixtures without trivia", () => {
+		it.for(fixtures)(
+			"should keep every token of $fileName apart",
+			({ fileName, source }, { expect }) => {
+				expect.assertions(1);
+
+				const root = parseFixture(fileName, source);
+				forEachToken(root, (token) => {
+					token.leading = [];
+					token.trailing = [];
+				});
+
+				expect(tokenTexts(parseFixture(fileName, printCst(root)))).toStrictEqual(
+					tokenTexts(root),
+				);
+			},
+		);
+	});
+
+	describe("fidelity fixtures through the edit printer", () => {
+		it.for(fixtures)(
+			"should print $fileName byte-identical with an empty edit ledger and a map",
+			({ fileName, source }, { expect }) => {
+				expect.assertions(1);
+
+				const printed = printCstMapped(parseFixture(fileName, source), {
+					edits: createCstEdits(),
+					source: indexSourceBytes(source),
+				});
+
+				expect(printed.code).toBe(source);
+			},
+		);
+	});
 });
