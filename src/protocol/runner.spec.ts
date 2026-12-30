@@ -7,6 +7,7 @@ describe("rUNNER_KEYS", () => {
 		expect.assertions(1);
 
 		expect(RUNNER_KEYS).toStrictEqual([
+			"runnerBodyTimeoutMs",
 			"runnerCaptureGameOutput",
 			"runnerCoverage",
 			"runnerJobIndex",

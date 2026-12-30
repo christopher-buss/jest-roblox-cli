@@ -1,6 +1,7 @@
 --!strict
 const HttpService = game:GetService("HttpService")
 
+const BodyTimeout = require("./body-timeout")
 const GameOutputCapture = require("./game-output-capture")
 const HookPolicy = require("./hook-policy")
 const InfiniteYield = require("./infinite-yield")
@@ -29,6 +30,7 @@ export type Config = {
 	projects: { string }?,
 	setupFiles: { string }?,
 	setupFilesAfterEnv: { string }?,
+	runnerBodyTimeoutMs: number?,
 	runnerCaptureGameOutput: boolean?,
 	runnerCoverage: boolean?,
 	runnerJobIndex: number?,
@@ -124,6 +126,7 @@ function module.run(callingScript: LuaSourceContainer, options: Config, progress
 	const t0 = os.clock()
 	const timingEnabled = config.runnerTiming == true
 	const budgetMs = config.runnerTimeoutMs
+	const bodyTimeoutMs = config.runnerBodyTimeoutMs
 
 	const testProgress = progress.testProgress
 	const rEngineWithoutHostClock = testProgress ~= nil and progress.hostElapsedSeconds == nil
@@ -246,6 +249,15 @@ function module.run(callingScript: LuaSourceContainer, options: Config, progress
 			coverage = runnerCoverage,
 			perTest = runnerPerTestCoverage,
 		})
+
+		if bodyTimeoutMs ~= nil then
+			armOptional(function()
+				return BodyTimeout.arm(packages, {
+					now = progress.hostElapsedSeconds or os.clock,
+					timeoutMs = bodyTimeoutMs,
+				})
+			end)
+		end
 
 		if testProgress then
 			armOptional(function()

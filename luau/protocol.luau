@@ -38,6 +38,7 @@ return {
 	},
 	runner = {
 		keys = {
+			"runnerBodyTimeoutMs",
 			"runnerCaptureGameOutput",
 			"runnerCoverage",
 			"runnerJobIndex",

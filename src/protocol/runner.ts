@@ -1,5 +1,9 @@
 /** The `runner*` argv keys our Luau runner reads and strips before Jest. */
 export interface RunnerArgv {
+	/**
+	 * Fail a test or hook body that takes longer than this many milliseconds.
+	 */
+	runnerBodyTimeoutMs?: number;
 	/** `false` leaves game output capture to the caller. */
 	runnerCaptureGameOutput?: boolean;
 	/** Collect coverage hits. */
@@ -15,6 +19,7 @@ export interface RunnerArgv {
 }
 
 const RUNNER_KEY_SET = {
+	runnerBodyTimeoutMs: true,
 	runnerCaptureGameOutput: true,
 	runnerCoverage: true,
 	runnerJobIndex: true,
