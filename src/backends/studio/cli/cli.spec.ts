@@ -55,7 +55,7 @@ interface ReplyOptions {
 	rawJestOutput?: string;
 }
 
-type ControlFrame = "nilReturn" | "pluginReady";
+type ControlFrame = "nilReturn" | "pluginReady" | "started";
 
 function job(displayName: string, overrides: Partial<ResolvedConfig> = {}): ConfiguredJob {
 	return projectJob({
@@ -108,8 +108,8 @@ function readOutputFile(args: Array<string>): string {
 	return args[args.indexOf("--outputFile") + 1]!;
 }
 
-function startedFrame(requestId: string): string {
-	return JSON.stringify({ requestId, type: "started" });
+function controlFrame(requestId: string, frame: ControlFrame): string {
+	return JSON.stringify({ requestId, type: frame });
 }
 
 function resultFrame(requestId: string, reply: ReplyOptions): string {
@@ -178,12 +178,14 @@ function bootingStudio(fileSystem: FileSystem) {
 		},
 		outputFile: () => readOutputFile(args),
 		process,
-		send: (frame: "results" | "started") => {
+		send: (frame: "pluginReady" | "results" | "started") => {
 			const requestId = readRequestId(fileSystem, args);
 			socket.emit(
 				"message",
 				Buffer.from(
-					frame === "results" ? resultFrame(requestId, {}) : startedFrame(requestId),
+					frame === "results"
+						? resultFrame(requestId, {})
+						: controlFrame(requestId, frame),
 				),
 			);
 		},
@@ -210,10 +212,7 @@ function earlyEndStudio(fileSystem: FileSystem) {
 		},
 		process,
 		send: (socket: MockWebSocket, frame: ControlFrame) => {
-			socket.emit(
-				"message",
-				Buffer.from(JSON.stringify({ requestId: requestId(), type: frame })),
-			);
+			socket.emit("message", Buffer.from(controlFrame(requestId(), frame)));
 		},
 		sendResult: (socket: MockWebSocket, reply: ReplyOptions = {}) => {
 			socket.emit("message", Buffer.from(resultFrame(requestId(), reply)));
@@ -792,7 +791,7 @@ describe(StudioCliBackend, () => {
 		expect(getLastCreatedServer()!.close).toHaveBeenCalledExactlyOnceWith();
 	});
 
-	it("should reject with a timeout when a started run sends no result frame", async ({
+	it("should reject with a timeout when started tests send no result frame", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -808,6 +807,7 @@ describe(StudioCliBackend, () => {
 		const settled = backend.runTestsAsync(timed(singleJob, 40)).catch((err) => err);
 		await vi.advanceTimersByTimeAsync(0);
 		studio.send("started");
+		studio.send("pluginReady");
 		await vi.runAllTimersAsync();
 		const caught = await settled;
 
@@ -942,6 +942,29 @@ describe(StudioCliBackend, () => {
 		const { rawResults } = await settled;
 
 		expect(rawResults).toHaveLength(1);
+	});
+
+	it("should not count the play server's setup against the run timeout", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { fileSystem } = createMemoryFileSystem();
+		useResultDeadlineTimers(onTestFinished);
+
+		const studio = bootingStudio(fileSystem);
+		const settled = makeBackend({ fileSystem, launch: studio.launch })
+			.runTestsAsync(timed(singleJob, 30_000))
+			.catch((err) => err);
+		await vi.advanceTimersByTimeAsync(0);
+		studio.send("started");
+		await vi.advanceTimersByTimeAsync(20_700);
+		studio.send("pluginReady");
+		await vi.advanceTimersByTimeAsync(29_999);
+		studio.send("results");
+
+		await expect(settled).resolves.toHaveProperty("rawResults.length", 1);
 	});
 
 	it("should reject when the run never starts within the boot timeout", async ({
@@ -1675,6 +1698,26 @@ describe(StudioCliBackend, () => {
 
 			expect(rawResults[0]!.entry.jestOutput).toContain('"numPassedTests":7');
 			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it("should start the run timeout again when the nil return reaches a waiting plugin", async ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(1);
+
+			const { settled: run, studio } = await startEarlyEndAsync({
+				onTestFinished,
+				timeout: 40,
+			});
+			const settled = run.catch((err) => err);
+			const plugin = readyPlugin(studio);
+			await vi.advanceTimersByTimeAsync(39);
+			returnNil(studio);
+			await vi.advanceTimersByTimeAsync(39);
+			studio.sendResult(plugin);
+
+			await expect(settled).resolves.toHaveProperty("rawResults.length", 1);
 		});
 
 		it("should name the early-end race when no plugin answers after a nil return", async ({

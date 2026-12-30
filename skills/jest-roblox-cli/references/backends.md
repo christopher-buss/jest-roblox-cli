@@ -63,9 +63,9 @@ Studio windows already open stay untouched.
   application listening on `127.0.0.1:31981`. Move that application to a
   different port before retrying.
 - `--coverage` works and matches Open Cloud's report semantics.
-- `timeout` starts once Studio has opened the place, so a slow launch does not
-  eat the test budget. The launch has its own window, raised with
-  `JEST_ROBLOX_STUDIO_BOOT_TIMEOUT` (ms).
+- `timeout` starts once the play server is ready for tests, so a slow launch or
+  a slow play server does not eat the test budget. Both have their own limits,
+  raised with `JEST_ROBLOX_STUDIO_BOOT_TIMEOUT` (ms).
 - `--headed` shows the Studio window to watch a hang. CLI-only.
 - When Studio loads local plugins from a folder other than the per-OS default,
   set `pluginsDirectory` or `JEST_ROBLOX_PLUGINS_DIR` to its absolute path.

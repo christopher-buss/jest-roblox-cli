@@ -89,7 +89,7 @@ describe(startRunDeadlines, () => {
 			ownLog,
 			`--runScriptFile ${STUDIO_LOG.runScriptFile}\n[FLog::Output] About to exit application due to update.\n`,
 		);
-		started.markStarted();
+		started.markTestsStarted();
 		vi.advanceTimersByTime(40);
 
 		expect(expiredMessage(onExpired)).toBe(
@@ -109,7 +109,7 @@ describe(startRunDeadlines, () => {
 
 		useFakeTimeouts(onTestFinished);
 		const { onExpired, onStarted, started } = deadlines();
-		started.markStarted();
+		started.markTestsStarted();
 		vi.advanceTimersByTime(30);
 		started.markStarted();
 		vi.advanceTimersByTime(10);
@@ -118,6 +118,63 @@ describe(startRunDeadlines, () => {
 		expect(expiredMessage(onExpired)).toBe(
 			`studio-cli: Studio run timed out after 40ms.\n  Studio log: ${OUTPUT_FILE}`,
 		);
+	});
+
+	it("should not start the run timeout before the tests start", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, started } = deadlines();
+		started.markStarted();
+		vi.advanceTimersByTime(339);
+		started.markTestsStarted();
+		vi.advanceTimersByTime(39);
+
+		expect(onExpired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(expiredMessage(onExpired)).toStartWith(
+			"studio-cli: Studio run timed out after 40ms.",
+		);
+	});
+
+	it("should name the setup when the tests do not start within the boot cap and the run timeout", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimeouts(onTestFinished);
+		const { onExpired, started } = deadlines();
+		started.markStarted();
+		vi.advanceTimersByTime(339);
+
+		expect(onExpired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(expiredMessage(onExpired)).toBe(
+			[
+				"studio-cli: Studio setup timed out: the play server did not report that it was ready for tests, and sent no result, within 340ms of the start of the run.",
+				"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower setup.",
+				`  Studio log: ${OUTPUT_FILE}`,
+			].join("\n"),
+		);
+	});
+
+	it("should end the boot when the tests start before the start is reported", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useFakeTimeouts(onTestFinished);
+		const { onStarted, started } = deadlines();
+		started.markTestsStarted();
+
+		expect(onStarted).toHaveBeenCalledOnce();
+		expect(vi.getTimerCount()).toBe(1);
 	});
 
 	it("should restart the boot deadline while Studio boots", ({ expect, onTestFinished }) => {
@@ -180,12 +237,15 @@ describe(startRunDeadlines, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		useFakeTimeouts(onTestFinished);
 		const { onExpired, started } = deadlines();
-		started.markStarted();
+		started.markTestsStarted();
 		started.restartBoot(undefined);
+
+		expect(vi.getTimerCount()).toBe(1);
+
 		vi.advanceTimersByTime(40);
 
 		expect(expiredMessage(onExpired)).toStartWith(
@@ -200,6 +260,7 @@ describe(startRunDeadlines, () => {
 		const { onExpired, started } = deadlines();
 		started.clear();
 		started.markStarted();
+		started.markTestsStarted();
 
 		expect(vi.getTimerCount()).toBe(0);
 		expect(onExpired).not.toHaveBeenCalled();
@@ -263,6 +324,7 @@ function relay(pluginKey?: string) {
 	const nilRelay = startNilReturnRelay({
 		fileSystem,
 		onExpired,
+		onRelay: vi.fn<() => void>(),
 		outputFile: OUTPUT_FILE,
 		pluginKey,
 		requestId: "request-1",

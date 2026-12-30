@@ -25,6 +25,7 @@ import type { StudioCliProcess } from "./cli-types.ts";
 import {
 	type NilReturnRelay,
 	type ResultDeadline,
+	type RunDeadlines,
 	startNilReturnRelay,
 	startRunDeadlines,
 } from "./deadlines.ts";
@@ -38,7 +39,7 @@ const runFrameSchema = startedFrameSchema
 type RunFrame = typeof runFrameSchema.infer;
 
 interface RunFrameRoute {
-	deadlines: { markStarted: () => void };
+	deadlines: Pick<RunDeadlines, "markStarted" | "markTestsStarted">;
 	nilRelay: Except<NilReturnRelay, "clear">;
 	onResult: (message: ResultsFrame) => void;
 	socket: WebSocket;
@@ -134,6 +135,7 @@ function routeRunFrame(
 			break;
 		}
 		case "pluginReady": {
+			deadlines.markTestsStarted();
 			nilRelay.onPluginReady(socket);
 			break;
 		}
@@ -198,16 +200,13 @@ function startWatches({
 }: Except<StudioCliResultWait, "reject" | "resolve" | "server"> & {
 	onExpired: (error: Error) => void;
 }): Pick<RunFrameRoute, "deadlines" | "nilRelay"> & { settle: () => void } {
-	const deadlines = startRunDeadlines({
-		...deadlineOptions,
-		launchStep: child.launchStep,
-		onExpired,
-	});
-	const nilRelay = startNilReturnRelay({ ...deadlineOptions, onExpired, requestId });
+	const shared = { ...deadlineOptions, onExpired };
+	const deadlines = startRunDeadlines({ ...shared, launchStep: child.launchStep });
+	const onRelay = deadlines.markTestsStarted;
+	const nilRelay = startNilReturnRelay({ ...shared, onRelay, requestId });
 	const processWatch = startProcessWatch({
-		...deadlineOptions,
+		...shared,
 		child,
-		onExpired,
 		onUpdateExit: deadlines.restartBoot,
 		warn: (line) => {
 			process.stderr.write(line);

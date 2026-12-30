@@ -4,7 +4,8 @@ import type { WebSocket } from "ws";
 import { isGameOutputFlushMarker } from "../../../protocol/game-output.ts";
 import { encodeNilRelayFrame, NIL_RETURN_PLUGIN_WAIT_MS } from "../../../protocol/studio.ts";
 import type { FileSystem } from "../../../utils/file-system.ts";
-import { type ArmExpiry, type Boot, type Headline, startBoot } from "./boot-watch.ts";
+import { BOOT_TIMEOUT_ENV } from "../boot-timeout.ts";
+import { type ArmExpiry, type Boot, bootCapMs, type Headline, startBoot } from "./boot-watch.ts";
 import { findStudioLog, type StudioLogSearch } from "./studio-log.ts";
 
 const LOG_LINE_SPLIT_PATTERN = /\r?\n/u;
@@ -25,6 +26,13 @@ export interface ResultDeadline {
 	timeout: number;
 }
 
+export interface RunDeadlines {
+	clear: () => void;
+	markStarted: () => void;
+	markTestsStarted: () => void;
+	restartBoot: (version: string | undefined) => void;
+}
+
 export interface NilReturnRelay {
 	clear: () => void;
 	onNilReturn: () => void;
@@ -33,9 +41,16 @@ export interface NilReturnRelay {
 
 export type UnansweredLogs = Pick<ResultDeadline, "outputFile" | "studioLog">;
 
+interface RunPhases {
+	armSetup: () => NodeJS.Timeout;
+	armTests: () => NodeJS.Timeout;
+	boot: Boot;
+}
+
 interface NilReturnRelayOptions extends UnansweredLogs {
 	fileSystem: FileSystem;
 	onExpired: (error: Error) => void;
+	onRelay: () => void;
 	pluginKey: string | undefined;
 	requestId: string;
 }
@@ -67,44 +82,24 @@ export function startRunDeadlines({
 	fileSystem: FileSystem;
 	launchStep?: (() => string) | undefined;
 	onExpired: (error: Error) => void;
-}): {
-	clear: () => void;
-	markStarted: () => void;
-	restartBoot: (version: string | undefined) => void;
-} {
-	let boot: Boot | undefined;
-	let runTimer: NodeJS.Timeout | undefined;
-	function clear(): void {
-		boot?.clear();
-		boot = undefined;
-		clearTimeout(runTimer);
-	}
-
+}): RunDeadlines {
 	const arm = expiryTimer({ ...logs, fileSystem, onExpired });
-	boot = startBoot({ arm, bootTimeout, fileSystem, launchStep, search: logs.studioLog });
-
-	return {
-		clear,
-		markStarted: () => {
-			if (boot === undefined) {
-				return;
-			}
-
-			clear();
+	const setupLimit = bootCapMs(bootTimeout) + timeout;
+	return trackPhases({
+		armSetup: () => {
 			onStarted();
-			runTimer = arm(
-				timeout,
-				`studio-cli: Studio run timed out after ${timeout.toString()}ms.`,
-			);
+			return arm(setupLimit, setupHeadline(setupLimit));
 		},
-		restartBoot: (version) => {
-			boot?.restart(version);
+		armTests: () => {
+			return arm(timeout, `studio-cli: Studio run timed out after ${timeout.toString()}ms.`);
 		},
-	};
+		boot: startBoot({ arm, bootTimeout, fileSystem, launchStep, search: logs.studioLog }),
+	});
 }
 
 export function startNilReturnRelay({
 	onExpired,
+	onRelay,
 	requestId,
 	...unanswered
 }: NilReturnRelayOptions): NilReturnRelay {
@@ -113,34 +108,37 @@ export function startNilReturnRelay({
 	const pluginSockets = new Set<WebSocket>();
 	let timer: NodeJS.Timeout | undefined;
 
-	function relayTo(socket: WebSocket): void {
-		socket.send(encodeNilRelayFrame(requestId));
+	function clear(): void {
 		clearTimeout(timer);
 	}
 
-	return {
-		clear: () => {
-			clearTimeout(timer);
-		},
-		onNilReturn: () => {
-			if (timer !== undefined) {
-				return;
-			}
+	function relayTo(socket: WebSocket): void {
+		socket.send(encodeNilRelayFrame(requestId));
+		clear();
+		onRelay();
+	}
 
-			timer = setTimeout(() => {
-				onExpired(nilReturnError(unanswered));
-			}, NIL_RETURN_PLUGIN_WAIT_MS);
-			for (const socket of pluginSockets) {
-				relayTo(socket);
-			}
-		},
-		onPluginReady: (socket) => {
-			pluginSockets.add(socket);
-			if (timer !== undefined) {
-				relayTo(socket);
-			}
-		},
-	};
+	function onNilReturn(): void {
+		if (timer !== undefined) {
+			return;
+		}
+
+		timer = setTimeout(() => {
+			onExpired(nilReturnError(unanswered));
+		}, NIL_RETURN_PLUGIN_WAIT_MS);
+		for (const socket of pluginSockets) {
+			relayTo(socket);
+		}
+	}
+
+	function onPluginReady(socket: WebSocket): void {
+		pluginSockets.add(socket);
+		if (timer !== undefined) {
+			relayTo(socket);
+		}
+	}
+
+	return { clear, onNilReturn, onPluginReady };
 }
 
 function readOutputLog(fileSystem: FileSystem, outputFile: string): string {
@@ -205,10 +203,50 @@ function unansweredError({
 	return new Error(lines.join("\n"));
 }
 
+function trackPhases({ armSetup, armTests, boot }: RunPhases): RunDeadlines {
+	let phase: "boot" | "ended" | "setup" | "tests" = "boot";
+	let timer: NodeJS.Timeout | undefined;
+	function clear(): void {
+		boot.clear();
+		clearTimeout(timer);
+		phase = "ended";
+	}
+
+	function markStarted(): void {
+		if (phase !== "boot") {
+			return;
+		}
+
+		clear();
+		phase = "setup";
+		timer = armSetup();
+	}
+
+	function markTestsStarted(): void {
+		markStarted();
+		if (phase === "ended") {
+			return;
+		}
+
+		clear();
+		phase = "tests";
+		timer = armTests();
+	}
+
+	return { clear, markStarted, markTestsStarted, restartBoot: boot.restart };
+}
+
+function setupHeadline(setupLimit: number): string {
+	return [
+		`studio-cli: Studio setup timed out: the play server did not report that it was ready for tests, and sent no result, within ${setupLimit.toString()}ms of the start of the run.`,
+		`  On a slow machine, set ${BOOT_TIMEOUT_ENV} to allow a slower setup.`,
+	].join("\n");
+}
+
 function nilReturnError({
 	pluginKey,
 	...unanswered
-}: Except<NilReturnRelayOptions, "onExpired" | "requestId">): Error {
+}: Except<NilReturnRelayOptions, "onExpired" | "onRelay" | "requestId">): Error {
 	const headline =
 		pluginKey === undefined
 			? NIL_RETURN_HEADLINE

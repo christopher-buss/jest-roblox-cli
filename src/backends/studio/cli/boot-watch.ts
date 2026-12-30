@@ -71,6 +71,10 @@ export function updateTarget(version: string | undefined): string {
 	return version === undefined ? "an update" : `version ${version}`;
 }
 
+export function bootCapMs(bootTimeout: number): number {
+	return BOOT_CAP_FACTOR * bootTimeout;
+}
+
 export function signInGateWaitMs({
 	bootTimeout,
 	gracefulShutdownTimeout,
@@ -86,6 +90,7 @@ export function startBoot(options: BootOptions): Boot {
 	let canRestart = true;
 	return {
 		clear: () => {
+			canRestart = false;
 			watch.clear();
 		},
 		restart: (version) => {
@@ -104,10 +109,6 @@ export function startBoot(options: BootOptions): Boot {
 			});
 		},
 	};
-}
-
-function bootCapMs(bootTimeout: number): number {
-	return BOOT_CAP_FACTOR * bootTimeout;
 }
 
 function bootCause(ownLog: StudioLog | undefined, launchStep: BootOptions["launchStep"]): string {
