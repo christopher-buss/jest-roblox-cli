@@ -297,6 +297,7 @@ describe(prepareArtifactsAsync, () => {
 			coverageManifestPath: COVERAGE_MANIFEST_PATH,
 			coveragePlace: COVERAGE_PLACE,
 			projects: [manifestProject("test", SHARED)],
+			testInclude: ["**/*.spec.ts"],
 		});
 		expect(bundle.coveragePlace).not.toBe(bundle.cleanPlace);
 		expect(bundle.cleanPlace.hash).not.toBe(bundle.coveragePlace.hash);
@@ -342,6 +343,57 @@ describe(prepareArtifactsAsync, () => {
 		const bundle = await prepareArtifactsAsync(declaredConfig("client"), harness);
 
 		expect(bundle.projects).toStrictEqual([manifestProject("client", "client")]);
+	});
+
+	it("should run and mount only the named projects", async ({ expect }) => {
+		expect.assertions(4);
+
+		const harness = seed(manifestWithFile(), { declared: ["client", "server"] });
+
+		const bundle = await prepareArtifactsAsync(declaredConfig("client", "server"), {
+			...harness,
+			projects: ["server"],
+		});
+
+		const { jobs } = vi.mocked(harness.seams.runProjects).mock.calls[0]![0];
+
+		expect(jobs.map(({ displayName }) => displayName)).toStrictEqual(["server"]);
+		expect(bundle.testInclude).toStrictEqual(["src/server/**/*.spec.ts"]);
+		expect(writtenCleanProject(harness)).toHaveProperty([
+			"tree",
+			"ReplicatedStorage",
+			"server",
+			"jest.config",
+		]);
+		expect(writtenCleanProject(harness)).not.toHaveProperty([
+			"tree",
+			"ReplicatedStorage",
+			"client",
+			"jest.config",
+		]);
+	});
+
+	it("should name the globs of every project without a project name", async ({ expect }) => {
+		expect.assertions(1);
+
+		const harness = seed(manifestWithFile(), { declared: ["client", "server"] });
+
+		const bundle = await prepareArtifactsAsync(declaredConfig("client", "server"), harness);
+
+		expect(bundle.testInclude).toStrictEqual([
+			"src/client/**/*.spec.ts",
+			"src/server/**/*.spec.ts",
+		]);
+	});
+
+	it("should refuse a project name that the config does not declare", async ({ expect }) => {
+		expect.assertions(1);
+
+		const harness = seed(manifestWithFile(), { declared: ["client"] });
+
+		await expect(
+			prepareArtifactsAsync(declaredConfig("client"), { ...harness, projects: ["unit"] }),
+		).rejects.toThrow("Unknown project name(s): unit. Available: client");
 	});
 
 	it("should emit the build manifest once with both places", async ({ expect }) => {

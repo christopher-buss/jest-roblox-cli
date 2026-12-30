@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { AttributionResult } from "../attribution/attribution.ts";
 import { applyAttribution, mergeAttribution } from "../attribution/attribution.ts";
 import { mergeCliWithConfig } from "../config/merge.ts";
+import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
 import { requireRojoProject, withRojoProject } from "../config/rojo-project.ts";
 import type {
@@ -27,7 +28,6 @@ import type { RunSeams } from "../run/seams.ts";
 import { resolveRunProjectsAsync } from "../run/single-projects.ts";
 import { buildPlaceAsync } from "../staging/place-builder.ts";
 import { stubCacheRoot } from "../staging/stage-stubs.ts";
-import type { StubMount } from "../staging/stubs/stubs.ts";
 import { collectStubMounts } from "../staging/stubs/stubs.ts";
 import type { UnwrappedPackageDescriptor } from "../staging/synthesizer.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
@@ -51,12 +51,16 @@ export interface ArtifactBundle {
 	coveragePlace: BuildManifestArtifact;
 	/** Per-project DataModel paths the kernel consumes. */
 	projects: Array<BuildManifestProject>;
+	/** Globs, relative to the root directory, of the test files that ran. */
+	testInclude: Array<string>;
 }
 
 /** Options for `prepareArtifactsAsync`. */
 export interface PrepareArtifactsOptions extends RunEntryOptions {
 	/** Instrument universe passed to the coverage step, if set. */
 	instrumentUniverse?: InstrumentUniverse | undefined;
+	/** Run only the projects with these names. Absent runs every project. */
+	projects?: Array<string> | undefined;
 	/** Print the `[TIMING]` report. */
 	timingReport?: boolean | undefined;
 }
@@ -64,6 +68,7 @@ export interface PrepareArtifactsOptions extends RunEntryOptions {
 interface ProduceArtifactsOptions extends Required<RunEntryOptions> {
 	config: ResolvedConfig;
 	progress: RunProgress;
+	projectNames: Array<string> | undefined;
 	timing: TimingCollector;
 }
 
@@ -77,6 +82,7 @@ export async function prepareArtifactsAsync(
 	config: ResolvedConfig,
 	{
 		instrumentUniverse,
+		projects,
 		timingReport = readTimingSetting(),
 		...options
 	}: PrepareArtifactsOptions = {},
@@ -88,6 +94,7 @@ export async function prepareArtifactsAsync(
 			config: withRojoProject(config, fileSystem),
 			fileSystem,
 			progress: NOOP_RUN_PROGRESS,
+			projectNames: projects,
 			seams: withInstrumentUniverse(seams, instrumentUniverse),
 			timing,
 		});
@@ -157,36 +164,42 @@ function writeManifestAttribution({
 	});
 }
 
-async function resolveCleanStubMountsAsync(
+async function resolveSelectedProjectsAsync(
 	config: ResolvedConfig,
-	entry: Required<RunEntryOptions>,
-): Promise<Array<StubMount>> {
-	return collectStubMounts({
-		cacheRoot: stubCacheRoot(config.rootDir),
-		projects: await resolveRunProjectsAsync({
-			cliTypecheck: {},
-			fileSystem: entry.fileSystem,
-			rootConfig: config,
-			seams: entry.seams,
-			timing: NOOP_TIMING_COLLECTOR,
-		}),
+	{
+		fileSystem,
+		projectNames,
+		seams,
+	}: Pick<ProduceArtifactsOptions, "fileSystem" | "projectNames" | "seams">,
+): Promise<Array<ResolvedProjectConfig>> {
+	const projects = await resolveRunProjectsAsync({
+		cliTypecheck: {},
+		fileSystem,
+		rootConfig: config,
+		seams,
+		timing: NOOP_TIMING_COLLECTOR,
 	});
+	return projectNames === undefined
+		? projects
+		: projects.filter(({ displayName }) => projectNames.includes(displayName));
 }
 
 async function buildCleanPlaceAsync({
 	config,
 	contentId,
 	entry,
+	projects,
 }: {
 	config: ResolvedConfig;
 	contentId: string;
 	entry: Required<RunEntryOptions>;
+	projects: Array<ResolvedProjectConfig>;
 }): Promise<BuildManifestArtifact> {
 	const { fileSystem, seams } = entry;
 	const layout = resolveCoverageLayout(config.rootDir);
 	const descriptor = {
 		rojoProjectPath: requireRojoProject(config),
-		stubMounts: await resolveCleanStubMountsAsync(config, entry),
+		stubMounts: collectStubMounts({ cacheRoot: stubCacheRoot(config.rootDir), projects }),
 	} satisfies UnwrappedPackageDescriptor;
 
 	const { artifact } = await buildPlaceAsync({
@@ -222,26 +235,35 @@ function foldProjectCoverage(projectResults: Array<ProjectResult>): {
 	return { attribution, coverageData };
 }
 
-async function produceArtifactsAsync({
+async function runCoverageAsync({
 	config,
-	timing,
+	projectNames,
 	...entry
-}: ProduceArtifactsOptions): Promise<ArtifactBundle> {
-	const { fileSystem } = entry;
-	const cli: CliOptions = {};
+}: ProduceArtifactsOptions): Promise<{
+	merged: ResolvedConfig;
+	result: Awaited<ReturnType<typeof runProjectLayoutAsync>>;
+}> {
+	const cli = { project: projectNames } satisfies CliOptions;
 	const merged = mergeCliWithConfig(cli, {
 		...config,
 		collectCoverage: true,
 		collectPerTestCoverage: true,
 	});
-	const result = await runProjectLayoutAsync({ cli, rootConfig: merged, timing, ...entry });
+	return { merged, result: await runProjectLayoutAsync({ cli, rootConfig: merged, ...entry }) };
+}
+
+async function produceArtifactsAsync(options: ProduceArtifactsOptions): Promise<ArtifactBundle> {
+	const { fileSystem } = options;
+	const { merged, result } = await runCoverageAsync(options);
 	const artifacts = requireCoverageArtifacts(result.coverageArtifacts);
 	const layout = resolveCoverageLayout(merged.rootDir);
 	const coverageManifest = requireCoverageManifest(layout.manifestPath, fileSystem);
+	const selected = await resolveSelectedProjectsAsync(merged, options);
 	const cleanPlace = await buildCleanPlaceAsync({
 		config: merged,
 		contentId: computePlaceContentId(coverageManifest),
-		entry,
+		entry: options,
+		projects: selected,
 	});
 
 	emitBuildManifest({ artifacts, cleanPlace, filePath: layout.buildManifestPath, fileSystem });
@@ -257,5 +279,6 @@ async function produceArtifactsAsync({
 		coverageManifestPath: layout.manifestPath,
 		coveragePlace: artifacts.coveragePlace,
 		projects: artifacts.projects,
+		testInclude: selected.flatMap(({ include }) => include),
 	};
 }
