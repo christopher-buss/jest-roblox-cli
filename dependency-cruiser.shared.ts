@@ -63,7 +63,7 @@ export type SharedRuleName =
 type StructureRuleName = "no-cross-spec-imports" | "unit-spec-imports-only-sibling";
 
 const SPEC_OR_TYPE_TEST = "[.]spec(?:-d)?[.]tsx?$";
-const GENERATED_DIRECTORIES = ["coverage", "dist", "out-tsc", "reports"];
+const GENERATED_DIRECTORIES = ["coverage", "dist", "out", "out-test", "out-tsc", "reports"];
 
 /** Names of the rules that accept per-project allowed imports. */
 export type ExemptibleRuleName = SharedRuleName | StructureRuleName;
