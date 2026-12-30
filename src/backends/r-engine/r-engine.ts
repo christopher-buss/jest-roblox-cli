@@ -19,8 +19,8 @@ import type {
 	RawBackendEntry,
 } from "../interface.ts";
 import { buildBatchRequest, readBatchResults } from "./batch.ts";
-import type { RengineLauncher } from "./process.ts";
-import { readRengineVersion } from "./version.ts";
+import type { RengineLauncher } from "./executable/process.ts";
+import { readRengineVersion } from "./executable/version.ts";
 
 export interface RengineBackendOptions {
 	countPhysicalCores: () => number;

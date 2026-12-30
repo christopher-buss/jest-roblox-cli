@@ -131,10 +131,7 @@ describe("r-engine backend", () => {
 		expect(example).toContain("\nDA:2,1\n");
 	});
 
-	it("should block only the test that calls the member Jest probes at load", async ({
-		expect,
-		task,
-	}) => {
+	it("should run a test that calls the member Jest probes at load", async ({ expect, task }) => {
 		expect.assertions(2);
 
 		const cwd = createSandbox(task.timeout);
@@ -162,15 +159,10 @@ it("runs beside it", function() end)
 			{ cwd, timeoutMs: task.timeout },
 		);
 
-		expect(result.exitCode, result.stderr + result.stdout).toBe(1);
-		expect(result.stderr).toContain(
-			[
-				"Blocked (1):",
-				"  src/r-engine/gap.spec.ts > resolves a module path",
-				"    ScriptService.ResolveModulePath  1 raise",
-				"",
-			].join("\n"),
-		);
+		const output = result.stderr + result.stdout;
+
+		expect(result.exitCode, output).toBe(0);
+		expect(output).not.toContain("Blocked");
 	});
 
 	it("should block tests that reach an unemulated member even when they catch the error", async ({

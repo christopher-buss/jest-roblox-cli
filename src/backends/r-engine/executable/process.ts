@@ -1,5 +1,5 @@
-import { errorMessage } from "../../errors/error-message.ts";
-import type { ChildProcessRunner } from "../../process/child-process.ts";
+import { errorMessage } from "../../../errors/error-message.ts";
+import type { ChildProcessRunner } from "../../../process/child-process.ts";
 
 export interface RengineBatchOutput {
 	readonly exitCode: null | number;

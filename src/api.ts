@@ -5,6 +5,7 @@ export type { ArtifactBundle, PrepareArtifactsOptions } from "./artifacts/prepar
 export type { Backend } from "./backends/dispatch-request.ts";
 export type { RunSettings } from "./backends/interface.ts";
 export { OpenCloudBackend } from "./backends/open/cloud/cloud.ts";
+export { resolveRengine } from "./backends/r-engine/executable/resolve.ts";
 export { loadConfig, resolveConfig } from "./config/load/loader.ts";
 export { resolveLayoutProject } from "./config/projects/rojo-project.ts";
 export { DEFAULT_CONFIG } from "./config/resolved/resolved-config.ts";

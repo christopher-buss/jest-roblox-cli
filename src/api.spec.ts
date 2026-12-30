@@ -39,6 +39,7 @@ describe("api entry point", () => {
 				"readCoverageManifest",
 				"resolveConfig",
 				"resolveLayoutProject",
+				"resolveRengine",
 				"runJestRobloxAsync",
 				"runOnceSource",
 				"defaultStudioHostTokenFile",

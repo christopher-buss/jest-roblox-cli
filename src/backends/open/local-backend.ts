@@ -36,7 +36,7 @@ export async function importLocalBackendAsync(
 	{ childProcess, countPhysicalCores, fileSystem }: LocalBackendDependencies,
 ): Promise<Backend> {
 	const { RengineBackend } = await import("../r-engine/r-engine.ts");
-	const { createRengineLauncher } = await import("../r-engine/process.ts");
+	const { createRengineLauncher } = await import("../r-engine/executable/process.ts");
 	return new RengineBackend({
 		countPhysicalCores,
 		fileSystem,

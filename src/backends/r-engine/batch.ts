@@ -17,8 +17,8 @@ import {
 import { generateTestScript } from "../../runner-payload/test-script.ts";
 import { decodeEnvelope } from "../envelope.ts";
 import type { ProjectJob, RawBackendEntry } from "../interface.ts";
+import type { RengineBatchOutput } from "./executable/process.ts";
 import { readJobProgress } from "./job-progress.ts";
-import type { RengineBatchOutput } from "./process.ts";
 import { defaultTimeoutReason, timedOutJob } from "./timeout.ts";
 
 const summarySchema = type({

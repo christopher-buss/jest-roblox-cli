@@ -41,6 +41,7 @@ import {
 	readCoverageManifest,
 	resolveConfig,
 	resolveLayoutProject,
+	resolveRengine,
 	runOnceSource,
 	runProjectsAsync,
 	runTypecheckAsync,
@@ -99,6 +100,13 @@ describe(resolveConfig, () => {
 describe(resolveLayoutProject, () => {
 	it("should give back the config the CLI runs", () => {
 		expectTypeOf(resolveLayoutProject).returns.toEqualTypeOf<ResolvedConfig>();
+	});
+});
+
+describe(resolveRengine, () => {
+	it("should take an optional configured path and return the path to run", () => {
+		expectTypeOf(resolveRengine).parameter(1).toEqualTypeOf<string | undefined>();
+		expectTypeOf(resolveRengine).returns.toBeString();
 	});
 });
 

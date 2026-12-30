@@ -5,7 +5,7 @@ import { type } from "arktype";
 import { describe, it, vi } from "vitest";
 
 import type { ProjectJob, RunSettings } from "../interface.ts";
-import type { RengineLauncher } from "./process.ts";
+import type { RengineLauncher } from "./executable/process.ts";
 import { RengineBackend } from "./r-engine.ts";
 
 const RUN_SETTINGS = fromPartial<RunSettings>({ placeFile: "game.rbxl", rootDir: "/p" });
