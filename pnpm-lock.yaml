@@ -763,8 +763,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
       '@rbxts/compiler-types':
-        specifier: git+https://github.com/roblox-ts/compiler-types.git#e3804edca1f6093cc19a76263ed9f05935fa2af4
-        version: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4
+        specifier: npm:@rbxts/sloptor-types@3.1.0
+        version: '@rbxts/sloptor-types@3.1.0'
       '@rbxts/jest':
         specifier: 3.21.0-ts.1
         version: 3.21.0-ts.1
@@ -3307,10 +3307,6 @@ packages:
   '@rbxts-js/timers@1.2.5-ts.2':
     resolution: {integrity: sha512-AO13qbS164Aoz7Vc4qiDeRPog+AeVU/MIVlrRp0pEDAgxwqUkj3W3I7kMb1RpaZMpCNvo1pPH6f6vNo/4oHc1w==}
 
-  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4':
-    resolution: {gitHosted: true, integrity: sha512-8/fJnm0eWOFW3MgOzpShqQ+Lvh9RV7nnkDg9r2vsZ30zwXpamGS8HkEPA43zfGJicwd7g/k1VuW2PfCOhUey3w==, tarball: https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4}
-    version: 3.0.0-types.0
-
   '@rbxts/jest-globals@3.21.0-ts.1':
     resolution: {integrity: sha512-Q3q7dl0XgoyOjN6jWeWXUbAcoldLfrZTprr+QFlXvPr/K0sWxQPPpFkL75biKmJbxEqlYzU2HQ6cCCNQ5k+jtw==}
 
@@ -3322,6 +3318,9 @@ packages:
 
   '@rbxts/pretty-format@3.21.0-ts.1':
     resolution: {integrity: sha512-iYXtlOe7Tj+byaQh9mk5vdKc/O1KSFKjEJsrnk+12yo6HzGjk5VTanS1DpW7f7Ze1nUiKh9huVuYRfcrEU1AeQ==}
+
+  '@rbxts/sloptor-types@3.1.0':
+    resolution: {integrity: sha512-zH/t4JWPKIqxSrL7vcbK5eJQlPBscy3nDWA925HH+nyxhlaifKwtJSQtx7znRPCTmKQhrLcf6xH5L6qqFKYNIQ==}
 
   '@rbxts/types@1.0.966':
     resolution: {integrity: sha512-C3kbPH24sPfDMoLOkmr/Ffah62ymc1Egk/6L39Y7eApKvxqvDkPUnhRmIdiu59EwxL7QEgWX2+c3csE+h0DuMQ==}
@@ -8698,8 +8697,6 @@ snapshots:
     dependencies:
       '@rbxts-js/collections': 1.2.5-ts.2
 
-  '@rbxts/compiler-types@https://codeload.github.com/roblox-ts/compiler-types/tar.gz/e3804edca1f6093cc19a76263ed9f05935fa2af4': {}
-
   '@rbxts/jest-globals@3.21.0-ts.1':
     dependencies:
       '@rbxts-js/jest-globals': 3.21.0-ts.3
@@ -8720,6 +8717,8 @@ snapshots:
   '@rbxts/pretty-format@3.21.0-ts.1':
     dependencies:
       '@rbxts-js/pretty-format': 3.21.0-ts.3
+
+  '@rbxts/sloptor-types@3.1.0': {}
 
   '@rbxts/types@1.0.966': {}
 

@@ -52,6 +52,7 @@ minimumReleaseAgeExclude:
   - "@rbxts/jest-globals@3.21.0-ts.1"
   - "@rbxts/jest-matcher-utils@3.21.0-ts.1"
   - "@rbxts/pretty-format@3.21.0-ts.1"
+  - "@rbxts/sloptor-types@3.1.0"
   - "@rbxts-js/*"
   - "@tsrs/darwin-arm64@7.1.0"
   - "@tsrs/darwin-x64@7.1.0"
