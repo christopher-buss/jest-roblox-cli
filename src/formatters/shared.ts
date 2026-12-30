@@ -1,12 +1,12 @@
-import type { SourceMapper } from "../source-mapper/index.ts";
-import type { BailSummary } from "../types/bail-summary-types.ts";
-import type { JestResult } from "../types/jest-result-types.ts";
 import {
 	dropDriveLetter,
 	normalizeWindowsPath,
 	relativeToRoot,
 	toPosixRoot,
-} from "../utils/normalize-windows-path.ts";
+} from "../paths/normalize-windows-path.ts";
+import type { SourceMapper } from "../source-mapper/index.ts";
+import type { BailSummary } from "../types/bail-summary-types.ts";
+import type { JestResult } from "../types/jest-result-types.ts";
 
 export interface DisplayPathOptions {
 	rootDir: string;

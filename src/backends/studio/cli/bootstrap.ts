@@ -1,16 +1,20 @@
 import * as path from "node:path";
 import type { Except } from "type-fest";
 
-import { encodeRunFailure, luauRunFailure } from "../../../protocol/envelope.ts";
-import { luauLongString } from "../../../protocol/long-string.ts";
+import type { FileSystem } from "../../../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../../../paths/normalize-windows-path.ts";
 import {
 	RUN_SIDE_CHANNEL_ATTRIBUTE,
 	STUDIO_FRAME,
 	STUDIO_PROTOCOL_VERSION,
-} from "../../../protocol/studio.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
-import { normalizeWindowsPath } from "../../../utils/normalize-windows-path.ts";
-import { buildRunPayload, type RunPayload, type RunPayloadRequest } from "../../plugin-payload.ts";
+} from "../../../protocol/backends/studio.ts";
+import { encodeRunFailure, luauRunFailure } from "../../../protocol/envelope.ts";
+import { luauLongString } from "../../../protocol/payload/long-string.ts";
+import {
+	buildRunPayload,
+	type RunPayload,
+	type RunPayloadRequest,
+} from "../plugin/plugin-payload.ts";
 
 type StudioCliPayload = RunPayload & {
 	pluginKey?: string;

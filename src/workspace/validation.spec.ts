@@ -4,8 +4,8 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import type { CliOptions } from "../config/resolved-config.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { CliOptions } from "../config/resolved/resolved-config.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import {
 	refuseWorkspaceOnlyFlags,
 	resolveWorkspacePackages,

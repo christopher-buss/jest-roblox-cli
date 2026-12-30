@@ -30,16 +30,16 @@ import { movableClockCollector, tickingClockCollector } from "#test/helpers/unit
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { BuildManifestProject } from "../coverage-data/build-manifest.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { BuildManifestProject } from "../coverage-data/manifest/build-manifest.ts";
 import type {
 	CoverageManifest,
 	InstrumentedFileRecord,
 	NonInstrumentedFileRecord,
 } from "../coverage-data/manifest/manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import type { PrepareCoverageResult } from "./prepare.ts";
 import { prepareCoverageAsync, toCoverageArtifacts } from "./prepare.ts";
 import type { ShadowBake, ShadowLayout } from "./spine.ts";

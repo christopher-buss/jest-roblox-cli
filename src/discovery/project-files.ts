@@ -1,12 +1,12 @@
 import * as path from "node:path";
 
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
-import type { ResolvedTypecheckConfig } from "../config/resolve-typecheck-config.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedTypecheckConfig } from "../config/resolved/resolve-typecheck-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { type GlobCache, globSync } from "../paths/glob.ts";
 import type { RelatedFileFilter } from "../related/related-tests.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { type GlobCache, globSync } from "../utils/glob.ts";
-import { toTypeTestPattern } from "../utils/test-file-kind.ts";
+import { toTypeTestPattern } from "../test-files/test-file-kind.ts";
 import { applyExcludes } from "./apply-excludes.ts";
 import type { InstancePathResolver } from "./instance-path.ts";
 import { narrowForLuauRun } from "./narrow-by-files.ts";

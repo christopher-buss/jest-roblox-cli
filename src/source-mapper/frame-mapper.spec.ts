@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { assert, describe, it, vi } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { FrameMapperContext } from "./frame-mapper.ts";
 import { createFrameMapper, createLineMapper } from "./frame-mapper.ts";
 import type { PathResolver } from "./path-resolver.ts";

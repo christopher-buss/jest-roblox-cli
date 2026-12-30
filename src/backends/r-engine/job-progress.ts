@@ -1,13 +1,13 @@
 import { type Out, type Type, type } from "arktype";
 
+import { MissingGapRecordError } from "../../errors/infrastructure-failure.ts";
 import type { GapRecord, GapTally } from "../../gaps/gaps.ts";
 import type { HostTimeRecord } from "../../host-time/host-timing.ts";
 import { testFileResultSchema } from "../../jest-output/jest-result-schema.ts";
-import type { SnapshotWrites } from "../../protocol/runner-fields.ts";
-import { TestProgress, testProgressSchema } from "../../protocol/test-progress.ts";
+import type { SnapshotWrites } from "../../protocol/runner/runner-fields.ts";
+import { TestProgress, testProgressSchema } from "../../protocol/runner/test-progress.ts";
 import type { TestFileResult } from "../../types/jest-result-types.ts";
 import type { FileInterval } from "../../types/timing-types.ts";
-import { MissingGapRecordError } from "../../utils/infrastructure-failure.ts";
 
 export interface JobProgress {
 	fileIntervals?: ReadonlyArray<FileInterval>;

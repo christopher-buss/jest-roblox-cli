@@ -1,7 +1,7 @@
 import process from "node:process";
 import color from "tinyrainbow";
 
-import { usesAgentFormatter } from "../config/formatter-selection.ts";
+import { usesAgentFormatter } from "../config/formatters/formatter-selection.ts";
 import type { CoverageDisplayPredicate } from "../coverage-report/agent-table-filter.ts";
 import {
 	checkThresholds,

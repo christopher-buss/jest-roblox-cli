@@ -3,10 +3,10 @@ import type { Argv } from "@rbxts/jest/src/config";
 import type { Except } from "type-fest";
 
 import type { SnapshotFormatOptions } from "../config/config-types.ts";
-import { JEST_ARGV_KEYS } from "../config/options.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { RunnerArgv } from "../protocol/runner.ts";
-import { toRobloxTestMatch, toRobloxTestPathIgnorePatterns } from "../utils/test-file-kind.ts";
+import { JEST_ARGV_KEYS } from "../config/options/options.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { RunnerArgv } from "../protocol/runner/runner.ts";
+import { toRobloxTestMatch, toRobloxTestPathIgnorePatterns } from "../test-files/test-file-kind.ts";
 
 /** Input to `buildJestArgv`. */
 export interface JestArgvInput {

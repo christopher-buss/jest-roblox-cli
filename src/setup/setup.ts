@@ -2,8 +2,8 @@ import { type } from "arktype";
 import * as path from "node:path";
 
 import { LUAU_CONFIG_TYPES_FOLDERS, writeLuauConfigTypes } from "../config/luau-config/type.ts";
-import { errorMessage } from "../utils/error-message.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import { errorMessage } from "../errors/error-message.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import {
 	addConfigLuauAlias,
 	aliasEntry,

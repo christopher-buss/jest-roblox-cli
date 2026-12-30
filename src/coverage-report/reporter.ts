@@ -6,7 +6,7 @@ import process from "node:process";
 import color from "tinyrainbow";
 
 import type { CoverageReporter } from "../config/config-types.ts";
-import { isCoverageReporter } from "../config/option-values.ts";
+import { isCoverageReporter } from "../config/options/values/option-values.ts";
 import { plural } from "../terminal/plural.ts";
 import { readTerminalColumns } from "../terminal/width.ts";
 import { type CoverageDisplayPredicate, narrowMappedForAgentTable } from "./agent-table-filter.ts";

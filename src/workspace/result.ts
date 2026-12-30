@@ -1,7 +1,8 @@
-import type { WorkspaceRunOptions } from "../config/resolved-config.ts";
-import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
-import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
+import type { WorkspaceRunOptions } from "../config/resolved/resolved-config.ts";
+import { mergeRawCoverage } from "../coverage-data/raw/merge-raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw/raw-coverage.ts";
 import type { CoverageMapper } from "../coverage-report/mapper/mapper.ts";
+import { composeEntryDisplayName } from "../executor/display-name.ts";
 import type { CoverageUnitSettings } from "../results/coverage-unit.ts";
 import { toCoverageUnit } from "../results/coverage-unit.ts";
 import { toOutputSettings } from "../results/output-settings.ts";
@@ -12,9 +13,8 @@ import type {
 	RunResult,
 } from "../results/run-result-types.ts";
 import type { BailSummary } from "../types/bail-summary-types.ts";
-import { composeEntryDisplayName } from "../utils/display-name.ts";
-import type { WorkspaceProjectResult } from "./coverage-attach.ts";
-import type { WorkspaceRunnerOutput } from "./typecheck-pass.ts";
+import type { WorkspaceProjectResult } from "./coverage/coverage-attach.ts";
+import type { WorkspaceRunnerOutput } from "./stages/typecheck-pass.ts";
 
 export const EMPTY_RESULT: RunResult = {
 	coverageMs: 0,

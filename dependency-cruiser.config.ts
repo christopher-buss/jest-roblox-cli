@@ -14,9 +14,10 @@ const PRODUCTION = `^(?:${SOURCE_ROOTS.map((root) => RegExp.escape(root)).join("
 const SOURCE = `^${SOURCE_ROOT}/`;
 const NOT_SPEC = "[.]spec(?:-d)?[.]ts$";
 const ENTRY_POINTS = `^${SOURCE_ROOT}/(?:api|cli|index)[.]ts$`;
-const RUN_ORCHESTRATION = `^${SOURCE_ROOT}/(?:(?:artifacts|cli|run|workspace)/|executor/executor[.]ts$|(?:api|cli|index|run-entry)[.]ts$)`;
+const RUN_ORCHESTRATION = `^${SOURCE_ROOT}/(?:(?:artifacts|cli|run|workspace)/|executor/executor[.]ts$|(?:api|cli|index)[.]ts$)`;
 const OUTPUT_LAYER = `^${SOURCE_ROOT}/output/`;
 const ORCHESTRATION = `^${SOURCE_ROOT}/(?:backends|staging)/|${RUN_ORCHESTRATION}`;
+const LEAF_FOLDERS = "errors|file-system|paths|process|test-files";
 const E2E_ROOT = path.posix.join(TEST_ROOT, "e2e");
 const PUBLISHED_INTERFACE = [
 	ENTRY_POINTS,
@@ -32,33 +33,34 @@ const ERROR_CLASS_MODULES = [
 	"src/backends/studio/not-found-error.ts",
 	"src/config/errors.ts",
 	"src/jest-output/luau-script-error.ts",
-	"src/utils/infrastructure-failure.ts",
+	"src/errors/infrastructure-failure.ts",
 ].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
 
 const PROTOCOL_MODULES = `^${SOURCE_ROOT}/protocol/(?!.*[.]spec[.]ts$)`;
 
-const RUN_PIPELINE_TYPES = `^${SOURCE_ROOT}/run/(?:pipeline|seams)[.]ts$`;
+const RUN_PIPELINE_TYPES = `^${SOURCE_ROOT}/run/(?:pipeline/pipeline|seams)[.]ts$`;
 const LAZY_BACKEND_MODULES = ["src/backends/r-engine/r-engine.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
 
-const RUN_SEAM_MODULES = ["src/run/pipeline.ts", "src/run/seams.ts"].map(
+const RUN_SEAM_MODULES = ["src/run/pipeline/pipeline.ts", "src/run/seams.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
 
 const CONFIG_SCHEMA_MODULES = [
-	"src/config/config-validation.ts",
+	"src/config/load/config-validation.ts",
 	"scripts/luau-config-types.ts",
 ].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
-const STUDIO_UPDATE_MODULES = [`^${SOURCE_ROOT}/backends/macos-update[.]ts$`];
+const STUDIO_UPDATE_MODULES = [`^${SOURCE_ROOT}/backends/studio/hidden/macos-update[.]ts$`];
 
 const RUN_REPORT_MODULES = ["src/output/output.ts", "src/run/seams.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
 
-const OPTION_REGISTRY_MODULES = ["src/config/options.ts", "src/config/option-row.ts"].map(
-	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
-);
+const OPTION_REGISTRY_MODULES = [
+	"src/config/options/options.ts",
+	"src/config/options/option-row.ts",
+].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
 
 function onlySeamImports(name: string, module: string, seam: string): IForbiddenRuleType {
 	return {
@@ -112,16 +114,16 @@ const ARCHITECTURE_RULES = [
 		},
 	},
 	{
-		name: "utils-import-only-leaf-modules",
+		name: "leaf-folders-import-only-leaf-modules",
 		from: {
-			path: `^${SOURCE_ROOT}/utils/`,
+			path: `^${SOURCE_ROOT}/(?:${LEAF_FOLDERS})/`,
 			pathNot: NOT_SPEC,
 		},
 		severity: "error",
 		to: {
 			dependencyTypesNot: ["type-only"],
 			path: SOURCE,
-			pathNot: `^${SOURCE_ROOT}/(?:protocol|terminal|utils)/`,
+			pathNot: `^${SOURCE_ROOT}/(?:protocol|terminal|${LEAF_FOLDERS})/`,
 		},
 	},
 	{
@@ -208,12 +210,12 @@ const ARCHITECTURE_RULES = [
 	onlySeamImports(
 		"only-child-process-seam-spawns",
 		"^(?:node:)?child_process$",
-		`${SOURCE_ROOT}/utils/child-process.ts`,
+		`${SOURCE_ROOT}/process/child-process.ts`,
 	),
 	onlySeamImports(
 		"only-web-socket-factory-imports-ws",
 		"(?:^|/)node_modules/ws/",
-		`${SOURCE_ROOT}/backends/web-socket-server-factory.ts`,
+		`${SOURCE_ROOT}/backends/studio/plugin/web-socket-server-factory.ts`,
 	),
 ] satisfies ReadonlyArray<IForbiddenRuleType>;
 
@@ -254,7 +256,7 @@ export default createConfig({
 	],
 	exclude: [`^${RegExp.escape(E2E_ROOT)}/fixtures/`],
 	fileSystemSeam: [
-		"src/utils/file-system.ts",
+		"src/file-system/file-system.ts",
 		"bin/jest-roblox.js",
 		"loaders/istanbul-html-assets.mjs",
 		"loaders/jest-patches.mjs",

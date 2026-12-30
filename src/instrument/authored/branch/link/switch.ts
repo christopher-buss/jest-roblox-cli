@@ -1,7 +1,7 @@
 import type { AstStatRepeat } from "@isentinel/luau-ast/ast";
 import type { Node } from "@oxc-project/types";
 
-import { getBodyFirstStatement } from "../../../collect-functions.ts";
+import { getBodyFirstStatement } from "../../../collect/collect-functions.ts";
 import type { ArmSite } from "../arm-probes.ts";
 import { blockEnd, emitBranch } from "../arm-probes.ts";
 import type { PlacedStatement } from "../candidates.ts";

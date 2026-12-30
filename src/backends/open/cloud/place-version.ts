@@ -3,20 +3,20 @@ import { createUploadWaitObserver } from "@isentinel/roblox-runner";
 
 import process from "node:process";
 
+import { isPollTimeout } from "../../../errors/error-chain.ts";
+import type { FileSystem } from "../../../file-system/file-system.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
 import { describePlaceFile } from "../../../progress/stages.ts";
-import { BOOT_PROBE_SCRIPT } from "../../../protocol/open-cloud.ts";
-import { isPollTimeout } from "../../../utils/error-chain.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
+import { BOOT_PROBE_SCRIPT } from "../../../protocol/backends/open-cloud.ts";
 import type { RunSettings } from "../../interface.ts";
-import type { UploadCacheTarget } from "../../upload-cache.ts";
+import { isNotFoundError } from "./failures.ts";
+import type { UploadCacheTarget } from "./upload-cache.ts";
 import {
 	hashPlaceFile,
 	invalidateCachedVersion,
 	readCachedVersion,
 	writeCachedVersion,
-} from "../../upload-cache.ts";
-import { isNotFoundError } from "./failures.ts";
+} from "./upload-cache.ts";
 
 const BOOT_PROBE_TASK_TIMEOUT_MS = 10_000;
 

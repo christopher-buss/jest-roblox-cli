@@ -7,10 +7,10 @@ import {
 	resolveUniverseAnchor,
 } from "../coverage-data/coverage-universe.ts";
 import { resolveSourcePath } from "../coverage-data/source-path.ts";
-import { isFileNotFound } from "../utils/file-not-found.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { hashString } from "../utils/hash.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import { isFileNotFound } from "../file-system/file-not-found.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { hashString } from "../file-system/hash.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
 import type { FileOriginResolver } from "./file-origin.ts";
 
 /** Which compiled Luau files to probe. */

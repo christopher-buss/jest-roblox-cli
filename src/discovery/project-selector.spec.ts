@@ -2,7 +2,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { describe, it } from "vitest";
 
-import type { ProjectScope } from "../config/filter-projects-by-files.ts";
+import type { ProjectScope } from "../config/projects/filter-projects-by-files.ts";
 import { selectProjectScopes } from "./project-selector.ts";
 
 function scopes(): Array<ProjectScope> {

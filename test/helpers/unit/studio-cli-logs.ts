@@ -3,7 +3,7 @@ import type { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 import * as path from "node:path";
 import { type Mock, type TestContext, vi } from "vitest";
 
-import type { ArmExpiry, Headline } from "#src/backends/studio/cli/boot-watch.ts";
+import type { ArmExpiry, Headline } from "#src/backends/studio/cli/watch/boot-watch.ts";
 
 export const OUTPUT_FILE = path.resolve("/repo/.jest-roblox/studio-cli/output.log");
 

@@ -9,8 +9,8 @@ import { assert, it as baseIt, describe, vi } from "vitest";
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
 import { ConfigError } from "../config/errors.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { runTypecheckAsync } from "./runner.ts";
 
 const LUAU_SPEC = path.resolve("/project/src/a.spec-d.luau");

@@ -1,15 +1,16 @@
 import * as crypto from "node:crypto";
 import * as path from "node:path";
 
-import type { CoverageSettings } from "../config/coverage-settings.ts";
-import type { BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
+import type { CoverageSettings } from "../config/resolved/coverage-settings.ts";
+import type { BuildManifestArtifact } from "../coverage-data/manifest/build-manifest.ts";
 import {
 	BUILD_MANIFEST_FILE,
 	emitBuildManifest,
 	toBuildManifestFiles,
-} from "../coverage-data/build-manifest.ts";
+} from "../coverage-data/manifest/build-manifest.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { writeManifest } from "../coverage-data/manifest/manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import { createCopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import { resolveConfiguredOrigins } from "../instrument/file-origin.ts";
 import {
@@ -18,16 +19,15 @@ import {
 	type InstrumentUniverse,
 } from "../instrument/instrument-universe.ts";
 import { type Instrumenter, nodeInstrumenter } from "../instrument/instrumenter.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
+import { compileGlobs } from "../paths/picomatch-cache.ts";
 import { NOOP_TIMING_COLLECTOR, type TimingCollector } from "../timing/orchestration-collector.ts";
 import { nodeTsconfigReader, type TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
-import { compileGlobs } from "../utils/picomatch-cache.ts";
-import type { CoverageRoot } from "./coverage-root.ts";
-import type { NarrowedMount } from "./narrow-roots.ts";
-import { createCoverageManifest, prepareShadowTree, type ShadowTree } from "./shadow-tree.ts";
-import type { WorkspacePackageDescriptor } from "./workspace-roots.ts";
-import { narrowPackageRoots } from "./workspace-roots.ts";
+import type { CoverageRoot } from "./roots/coverage-root.ts";
+import type { NarrowedMount } from "./roots/narrow-roots.ts";
+import type { WorkspacePackageDescriptor } from "./roots/workspace-roots.ts";
+import { narrowPackageRoots } from "./roots/workspace-roots.ts";
+import { createCoverageManifest, prepareShadowTree, type ShadowTree } from "./tree/tree.ts";
 
 /** One package's instrumented roots and their manifest. */
 export interface WorkspacePackageCoverage {

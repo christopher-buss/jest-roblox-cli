@@ -1,11 +1,11 @@
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { RawCoverageData } from "../coverage-data/raw/raw-coverage.ts";
 import type { GapRecord } from "../gaps/gaps.ts";
 import type { HostTimeRecord } from "../host-time/host-timing.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { EnvelopeEntry } from "../protocol/envelope.ts";
-import type { SnapshotWrites } from "../protocol/runner-fields.ts";
+import type { SnapshotWrites } from "../protocol/runner/runner-fields.ts";
 import type { JestArgv } from "../runner-payload/jest-argv.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { FileInterval, WorkItemTiming } from "../types/timing-types.ts";

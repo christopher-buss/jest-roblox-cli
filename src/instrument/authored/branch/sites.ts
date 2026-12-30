@@ -1,7 +1,7 @@
 import type { AstExpr, AstStatBlock, AstStatIf } from "@isentinel/luau-ast/ast";
 
-import type { EmittedSites } from "../emitted-sites.ts";
-import { linkEmittedSites } from "../emitted-sites.ts";
+import type { EmittedSites } from "../emitted/emitted-sites.ts";
+import { linkEmittedSites } from "../emitted/emitted-sites.ts";
 import type { ArmSite, BranchProbes } from "./arm-probes.ts";
 import { emitBranch } from "./arm-probes.ts";
 import type { Candidate, GuardedIf } from "./candidates.ts";

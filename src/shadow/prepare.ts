@@ -3,20 +3,22 @@ import * as crypto from "node:crypto";
 import * as path from "node:path";
 import process from "node:process";
 
-import { pickCoverageSettings } from "../config/coverage-settings.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import { requireRojoProject } from "../config/rojo-project.ts";
+import { requireRojoProject } from "../config/projects/rojo-project.ts";
+import { pickCoverageSettings } from "../config/resolved/coverage-settings.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
+import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
 import type {
 	BuildManifestArtifact,
 	BuildManifestFileRecord,
 	BuildManifestProject,
 	CoverageArtifacts,
-} from "../coverage-data/build-manifest.ts";
-import { toBuildManifestFiles } from "../coverage-data/build-manifest.ts";
-import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
-import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
+} from "../coverage-data/manifest/build-manifest.ts";
+import { toBuildManifestFiles } from "../coverage-data/manifest/build-manifest.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { writeManifest } from "../coverage-data/manifest/manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { WORK_DIRECTORY } from "../file-system/work-directory.ts";
 import { createCopyIgnoreMatcher } from "../instrument/discover-files.ts";
 import type { FileOriginResolver } from "../instrument/file-origin.ts";
 import { resolveConfiguredOrigins } from "../instrument/file-origin.ts";
@@ -24,22 +26,20 @@ import type { DeclaredUniverse, InstrumentUniverse } from "../instrument/instrum
 import { createInstrumentUniverse } from "../instrument/instrument-universe.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
 import { nodeInstrumenter } from "../instrument/instrumenter.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { NOOP_RUN_PROGRESS } from "../progress/run-progress.ts";
-import { tryComputeRojoInputsHashAsync } from "../staging/rojo-inputs.ts";
+import { tryComputeRojoInputsHashAsync } from "../staging/place/rojo-inputs.ts";
 import { buildStagedPlaceAsync } from "../staging/staged-place.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import { NOOP_TIMING_COLLECTOR } from "../timing/orchestration-collector.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { WORK_DIRECTORY } from "../utils/work-directory.ts";
-import { toPathRedirects } from "./coverage-root.ts";
-import { narrowConfiguredRoots } from "./luau-roots.ts";
-import type { NarrowedMount } from "./narrow-roots.ts";
-import type { ShadowTree } from "./shadow-tree.ts";
-import { createCoverageManifest, prepareShadowTree } from "./shadow-tree.ts";
+import { toPathRedirects } from "./roots/coverage-root.ts";
+import { narrowConfiguredRoots } from "./roots/luau-roots.ts";
+import type { NarrowedMount } from "./roots/narrow-roots.ts";
 import type { ShadowBake } from "./spine.ts";
 import { createShadowLayout } from "./spine.ts";
+import type { ShadowTree } from "./tree/tree.ts";
+import { createCoverageManifest, prepareShadowTree } from "./tree/tree.ts";
 
 const INPUT_DIGEST_PATH = `${WORK_DIRECTORY}/input-digests`;
 

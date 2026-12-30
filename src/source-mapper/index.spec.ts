@@ -7,7 +7,7 @@ import { posixPath } from "#test/helpers/posix-path.ts";
 import type { SourceMapSegment } from "#test/helpers/source-map.ts";
 import { buildSourceMap } from "#test/helpers/source-map.ts";
 import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { SourceMapper } from "./index.ts";
 import { combineSourceMappers, createSourceMapper, getSourceSnippet } from "./index.ts";
 

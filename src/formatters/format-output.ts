@@ -1,11 +1,11 @@
 import * as path from "node:path";
 
-import { selectTerminalFormatter } from "../config/formatter-selection.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import { selectTerminalFormatter } from "../config/formatters/formatter-selection.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import { formatAgent } from "./agent.ts";
+import { formatAgent } from "./agent/agent.ts";
 import { toFormatOptions } from "./format-options.ts";
 import { formatResult } from "./formatter.ts";
 import { formatJson } from "./json.ts";

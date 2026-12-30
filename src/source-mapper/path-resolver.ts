@@ -1,10 +1,10 @@
 import type { RojoProject } from "@isentinel/rojo-utils";
 import { listMounts } from "@isentinel/rojo-utils";
 
+import type { FileSystem } from "../file-system/file-system.ts";
+import { normalizeWindowsPath, resolveFromDirectory } from "../paths/normalize-windows-path.ts";
 import type { TsconfigMapping } from "../tsconfig/tsconfig-mappings.ts";
 import { findMapping, replacePrefix } from "../tsconfig/tsconfig-mappings.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { normalizeWindowsPath, resolveFromDirectory } from "../utils/normalize-windows-path.ts";
 
 const INIT_SEGMENT = /(^|\/)(init)(\.|\/)/;
 const LEADING_DOT_SLASH = /^\.\//;

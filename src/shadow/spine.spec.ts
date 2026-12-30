@@ -7,8 +7,8 @@ import { describe, it, vi } from "vitest";
 import { posixPath } from "#test/helpers/posix-path.ts";
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import type { PosixRoot } from "../utils/normalize-windows-path.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { PosixRoot } from "../paths/normalize-windows-path.ts";
 import type { PreparedSpine, PrepareSpineOptions } from "./spine.ts";
 import { createShadowLayout, prepareSpine, resolveSpineDirectories } from "./spine.ts";
 

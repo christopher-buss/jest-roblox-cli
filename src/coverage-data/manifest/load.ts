@@ -1,6 +1,6 @@
 import process from "node:process";
 
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import type { CoverageManifest, ReadManifestResult } from "./manifest.ts";
 import { readManifest } from "./manifest.ts";
 

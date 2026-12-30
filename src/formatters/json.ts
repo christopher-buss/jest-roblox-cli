@@ -1,9 +1,9 @@
 import * as path from "node:path";
 
+import type { FileSystem } from "../file-system/file-system.ts";
 import { measureTimingBreakdown } from "../host-time/duration-breakdown.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import { makeRelative } from "./shared.ts";
 
 export interface WriteJsonFileOptions {

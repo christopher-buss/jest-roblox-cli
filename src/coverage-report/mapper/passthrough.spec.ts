@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import { emptyPending, pendingResult } from "#test/helpers/unit/coverage-instr-pending.ts";
 import type { CoverageMapFile } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import { createCoverageMap } from "#test/helpers/unit/coverage-spec-mapper.ts";
-import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
+import type { RawCoverageData } from "../../coverage-data/raw/raw-coverage.ts";
 import type { MappedFileCoverage } from "./mapper.ts";
 import { passthroughFile } from "./passthrough.ts";
 

@@ -5,13 +5,19 @@ import { applyRunSelection, parseArgs } from "./cli/args.ts";
 import { printError } from "./cli/errors.ts";
 import { renderHelp } from "./cli/help.ts";
 import { ConfigError } from "./config/errors.ts";
-import { loadConfig } from "./config/loader.ts";
-import { mergeCliWithConfig } from "./config/merge.ts";
-import type { CliOptions, ResolvedConfig } from "./config/resolved-config.ts";
+import { loadConfig } from "./config/load/loader.ts";
+import { mergeCliWithConfig } from "./config/merge/merge.ts";
+import type { CliOptions, ResolvedConfig } from "./config/resolved/resolved-config.ts";
+import {
+	INFRASTRUCTURE_EXIT_CODE,
+	isInfrastructureFailure,
+} from "./errors/infrastructure-failure.ts";
+import type { FileSystem } from "./file-system/file-system.ts";
+import { nodeFileSystem } from "./file-system/file-system.ts";
 import { outputRunAsync } from "./output/output.ts";
 import { createStdoutRunProgress } from "./progress/reporter.ts";
 import type { RunResult } from "./results/run-result-types.ts";
-import { runMergedJestRobloxAsync } from "./run-entry.ts";
+import { runMergedJestRobloxAsync } from "./run/run-entry.ts";
 import { withRunLogAsync } from "./run/run-log.ts";
 import { aliasVersionWarning, formatSetupOutcome, runSetup, SETUP_COMMAND } from "./setup/setup.ts";
 import {
@@ -26,12 +32,6 @@ import {
 	type SignInCommandDependencies,
 	STUDIO_SIGN_IN_COMMAND,
 } from "./studio-sign-in/command.ts";
-import type { FileSystem } from "./utils/file-system.ts";
-import { nodeFileSystem } from "./utils/file-system.ts";
-import {
-	INFRASTRUCTURE_EXIT_CODE,
-	isInfrastructureFailure,
-} from "./utils/infrastructure-failure.ts";
 import { VERSION } from "./version.ts";
 
 export { runStudioHostAsync, type StudioHostServer } from "./studio-host/command.ts";

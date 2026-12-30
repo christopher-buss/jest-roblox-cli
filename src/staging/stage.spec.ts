@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { STAGE_KEY } from "../protocol/staged-place.ts";
+import { STAGE_KEY } from "../protocol/payload/staged-place.ts";
 import { findStage } from "./stage.ts";
 
 describe(findStage, () => {

@@ -1,7 +1,7 @@
 import type { AstExpr, AstStat, AstStatIf } from "@isentinel/luau-ast/ast";
 import type { Node } from "@oxc-project/types";
 
-import type { PlanNode } from "../../plan-node.ts";
+import type { PlanNode } from "../../plan/plan-node.ts";
 import type { ArmSite, BranchProbes } from "../arm-probes.ts";
 import { emptyProbes } from "../arm-probes.ts";
 import type { Candidate } from "../candidates.ts";

@@ -7,7 +7,7 @@ import type {
 	AstStatRepeat,
 } from "@isentinel/luau-ast/ast";
 
-import type { PlanNode } from "../plan-node.ts";
+import type { PlanNode } from "../plan/plan-node.ts";
 import type { GuardTest } from "./luau-shapes.ts";
 import { chainOperands, guardOf, truthinessSubject } from "./luau-shapes.ts";
 

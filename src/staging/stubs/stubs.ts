@@ -1,10 +1,10 @@
 import path from "node:path";
 
 import type { ProjectTestConfig } from "../../config/config-types.ts";
-import { STUB_KEYS } from "../../config/options.ts";
+import { STUB_KEYS } from "../../config/options/options.ts";
 import type { ResolvedProjectConfig } from "../../config/projects/projects.ts";
-import type { ResolvedConfig } from "../../config/resolved-config.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { ResolvedConfig } from "../../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import {
 	hasUserAuthoredConfig,
 	isGeneratedStub,

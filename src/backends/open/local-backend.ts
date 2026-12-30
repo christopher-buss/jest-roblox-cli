@@ -1,8 +1,8 @@
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import type { BackendSettings } from "../backend-settings.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
 import type { BackendOf, DispatchBase } from "../interface.ts";
+import type { BackendSettings } from "../selection/backend-settings.ts";
 
 /** The seams a local backend runs through. */
 export interface LocalBackendDependencies {

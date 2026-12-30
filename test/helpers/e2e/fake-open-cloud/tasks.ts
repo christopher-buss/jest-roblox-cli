@@ -2,8 +2,8 @@ import { validInProgressTaskBody } from "@bedrock-rbx/ocale/testing";
 
 import type { ServerResponse } from "node:http";
 
+import { BOOT_PROBE_SCRIPT } from "#src/protocol/backends/open-cloud.ts";
 import type { TaskEnvelope } from "#src/protocol/envelope.ts";
-import { BOOT_PROBE_SCRIPT } from "#src/protocol/open-cloud.ts";
 import type {
 	FakeOpenCloudOptions,
 	FakeOpenCloudTask,

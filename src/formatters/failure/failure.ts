@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { nodeFileSystem } from "../../file-system/file-system.ts";
 import type { SourceMapper } from "../../source-mapper/index.ts";
 import type { Styles } from "../../terminal/palette.ts";
 import { getTerminalWidth } from "../../terminal/width.ts";
 import type { TestCaseResult, TestFileResult } from "../../types/jest-result-types.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { nodeFileSystem } from "../../utils/file-system.ts";
 import { type FailureContext, type FormatOptions, resolveDisplayPath } from "../shared.ts";
-import { resolveSourceSnippets } from "../snippets.ts";
+import { resolveSourceSnippets } from "../snippets/snippets.ts";
 import type { ParsedError } from "./message.ts";
 import {
 	describeExecError,

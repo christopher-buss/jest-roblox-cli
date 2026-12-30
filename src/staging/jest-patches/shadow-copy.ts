@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import * as path from "node:path";
 
-import type { FileSystem } from "../../utils/file-system.ts";
-import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../../paths/normalize-windows-path.ts";
 
 const RENAME_ATTEMPTS = 10;
 const RENAME_PAUSE_MS = 25;

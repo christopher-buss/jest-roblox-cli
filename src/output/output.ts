@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
-import { usesAgentFormatter } from "../config/formatter-selection.ts";
+import { usesAgentFormatter } from "../config/formatters/formatter-selection.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
-import { formatGapSummary } from "../formatters/gap-summary.ts";
+import { type FileSystem, nodeFileSystem } from "../file-system/file-system.ts";
+import { formatGapSummary } from "../formatters/summary/gap-summary.ts";
 import { mergeProjectResults } from "../results/merge.ts";
 import type { OutputSettings, ProjectResult, RunResult } from "../results/run-result-types.ts";
 import { mergeResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
-import { type FileSystem, nodeFileSystem } from "../utils/file-system.ts";
 import {
 	type CoveragePipeline,
 	defaultCoveragePipeline,

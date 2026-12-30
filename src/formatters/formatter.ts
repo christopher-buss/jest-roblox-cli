@@ -6,7 +6,6 @@ import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import { formatExecErrorDetail, formatFileFailures } from "./failure/failure.ts";
 import { formatFailedTestsHeader } from "./failure/model.ts";
-import { computeProjectStats, formatFileSummary } from "./file-summary.ts";
 import { formatGameOutputBlock } from "./game-output.ts";
 import {
 	type FailureContext,
@@ -14,6 +13,7 @@ import {
 	type FormatterProjectEntry,
 	withPackageRoot,
 } from "./shared.ts";
+import { computeProjectStats, formatFileSummary } from "./summary/file-summary.ts";
 import {
 	countTestBuckets,
 	formatLogHints,
@@ -21,7 +21,7 @@ import {
 	formatTestsLine,
 	formatTestSummary,
 	formatTypeErrorsLine,
-} from "./summary.ts";
+} from "./summary/summary.ts";
 
 /**
  * Inputs of `formatResult`.

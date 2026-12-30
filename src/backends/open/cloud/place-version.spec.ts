@@ -8,7 +8,7 @@ import { assert, describe, it, vi } from "vitest";
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { captureStderrForTest as captureStderr } from "#test/helpers/unit/spec-open-cloud.ts";
-import type { ResolvedConfig } from "../../../config/resolved-config.ts";
+import type { ResolvedConfig } from "../../../config/resolved/resolved-config.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
 import type { StageId } from "../../../progress/stages.ts";
 import { PlaceVersionGate, toCacheTarget, type UploadOutcome } from "./place-version.ts";

@@ -1,7 +1,7 @@
 import type { Except } from "type-fest";
 
-import type { ChildProcessRunner } from "../../../utils/child-process.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
+import type { FileSystem } from "../../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../../process/child-process.ts";
 
 /** A started Studio that the caller can stop and watch. */
 export interface StudioCliProcess {

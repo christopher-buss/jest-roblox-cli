@@ -4,7 +4,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, it } from "vitest";
 
 import { parseLuau } from "#test/helpers/unit/luau-parse.ts";
-import type { PlanNode } from "../plan-node.ts";
+import type { PlanNode } from "../plan/plan-node.ts";
 import type { Candidate, PlacedStatement } from "./candidates.ts";
 import { candidateStreams, guardedIf } from "./candidates.ts";
 

@@ -3,8 +3,8 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { describe, it } from "vitest";
 
-import type { WorkersConfig } from "../../config/workers-option.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { WorkersConfig } from "../../config/options/workers-option.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import { RengineBackend } from "../r-engine/r-engine.ts";
 import { importLocalBackendAsync } from "./local-backend.ts";
 

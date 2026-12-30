@@ -1,4 +1,4 @@
-import type { RunnerErrorCode } from "../protocol/runner-error.ts";
+import type { RunnerErrorCode } from "../protocol/runner/runner-error.ts";
 
 const TASK_SCRIPT_PREFIX = /^TaskScript:\d+:\s*/;
 

@@ -1,8 +1,8 @@
 import * as path from "node:path";
 import process from "node:process";
 
-import { WORK_DIRECTORY } from "../utils/work-directory.ts";
-import { BUILD_MANIFEST_FILE } from "./build-manifest.ts";
+import { WORK_DIRECTORY } from "../file-system/work-directory.ts";
+import { BUILD_MANIFEST_FILE } from "./manifest/build-manifest.ts";
 
 const SHADOW_DIR = `${WORK_DIRECTORY}/coverage`;
 const PLACE_DIR = `${WORK_DIRECTORY}/place`;

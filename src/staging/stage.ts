@@ -1,7 +1,7 @@
 import { isRojoTreeNode } from "@isentinel/rojo-utils";
 import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
-import { STAGE_KEY } from "../protocol/staged-place.ts";
+import { STAGE_KEY } from "../protocol/payload/staged-place.ts";
 
 export function findStage({ tree }: RojoTreeNode): RojoTreeNode | undefined {
 	if (!isRojoTreeNode(tree)) {

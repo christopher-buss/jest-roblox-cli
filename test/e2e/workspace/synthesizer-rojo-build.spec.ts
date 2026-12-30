@@ -5,10 +5,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, it, type TestContext } from "vitest";
 
-import { buildPlaceAsync } from "#src/staging/place-builder.ts";
-import type { PackageDescriptor } from "#src/staging/synthesizer.ts";
-import { nodeChildProcessRunner } from "#src/utils/child-process.ts";
-import { nodeFileSystem } from "#src/utils/file-system.ts";
+import { nodeFileSystem } from "#src/file-system/file-system.ts";
+import { nodeChildProcessRunner } from "#src/process/child-process.ts";
+import { buildPlaceAsync } from "#src/staging/place/place-builder.ts";
+import type { PackageDescriptor } from "#src/staging/synthesizer/synthesizer.ts";
 import {
 	childNames,
 	descend,

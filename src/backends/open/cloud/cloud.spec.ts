@@ -21,14 +21,14 @@ import {
 	packageJobIndex,
 	scriptResult,
 } from "#test/helpers/unit/spec-open-cloud.ts";
-import type { ResolvedConfig } from "../../../config/resolved-config.ts";
+import type { ResolvedConfig } from "../../../config/resolved/resolved-config.ts";
 import type { ConfiguredJob } from "../../../executor/executor-types.ts";
 import type { prepareWorkStealingQueueAsync } from "../../../memory-store/work-stealing.ts";
 import type { JestResult } from "../../../types/jest-result-types.ts";
 import type { ParallelOption } from "../../interface.ts";
 import type { OpenCloudOptions } from "./cloud.ts";
 import { OpenCloudBackend } from "./cloud.ts";
-import type { OpenCloudDispatch } from "./dispatch.ts";
+import type { OpenCloudDispatch } from "./dispatch/dispatch.ts";
 
 interface RunnerStubOptions {
 	uploadError?: Error;

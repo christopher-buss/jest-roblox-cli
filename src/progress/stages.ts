@@ -1,6 +1,6 @@
+import type { FileSystem } from "../file-system/file-system.ts";
 import { formatBytes } from "../terminal/bytes.ts";
 import { plural } from "../terminal/plural.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 
 /** The stages a run announces while it works. */
 export type StageId = "boot" | "build" | "instrument" | "tests" | "upload";

@@ -5,8 +5,8 @@ import process from "node:process";
 import { describe, it, type TestContext, vi } from "vitest";
 
 import { ConfigError } from "../../config/errors.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import { answerDirectoryCheck, checkPluginsAccessAsync } from "./directory-access.ts";
 
 type ExecCallback = (cause: Error | null, stdout: string, stderr: string) => void;

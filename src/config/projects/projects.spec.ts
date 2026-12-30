@@ -9,7 +9,7 @@ import { describe, it } from "vitest";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { createProjectSeams } from "#test/helpers/unit/spec-project-seams.ts";
 import type { ProjectTestConfig } from "../config-types.ts";
-import type { ResolvedConfig } from "../resolved-config.ts";
+import type { ResolvedConfig } from "../resolved/resolved-config.ts";
 import type { ResolvedProjectConfig } from "./projects.ts";
 import { extractStaticRoot, resolveAllProjects } from "./projects.ts";
 

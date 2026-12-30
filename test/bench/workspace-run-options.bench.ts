@@ -3,7 +3,7 @@
 import { describe, it } from "vitest";
 
 import type { Config } from "#src/config/config-types.ts";
-import { buildWorkspaceRunOptions } from "#src/config/workspace-run-options.ts";
+import { buildWorkspaceRunOptions } from "#src/config/workspace/workspace-run-options.ts";
 
 function agreeingConfigs(count: number): Array<{ config: Config; name: string }> {
 	const configs: Array<{ config: Config; name: string }> = [];

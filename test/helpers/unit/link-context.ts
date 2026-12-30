@@ -4,7 +4,7 @@ import type { Candidate, PlacedStatement } from "#src/instrument/authored/branch
 import type { LinkContext } from "#src/instrument/authored/branch/link/context.ts";
 import { createLinkContext } from "#src/instrument/authored/branch/link/context.ts";
 import type { GuardTest } from "#src/instrument/authored/branch/luau-shapes.ts";
-import type { PlanNode } from "#src/instrument/authored/plan-node.ts";
+import type { PlanNode } from "#src/instrument/authored/plan/plan-node.ts";
 
 export function placedIn(block: AstStatBlock, target: PlanNode): Array<PlacedStatement> {
 	return block.body.map((statement, index) => {

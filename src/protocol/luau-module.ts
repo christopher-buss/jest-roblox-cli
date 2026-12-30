@@ -1,21 +1,3 @@
-import { COVERAGE_GLOBAL } from "./coverage.ts";
-import { BATCH_GAME_OUTPUT_SCOPE, ENTRY_KEY_SEPARATOR } from "./envelope.ts";
-import { GAME_OUTPUT_FLUSH_PREFIX } from "./game-output.ts";
-import { QUEUE_TTL_SECONDS, RESULT_BUDGET_BYTES, RUN_TIMEOUT_MS } from "./limits.ts";
-import {
-	RUNNER_TIMEOUT_FORMAT,
-	RunnerAbandon,
-	RunnerErrorCode,
-	RunnerPhase,
-} from "./runner-error.ts";
-import { JEST_FEATURE_PROBES, RUNNER_KEYS, TOTAL_PHASE } from "./runner.ts";
-import {
-	NESTED_PINNED_CLASSES,
-	RUN_CONTEXT_ATTRIBUTE,
-	SHARED_POOL_ATTRIBUTE,
-	SHARED_POOL_NAME,
-	STAGE_KEY,
-} from "./staged-place.ts";
 import {
 	DEFAULT_STUDIO_PORT,
 	NIL_RELAY_WAIT_SECONDS,
@@ -30,7 +12,25 @@ import {
 	STUDIO_PORT_ATTRIBUTE,
 	STUDIO_PROTOCOL_VERSION,
 	VM_HOST_READY_ATTRIBUTE,
-} from "./studio.ts";
+} from "./backends/studio.ts";
+import { COVERAGE_GLOBAL } from "./coverage.ts";
+import { BATCH_GAME_OUTPUT_SCOPE, ENTRY_KEY_SEPARATOR } from "./envelope.ts";
+import { GAME_OUTPUT_FLUSH_PREFIX } from "./game-output.ts";
+import { QUEUE_TTL_SECONDS, RESULT_BUDGET_BYTES, RUN_TIMEOUT_MS } from "./limits.ts";
+import {
+	NESTED_PINNED_CLASSES,
+	RUN_CONTEXT_ATTRIBUTE,
+	SHARED_POOL_ATTRIBUTE,
+	SHARED_POOL_NAME,
+	STAGE_KEY,
+} from "./payload/staged-place.ts";
+import {
+	RUNNER_TIMEOUT_FORMAT,
+	RunnerAbandon,
+	RunnerErrorCode,
+	RunnerPhase,
+} from "./runner/runner-error.ts";
+import { JEST_FEATURE_PROBES, RUNNER_KEYS, TOTAL_PHASE } from "./runner/runner.ts";
 
 interface LuauTable {
 	readonly [key: string]: LuauValue;

@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { nodeFileSystem } from "../../../file-system/file-system.ts";
 import { isGameOutputFlushMarker } from "../../../protocol/game-output.ts";
-import { nodeFileSystem } from "../../../utils/file-system.ts";
 
 const BASE_URL_ENV = "JEST_ROBLOX_OPEN_CLOUD_BASE_URL";
 const MAX_RETRIES_ENV = "JEST_ROBLOX_OCALE_MAX_RETRIES";

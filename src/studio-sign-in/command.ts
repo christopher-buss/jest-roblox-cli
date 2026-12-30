@@ -12,13 +12,17 @@ import {
 	greetStudioHostAsync,
 	openStudioHostSocketAsync,
 	type StudioHostSocket,
-} from "../backends/studio/cli/host-launcher.ts";
-import { HostReplies } from "../backends/studio/cli/host-replies.ts";
-import { launchStudioProcess } from "../backends/studio/cli/process.ts";
+} from "../backends/studio/cli/host/host-launcher.ts";
+import { HostReplies } from "../backends/studio/cli/host/host-replies.ts";
+import { launchStudioProcess } from "../backends/studio/cli/process/process.ts";
 import { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
-import { studioLogDirectory } from "../backends/studio/cli/studio-log.ts";
+import { studioLogDirectory } from "../backends/studio/cli/watch/studio-log.ts";
 import { discoverEnvironmentStudioPath } from "../backends/studio/discovery.ts";
 import { watchStudioInterrupt } from "../backends/studio/interrupt.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { nodeFileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
+import { nodeChildProcessRunner } from "../process/child-process.ts";
 import type { StudioHostMessage } from "../studio-host/messages.ts";
 import {
 	clientChannel,
@@ -26,10 +30,6 @@ import {
 	STUDIO_HOST_PIPE_ENV,
 	STUDIO_HOST_TOKEN_FILE_ENV,
 } from "../studio-host/protocol.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import { nodeChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { nodeFileSystem } from "../utils/file-system.ts";
 import { VERSION } from "../version.ts";
 import { SIGN_IN_TIMING, type SignInEvent, signInStudioAsync } from "./sign-in.ts";
 import { studioSignInIo } from "./studio-io.ts";

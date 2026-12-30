@@ -6,7 +6,7 @@ import type { Mock } from "vitest";
 import { vi } from "vitest";
 import type { WebSocketServer } from "ws";
 
-import type { WebSocketServerOptions } from "#src/backends/web-socket-server-factory.ts";
+import type { WebSocketServerOptions } from "#src/backends/studio/plugin/web-socket-server-factory.ts";
 import type { MockWebSocket } from "#test/helpers/unit/mock-web-socket.ts";
 
 const instances: Array<MockWebSocketServer> = [];

@@ -3,17 +3,17 @@ import type { RemoteRunner, RunnerCredentials, ScriptResult } from "@isentinel/r
 
 import { randomUUID } from "node:crypto";
 
-import { resolvePlaceFilePath } from "../../../config/resolved-config.ts";
+import { resolvePlaceFilePath } from "../../../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../../../file-system/file-system.ts";
+import { nodeFileSystem } from "../../../file-system/file-system.ts";
 import { prepareWorkStealingQueueAsync } from "../../../memory-store/work-stealing.ts";
 import { NOOP_RUN_PROGRESS, type RunProgress } from "../../../progress/run-progress.ts";
 import { describeProjectCount } from "../../../progress/stages.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
-import { nodeFileSystem } from "../../../utils/file-system.ts";
 import type { BackendOf, BackendResult } from "../../interface.ts";
-import type { UploadCacheTarget } from "../../upload-cache.ts";
-import type { OpenCloudDispatch, StealingRequest, TaskRequest } from "./dispatch.ts";
-import { dispatchJobsAsync } from "./dispatch.ts";
-import type { DispatchOutcome } from "./entries.ts";
+import type { OpenCloudDispatch, StealingRequest, TaskRequest } from "./dispatch/dispatch.ts";
+import { dispatchJobsAsync } from "./dispatch/dispatch.ts";
+import type { DispatchOutcome } from "./dispatch/entries.ts";
+import { type PreparedStealing, tryStealingDispatchAsync } from "./dispatch/work-stealing.ts";
 import { resolveOpenCloudBaseUrl, resolveRunnerOptions } from "./environment.ts";
 import { rethrowOversizedResult } from "./failures.ts";
 import {
@@ -22,7 +22,7 @@ import {
 	type UploadOutcome,
 	type VersionContext,
 } from "./place-version.ts";
-import { type PreparedStealing, tryStealingDispatchAsync } from "./work-stealing.ts";
+import type { UploadCacheTarget } from "./upload-cache.ts";
 
 /** Optional overrides and test seams for {@link OpenCloudBackend}. */
 export interface OpenCloudOptions {

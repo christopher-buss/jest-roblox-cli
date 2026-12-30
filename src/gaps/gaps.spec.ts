@@ -2,8 +2,8 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import { describe, it } from "vitest";
 
+import { MissingGapRecordError } from "../errors/infrastructure-failure.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
-import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
 import type { GapRecord } from "./gaps.ts";
 import { applyFailureGaps, applyGapRecord, listBlocked } from "./gaps.ts";
 

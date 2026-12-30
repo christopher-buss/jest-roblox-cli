@@ -7,7 +7,7 @@ import { describe, it } from "vitest";
 
 import { posixPath } from "#test/helpers/posix-path.ts";
 import type { CoverageOwnership, GeneratedFileOwnership } from "../config/config-types.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { FileOriginResolver } from "./file-origin.ts";
 import { CoverageOwnershipError, resolveConfiguredOrigins } from "./file-origin.ts";
 

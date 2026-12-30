@@ -1,6 +1,6 @@
 import type { BackendTiming, RawBackendEntry } from "../backends/interface.ts";
 import { extractLuauTimingFromOutput } from "../jest-output/parser.ts";
-import { TOTAL_PHASE } from "../protocol/runner.ts";
+import { TOTAL_PHASE } from "../protocol/runner/runner.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TestFileResult } from "../types/jest-result-types.ts";
 

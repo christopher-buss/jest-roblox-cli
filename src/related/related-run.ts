@@ -2,10 +2,10 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
 
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import { requireRojoProject } from "../config/rojo-project.ts";
-import { collectRojoMounts } from "../shadow/root-reachability.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import { requireRojoProject } from "../config/projects/rojo-project.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { collectRojoMounts } from "../shadow/roots/root-reachability.ts";
 import type { ChangeScope } from "./change-scope.ts";
 import { resolveChangeScope } from "./change-scope.ts";
 import type { PartialRun, PartialRunInput } from "./partial-run.ts";

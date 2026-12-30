@@ -2,9 +2,9 @@ import * as path from "node:path";
 
 import type { StudioCliLauncher } from "../backends/studio/cli/cli-types.ts";
 import type { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
-import { listStudioLogs } from "../backends/studio/cli/studio-log.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import { listStudioLogs } from "../backends/studio/cli/watch/studio-log.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import type { SignInIo } from "./sign-in.ts";
 
 export interface StudioSignInMachine {

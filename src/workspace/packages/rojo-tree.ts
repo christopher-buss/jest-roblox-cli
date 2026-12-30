@@ -3,7 +3,7 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
 
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 
 export function loadPackageRojoTree({
 	fileSystem,

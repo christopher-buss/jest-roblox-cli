@@ -1,4 +1,4 @@
-import { matchesGlobPattern } from "../utils/glob.ts";
+import { matchesGlobPattern } from "../paths/glob.ts";
 
 export function applyExcludes(
 	files: Array<string>,

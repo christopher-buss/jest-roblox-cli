@@ -1,5 +1,5 @@
-import type { ProjectScope } from "../config/filter-projects-by-files.ts";
-import { matchFilesToProjects } from "../config/filter-projects-by-files.ts";
+import type { ProjectScope } from "../config/projects/filter-projects-by-files.ts";
+import { matchFilesToProjects } from "../config/projects/filter-projects-by-files.ts";
 import { assertKnownProjectNames } from "../config/projects/projects.ts";
 
 export interface ProjectSelectorInput {

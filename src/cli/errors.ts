@@ -5,16 +5,16 @@ import process from "node:process";
 import color from "tinyrainbow";
 
 import { ConfigError } from "../config/errors.ts";
-import { parseGameOutput } from "../game-output/game-output.ts";
-import { LuauScriptError } from "../jest-output/luau-script-error.ts";
-import type { RunnerErrorCode } from "../protocol/runner-error.ts";
-import { formatBanner } from "../terminal/banner.ts";
-import { type ChainEntry, formatMissingScopes, walkErrorChain } from "../utils/error-chain.ts";
+import { type ChainEntry, formatMissingScopes, walkErrorChain } from "../errors/error-chain.ts";
 import {
 	type InfrastructureFailure,
 	isInfrastructureFailure,
 	MissingGapRecordError,
-} from "../utils/infrastructure-failure.ts";
+} from "../errors/infrastructure-failure.ts";
+import { parseGameOutput } from "../game-output/game-output.ts";
+import { LuauScriptError } from "../jest-output/luau-script-error.ts";
+import type { RunnerErrorCode } from "../protocol/runner/runner-error.ts";
+import { formatBanner } from "../terminal/banner.ts";
 
 function formatGameOutputLines(raw: string | undefined): string | undefined {
 	const entries = parseGameOutput(raw);

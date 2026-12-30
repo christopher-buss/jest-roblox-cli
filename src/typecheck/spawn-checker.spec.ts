@@ -3,7 +3,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import type * as childProcess from "node:child_process";
 import { describe, it, vi } from "vitest";
 
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { spawnCheckerAsync, type SpawnCheckerOptions } from "./spawn-checker.ts";
 
 type Callback = (error: childProcess.ExecException | null, stdout: string, stderr: string) => void;

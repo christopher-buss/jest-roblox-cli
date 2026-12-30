@@ -1,6 +1,6 @@
-import type { ManagedPluginInstall } from "../../runner-plugin.ts";
+import type { ManagedPluginInstall } from "../plugin/runner-plugin.ts";
 import type { StudioCliLauncher } from "./cli-types.ts";
-import type { StudioHostConnector, StudioHostRun } from "./host-launcher.ts";
+import type { StudioHostConnector, StudioHostRun } from "./host/host-launcher.ts";
 
 export interface RunLauncherOptions {
 	readonly connectStudioHostAsync: StudioHostConnector;

@@ -3,7 +3,7 @@ import { loadFixtures } from "@isentinel/dev-vitest-utils/integration";
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import { BASE_JOINING_KEYS, OPTION_ROWS } from "#src/config/options.ts";
+import { BASE_JOINING_KEYS, OPTION_ROWS } from "#src/config/options/options.ts";
 import REFERENCE from "../../skills/jest-roblox-cli/references/configuration.md?raw";
 
 const CONFIG_DIRECTORY = path.resolve(__dirname, "..", "..", "src", "config");

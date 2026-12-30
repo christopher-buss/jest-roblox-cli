@@ -1,9 +1,9 @@
 import { getTsconfig } from "get-tsconfig";
 import * as path from "node:path";
 
-import { isTsSource, stripTsExtension } from "../utils/extensions.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
+import { isTsSource, stripTsExtension } from "../test-files/extensions.ts";
 
 /** The source and output roots of one tsconfig. */
 export interface TsconfigMapping {

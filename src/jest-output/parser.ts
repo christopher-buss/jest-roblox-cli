@@ -1,14 +1,14 @@
 import { type } from "arktype";
 
-import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
-import { normalizeRawCoverage } from "../coverage-data/raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw/raw-coverage.ts";
+import { normalizeRawCoverage } from "../coverage-data/raw/raw-coverage.ts";
 import { type PerTestCoverageEntry, perTestCoverageSchema } from "../protocol/coverage.ts";
-import { RunnerAbandon, RunnerErrorCode } from "../protocol/runner-error.ts";
+import { RunnerAbandon, RunnerErrorCode } from "../protocol/runner/runner-error.ts";
 import {
 	type RunnerFields,
 	runnerFieldsSchema,
 	type SnapshotWrites,
-} from "../protocol/runner-fields.ts";
+} from "../protocol/runner/runner-fields.ts";
 import type { JestResult, SnapshotSummary } from "../types/jest-result-types.ts";
 import { jestResultSchema, type UnparsedJestResult } from "./jest-result-schema.ts";
 import { findJestJsonCandidate } from "./json-extraction.ts";

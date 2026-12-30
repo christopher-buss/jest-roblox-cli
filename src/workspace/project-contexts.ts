@@ -1,14 +1,17 @@
 import * as path from "node:path";
 
-import { buildImplicitProject } from "../config/implicit-project.ts";
+import { buildImplicitProject } from "../config/projects/implicit-project.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
 import { resolveAllProjects } from "../config/projects/projects.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import { resolveAllSetupFilePaths, type SetupResolverFactory } from "../config/setup-resolver.ts";
-import type { WorkspacePackageDescriptor } from "../shadow/workspace-roots.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import {
+	resolveAllSetupFilePaths,
+	type SetupResolverFactory,
+} from "../config/setup/setup-resolver.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
+import type { WorkspacePackageDescriptor } from "../shadow/roots/workspace-roots.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import type { LoadedPackage } from "./packages/loader.ts";
 import type { PackageInfo } from "./packages/resolver.ts";
 import { loadPackageRojoTree } from "./packages/rojo-tree.ts";

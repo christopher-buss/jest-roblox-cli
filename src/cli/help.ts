@@ -1,7 +1,7 @@
 import { keys, sortBy } from "remeda";
 
-import type { AnyCliFlag, HelpSection } from "../config/option-row.ts";
-import { OPTION_ROWS } from "../config/options.ts";
+import type { AnyCliFlag, HelpSection } from "../config/options/option-row.ts";
+import { OPTION_ROWS } from "../config/options/options.ts";
 
 const SECTION_RANK = {
 	"Backend": 0,

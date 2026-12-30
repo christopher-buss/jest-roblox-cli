@@ -7,12 +7,12 @@ import type {
 	FileOrigin,
 	InstrumentedFileRecord,
 } from "../coverage-data/manifest/manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { hashBuffer } from "../file-system/hash.ts";
 import { luauParser } from "../luau/parser.ts";
+import type { PosixRoot } from "../paths/normalize-windows-path.ts";
+import { normalizeWindowsPath, underRoot } from "../paths/normalize-windows-path.ts";
 import { NOOP_TIMING_COLLECTOR, type TimingCollector } from "../timing/orchestration-collector.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { hashBuffer } from "../utils/hash.ts";
-import type { PosixRoot } from "../utils/normalize-windows-path.ts";
-import { normalizeWindowsPath, underRoot } from "../utils/normalize-windows-path.ts";
 import type { AuthoredCoverageIssue } from "./authored/authored-coverage-error.ts";
 import { AuthoredCoverageError } from "./authored/authored-coverage-error.ts";
 import { planAuthoredCoverage } from "./authored/authored-coverage.ts";

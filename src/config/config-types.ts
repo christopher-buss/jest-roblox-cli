@@ -2,9 +2,9 @@ import type { ReportOptions } from "istanbul-reports";
 import type { Except } from "type-fest";
 
 import type { STUDIO_HOST_MODES } from "../studio-host/protocol.ts";
-import type { FormatterEntry } from "./formatter-selection.ts";
-import type { TypecheckConfig } from "./resolve-typecheck-config.ts";
-import type { WorkersConfig } from "./workers-option.ts";
+import type { FormatterEntry } from "./formatters/formatter-selection.ts";
+import type { WorkersConfig } from "./options/workers-option.ts";
+import type { TypecheckConfig } from "./resolved/resolve-typecheck-config.ts";
 
 /** Whether a `"studio-cli"` run may use `jest-roblox studio-host`. */
 export type StudioHostMode = (typeof STUDIO_HOST_MODES)[number];

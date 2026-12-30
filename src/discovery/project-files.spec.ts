@@ -6,7 +6,7 @@ import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
-import type { ResolvedTypecheckConfig } from "../config/resolve-typecheck-config.ts";
+import type { ResolvedTypecheckConfig } from "../config/resolved/resolve-typecheck-config.ts";
 import type { RelatedFileFilter } from "../related/related-tests.ts";
 import type { ProjectSelection, ProjectSelectionInput } from "./project-files.ts";
 import { selectProjectFiles } from "./project-files.ts";

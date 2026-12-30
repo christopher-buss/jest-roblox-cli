@@ -1,14 +1,14 @@
 import * as path from "node:path";
 
-import type { BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
+import type { BuildManifestArtifact } from "../coverage-data/manifest/build-manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import { describePlaceFile } from "../progress/stages.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import { ROJO_BUILD_SPAN } from "../timing/span-names.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { buildPlaceAsync, type PlaceReuseOptions } from "./place-builder.ts";
-import type { PackageSynthesisInput } from "./synthesizer.ts";
+import { buildPlaceAsync, type PlaceReuseOptions } from "./place/place-builder.ts";
+import type { PackageSynthesisInput } from "./synthesizer/synthesizer.ts";
 
 export type StagedPlaceOptions = PackageSynthesisInput & {
 	cacheDirectory: string;

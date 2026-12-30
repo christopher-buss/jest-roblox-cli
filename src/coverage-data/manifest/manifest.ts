@@ -1,8 +1,8 @@
 import { type } from "arktype";
 
-import { atomicWrite } from "../../utils/atomic-write.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { nodeFileSystem } from "../../utils/file-system.ts";
+import { atomicWrite } from "../../file-system/atomic-write.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { nodeFileSystem } from "../../file-system/file-system.ts";
 import type { ParsedManifest } from "./parse.ts";
 import { parseVersionedManifest } from "./parse.ts";
 

@@ -5,7 +5,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import process from "node:process";
 
-import type { ResolvedConfig } from "#src/config/resolved-config.ts";
+import type { ResolvedConfig } from "#src/config/resolved/resolved-config.ts";
 import type { TsconfigReader } from "#src/tsconfig/tsconfig-mappings.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 

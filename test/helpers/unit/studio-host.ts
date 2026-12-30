@@ -11,10 +11,10 @@ import type {
 	StudioCliLaunchRequest,
 	StudioCliProcess,
 } from "#src/backends/studio/cli/cli-types.ts";
+import type { ChildProcessRunner } from "#src/process/child-process.ts";
 import type { StudioHostDependencies } from "#src/studio-host/launch.ts";
 import type { LaunchMessage, StudioHostClientMessage } from "#src/studio-host/messages.ts";
 import { STUDIO_HOST_PROTOCOL } from "#src/studio-host/messages.ts";
-import type { ChildProcessRunner } from "#src/utils/child-process.ts";
 
 export const CLIENT_SCRIPT = "C:/ci/work/.jest-roblox/studio-cli/bootstrap.server.luau";
 export const STATE_DIRECTORY = path.resolve("/host/state");

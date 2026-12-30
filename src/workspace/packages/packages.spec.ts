@@ -5,7 +5,7 @@ import * as path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import { resolvePackages } from "./packages.ts";
 
 const ROOT = path.resolve("/repo");

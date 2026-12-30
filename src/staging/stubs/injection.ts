@@ -3,9 +3,9 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 import * as path from "node:path";
 
 import { ConfigError } from "../../config/errors.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
-import { isTreeNode } from "../tree-node-guards.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../../paths/normalize-windows-path.ts";
+import { isTreeNode } from "../synthesizer/tree-node-guards.ts";
 import { STUB_FILENAMES } from "./files.ts";
 import type { StubMount } from "./stubs.ts";
 

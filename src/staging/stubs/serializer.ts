@@ -1,9 +1,12 @@
 import { isString } from "remeda";
 
 import type { ProjectTestConfig } from "../../config/config-types.ts";
-import type { UndefinedTolerant } from "../../config/resolved-config.ts";
-import { DEFAULT_CONFIG } from "../../config/resolved-config.ts";
-import { toRobloxTestMatch, toRobloxTestPathIgnorePatterns } from "../../utils/test-file-kind.ts";
+import type { UndefinedTolerant } from "../../config/resolved/resolved-config.ts";
+import { DEFAULT_CONFIG } from "../../config/resolved/resolved-config.ts";
+import {
+	toRobloxTestMatch,
+	toRobloxTestPathIgnorePatterns,
+} from "../../test-files/test-file-kind.ts";
 import { HEADER } from "./files.ts";
 
 const SKIP_FIELDS: ReadonlySet<string> = new Set(["exclude", "include"]);

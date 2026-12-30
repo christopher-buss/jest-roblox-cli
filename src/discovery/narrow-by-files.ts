@@ -1,4 +1,4 @@
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import { toInstanceStem } from "../tsconfig/tsconfig-mappings.ts";
 import type { InstancePathResolver } from "./instance-path.ts";
 

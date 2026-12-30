@@ -4,9 +4,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { assert, describe, it, type TestContext } from "vitest";
 
-import { installRunnerPluginAsync } from "#src/backends/runner-plugin.ts";
-import type { ChildProcessRunner } from "#src/utils/child-process.ts";
-import { type FileSystem, nodeFileSystem } from "#src/utils/file-system.ts";
+import { installRunnerPluginAsync } from "#src/backends/studio/plugin/runner-plugin.ts";
+import { type FileSystem, nodeFileSystem } from "#src/file-system/file-system.ts";
+import type { ChildProcessRunner } from "#src/process/child-process.ts";
 import { createSandboxDirectory } from "#test/helpers/e2e/sandbox-root.ts";
 
 const HOUR_MS = 60 * 60 * 1000;

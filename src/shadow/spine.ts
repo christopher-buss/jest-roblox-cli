@@ -1,20 +1,20 @@
 import * as path from "node:path";
 
 import type { NonInstrumentedFileRecord } from "../coverage-data/manifest/manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { CopyIgnoreMatcher } from "../instrument/discover-files.ts";
-import type { StubMount } from "../staging/stubs/stubs.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import type { PosixRoot } from "../utils/normalize-windows-path.ts";
+import type { PosixRoot } from "../paths/normalize-windows-path.ts";
 import {
 	isWithinRoot,
 	normalizeWindowsPath,
 	toPosixRoot,
-} from "../utils/normalize-windows-path.ts";
-import type { CoverageRoot } from "./coverage-root.ts";
-import type { NarrowedMount } from "./narrow-roots.ts";
-import { syncOneFile } from "./shadow-mirror.ts";
-import type { BakeOwnershipMatcher } from "./shadow-reconcile.ts";
-import { tryRemove } from "./shadow-reconcile.ts";
+} from "../paths/normalize-windows-path.ts";
+import type { StubMount } from "../staging/stubs/stubs.ts";
+import type { CoverageRoot } from "./roots/coverage-root.ts";
+import type { NarrowedMount } from "./roots/narrow-roots.ts";
+import { syncOneFile } from "./tree/mirror.ts";
+import type { BakeOwnershipMatcher } from "./tree/reconcile.ts";
+import { tryRemove } from "./tree/reconcile.ts";
 
 const SPINE_DIR = ".spine";
 

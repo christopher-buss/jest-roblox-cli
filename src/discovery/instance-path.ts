@@ -2,14 +2,14 @@ import type { Mount } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
 
-import type { TsconfigMapping } from "../tsconfig/tsconfig-mappings.ts";
-import { replacePrefix, toInstanceStem } from "../tsconfig/tsconfig-mappings.ts";
-import { isTsSource } from "../utils/extensions.ts";
 import {
 	dropDriveLetter,
 	isAbsolutePath,
 	normalizeWindowsPath,
-} from "../utils/normalize-windows-path.ts";
+} from "../paths/normalize-windows-path.ts";
+import { isTsSource } from "../test-files/extensions.ts";
+import type { TsconfigMapping } from "../tsconfig/tsconfig-mappings.ts";
+import { replacePrefix, toInstanceStem } from "../tsconfig/tsconfig-mappings.ts";
 
 export type InstancePathResolver = (file: string) => string | undefined;
 

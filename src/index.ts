@@ -24,12 +24,12 @@ export type {
 	FormatterEntry,
 	FormatterName,
 	GitHubActionsFormatterOptions,
-} from "./config/formatter-selection.ts";
-export { mergeConfig } from "./config/merge-config.ts";
-export type { CliOptions, ResolvedConfig } from "./config/resolved-config.ts";
+} from "./config/formatters/formatter-selection.ts";
+export { mergeConfig } from "./config/merge/merge-config.ts";
+export type { CliOptions, ResolvedConfig } from "./config/resolved/resolved-config.ts";
 // oxlint-disable-next-line oxc/no-barrel-file -- the package root export re-exports its public API
 export * from "./coverage-data/artifacts.ts";
-export type { RawCoverageData, RawFileCoverage } from "./coverage-data/raw-coverage.ts";
+export type { RawCoverageData, RawFileCoverage } from "./coverage-data/raw/raw-coverage.ts";
 export { type GapTally, withoutJestFeatureProbes } from "./gaps/gaps.ts";
 export {
 	AuthoredCoverageError,

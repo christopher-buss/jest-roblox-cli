@@ -1,8 +1,11 @@
 import process from "node:process";
 
-import { selectTerminalFormatter, usesAgentFormatter } from "../config/formatter-selection.ts";
+import {
+	selectTerminalFormatter,
+	usesAgentFormatter,
+} from "../config/formatters/formatter-selection.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
-import { formatAgentMultiProject } from "../formatters/agent.ts";
+import { formatAgentMultiProject } from "../formatters/agent/agent.ts";
 import { toFormatOptions } from "../formatters/format-options.ts";
 import { formatMultiProjectResult, formatTypecheckReport } from "../formatters/formatter.ts";
 import { formatJson } from "../formatters/json.ts";

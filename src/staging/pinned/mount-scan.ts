@@ -4,15 +4,15 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 import * as path from "node:path";
 
 import { ConfigError } from "../../config/errors.ts";
-import type { Dirent, FileSystem } from "../../utils/file-system.ts";
-import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
-import { createIgnoreMatcher } from "../glob-ignore.ts";
+import type { Dirent, FileSystem } from "../../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../../paths/normalize-windows-path.ts";
+import { createIgnoreMatcher } from "../paths/glob-ignore.ts";
 import {
 	isModelFile,
 	META_JSON_FILE,
 	MODEL_EXTENSIONS,
 	readDeclaredClasses,
-} from "../model-classes.ts";
+} from "./model-classes.ts";
 import { PINNED_PARENT_CLASSES } from "./parent-classes.ts";
 
 export interface PinnedMount {

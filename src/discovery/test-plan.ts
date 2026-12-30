@@ -5,14 +5,18 @@ import type {
 	ResolvedTypecheckConfig,
 	TypecheckCliOptions,
 	TypecheckConfig,
-} from "../config/resolve-typecheck-config.ts";
-import { resolveTypecheckConfig } from "../config/resolve-typecheck-config.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+} from "../config/resolved/resolve-typecheck-config.ts";
+import { resolveTypecheckConfig } from "../config/resolved/resolve-typecheck-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { AffectedSummary } from "../formatters/shared.ts";
 import { luauParser } from "../luau/parser.ts";
+import { createGlobCache, type GlobCache } from "../paths/glob.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
 import type { PartialRun } from "../related/partial-run.ts";
 import type { RelatedRun } from "../related/related-run.ts";
 import { createRelatedFileFilter, type RelatedFileFilter } from "../related/related-tests.ts";
+import { toTypeTestPattern } from "../test-files/test-file-kind.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type {
 	TsconfigMapping,
@@ -24,10 +28,6 @@ import {
 	resolveAllTsconfigMappings,
 } from "../tsconfig/tsconfig-mappings.ts";
 import type { TypecheckGroupEntry } from "../typecheck/typecheck-groups.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { createGlobCache, type GlobCache } from "../utils/glob.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
-import { toTypeTestPattern } from "../utils/test-file-kind.ts";
 import {
 	createDataModelPathResolver,
 	createInstancePathResolver,

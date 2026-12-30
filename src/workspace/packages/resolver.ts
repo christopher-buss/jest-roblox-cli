@@ -1,14 +1,14 @@
 import * as path from "node:path";
 
-import type { FileSystem } from "../../utils/file-system.ts";
-import { createGlobCache, type GlobCache, matchesGlobPattern } from "../../utils/glob.ts";
-import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { createGlobCache, type GlobCache, matchesGlobPattern } from "../../paths/glob.ts";
+import { normalizeWindowsPath } from "../../paths/normalize-windows-path.ts";
 import {
 	matchUnderPatterns,
 	PACKAGE_JSON_LEAF,
 	pnpmPackages,
 	readPackageJsonName,
-} from "../pnpm-packages.ts";
+} from "../enumeration/pnpm-packages.ts";
 
 const JEST_CONFIG_MARKER = /^jest\.config\.[^.]+$/;
 

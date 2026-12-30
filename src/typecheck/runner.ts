@@ -1,21 +1,25 @@
 import * as path from "node:path";
 
+import type { FileSystem } from "../file-system/file-system.ts";
+import { nodeFileSystem } from "../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
+import { nodeChildProcessRunner } from "../process/child-process.ts";
 import { RUN_TIMEOUT_MS } from "../protocol/limits.ts";
+import { isLuauTypeTestFile } from "../test-files/test-file-kind.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import { nodeChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { nodeFileSystem } from "../utils/file-system.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
-import { isLuauTypeTestFile } from "../utils/test-file-kind.ts";
-import { collectTestDefinitions } from "./collect.ts";
-import { createLocationsIndexMap, type FileInfo, mapErrorsToTests } from "./error-mapping.ts";
-import { spawnLuauCheckAsync } from "./luau-check.ts";
-import { collectLuauTestDefinitions } from "./luau-collect.ts";
-import { parseLuauOutput } from "./luau-parse.ts";
+import { spawnLuauCheckAsync } from "./luau/luau-check.ts";
+import { collectLuauTestDefinitions } from "./luau/luau-collect.ts";
+import { parseLuauOutput } from "./luau/luau-parse.ts";
 import { DEFAULT_SPAWN_TIMEOUT } from "./spawn-checker.ts";
 import type { CollectedFile, RawErrorsMap } from "./typecheck-types.ts";
-import { checkTypeScriptAsync } from "./typescript-check.ts";
+import { collectTestDefinitions } from "./typescript/collect.ts";
+import {
+	createLocationsIndexMap,
+	type FileInfo,
+	mapErrorsToTests,
+} from "./typescript/error-mapping.ts";
+import { checkTypeScriptAsync } from "./typescript/typescript-check.ts";
 
 /** Inputs for one type-test pass. */
 export interface TypecheckOptions {

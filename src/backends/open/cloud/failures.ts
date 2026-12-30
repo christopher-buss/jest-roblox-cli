@@ -1,6 +1,6 @@
 import { PermissionError } from "@bedrock-rbx/ocale";
 
-import { formatMissingScopes, walkErrorChain } from "../../../utils/error-chain.ts";
+import { formatMissingScopes, walkErrorChain } from "../../../errors/error-chain.ts";
 
 export function isNotFoundError(err: unknown): boolean {
 	return walkErrorChain(err).some((entry) => entry.statusCode === 404);

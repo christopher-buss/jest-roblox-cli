@@ -1,6 +1,6 @@
 import type { ChildProcess, ExecException } from "node:child_process";
 
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 
 export const DEFAULT_SPAWN_TIMEOUT = 10_000;
 

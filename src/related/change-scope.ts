@@ -1,9 +1,9 @@
 import * as path from "node:path";
 
-import type { FileSystem } from "../utils/file-system.ts";
-import { matchesGlobPattern } from "../utils/glob.ts";
-import { isWithinRoot, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
-import { findWorkspaceRoot } from "../workspace/workspace-root.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { matchesGlobPattern } from "../paths/glob.ts";
+import { isWithinRoot, normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
+import { findWorkspaceRoot } from "../workspace/enumeration/workspace-root.ts";
 
 export interface ChangeScope {
 	forceRerunTriggers: ReadonlyArray<string>;

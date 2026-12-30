@@ -1,6 +1,6 @@
-import { JEST_FEATURE_PROBES } from "../protocol/runner.ts";
+import { MissingGapRecordError } from "../errors/infrastructure-failure.ts";
+import { JEST_FEATURE_PROBES } from "../protocol/runner/runner.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
-import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
 
 /** How often a run raised `NotEmulated` for each member, by `Class.Member`. */
 export type GapTally = Record<string, number>;

@@ -1,5 +1,5 @@
 import type { AuthoredItems } from "../../coverage-data/coverage-map.ts";
-import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
+import type { RawCoverageData } from "../../coverage-data/raw/raw-coverage.ts";
 import { resolveSourcePath } from "../../coverage-data/source-path.ts";
 import type { PendingBranch, PendingCoverage } from "./pending.ts";
 import { fileStatementsFor, pendingListFor } from "./pending.ts";

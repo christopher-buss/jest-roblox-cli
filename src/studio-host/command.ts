@@ -7,15 +7,15 @@ import type { Duplex } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
-import { installRunnerPluginAsync } from "../backends/runner-plugin.ts";
-import { launchStudioProcess } from "../backends/studio/cli/process.ts";
+import { launchStudioProcess } from "../backends/studio/cli/process/process.ts";
 import { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
-import { studioLogDirectory } from "../backends/studio/cli/studio-log.ts";
+import { studioLogDirectory } from "../backends/studio/cli/watch/studio-log.ts";
 import { discoverEnvironmentStudioPath } from "../backends/studio/discovery.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import { nodeChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { nodeFileSystem } from "../utils/file-system.ts";
+import { installRunnerPluginAsync } from "../backends/studio/plugin/runner-plugin.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { nodeFileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
+import { nodeChildProcessRunner } from "../process/child-process.ts";
 import { VERSION } from "../version.ts";
 import type { StudioHostDependencies } from "./launch.ts";
 import {

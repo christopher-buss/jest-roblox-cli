@@ -1,18 +1,18 @@
 import process from "node:process";
 
 import { openBackend } from "../backends/open/backend.ts";
-import { loadPackageConfigAsync, type PackageConfigLoader } from "../config/loader.ts";
+import { loadPackageConfigAsync, type PackageConfigLoader } from "../config/load/loader.ts";
 import { resolveAllProjects } from "../config/projects/projects.ts";
-import { createSetupResolver } from "../config/setup-resolver.ts";
+import { createSetupResolver } from "../config/setup/setup-resolver.ts";
 import { mapCoverageToTypeScript } from "../coverage-report/mapper/mapper.ts";
 import { type ExecuteJobs, executeJobsAsync } from "../executor/executor.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
+import { nodeChildProcessRunner } from "../process/child-process.ts";
 import { prepareCoverageAsync } from "../shadow/prepare.ts";
 import { prepareWorkspaceCoverage } from "../shadow/workspace-prepare.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import { nodeTsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import { type RunTypecheck, runTypecheckAsync } from "../typecheck/runner.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import { nodeChildProcessRunner } from "../utils/child-process.ts";
 
 /** Everything a run reaches outside itself through, beyond the filesystem. */
 export interface RunSeams {

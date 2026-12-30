@@ -1,5 +1,5 @@
 --!strict
--- Generated from src/protocol/test-progress.ts by scripts/write-luau-protocol.run.ts. Do not edit.
+-- Generated from src/protocol/runner/test-progress.ts by scripts/write-luau-protocol.run.ts. Do not edit.
 return {
 	ConfigKey = "runnerTestProgress",
 	FileEnd = "file-end",

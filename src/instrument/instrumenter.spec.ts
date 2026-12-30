@@ -13,7 +13,7 @@ import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.
 import { copyIgnoreMatcher } from "#test/helpers/unit/coverage-copy-ignore.ts";
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import type { FileOrigin } from "../coverage-data/manifest/manifest.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import { nodeInstrumenter } from "./instrumenter.ts";
 
 const LUAU_ROOT = posixRoot("/luau-root");

@@ -16,11 +16,11 @@ import type { AttributionResult } from "../attribution/attribution.ts";
 import type { Backend } from "../backends/dispatch-request.ts";
 import type { BackendResult, DispatchBase } from "../backends/interface.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { RunSeams } from "../run/seams.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import { prepareArtifactsAsync } from "./prepare-artifacts.ts";
 
 const ROOT_DIR = "/test";

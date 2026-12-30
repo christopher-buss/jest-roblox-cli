@@ -1,0 +1,150 @@
+import * as path from "node:path";
+import process from "node:process";
+
+import type { FileSystem } from "../file-system/file-system.ts";
+import { normalizeWindowsPath } from "./normalize-windows-path.ts";
+
+const LEADING_CURRENT_DIRECTORY = /^\.\//;
+
+export interface GlobCache {
+	readonly leaves: ReadonlySet<string> | undefined;
+	readonly walks: Map<string, Array<string>>;
+}
+
+interface GlobOptions {
+	cache?: GlobCache | undefined;
+	cwd?: string;
+	fileSystem: FileSystem;
+}
+
+interface WalkDirectoryOptions {
+	readonly baseDirectory: string;
+	readonly directoryPath: string;
+	readonly fileSystem: FileSystem;
+	readonly keepBasename: ((basename: string) => boolean) | undefined;
+}
+
+export function createGlobCache(patterns?: Iterable<string>): GlobCache {
+	return { leaves: collectLeaves(patterns), walks: new Map<string, Array<string>>() };
+}
+
+export function matchesGlobPattern(filePath: string, pattern: string): boolean {
+	return compileGlobPattern(pattern).test(filePath);
+}
+
+export function globSync(pattern: string, options: GlobOptions): Array<string> {
+	const { fileSystem } = options;
+	const cwd = options.cwd ?? process.cwd();
+	const cache = servingCache(options.cache, pattern);
+
+	let allFiles = cache?.walks.get(cwd);
+	if (allFiles === undefined) {
+		// A shared walk must keep what later patterns need, not this leaf.
+		const leaves = cache === undefined ? leafOf(pattern) : cache.leaves;
+		allFiles = walkDirectory({
+			baseDirectory: cwd,
+			directoryPath: cwd,
+			fileSystem,
+			keepBasename: compileLeafMatcher(leaves),
+		});
+		cache?.walks.set(cwd, allFiles);
+	}
+
+	const matcher = compileGlobPattern(pattern);
+	return allFiles.filter((file) => matcher.test(file));
+}
+
+function leafOf(pattern: string): string | undefined {
+	const leaf = pattern.slice(pattern.lastIndexOf("/") + 1);
+	return leaf.includes("**") ? undefined : leaf;
+}
+
+function collectLeaves(patterns?: Iterable<string>): ReadonlySet<string> | undefined {
+	if (patterns === undefined) {
+		return undefined;
+	}
+
+	const leaves = new Set<string>();
+	for (const pattern of patterns) {
+		const leaf = leafOf(pattern);
+		if (leaf === undefined) {
+			return undefined;
+		}
+
+		leaves.add(leaf);
+	}
+
+	return leaves;
+}
+
+function compileGlobPattern(pattern: string): RegExp {
+	const regexPattern = pattern
+		.replace(LEADING_CURRENT_DIRECTORY, "")
+		.replace(/[.+^${}()|[\]\\]/g, "\\$&")
+		// Park `**` tokens before the single-star pass, which would rewrite the
+		// `*` inside their expansions.
+		.replace(/\*\*\//g, "{{DOUBLESTAR_SLASH}}")
+		.replace(/\*\*/g, "{{DOUBLESTAR}}")
+		.replace(/\*/g, "[^/]*")
+		.replace(/\{\{DOUBLESTAR_SLASH\}\}/g, "(.+/)?")
+		.replace(/\{\{DOUBLESTAR\}\}/g, ".*");
+
+	return new RegExp(`^${regexPattern}$`);
+}
+
+function servingCache(cache: GlobCache | undefined, pattern: string): GlobCache | undefined {
+	if (cache?.leaves === undefined) {
+		return cache;
+	}
+
+	const leaf = leafOf(pattern);
+	return leaf !== undefined && cache.leaves.has(leaf) ? cache : undefined;
+}
+
+function compileLeafMatcher(
+	leaves: ReadonlySet<string> | string | undefined,
+): ((basename: string) => boolean) | undefined {
+	if (leaves === undefined) {
+		return undefined;
+	}
+
+	const patterns = typeof leaves === "string" ? [leaves] : [...leaves];
+	const matchers = patterns.map((leaf) => compileGlobPattern(leaf));
+	return (basename) => matchers.some((matcher) => matcher.test(basename));
+}
+
+function walkDirectory({
+	baseDirectory,
+	directoryPath,
+	fileSystem,
+	keepBasename,
+}: WalkDirectoryOptions): Array<string> {
+	const results: Array<string> = [];
+
+	try {
+		const entries = fileSystem.readdirSync(directoryPath, { withFileTypes: true });
+
+		for (const entry of entries) {
+			if (entry.isDirectory()) {
+				if (!entry.name.startsWith(".") && entry.name !== "node_modules") {
+					const fullPath = path.join(directoryPath, entry.name);
+					results.push(
+						...walkDirectory({
+							baseDirectory,
+							directoryPath: fullPath,
+							fileSystem,
+							keepBasename,
+						}),
+					);
+				}
+			} else if (keepBasename?.(entry.name) !== false) {
+				const fullPath = path.join(directoryPath, entry.name);
+				results.push(normalizeWindowsPath(path.relative(baseDirectory, fullPath)));
+			}
+		}
+	} catch {
+		// Ignore permission errors
+	}
+
+	return results;
+}

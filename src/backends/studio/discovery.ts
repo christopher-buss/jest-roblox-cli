@@ -3,12 +3,12 @@ import * as os from "node:os";
 import * as path from "node:path";
 import process from "node:process";
 
-import { absolutePathSchema } from "../../config/option-schemas.ts";
-import { errorMessage } from "../../utils/error-message.ts";
-import { isFileNotFound } from "../../utils/file-not-found.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { nodeFileSystem } from "../../utils/file-system.ts";
-import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
+import { absolutePathSchema } from "../../config/options/values/option-schemas.ts";
+import { errorMessage } from "../../errors/error-message.ts";
+import { isFileNotFound } from "../../file-system/file-not-found.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { nodeFileSystem } from "../../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../../paths/normalize-windows-path.ts";
 import { StudioNotFoundError } from "./not-found-error.ts";
 
 export interface StudioDiscoveryOptions {

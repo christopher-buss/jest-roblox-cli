@@ -1,4 +1,4 @@
-import { embedConfigJson } from "../protocol/long-string.ts";
+import { embedConfigJson } from "../protocol/payload/long-string.ts";
 import template from "../test-runner.bundled.luau";
 import type { IndexedJestArgv } from "./jest-argv.ts";
 

@@ -3,7 +3,7 @@ import { readTypeDocumentation } from "@isentinel/config-loader/scripts/read-typ
 
 import path from "node:path";
 
-import { configSchema } from "../src/config/config-validation.ts";
+import { configSchema } from "../src/config/load/config-validation.ts";
 
 const testSchema = configSchema.get("test").exclude("undefined");
 const inlineProjectSchema = testSchema

@@ -1,4 +1,4 @@
-import { INFRASTRUCTURE_EXIT_CODE } from "#src/utils/infrastructure-failure.ts";
+import { INFRASTRUCTURE_EXIT_CODE } from "#src/errors/infrastructure-failure.ts";
 
 const UNLOCK_TIME_PATTERN = /unlockTime: (\S+)/;
 

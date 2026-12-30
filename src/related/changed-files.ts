@@ -2,7 +2,7 @@ import { type } from "arktype";
 import type { ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import * as path from "node:path";
 
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
 
 export interface ChangedFilesOptions {
 	childProcess: { execFileSync: GitRunner };

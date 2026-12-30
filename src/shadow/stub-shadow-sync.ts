@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import path from "node:path";
 
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import {
 	isGeneratedStub,
 	LEGACY_LUA_FILENAME,
@@ -9,7 +10,6 @@ import {
 	STUB_FILENAMES,
 } from "../staging/stubs/files.ts";
 import { assertMountContained } from "../staging/stubs/stubs.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import type { ShadowBake, ShadowLayout } from "./spine.ts";
 
 interface SyncMountStubResult {

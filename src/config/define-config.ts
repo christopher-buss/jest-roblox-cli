@@ -1,7 +1,7 @@
 import { createDefineConfig } from "c12";
 
 import type { Config, GlobalTestConfig, InlineProjectConfig } from "./config-types.ts";
-import type { MergerKey } from "./option-row.ts";
+import type { MergerKey } from "./options/option-row.ts";
 
 /** Config file input; homomorphic so each key keeps its JSDoc on hover. */
 export type ConfigInput = {

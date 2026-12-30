@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import { exactTestPathPattern, narrowForLuauRun } from "./narrow-by-files.ts";
 
 function noMountOwnsIt(): undefined {}

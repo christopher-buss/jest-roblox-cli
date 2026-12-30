@@ -1,8 +1,8 @@
 import type { Node } from "@oxc-project/types";
 
-import type { PlanNode } from "../plan-node.ts";
-import { innermostAt } from "../plan-node.ts";
-import type { SourceRange } from "../ts-tree.ts";
+import type { PlanNode } from "../plan/plan-node.ts";
+import { innermostAt } from "../plan/plan-node.ts";
+import type { SourceRange } from "../plan/ts-tree.ts";
 import type { BranchPlan, BranchRequest, PlanArm, PlanBranch } from "./plan-types.ts";
 
 type NodeOf<T extends Node["type"]> = Extract<Node, { type: T }>;

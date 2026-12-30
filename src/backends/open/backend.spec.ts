@@ -16,8 +16,8 @@ import {
 	mockWebSocketServerFactory as webSocketServerFactory,
 } from "#test/helpers/unit/mock-web-socket-server.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { CliOptions, ResolvedConfig } from "../../config/resolved/resolved-config.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import type { Backend } from "../dispatch-request.ts";
 import { openBackend, type OpenBackendRequest } from "./backend.ts";
 import type { LocalBackendDependencies, LocalBackendLoader } from "./local-backend.ts";

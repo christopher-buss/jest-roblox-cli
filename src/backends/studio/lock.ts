@@ -1,4 +1,4 @@
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import { watchStudioInterrupt } from "./interrupt.ts";
 
 const LOCK_POLL_INTERVAL_MS = 50;

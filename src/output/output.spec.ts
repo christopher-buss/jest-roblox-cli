@@ -15,7 +15,7 @@ import {
 	setupOutputSpies,
 } from "#test/helpers/unit/spec-results.ts";
 import { loadCallerSourceMaps, warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
 import type {
 	checkThresholds,
@@ -23,6 +23,7 @@ import type {
 	generateReports,
 } from "../coverage-report/reporter.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { GameOutputEntry } from "../protocol/game-output.ts";
 import type {
 	CoverageReportUnit,
@@ -32,7 +33,6 @@ import type {
 } from "../results/run-result-types.ts";
 import type { JestResult, TestCaseResult } from "../types/jest-result-types.ts";
 import type { TimingBreakdown } from "../types/timing-types.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import { outputRunAsync } from "./output.ts";
 
 const RUN_TIMING_BREAKDOWN = {

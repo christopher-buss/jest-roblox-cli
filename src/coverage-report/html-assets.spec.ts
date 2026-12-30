@@ -6,7 +6,7 @@ import istanbulHtmlAssets from "virtual:istanbul-html-assets";
 import { assert, describe, it, vi } from "vitest";
 
 import { createMemoryReportEnvironment } from "#test/helpers/unit/memory-report-context.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { HtmlAssetGroup } from "./html-assets.ts";
 import { writeIstanbulHtmlAssets } from "./html-assets.ts";
 

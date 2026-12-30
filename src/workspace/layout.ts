@@ -1,31 +1,31 @@
 import process from "node:process";
 
 import type { WorkspaceConfig } from "../config/config-types.ts";
-import { isDefaultHumanFormatter } from "../config/formatter-selection.ts";
-import type { CliOptions, WorkspaceRunOptions } from "../config/resolved-config.ts";
-import { buildWorkspaceRunOptions } from "../config/workspace-run-options.ts";
+import { isDefaultHumanFormatter } from "../config/formatters/formatter-selection.ts";
+import type { CliOptions, WorkspaceRunOptions } from "../config/resolved/resolved-config.ts";
+import { buildWorkspaceRunOptions } from "../config/workspace/workspace-run-options.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import { isFilteredRun } from "../results/filtered-run.ts";
 import type { RunResult } from "../results/run-result-types.ts";
-import type { FinishedRun, RunLayout, RunRefusal, RunUnits } from "../run/pipeline.ts";
+import type { FinishedRun, RunLayout, RunRefusal, RunUnits } from "../run/pipeline/pipeline.ts";
 import type { RunSeams } from "../run/seams.ts";
 import { createStyles } from "../terminal/palette.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { StreamingAggregatorOnEntry } from "./dispatch/streaming-aggregator.ts";
+import { formatStreamingProgressLine } from "./dispatch/streaming-progress.ts";
 import { loadPackageConfigsAsync, type WorkspacePackage } from "./packages/loader.ts";
 import { resolvePackages } from "./packages/packages.ts";
 import type { PackageInfo } from "./packages/resolver.ts";
-import type { StagedWorkspacePlace } from "./place-staging.ts";
 import { buildWorkspaceResult, EMPTY_RESULT } from "./result.ts";
+import type { StagedWorkspacePlace } from "./stages/place-staging.ts";
 import {
 	createWorkspaceRunStages,
 	type DispatchedWorkspace,
 	type WorkspaceRunStages,
 	type WorkspaceSelection,
-} from "./run-stages.ts";
-import type { StreamingAggregatorOnEntry } from "./streaming-aggregator.ts";
-import { formatStreamingProgressLine } from "./streaming-progress.ts";
-import type { WorkspaceTypecheckPass } from "./typecheck-pass.ts";
+} from "./stages/run-stages.ts";
+import type { WorkspaceTypecheckPass } from "./stages/typecheck-pass.ts";
 import { validateBasicWorkspaceFlags } from "./validation.ts";
 
 export interface WorkspaceLayoutInput {

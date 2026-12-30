@@ -4,7 +4,7 @@ import { Buffer } from "node:buffer";
 import * as path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import type { FormatterEntry } from "../config/formatter-selection.ts";
+import type { FormatterEntry } from "../config/formatters/formatter-selection.ts";
 import type { RunLogOptions } from "./run-log.ts";
 import { withRunLogAsync } from "./run-log.ts";
 

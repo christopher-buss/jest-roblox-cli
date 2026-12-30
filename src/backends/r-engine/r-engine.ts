@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 
-import { resolvePlaceFilePath } from "../../config/resolved-config.ts";
-import { resolveWorkerLimit, type WorkersConfig } from "../../config/workers-option.ts";
+import { resolveWorkerLimit, type WorkersConfig } from "../../config/options/workers-option.ts";
+import { resolvePlaceFilePath } from "../../config/resolved/resolved-config.ts";
 import { exactTestPathPattern } from "../../discovery/narrow-by-files.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import {
 	type HostTimings,
 	readHostTimings,
@@ -10,7 +11,6 @@ import {
 } from "../../host-time/host-timing.ts";
 import { NOOP_RUN_PROGRESS } from "../../progress/run-progress.ts";
 import { describeProjectCount } from "../../progress/stages.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
 import type {
 	BackendOf,
 	BackendResult,

@@ -3,10 +3,10 @@ import * as path from "node:path";
 import process from "node:process";
 
 import { ConfigError } from "../../config/errors.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import { errorMessage } from "../../utils/error-message.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { isSeaExecutable } from "../../utils/sea.ts";
+import { errorMessage } from "../../errors/error-message.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
+import { isSeaExecutable } from "../../process/sea.ts";
 
 export interface DirectoryAccessOptions {
 	readonly childProcess: ChildProcessRunner;

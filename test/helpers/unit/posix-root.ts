@@ -2,7 +2,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import * as path from "node:path";
 
-import type { PosixRoot } from "#src/utils/normalize-windows-path.ts";
+import type { PosixRoot } from "#src/paths/normalize-windows-path.ts";
 import { posixPath } from "#test/helpers/posix-path.ts";
 
 const TRAILING_SLASH = /(?<=.)\/$/;

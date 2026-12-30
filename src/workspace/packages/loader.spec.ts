@@ -7,8 +7,8 @@ import { describe, it, vi } from "vitest";
 import { createLuteChildProcess } from "#test/helpers/unit/lute-child-process.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { recordingTimingCollector } from "#test/helpers/unit/workspace-timing-recorder.ts";
-import type { PackageConfig, PackageConfigLoader } from "../../config/loader.ts";
-import type { ResolvedConfig } from "../../config/resolved-config.ts";
+import type { PackageConfig, PackageConfigLoader } from "../../config/load/loader.ts";
+import type { ResolvedConfig } from "../../config/resolved/resolved-config.ts";
 import { loadPackageConfigsAsync, loadWorkspacePackages } from "./loader.ts";
 
 function packageConfig(overrides: Partial<ResolvedConfig> = {}): PackageConfig {

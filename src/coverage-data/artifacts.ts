@@ -1,11 +1,12 @@
-export { atomicWrite } from "../utils/atomic-write.ts";
-export type { AtomicWriteOptions } from "../utils/atomic-write.ts";
-export { hashFile } from "../utils/hash.ts";
+export { atomicWrite } from "../file-system/atomic-write.ts";
+export type { AtomicWriteOptions } from "../file-system/atomic-write.ts";
+export { hashFile } from "../file-system/hash.ts";
+export type { CoverageMap, SourceLocation } from "./coverage-map.ts";
 export {
 	BUILD_MANIFEST_VERSION,
 	buildManifestSchema,
 	readBuildManifest,
-} from "./build-manifest.ts";
+} from "./manifest/build-manifest.ts";
 export type {
 	BuildManifest,
 	BuildManifestArtifact,
@@ -13,8 +14,7 @@ export type {
 	BuildManifestProject,
 	ReadBuildManifestOptions,
 	ReadBuildManifestResult,
-} from "./build-manifest.ts";
-export type { CoverageMap, SourceLocation } from "./coverage-map.ts";
+} from "./manifest/build-manifest.ts";
 export {
 	MANIFEST_VERSION,
 	manifestSchema as coverageManifestSchema,

@@ -1,7 +1,7 @@
 import process from "node:process";
 
-import type { FileSystem } from "../utils/file-system.ts";
-import { nodeFileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { nodeFileSystem } from "../file-system/file-system.ts";
 import { nodeRunSeams, type RunSeams } from "./seams.ts";
 
 /** What a run reads and writes through. */

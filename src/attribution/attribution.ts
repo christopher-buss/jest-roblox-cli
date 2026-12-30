@@ -3,7 +3,7 @@ import type {
 	InstrumentedFileRecord,
 	TestRecord,
 } from "../coverage-data/manifest/manifest.ts";
-import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw/raw-coverage.ts";
 import type { PerTestCoverageEntry } from "../protocol/coverage.ts";
 import type { TestSourceResolver } from "./test-source.ts";
 

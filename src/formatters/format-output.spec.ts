@@ -2,7 +2,7 @@ import { it as baseIt, describe } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
 import { formatExecuteOutput } from "./format-output.ts";

@@ -5,8 +5,8 @@ import { assert, describe, it, vi } from "vitest";
 
 import { createLuteChildProcess } from "#test/helpers/unit/lute-child-process.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { SetupResolverFactory } from "../config/setup-resolver.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { SetupResolverFactory } from "../config/setup/setup-resolver.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
 import type { LoadedPackage } from "./packages/loader.ts";
 import { resolvePackageContextsAsync } from "./project-contexts.ts";

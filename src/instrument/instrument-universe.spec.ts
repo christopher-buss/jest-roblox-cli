@@ -8,7 +8,7 @@ import { assert, describe, it } from "vitest";
 import { posixPath } from "#test/helpers/posix-path.ts";
 import type { CoverageUniverseFilter } from "../coverage-data/coverage-universe.ts";
 import type { FileOrigin } from "../coverage-data/manifest/manifest.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { FileOriginResolver } from "./file-origin.ts";
 import { createInstrumentUniverse, type InstrumentUniverse } from "./instrument-universe.ts";
 

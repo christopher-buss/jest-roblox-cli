@@ -15,7 +15,7 @@ import {
 	stagedProject,
 	stagedProjectSchema,
 } from "#test/helpers/unit/staged-project.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import { demotePinnedMountsAsync } from "./mounts.ts";
 
 type ExecCallback = (cause: Error | null, stdout: string, stderr: string) => void;

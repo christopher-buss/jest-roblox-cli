@@ -1,7 +1,6 @@
 import { Buffer } from "node:buffer";
 import * as path from "node:path";
 
-import type { ManagedPluginInstall } from "../backends/runner-plugin.ts";
 import {
 	studioBootstrapFile,
 	studioOutputFile,
@@ -13,13 +12,14 @@ import type {
 	StudioCliProcess,
 } from "../backends/studio/cli/cli-types.ts";
 import type { acquireSignInGateAsync } from "../backends/studio/cli/sign-in-gate.ts";
-import { findStudioLog } from "../backends/studio/cli/studio-log.ts";
+import { findStudioLog } from "../backends/studio/cli/watch/studio-log.ts";
+import type { ManagedPluginInstall } from "../backends/studio/plugin/runner-plugin.ts";
+import { errorMessage } from "../errors/error-message.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import type { SignInEvent } from "../studio-sign-in/sign-in.ts";
 import { SIGN_IN_TIMING, signInStudioAsync } from "../studio-sign-in/sign-in.ts";
 import { studioSignInIo } from "../studio-sign-in/studio-io.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import { errorMessage } from "../utils/error-message.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import type { LaunchMessage, StudioHostMessage } from "./messages.ts";
 
 export interface StudioHostDependencies {

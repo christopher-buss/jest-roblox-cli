@@ -1,22 +1,22 @@
 import { ConfigError } from "../../config/errors.ts";
-import type { CliOptions, ParallelCount } from "../../config/resolved-config.ts";
-import { VM_HOST_POOL_SIZE } from "../../protocol/studio.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import type { BackendConfigSource, BackendSettings } from "../backend-settings.ts";
-import { isStudioDiscoverable, resolveBackendSettings } from "../backend-settings.ts";
-import { BACKEND_CAPABILITIES, type BackendCapabilities } from "../capabilities.ts";
+import type { CliOptions, ParallelCount } from "../../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
+import { VM_HOST_POOL_SIZE } from "../../protocol/backends/studio.ts";
 import type { Backend } from "../dispatch-request.ts";
 import type { BackendKind, BackendOf, DispatchBase } from "../interface.ts";
 import { physicalCoreCount } from "../r-engine/physical-cores.ts";
-import type { StudioInstalledCheck } from "../selection.ts";
+import type { BackendConfigSource, BackendSettings } from "../selection/backend-settings.ts";
+import { isStudioDiscoverable, resolveBackendSettings } from "../selection/backend-settings.ts";
+import { BACKEND_CAPABILITIES, type BackendCapabilities } from "../selection/capabilities.ts";
+import type { StudioInstalledCheck } from "../selection/selection.ts";
 import { StudioMcpBackend } from "../studio-mcp/studio-mcp.ts";
-import { StudioBackend } from "../studio.ts";
 import { StudioCliBackend } from "../studio/cli/cli.ts";
+import { StudioBackend } from "../studio/plugin/studio.ts";
 import {
 	nodeWebSocketServerFactory,
 	type WebSocketServerFactory,
-} from "../web-socket-server-factory.ts";
+} from "../studio/plugin/web-socket-server-factory.ts";
 import { OpenCloudBackend } from "./cloud/cloud.ts";
 import {
 	importLocalBackendAsync,

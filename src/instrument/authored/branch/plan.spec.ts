@@ -5,7 +5,7 @@ import { parseSync } from "oxc-parser";
 import { describe, it } from "vitest";
 
 import { parseTree } from "#test/helpers/unit/ts-tree.ts";
-import type { PlanNode } from "../plan-node.ts";
+import type { PlanNode } from "../plan/plan-node.ts";
 import type { BranchPlan } from "./plan-types.ts";
 import { planBranches, unwrapped } from "./plan.ts";
 

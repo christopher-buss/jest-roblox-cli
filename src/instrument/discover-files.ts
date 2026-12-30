@@ -1,9 +1,9 @@
-import type { FileSystem } from "../utils/file-system.ts";
-import { hashString } from "../utils/hash.ts";
-import type { PosixRoot } from "../utils/normalize-windows-path.ts";
-import { underRoot } from "../utils/normalize-windows-path.ts";
-import { compileGlobs } from "../utils/picomatch-cache.ts";
-import { isLuauTestFile } from "../utils/test-file-kind.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { hashString } from "../file-system/hash.ts";
+import type { PosixRoot } from "../paths/normalize-windows-path.ts";
+import { underRoot } from "../paths/normalize-windows-path.ts";
+import { compileGlobs } from "../paths/picomatch-cache.ts";
+import { isLuauTestFile } from "../test-files/test-file-kind.ts";
 import type { InstrumentUniverse } from "./instrument-universe.ts";
 
 const SNAPSHOT_SUFFIXES = [".snap.luau", ".snap.lua"] as const;

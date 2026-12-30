@@ -1,7 +1,7 @@
 import * as path from "node:path";
 
-import type { FileSystem } from "../utils/file-system.ts";
-import { normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
 import { findExpectationColumn } from "./column-finder.ts";
 import type { PathResolver } from "./path-resolver.ts";
 import type { StackFrame } from "./stack-parser.ts";

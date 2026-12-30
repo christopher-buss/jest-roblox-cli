@@ -6,7 +6,7 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 import { type } from "arktype";
 import { assert } from "vitest";
 
-import { SHARED_POOL_ATTRIBUTE, STAGE_KEY } from "#src/protocol/staged-place.ts";
+import { SHARED_POOL_ATTRIBUTE, STAGE_KEY } from "#src/protocol/payload/staged-place.ts";
 
 export const stagedProjectSchema = type({
 	"[string]": "unknown",

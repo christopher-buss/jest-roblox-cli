@@ -2,7 +2,7 @@
 /* eslint-disable flawless/prefer-ending-with-an-expect -- the host test measures rather than asserts. */
 import { describe, it } from "vitest";
 
-import { DEFAULT_CONFIG } from "#src/config/resolved-config.ts";
+import { DEFAULT_CONFIG } from "#src/config/resolved/resolved-config.ts";
 import { buildJestArgv, indexArgv } from "#src/runner-payload/jest-argv.ts";
 import {
 	generateMaterializerScript,

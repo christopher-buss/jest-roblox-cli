@@ -9,7 +9,7 @@ import { posixPath } from "#test/helpers/posix-path.ts";
 import { clockTimingCollector } from "#test/helpers/unit/clock-timing-collector.ts";
 import { readingVolume } from "#test/helpers/unit/volume-tsconfig-reader.ts";
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { ChangeScope } from "./change-scope.ts";
 import type { RelatedFileFilterOptions } from "./related-tests.ts";
 import { createRelatedFileFilter } from "./related-tests.ts";

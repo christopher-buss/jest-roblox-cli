@@ -1,6 +1,6 @@
 import { fromAny } from "@total-typescript/shoehorn";
 
-import type { ChildProcessRunner } from "#src/utils/child-process.ts";
+import type { ChildProcessRunner } from "#src/process/child-process.ts";
 
 export function headlessStudioInstall({
 	channel = "zheadlessdaemon",

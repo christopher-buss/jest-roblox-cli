@@ -5,7 +5,7 @@ import type { Mock } from "vitest";
 import { vi } from "vitest";
 
 import type { ProjectConfigInput } from "#src/config/projects/config-file.ts";
-import type { FileSystem } from "#src/utils/file-system.ts";
+import type { FileSystem } from "#src/file-system/file-system.ts";
 
 export interface ProjectSeamStubs {
 	importScript: Mock<SeamOf<"importScript">>;

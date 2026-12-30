@@ -3,7 +3,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
 
-import type { ConfigFileSeams } from "#src/config/file-loader.ts";
+import type { ConfigFileSeams } from "#src/config/load/file-loader.ts";
 
 type ImportScript = NonNullable<ConfigFileSeams["importScript"]>;
 type ConfigValue = Awaited<ReturnType<ImportScript>>;

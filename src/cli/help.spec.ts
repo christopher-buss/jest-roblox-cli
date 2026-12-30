@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
-import type { OptionRow } from "../config/option-row.ts";
-import { OPTION_ROWS } from "../config/options.ts";
+import type { OptionRow } from "../config/options/option-row.ts";
+import { OPTION_ROWS } from "../config/options/options.ts";
 import { renderHelp } from "./help.ts";
 
 function backendSections(help: string): string {

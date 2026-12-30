@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { assert, describe, it, vi } from "vitest";
 
 import { ROOT, writeInstalledWorkspace } from "#test/helpers/unit/spec-pnpm-workspace.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import type { PackageInfo } from "./resolver.ts";
 import { enumerateWorkspacePackages, excludePackages, resolvePackages } from "./resolver.ts";
 

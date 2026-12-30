@@ -6,8 +6,8 @@ import { describe, it, vi } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
-import type { TypecheckConfig } from "../config/resolve-typecheck-config.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { TypecheckConfig } from "../config/resolved/resolve-typecheck-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import type { PlanScope, PlanTestsInput, TestsPlan } from "./test-plan.ts";
 import { ANY_PROJECT_EMPTY, planTests } from "./test-plan.ts";
 

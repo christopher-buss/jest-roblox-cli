@@ -7,7 +7,7 @@ import { describe, it } from "vitest";
 
 import { linkContextOf, placedIn, statIfs } from "#test/helpers/unit/link-context.ts";
 import { parseLuau } from "#test/helpers/unit/luau-parse.ts";
-import type { PlanNode } from "../../plan-node.ts";
+import type { PlanNode } from "../../plan/plan-node.ts";
 import type { Candidate, PlacedStatement } from "../candidates.ts";
 import type { GuardTest } from "../luau-shapes.ts";
 import type { BranchOfKind, RequestOf } from "../plan-types.ts";

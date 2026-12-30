@@ -5,7 +5,7 @@ import {
 } from "@isentinel/config-loader";
 
 import source from "../../../luau/types/config.luau";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 
 const TOOL_FOLDER = ".jest-roblox";
 

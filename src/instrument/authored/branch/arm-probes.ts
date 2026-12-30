@@ -1,6 +1,6 @@
 import type { AstExpr, AstStat, AstStatBlock, AstStatIf, LuauSpan } from "@isentinel/luau-ast/ast";
 
-import { getBodyFirstStatement } from "../../collect-functions.ts";
+import { getBodyFirstStatement } from "../../collect/collect-functions.ts";
 import type { CollectorResult, MarkProbe, SourcePosition } from "../../coverage/accumulator.ts";
 import type { PlanBranch } from "./plan-types.ts";
 

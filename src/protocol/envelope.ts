@@ -1,6 +1,6 @@
 import { type Type, type } from "arktype";
 
-import type { RunnerAbandon, RunnerErrorCode, RunnerPhase } from "./runner-error.ts";
+import type { RunnerAbandon, RunnerErrorCode, RunnerPhase } from "./runner/runner-error.ts";
 
 export const BATCH_GAME_OUTPUT_SCOPE = "batch";
 

@@ -1,8 +1,8 @@
 import { type } from "arktype";
 import * as path from "node:path";
 
+import type { FileSystem } from "../file-system/file-system.ts";
 import { gameOutputEntriesSchema, type GameOutputEntry } from "../protocol/game-output.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 
 export interface PackageGameOutput {
 	entries: Array<GameOutputEntry>;

@@ -1,4 +1,4 @@
-import { NESTED_PINNED_CLASSES } from "../../protocol/staged-place.ts";
+import { NESTED_PINNED_CLASSES } from "../../protocol/payload/staged-place.ts";
 
 export const PINNED_PARENT_CLASSES: ReadonlySet<string> = new Set([
 	"Chat",

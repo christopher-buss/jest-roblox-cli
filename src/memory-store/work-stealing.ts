@@ -2,8 +2,8 @@ import { createJsonWorkQueueWriter, type WorkQueueWriter } from "@isentinel/robl
 
 import { randomUUID } from "node:crypto";
 
-import type { WorkQueueItem as QueueItem } from "../protocol/embedded-payload-types.ts";
 import { QUEUE_TTL_SECONDS } from "../protocol/limits.ts";
+import type { WorkQueueItem as QueueItem } from "../protocol/payload/embedded-payload-types.ts";
 
 const INVISIBILITY_BUFFER_SECONDS = 30;
 

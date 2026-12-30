@@ -1,4 +1,4 @@
-import { hashString } from "../utils/hash.ts";
+import { hashString } from "../file-system/hash.ts";
 
 export interface PlaceCoveringSet {
 	files: HashedFiles;

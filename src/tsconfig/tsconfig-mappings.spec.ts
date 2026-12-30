@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import * as path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { TsconfigMapping, TsconfigReader } from "./tsconfig-mappings.ts";
 import {
 	createTsconfigMappingCache,

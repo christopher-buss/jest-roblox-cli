@@ -9,15 +9,15 @@ import type {
 	ProjectJob,
 	RawBackendEntry,
 } from "../backends/interface.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import { mergeFileGroupResults } from "../results/merge-group-results.ts";
 import { buildJestArgv } from "../runner-payload/jest-argv.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TsconfigMappingCache, TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import { type EntryContext, processOrRecoverEntry } from "./entry/process-entry.ts";
 import type { ConfiguredJob, ExecuteResult } from "./executor-types.ts";
-import { type EntryContext, processOrRecoverEntry } from "./process-entry.ts";
-import { resolveSnapshotFormat } from "./snapshot-format.ts";
+import { resolveSnapshotFormat } from "./snapshots/snapshot-format.ts";
 import { recordBackendTimingSpans, recordLuauTimingSpans } from "./timing-spans.ts";
 
 /** One project to run, before the executor resolves it into a job. */

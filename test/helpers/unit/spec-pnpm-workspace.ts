@@ -2,7 +2,7 @@ import { createMemoryFileSystem } from "@isentinel/dev-vitest-utils";
 
 import * as path from "node:path";
 
-import type { FileSystem } from "#src/utils/file-system.ts";
+import type { FileSystem } from "#src/file-system/file-system.ts";
 
 export const ROOT = path.resolve("/repo");
 

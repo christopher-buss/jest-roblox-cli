@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { assert, describe, it, vi } from "vitest";
 
 import type { StudioCliLaunchRequest, StudioCliProcess } from "../backends/studio/cli/cli-types.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { studioSignInIo, type StudioSignInMachine } from "./studio-io.ts";
 
 const STATE = path.resolve("/state");

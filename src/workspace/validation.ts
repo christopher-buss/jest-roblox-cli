@@ -1,7 +1,7 @@
-import type { CliOptions } from "../config/resolved-config.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { getAffectedPackages } from "./affected.ts";
+import type { CliOptions } from "../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
+import { getAffectedPackages } from "./enumeration/affected.ts";
 import {
 	enumerateWorkspacePackages,
 	type EnumerationOptions,

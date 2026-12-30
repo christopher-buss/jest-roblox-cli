@@ -1,8 +1,8 @@
 import type { ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import { availableParallelism } from "node:os";
 
-import { nodeChildProcessRunner } from "../../utils/child-process.ts";
-import { nodeFileSystem } from "../../utils/file-system.ts";
+import { nodeFileSystem } from "../../file-system/file-system.ts";
+import { nodeChildProcessRunner } from "../../process/child-process.ts";
 
 type ReadCommand = (
 	command: string,

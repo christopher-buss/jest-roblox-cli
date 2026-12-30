@@ -3,11 +3,11 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, it, vi } from "vitest";
 
 import { MANIFEST_VERSION } from "#test/helpers/unit/run-constants.ts";
-import type { WorkspaceRunOptions } from "../config/resolved-config.ts";
+import type { WorkspaceRunOptions } from "../config/resolved/resolved-config.ts";
 import type { CoverageMapper } from "../coverage-report/mapper/mapper.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { CoverageUnitSettings } from "../results/coverage-unit.ts";
-import type { WorkspaceProjectResult } from "./coverage-attach.ts";
+import type { WorkspaceProjectResult } from "./coverage/coverage-attach.ts";
 import { buildWorkspaceResult } from "./result.ts";
 
 const MANIFEST = {

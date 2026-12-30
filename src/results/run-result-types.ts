@@ -1,6 +1,6 @@
 import type { CoverageReporter } from "../config/config-types.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { CoverageArtifacts } from "../coverage-data/build-manifest.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { CoverageArtifacts } from "../coverage-data/manifest/build-manifest.ts";
 import type { CoverageDisplayPredicate } from "../coverage-report/agent-table-filter.ts";
 import type { MappedCoverageResult } from "../coverage-report/mapper/mapper.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";

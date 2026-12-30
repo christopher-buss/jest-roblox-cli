@@ -1,11 +1,11 @@
-import type { PackageConfig, PackageConfigLoader } from "../../config/loader.ts";
-import { mergeCliWithConfig } from "../../config/merge.ts";
-import type { CliOptions, ResolvedConfig } from "../../config/resolved-config.ts";
-import { requireRojoProject, resolveRojoProject } from "../../config/rojo-project.ts";
-import type { WorkspacePackageDescriptor } from "../../shadow/workspace-roots.ts";
+import type { PackageConfig, PackageConfigLoader } from "../../config/load/loader.ts";
+import { mergeCliWithConfig } from "../../config/merge/merge.ts";
+import { requireRojoProject, resolveRojoProject } from "../../config/projects/rojo-project.ts";
+import type { CliOptions, ResolvedConfig } from "../../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
+import type { WorkspacePackageDescriptor } from "../../shadow/roots/workspace-roots.ts";
 import type { TimingCollector } from "../../timing/orchestration-collector.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
 import type { PackageInfo } from "./resolver.ts";
 
 const ROJO_PROJECT_DEFAULT = "test.project.json";

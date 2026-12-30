@@ -1,4 +1,4 @@
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 
 export function createShadowDirectory(shadowPath: string, fileSystem: FileSystem): boolean {
 	// One level only: callers must walk parent-first.

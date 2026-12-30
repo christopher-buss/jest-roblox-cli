@@ -1,13 +1,13 @@
 import type { AstStatBlock, LuauSpan } from "@isentinel/luau-ast/ast";
 
 import type { AuthoredItems, AuthoredLocation } from "../../coverage-data/coverage-map.ts";
+import { toUtf16Columns } from "../collect/utf-16-columns.ts";
 import type { CollectorResult } from "../coverage/accumulator.ts";
-import { toUtf16Columns } from "../utf-16-columns.ts";
 import type { AuthoredCoverageIssue } from "./authored-coverage-error.ts";
 import type { BranchProbes } from "./branch/arm-probes.ts";
 import { linkAuthoredSites } from "./branch/sites.ts";
-import type { EmittedSites } from "./emitted-sites.ts";
-import type { AuthoredPlan } from "./plan-node.ts";
+import type { EmittedSites } from "./emitted/emitted-sites.ts";
+import type { AuthoredPlan } from "./plan/plan-node.ts";
 
 interface AuthoredCoverage {
 	authored: AuthoredItems;

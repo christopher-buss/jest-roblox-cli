@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 import nodeProcess from "node:process";
 import { assert, describe, it, vi } from "vitest";
 
-import { followStudioUpdate } from "#src/backends/macos-update.ts";
+import { followStudioUpdate } from "#src/backends/studio/hidden/macos-update.ts";
 
 interface Scenario {
 	readonly failedLists: ReadonlyArray<number>;

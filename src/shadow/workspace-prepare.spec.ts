@@ -16,11 +16,14 @@ import { INSTRUMENTER_VERSION, MANIFEST_VERSION } from "#test/helpers/unit/cover
 import { posixRoot } from "#test/helpers/unit/posix-root.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { CoverageSettings } from "../config/coverage-settings.ts";
-import type { BuildManifest, BuildManifestArtifact } from "../coverage-data/build-manifest.ts";
+import type { CoverageSettings } from "../config/resolved/coverage-settings.ts";
+import type {
+	BuildManifest,
+	BuildManifestArtifact,
+} from "../coverage-data/manifest/build-manifest.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { Instrumenter } from "../instrument/instrumenter.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import type { WorkspaceCoverageOptions } from "./workspace-prepare.ts";
 import { emitWorkspaceBuildManifests, prepareWorkspaceCoverage } from "./workspace-prepare.ts";
 

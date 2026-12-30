@@ -1,15 +1,15 @@
 import * as path from "node:path";
 import process from "node:process";
 
-import { nodeFileSystem } from "../utils/file-system.ts";
-import type { PosixRoot } from "../utils/normalize-windows-path.ts";
+import { nodeFileSystem } from "../file-system/file-system.ts";
+import type { PosixRoot } from "../paths/normalize-windows-path.ts";
 import {
 	isAbsolutePath,
 	normalizeWindowsPath,
 	rootPrefix,
 	toPosixRoot,
-} from "../utils/normalize-windows-path.ts";
-import { compileGlobs } from "../utils/picomatch-cache.ts";
+} from "../paths/normalize-windows-path.ts";
+import { compileGlobs } from "../paths/picomatch-cache.ts";
 
 // cspell:ignore nonegate
 

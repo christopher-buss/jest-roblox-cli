@@ -27,17 +27,17 @@ import {
 	timed,
 } from "#test/helpers/unit/studio-request.ts";
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { ResolvedConfig } from "../../../config/resolved-config.ts";
+import type { ResolvedConfig } from "../../../config/resolved/resolved-config.ts";
 import type { ConfiguredJob } from "../../../executor/executor-types.ts";
+import type { FileSystem } from "../../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../../process/child-process.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
-import { PLUGIN_KEY_MISMATCH, STUDIO_PROTOCOL_VERSION } from "../../../protocol/studio.ts";
-import type { ChildProcessRunner } from "../../../utils/child-process.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
-import type { ManagedPluginInstall } from "../../runner-plugin.ts";
-import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
+import { PLUGIN_KEY_MISMATCH, STUDIO_PROTOCOL_VERSION } from "../../../protocol/backends/studio.ts";
+import type { ManagedPluginInstall } from "../plugin/runner-plugin.ts";
+import type { WebSocketServerFactory } from "../plugin/web-socket-server-factory.ts";
 import type { StudioCliLauncher, StudioCliProcess, StudioRunLauncher } from "./cli-types.ts";
 import { StudioCliBackend, type StudioCliOptions } from "./cli.ts";
-import type { StudioHostRun } from "./host-launcher.ts";
+import type { StudioHostRun } from "./host/host-launcher.ts";
 
 interface FakeProcess extends StudioCliProcess {
 	emitError: (error: Error) => void;

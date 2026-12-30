@@ -2,9 +2,9 @@ import type { RojoProject } from "@isentinel/rojo-utils";
 
 import assert from "node:assert/strict";
 
+import type { FileSystem } from "../file-system/file-system.ts";
+import { nodeFileSystem } from "../file-system/file-system.ts";
 import type { TsconfigMapping } from "../tsconfig/tsconfig-mappings.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { nodeFileSystem } from "../utils/file-system.ts";
 import { findExpectationColumn } from "./column-finder.ts";
 import { createFrameMapper, createLineMapper, type MappedFrame } from "./frame-mapper.ts";
 import { createPathResolver, luauInitToIndex } from "./path-resolver.ts";

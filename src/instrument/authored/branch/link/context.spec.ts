@@ -6,7 +6,7 @@ import { describe, it } from "vitest";
 
 import { linkContextOf, placedIn, statIfs } from "#test/helpers/unit/link-context.ts";
 import { ifIn, parseLuau } from "#test/helpers/unit/luau-parse.ts";
-import type { PlanNode } from "../../plan-node.ts";
+import type { PlanNode } from "../../plan/plan-node.ts";
 import type { Candidate } from "../candidates.ts";
 import type { LinkContext } from "./context.ts";
 import { claim, firstEntry, report, take, takeIf } from "./context.ts";

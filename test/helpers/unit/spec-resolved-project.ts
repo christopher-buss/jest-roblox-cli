@@ -1,5 +1,5 @@
 import type { ResolvedProjectConfig } from "#src/config/projects/projects.ts";
-import type { ResolvedConfig } from "#src/config/resolved-config.ts";
+import type { ResolvedConfig } from "#src/config/resolved/resolved-config.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 
 export function makeResolvedProject(

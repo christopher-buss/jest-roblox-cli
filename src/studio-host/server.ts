@@ -2,7 +2,7 @@ import type { Buffer } from "node:buffer";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Duplex } from "node:stream";
 
-import { errorMessage } from "../utils/error-message.ts";
+import { errorMessage } from "../errors/error-message.ts";
 import type { HostRun, StudioHostDependencies } from "./launch.ts";
 import { prepareHostRunAsync, signInOnHostAsync, startHostRun } from "./launch.ts";
 import type { LaunchMessage, StudioHostClientMessage, StudioHostMessage } from "./messages.ts";

@@ -7,9 +7,9 @@ import type { MockInstance } from "vitest";
 import { describe, it, vi } from "vitest";
 
 import { ConfigError } from "../config/errors.ts";
+import { MissingGapRecordError } from "../errors/infrastructure-failure.ts";
 import { LuauScriptError } from "../jest-output/luau-script-error.ts";
-import type { RunnerErrorCode } from "../protocol/runner-error.ts";
-import { MissingGapRecordError } from "../utils/infrastructure-failure.ts";
+import type { RunnerErrorCode } from "../protocol/runner/runner-error.ts";
 import { printError } from "./errors.ts";
 
 type MockedWrite = MockInstance<typeof process.stderr.write>;

@@ -5,7 +5,7 @@ import {
 	TraceMap,
 } from "@jridgewell/trace-mapping";
 
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 
 export interface V3Mapper {
 	getSourceContent: (luauPath: string, source: string) => null | string | undefined;

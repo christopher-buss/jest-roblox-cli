@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import { describe, it } from "vitest";
 
-import { VM_HOST_POOL_SIZE } from "#src/protocol/studio.ts";
+import { VM_HOST_POOL_SIZE } from "#src/protocol/backends/studio.ts";
 import pluginProjectSource from "../../plugin/plugin.project.json?raw";
 
 const nodeSchema = type({ "$className?": "string" }).or("string");

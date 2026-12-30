@@ -1,4 +1,4 @@
-import type { ResolvedConfig } from "../config/resolved-config.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
 import type { FormatOptions } from "./shared.ts";
 
 export type ConfigFormatOptions = Pick<

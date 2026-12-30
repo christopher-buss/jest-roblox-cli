@@ -1,12 +1,12 @@
 import process from "node:process";
 
-import type { GitHubActionsFormatterOptions } from "../config/formatter-selection.ts";
+import type { GitHubActionsFormatterOptions } from "../config/formatters/formatter-selection.ts";
+import type { PosixRoot } from "../paths/normalize-windows-path.ts";
+import { toPosixRoot } from "../paths/normalize-windows-path.ts";
 import type { SourceMapper } from "../source-mapper/index.ts";
 import { plural } from "../terminal/plural.ts";
 import { execErrorTitle, hasExecError } from "../types/exec-error-file.ts";
 import type { ExecErrorTestFileResult, JestResult } from "../types/jest-result-types.ts";
-import type { PosixRoot } from "../utils/normalize-windows-path.ts";
-import { toPosixRoot } from "../utils/normalize-windows-path.ts";
 import { countFileBuckets, locateFailure } from "./failure/model.ts";
 import { makeRelative } from "./shared.ts";
 

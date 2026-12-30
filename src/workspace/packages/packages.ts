@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import process from "node:process";
 
 import type { WorkspaceConfig } from "../../config/config-types.ts";
-import type { CliOptions } from "../../config/resolved-config.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { CliOptions } from "../../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
+import { discoverWorkspaceRoot } from "../enumeration/workspace-root.ts";
 import { resolveWorkspacePackages } from "../validation.ts";
-import { discoverWorkspaceRoot } from "../workspace-root.ts";
 import type { PackageInfo } from "./resolver.ts";
 
 export type ResolvedPackages =

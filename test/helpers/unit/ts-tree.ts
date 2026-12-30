@@ -1,6 +1,6 @@
 import type { Node, Program } from "@oxc-project/types";
 
-import { readTsTree } from "#src/instrument/authored/ts-tree.ts";
+import { readTsTree } from "#src/instrument/authored/plan/ts-tree.ts";
 
 export function parseTree(source: string): {
 	childrenOf: (node: Node) => ReadonlyArray<Node>;

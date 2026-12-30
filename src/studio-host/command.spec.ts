@@ -15,7 +15,7 @@ import {
 	settleAsync,
 } from "#test/helpers/unit/studio-host.ts";
 import packageJson from "../../package.json" with { type: "json" };
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { runStudioHostCommandAsync, type StudioHostCommandDependencies } from "./command.ts";
 
 const PROGRAM_DATA = String.raw`C:\ProgramData`;

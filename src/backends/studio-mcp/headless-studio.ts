@@ -1,9 +1,9 @@
 import type { ChildProcess } from "node:child_process";
 import * as path from "node:path";
 
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { terminateDirectStudio } from "../studio/cli/process.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
+import { terminateDirectStudio } from "../studio/cli/process/process.ts";
 
 export interface HeadlessStudioRequest {
 	readonly childProcess: ChildProcessRunner;

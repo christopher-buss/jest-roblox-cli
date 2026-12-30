@@ -5,27 +5,26 @@ import type { Except } from "type-fest";
 import type { WebSocketServer } from "ws";
 
 import type { StudioHostMode } from "../../../config/config-types.ts";
-import { resolvePlaceFilePath } from "../../../config/resolved-config.ts";
+import { resolvePlaceFilePath } from "../../../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../../../file-system/file-system.ts";
+import { WORK_DIRECTORY } from "../../../file-system/work-directory.ts";
+import type { ChildProcessRunner } from "../../../process/child-process.ts";
 import type { RunProgress } from "../../../progress/run-progress.ts";
 import { NOOP_RUN_PROGRESS } from "../../../progress/run-progress.ts";
 import { describeProjectCount } from "../../../progress/stages.ts";
-import type { ChildProcessRunner } from "../../../utils/child-process.ts";
-import type { FileSystem } from "../../../utils/file-system.ts";
-import { WORK_DIRECTORY } from "../../../utils/work-directory.ts";
 import type { BackendOf, BackendResult, RunSettings } from "../../interface.ts";
+import { resolveBootTimeout } from "../boot-timeout.ts";
+import type { StudioDiscoveryOptions } from "../discovery.ts";
+import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
 import {
 	resolveVmHostCount,
 	type RunPayloadRequest,
 	type StudioDispatch,
-} from "../../plugin-payload.ts";
-import type { ManagedPluginInstall, RunnerPluginInstallOptions } from "../../runner-plugin.ts";
-import { installRunnerPluginAsync } from "../../runner-plugin.ts";
-import type { WebSocketServerFactory } from "../../web-socket-server-factory.ts";
-import { nodeWebSocketServerFactory } from "../../web-socket-server-factory.ts";
-import { resolveBootTimeout } from "../boot-timeout.ts";
-import type { StudioDiscoveryOptions } from "../discovery.ts";
-import { configuredStudioHome, configuredStudioPath, discoverStudioPath } from "../discovery.ts";
-import { signInGateWaitMs } from "./boot-watch.ts";
+} from "../plugin/plugin-payload.ts";
+import type { ManagedPluginInstall, RunnerPluginInstallOptions } from "../plugin/runner-plugin.ts";
+import { installRunnerPluginAsync } from "../plugin/runner-plugin.ts";
+import type { WebSocketServerFactory } from "../plugin/web-socket-server-factory.ts";
+import { nodeWebSocketServerFactory } from "../plugin/web-socket-server-factory.ts";
 import {
 	buildStudioArgs,
 	type RunPlace,
@@ -33,18 +32,19 @@ import {
 	studioOutputFile,
 } from "./bootstrap.ts";
 import type { StudioCliLauncher, StudioCliProcess, StudioRunLauncher } from "./cli-types.ts";
-import type { ResultDeadline } from "./deadlines.ts";
-import { type StudioHostConnector, studioHostConnector } from "./host-launcher.ts";
+import { type StudioHostConnector, studioHostConnector } from "./host/host-launcher.ts";
 import {
 	hardTeardown,
 	launchStudioProcess,
 	resolveHiddenDesktop,
 	startGracefulTeardown,
-} from "./process.ts";
-import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./result-wait.ts";
+} from "./process/process.ts";
 import { type RunLauncherOpener, runLauncherOpener } from "./run-launcher.ts";
 import { acquireSignInGateAsync, type ReleaseSignInGate } from "./sign-in-gate.ts";
-import { studioLogDirectory, type StudioLogSearch } from "./studio-log.ts";
+import { signInGateWaitMs } from "./watch/boot-watch.ts";
+import type { ResultDeadline } from "./watch/deadlines.ts";
+import { buildBackendResult, serverPortAsync, waitForResultAsync } from "./watch/result-wait.ts";
+import { studioLogDirectory, type StudioLogSearch } from "./watch/studio-log.ts";
 
 const GRACEFUL_SHUTDOWN_CAP_MS = 15_000;
 const WORK_DIR = path.join(WORK_DIRECTORY, "studio-cli");

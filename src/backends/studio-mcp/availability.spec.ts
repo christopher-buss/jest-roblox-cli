@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import type { HeadlessStudioMachine } from "./availability.ts";
 import { headlessStudioObstacle } from "./availability.ts";
 

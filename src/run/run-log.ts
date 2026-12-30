@@ -1,10 +1,10 @@
 import { Buffer } from "node:buffer";
 import * as path from "node:path";
 
-import { usesAgentFormatter } from "../config/formatter-selection.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { WORK_DIRECTORY } from "../utils/work-directory.ts";
+import { usesAgentFormatter } from "../config/formatters/formatter-selection.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { WORK_DIRECTORY } from "../file-system/work-directory.ts";
 
 export interface RunLogOptions<T> {
 	config: RunLogTarget;

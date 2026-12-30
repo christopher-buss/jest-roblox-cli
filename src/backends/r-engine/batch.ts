@@ -2,19 +2,19 @@ import { type } from "arktype";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-import { DEFAULT_CONFIG } from "../../config/resolved-config.ts";
+import { DEFAULT_CONFIG } from "../../config/resolved/resolved-config.ts";
+import { errorMessage } from "../../errors/error-message.ts";
+import { MissingGapRecordError } from "../../errors/infrastructure-failure.ts";
 import type { GapRecord } from "../../gaps/gaps.ts";
 import { LuauScriptError } from "../../jest-output/luau-script-error.ts";
 import type { EnvelopeEntry } from "../../protocol/envelope.ts";
-import { TestProgress, testProgressPrefix } from "../../protocol/test-progress.ts";
+import { TestProgress, testProgressPrefix } from "../../protocol/runner/test-progress.ts";
 import { indexArgv } from "../../runner-payload/jest-argv.ts";
 import {
 	generateMaterializerScript,
 	toMaterializerEntry,
 } from "../../runner-payload/materializer-script.ts";
 import { generateTestScript } from "../../runner-payload/test-script.ts";
-import { errorMessage } from "../../utils/error-message.ts";
-import { MissingGapRecordError } from "../../utils/infrastructure-failure.ts";
 import { decodeEnvelope } from "../envelope.ts";
 import type { ProjectJob, RawBackendEntry } from "../interface.ts";
 import { readJobProgress } from "./job-progress.ts";

@@ -1,9 +1,9 @@
 import type { Backend, DispatchKnobs } from "../backends/dispatch-request.ts";
 import type { RunSettings } from "../backends/interface.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { RunProgress } from "../progress/run-progress.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TsconfigMappingCache, TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import type { ConfiguredJob } from "./executor-types.ts";
 import type { ExecuteJobs, RunProjectsResult } from "./executor.ts";
 

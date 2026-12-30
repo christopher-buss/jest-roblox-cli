@@ -2,8 +2,8 @@ import type { Utf16Column } from "@isentinel/luau-ast/ast";
 
 import { type } from "arktype";
 
-import { atomicWrite } from "../utils/atomic-write.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import { atomicWrite } from "../file-system/atomic-write.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import { readUnlessMissing } from "./manifest/parse.ts";
 
 /** A span in the source, with UTF-16 columns. */

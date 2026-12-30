@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import process from "node:process";
 import { describe, it, type TestContext, vi } from "vitest";
 
-import type { ChildProcessRunner } from "#src/utils/child-process.ts";
+import type { ChildProcessRunner } from "#src/process/child-process.ts";
 import { launchHeadlessStudio, studioError, studioMcpPath } from "./headless-studio.ts";
 
 interface SpawnCall {

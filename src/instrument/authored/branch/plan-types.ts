@@ -1,7 +1,7 @@
 import type { Node } from "@oxc-project/types";
 
-import type { PlanNode } from "../plan-node.ts";
-import type { SourceRange } from "../ts-tree.ts";
+import type { PlanNode } from "../plan/plan-node.ts";
+import type { SourceRange } from "../plan/ts-tree.ts";
 
 export interface PlanArm extends SourceRange {
 	readonly ignored: boolean;

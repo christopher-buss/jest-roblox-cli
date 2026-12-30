@@ -4,8 +4,8 @@ import * as path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { GapRecord } from "../gaps/gaps.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import { readHostTimings, recordHostTimings } from "./host-timing.ts";
 
 const ROOT = path.resolve("/repo");

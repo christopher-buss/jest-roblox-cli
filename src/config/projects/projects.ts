@@ -2,11 +2,11 @@ import type { Mount, PathClassifier, RojoTreeNode } from "@isentinel/rojo-utils"
 
 import * as path from "node:path";
 
-import { stripTsExtension } from "../../utils/extensions.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { stripTsExtension } from "../../test-files/extensions.ts";
 import type { ProjectConfigFile, ProjectEntry, ProjectTestConfig } from "../config-types.ts";
-import type { TypecheckConfig } from "../resolve-typecheck-config.ts";
-import type { ResolvedConfig } from "../resolved-config.ts";
+import type { TypecheckConfig } from "../resolved/resolve-typecheck-config.ts";
+import type { ResolvedConfig } from "../resolved/resolved-config.ts";
 import type { ProjectConfigInput } from "./config-file.ts";
 import { loadProjectConfigFile } from "./config-file.ts";
 import { createFsClassifier, resolveMounts } from "./mounts.ts";

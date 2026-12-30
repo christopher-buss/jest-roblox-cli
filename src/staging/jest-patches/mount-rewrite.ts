@@ -2,8 +2,8 @@ import type { RojoTreeNode } from "@isentinel/rojo-utils";
 
 import * as path from "node:path";
 
-import type { FileSystem } from "../../utils/file-system.ts";
-import { normalizeWindowsPath } from "../../utils/normalize-windows-path.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { normalizeWindowsPath } from "../../paths/normalize-windows-path.ts";
 import { childNodes, isDirectory, isWithin, mountOf } from "./package-scan.ts";
 import { contentKey, fileStamps, writeOnce } from "./shadow-copy.ts";
 

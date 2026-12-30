@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 
-import { mergeCliWithConfig } from "../config/merge.ts";
-import type { ResolvedConfig } from "../config/resolved-config.ts";
-import { withRojoProject } from "../config/rojo-project.ts";
+import { mergeCliWithConfig } from "../config/merge/merge.ts";
+import { withRojoProject } from "../config/projects/rojo-project.ts";
+import type { ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
 import type {
 	BuildManifestArtifact,
 	BuildManifestProject,
-} from "../coverage-data/build-manifest.ts";
-import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
+} from "../coverage-data/manifest/build-manifest.ts";
+import { stageRunAsync } from "../run/pipeline/staging.ts";
+import { resolveRunProjectsAsync } from "../run/projects/single-projects.ts";
 import type { RunEntryOptions } from "../run/run-entry-options.ts";
 import { settleRunEntry } from "../run/run-entry-options.ts";
-import { resolveRunProjectsAsync } from "../run/single-projects.ts";
-import { stageRunAsync } from "../run/staging.ts";
 import { NOOP_TIMING_COLLECTOR } from "../timing/orchestration-collector.ts";
 
 /** The offline-built coverage place and its manifest paths. */

@@ -1,9 +1,9 @@
 import { type } from "arktype";
 import path from "node:path";
 
-import { PLUGIN_VERSION_MODULE } from "../src/protocol/studio.ts";
-import type { FileSystem } from "../src/utils/file-system.ts";
-import { nodeFileSystem } from "../src/utils/file-system.ts";
+import type { FileSystem } from "../src/file-system/file-system.ts";
+import { nodeFileSystem } from "../src/file-system/file-system.ts";
+import { PLUGIN_VERSION_MODULE } from "../src/protocol/backends/studio.ts";
 
 const manifestSchema = type({ version: "string" });
 

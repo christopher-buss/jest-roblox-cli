@@ -1,11 +1,11 @@
 import type { ParseArgsOptionDescriptor } from "node:util";
 import { parseArgs as nodeParseArgs } from "node:util";
 
-import { BARE_FLAG_VALUE } from "../config/option-parsers.ts";
-import type { AnyCliFlag } from "../config/option-row.ts";
-import type { OptionKey } from "../config/options.ts";
-import { OPTION_ROWS } from "../config/options.ts";
-import type { CliOptions } from "../config/resolved-config.ts";
+import type { AnyCliFlag } from "../config/options/option-row.ts";
+import type { OptionKey } from "../config/options/options.ts";
+import { OPTION_ROWS } from "../config/options/options.ts";
+import { BARE_FLAG_VALUE } from "../config/options/values/option-parsers.ts";
+import type { CliOptions } from "../config/resolved/resolved-config.ts";
 
 interface FlaggedRow {
 	readonly key: OptionKey;

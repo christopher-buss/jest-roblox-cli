@@ -3,15 +3,15 @@ import { CONFIG_EXTENSIONS, type ConfigRecord } from "@isentinel/config-loader";
 import { type } from "arktype";
 import * as path from "node:path";
 
+import { errorMessage } from "../../errors/error-message.ts";
 import type { TsconfigDirectories, TsconfigReader } from "../../tsconfig/tsconfig-mappings.ts";
 import {
 	nodeTsconfigReader,
 	resolveTsconfigDirectories,
 } from "../../tsconfig/tsconfig-mappings.ts";
-import { errorMessage } from "../../utils/error-message.ts";
 import type { ProjectConfigFile } from "../config-types.ts";
-import { projectConfigFileSchema, projectConfigLayerSchema } from "../config-validation.ts";
-import { type ConfigFileSeams, loadConfigFileAsync } from "../file-loader.ts";
+import { projectConfigFileSchema, projectConfigLayerSchema } from "../load/config-validation.ts";
+import { type ConfigFileSeams, loadConfigFileAsync } from "../load/file-loader.ts";
 
 const TS_OR_LUAU_EXTENSION = /\.(tsx?|luau?)$/;
 const CONFIG_FILE_EXTENSIONS: ReadonlySet<string> = new Set(

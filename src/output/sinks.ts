@@ -1,8 +1,13 @@
 import * as path from "node:path";
 import process from "node:process";
 
-import { findGitHubActionsOptions, usesAgentFormatter } from "../config/formatter-selection.ts";
+import {
+	findGitHubActionsOptions,
+	usesAgentFormatter,
+} from "../config/formatters/formatter-selection.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { WORK_DIRECTORY } from "../file-system/work-directory.ts";
 import {
 	formatAnnotations,
 	formatJobSummary,
@@ -30,8 +35,6 @@ import type { SourceMapper } from "../source-mapper/index.ts";
 import { mergeResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { TimingResult } from "../types/timing-types.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 import { addPreDispatchTiming } from "./run-timing.ts";
 
 const PER_UNIT_OUTPUT_DIRECTORY = path.join(WORK_DIRECTORY, "output");

@@ -10,7 +10,7 @@ import { StorageClient } from "@bedrock-rbx/ocale/storage";
 
 import { describe, it, vi } from "vitest";
 
-import type { StreamingResultEntry } from "../protocol/streaming-summary.ts";
+import type { StreamingResultEntry } from "../protocol/backends/streaming-summary.ts";
 import { StreamingResultClient } from "./sorted-map-client.ts";
 
 interface SortedMapStub {

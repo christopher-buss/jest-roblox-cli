@@ -1,5 +1,5 @@
 import type { SourceLocation } from "../../coverage-data/coverage-map.ts";
-import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
+import type { RawCoverageData } from "../../coverage-data/raw/raw-coverage.ts";
 import type { FileResources } from "./mapper.ts";
 import type { PendingBranch, PendingCoverage, PendingStatement } from "./pending.ts";
 import { fileStatementsFor, pendingListFor, pushPendingBranch } from "./pending.ts";

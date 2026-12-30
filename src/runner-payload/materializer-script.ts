@@ -1,6 +1,6 @@
 import template from "../materializer.bundled.luau";
-import type { EmbeddedEntry, EmbeddedPayload } from "../protocol/embedded-payload-types.ts";
-import { embedConfigJson } from "../protocol/long-string.ts";
+import type { EmbeddedEntry, EmbeddedPayload } from "../protocol/payload/embedded-payload-types.ts";
+import { embedConfigJson } from "../protocol/payload/long-string.ts";
 import { indexArgv, type IndexedJestArgv, type JestArgv } from "./jest-argv.ts";
 
 export type MaterializerInput = EmbeddedEntry<IndexedJestArgv>;

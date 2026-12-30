@@ -13,7 +13,7 @@ import { settleAsync } from "#test/helpers/settle.ts";
 import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import { envelope } from "#test/helpers/unit/spec-open-cloud.ts";
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import type { ParallelOption } from "../interface.ts";
 import { StudioMcpBackend } from "./studio-mcp.ts";
 

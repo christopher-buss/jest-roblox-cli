@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 
 import { makeResolvedProject } from "#test/helpers/unit/spec-resolved-project.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
-import type { FileSystem } from "../utils/file-system.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { ShadowLayout } from "./spine.ts";
 import { createStubBake } from "./stub-shadow-sync.ts";
 

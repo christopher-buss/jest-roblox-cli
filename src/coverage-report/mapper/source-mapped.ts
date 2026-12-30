@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import type { CoverageMap, SourceLocation } from "../../coverage-data/coverage-map.ts";
-import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
+import type { RawCoverageData } from "../../coverage-data/raw/raw-coverage.ts";
 import { resolveSourcePath } from "../../coverage-data/source-path.ts";
 import type { PositionResolver } from "./mapper.ts";
 import type { PendingCoverage, PendingStatement } from "./pending.ts";

@@ -2,9 +2,9 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { describe, it, vi } from "vitest";
 
-import type { ManagedPluginInstall } from "../../runner-plugin.ts";
+import type { ManagedPluginInstall } from "../plugin/runner-plugin.ts";
 import type { StudioCliLauncher, StudioCliLaunchRequest, StudioCliProcess } from "./cli-types.ts";
-import type { StudioHostConnector, StudioHostRun } from "./host-launcher.ts";
+import type { StudioHostConnector, StudioHostRun } from "./host/host-launcher.ts";
 import { runLauncherOpener } from "./run-launcher.ts";
 
 const WORK_DIRECTORY = "C:/repo/.jest-roblox/studio-cli";

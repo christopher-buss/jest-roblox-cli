@@ -5,7 +5,7 @@ import istanbulReport from "istanbul-lib-report";
 import { Buffer } from "node:buffer";
 import path from "node:path";
 
-import type { FileSystem } from "#src/utils/file-system.ts";
+import type { FileSystem } from "#src/file-system/file-system.ts";
 
 interface MemoryWriter extends FileWriter {
 	writerForDir(subdirectory: string): FileWriter;

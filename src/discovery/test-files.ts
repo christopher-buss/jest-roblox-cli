@@ -1,5 +1,5 @@
-import type { ResolvedTypecheckConfig } from "../config/resolve-typecheck-config.ts";
-import { isTypeTestFile } from "../utils/test-file-kind.ts";
+import type { ResolvedTypecheckConfig } from "../config/resolved/resolve-typecheck-config.ts";
+import { isTypeTestFile } from "../test-files/test-file-kind.ts";
 
 export interface ClassifiedTestFiles {
 	runtimeFiles: Array<string>;

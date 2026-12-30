@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import type { FileSystem } from "#src/utils/file-system.ts";
+import type { FileSystem } from "#src/file-system/file-system.ts";
 
 const DEFAULT_AGE_SECONDS = 60;
 

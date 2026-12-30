@@ -8,10 +8,10 @@ import {
 	type ProjectJob,
 	type RunSettings,
 } from "./interface.ts";
-import type { OpenCloudDispatch, OpenCloudSharding } from "./open/cloud/dispatch.ts";
-import type { StreamingHooks } from "./open/cloud/pool.ts";
-import type { StudioDispatch } from "./plugin-payload.ts";
+import type { OpenCloudDispatch, OpenCloudSharding } from "./open/cloud/dispatch/dispatch.ts";
+import type { StreamingHooks } from "./open/cloud/dispatch/pool.ts";
 import type { StudioMcpDispatch } from "./studio-mcp/studio-mcp.ts";
+import type { StudioDispatch } from "./studio/plugin/plugin-payload.ts";
 
 /** A backend of any kind, each taking its own dispatch request. */
 export type Backend =

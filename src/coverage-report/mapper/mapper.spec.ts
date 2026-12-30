@@ -8,8 +8,8 @@ import type { CoverageMapFile, FileLocation } from "#test/helpers/unit/coverage-
 import { createCoverageMap, span } from "#test/helpers/unit/coverage-spec-mapper.ts";
 import { MANIFEST_VERSION } from "#test/helpers/unit/coverage-versions.ts";
 import type { CoverageManifest } from "../../coverage-data/manifest/manifest.ts";
-import type { RawCoverageData } from "../../coverage-data/raw-coverage.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
+import type { RawCoverageData } from "../../coverage-data/raw/raw-coverage.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
 import type { PositionResolver } from "./mapper.ts";
 import { mapCoverageToTypeScript } from "./mapper.ts";
 

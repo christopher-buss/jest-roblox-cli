@@ -19,11 +19,11 @@ import packageJson from "../package.json" with { type: "json" };
 import type { CliDependencies } from "./cli.ts";
 import { main, runAsync } from "./cli.ts";
 import { ConfigError } from "./config/errors.ts";
-import type { ResolvedConfig } from "./config/resolved-config.ts";
+import type { ResolvedConfig } from "./config/resolved/resolved-config.ts";
+import type { ChildProcessRunner } from "./process/child-process.ts";
 import type { ProjectResult, RunResult } from "./results/run-result-types.ts";
 import type { StudioHostCommandDependencies } from "./studio-host/command.ts";
 import type { SignInCommandDependencies } from "./studio-sign-in/command.ts";
-import type { ChildProcessRunner } from "./utils/child-process.ts";
 
 function makeConfig(overrides: Partial<ResolvedConfig> = {}): ResolvedConfig {
 	return {

@@ -7,7 +7,7 @@ import { describe, it, type TestContext, vi } from "vitest";
 
 import { lineClient } from "#test/helpers/unit/studio-host.ts";
 import type { StudioCliLaunchRequest, StudioCliProcess } from "../backends/studio/cli/cli-types.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { runStudioSignInCommandAsync, type SignInCommandDependencies } from "./command.ts";
 
 const START = Date.UTC(2026, 11, 12, 10, 0);

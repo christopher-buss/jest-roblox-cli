@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { doNothing, zip } from "remeda";
 
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { findAppBundle } from "../macos-hidden.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import {
 	configuredStudioPath,
 	discoverStudioPath,
 	hasStudioHome,
 	STUDIO_HOME_ENV,
 } from "../studio/discovery.ts";
+import { findAppBundle } from "../studio/hidden/macos-hidden.ts";
 
 export const MINIMUM_BUILD = "0.752.400.7521754";
 

@@ -1,12 +1,12 @@
 import { type } from "arktype";
 import * as path from "node:path";
 
+import { atomicWrite } from "../file-system/atomic-write.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { WORK_DIRECTORY } from "../file-system/work-directory.ts";
 import type { GapRecord } from "../gaps/gaps.ts";
 import { parseJestOutput } from "../jest-output/parser.ts";
 import type { TestFileResult } from "../types/jest-result-types.ts";
-import { atomicWrite } from "../utils/atomic-write.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { WORK_DIRECTORY } from "../utils/work-directory.ts";
 
 export type HostTimings = Record<string, ProjectTimings>;
 

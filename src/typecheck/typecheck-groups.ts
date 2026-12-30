@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
 
 import { ConfigError } from "../config/errors.ts";
+import { isSeaBuild } from "../process/sea.ts";
+import { isLuauTypeTestFile } from "../test-files/test-file-kind.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import { mergeJestResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
-import { isSeaBuild } from "../utils/sea.ts";
-import { isLuauTypeTestFile } from "../utils/test-file-kind.ts";
 import type { RunTypecheck, TypecheckOptions } from "./runner.ts";
 
 export interface TypecheckGroupEntry {

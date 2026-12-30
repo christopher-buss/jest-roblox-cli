@@ -5,7 +5,7 @@ import { stripVTControlCharacters } from "node:util";
 import { it as baseIt, describe, type TestContext, vi } from "vitest";
 
 import { warmUp } from "#test/helpers/unit/warm-up.ts";
-import type { FormatterEntry } from "../config/formatter-selection.ts";
+import type { FormatterEntry } from "../config/formatters/formatter-selection.ts";
 import type { ExecuteResult } from "../executor/executor-types.ts";
 import type { OutputSettings, ProjectResult } from "../results/run-result-types.ts";
 import type { JestResult } from "../types/jest-result-types.ts";

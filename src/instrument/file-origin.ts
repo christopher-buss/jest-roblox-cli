@@ -13,10 +13,10 @@ import {
 	createCoverageUniverseMatcher,
 } from "../coverage-data/coverage-universe.ts";
 import type { FileOrigin } from "../coverage-data/manifest/manifest.ts";
-import { isFileNotFound } from "../utils/file-not-found.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { hashBuffer } from "../utils/hash.ts";
-import { isAbsolutePath, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
+import { isFileNotFound } from "../file-system/file-not-found.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import { hashBuffer } from "../file-system/hash.ts";
+import { isAbsolutePath, normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
 import { isInstrumentableFile } from "./discover-files.ts";
 
 /** Looks up the declared origin of each Luau file. */

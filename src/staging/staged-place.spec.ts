@@ -7,7 +7,7 @@ import { describe, it, vi } from "vitest";
 import { NOOP_PROGRESS } from "#test/helpers/unit/noop-progress.ts";
 import { writingRojoExec } from "#test/helpers/unit/rojo-exec.ts";
 import { recordingTimingCollector } from "#test/helpers/unit/workspace-timing-recorder.ts";
-import type { ChildProcessRunner } from "../utils/child-process.ts";
+import type { ChildProcessRunner } from "../process/child-process.ts";
 import { buildStagedPlaceAsync } from "./staged-place.ts";
 
 const CACHE = path.resolve("/c");

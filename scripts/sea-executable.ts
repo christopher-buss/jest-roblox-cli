@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { FileSystem } from "../src/utils/file-system.ts";
+import type { FileSystem } from "../src/file-system/file-system.ts";
 
 export interface SeaExecutableOptions {
 	readonly cacheDirectory: string;

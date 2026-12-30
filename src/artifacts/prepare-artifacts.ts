@@ -2,37 +2,37 @@ import * as path from "node:path";
 
 import type { AttributionResult } from "../attribution/attribution.ts";
 import { applyAttribution, mergeAttribution } from "../attribution/attribution.ts";
-import { mergeCliWithConfig } from "../config/merge.ts";
+import { mergeCliWithConfig } from "../config/merge/merge.ts";
 import type { ResolvedProjectConfig } from "../config/projects/projects.ts";
-import type { CliOptions, ResolvedConfig } from "../config/resolved-config.ts";
-import { requireRojoProject, withRojoProject } from "../config/rojo-project.ts";
+import { requireRojoProject, withRojoProject } from "../config/projects/rojo-project.ts";
+import type { CliOptions, ResolvedConfig } from "../config/resolved/resolved-config.ts";
+import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
+import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
 import type {
 	BuildManifestArtifact,
 	BuildManifestProject,
 	CoverageArtifacts,
-} from "../coverage-data/build-manifest.ts";
-import { emitBuildManifest } from "../coverage-data/build-manifest.ts";
-import type { CoverageLayout } from "../coverage-data/coverage-layout.ts";
-import { resolveCoverageLayout } from "../coverage-data/coverage-layout.ts";
+} from "../coverage-data/manifest/build-manifest.ts";
+import { emitBuildManifest } from "../coverage-data/manifest/build-manifest.ts";
 import type { CoverageManifest } from "../coverage-data/manifest/manifest.ts";
 import { readManifest, writeManifest } from "../coverage-data/manifest/manifest.ts";
-import { mergeRawCoverage } from "../coverage-data/merge-raw-coverage.ts";
-import type { RawCoverageData } from "../coverage-data/raw-coverage.ts";
+import { mergeRawCoverage } from "../coverage-data/raw/merge-raw-coverage.ts";
+import type { RawCoverageData } from "../coverage-data/raw/raw-coverage.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
 import type { InstrumentUniverse } from "../instrument/instrument-universe.ts";
 import { NOOP_RUN_PROGRESS, type RunProgress } from "../progress/run-progress.ts";
 import type { ProjectResult } from "../results/run-result-types.ts";
-import { runProjectLayoutAsync } from "../run/project-layout.ts";
+import { runProjectLayoutAsync } from "../run/projects/project-layout.ts";
+import { resolveRunProjectsAsync } from "../run/projects/single-projects.ts";
 import type { RunEntryOptions } from "../run/run-entry-options.ts";
 import { readTimingSetting, settleRunEntry } from "../run/run-entry-options.ts";
 import type { RunSeams } from "../run/seams.ts";
-import { resolveRunProjectsAsync } from "../run/single-projects.ts";
-import { buildPlaceAsync } from "../staging/place-builder.ts";
+import { buildPlaceAsync } from "../staging/place/place-builder.ts";
 import { stubCacheRoot } from "../staging/stage-stubs.ts";
 import { collectStubMounts } from "../staging/stubs/stubs.ts";
-import type { UnwrappedPackageDescriptor } from "../staging/synthesizer.ts";
+import type { UnwrappedPackageDescriptor } from "../staging/synthesizer/synthesizer.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import { createTimingCollector, NOOP_TIMING_COLLECTOR } from "../timing/orchestration-collector.ts";
-import type { FileSystem } from "../utils/file-system.ts";
 import { computePlaceContentId } from "./place-content-id.ts";
 
 /** Places, coverage data and manifest paths of one artifact run. */

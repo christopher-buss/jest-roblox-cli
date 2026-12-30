@@ -3,7 +3,10 @@ import { StorageClient } from "@bedrock-rbx/ocale/storage";
 
 import { isDefined, pickBy } from "remeda";
 
-import { type StreamingResultEntry, streamingResultSchema } from "../protocol/streaming-summary.ts";
+import {
+	type StreamingResultEntry,
+	streamingResultSchema,
+} from "../protocol/backends/streaming-summary.ts";
 
 const LIST_PAGE_SIZE = 100;
 

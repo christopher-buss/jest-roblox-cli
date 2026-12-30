@@ -7,10 +7,10 @@ import { projectJob } from "#test/helpers/unit/project-job.ts";
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
 import initSource from "../../../../plugin/src/init.server.luau";
 import runModeSource from "../../../../plugin/src/test-in-run-mode.server.luau";
-import type { ResolvedConfig } from "../../../config/resolved-config.ts";
-import { RUN_SIDE_CHANNEL_ATTRIBUTE } from "../../../protocol/studio.ts";
+import type { ResolvedConfig } from "../../../config/resolved/resolved-config.ts";
+import { RUN_SIDE_CHANNEL_ATTRIBUTE } from "../../../protocol/backends/studio.ts";
 import type { ProjectJob } from "../../interface.ts";
-import type { RunPayloadRequest } from "../../plugin-payload.ts";
+import type { RunPayloadRequest } from "../plugin/plugin-payload.ts";
 import { buildStudioArgs, studioOutputFile } from "./bootstrap.ts";
 
 const PLUGIN_SOURCES: Record<string, string> = {

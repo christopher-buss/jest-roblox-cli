@@ -4,7 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import type { Buffer } from "node:buffer";
 import { describe, it, vi } from "vitest";
 
-import type { ChildProcessRunner } from "../../utils/child-process.ts";
+import type { ChildProcessRunner } from "../../process/child-process.ts";
 import { createRengineLauncher } from "./process.ts";
 
 describe(createRengineLauncher, () => {

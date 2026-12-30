@@ -9,8 +9,8 @@ import type { TestProjectInlineConfiguration, ViteUserConfig } from "vitest/conf
 import { configDefaults, defaultExclude, defineConfig, mergeConfig } from "vitest/config";
 
 import { virtualModulesPlugin } from "./loaders/virtual-modules.mjs";
-import { nodeFileSystem } from "./src/utils/file-system.ts";
-import { normalizeWindowsPath } from "./src/utils/normalize-windows-path.ts";
+import { nodeFileSystem } from "./src/file-system/file-system.ts";
+import { normalizeWindowsPath } from "./src/paths/normalize-windows-path.ts";
 import {
 	integrationProject,
 	sharedConfig,

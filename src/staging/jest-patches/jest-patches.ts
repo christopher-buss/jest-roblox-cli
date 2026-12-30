@@ -6,8 +6,8 @@ import * as path from "node:path";
 import type { Except } from "type-fest";
 
 import { ConfigError } from "../../config/errors.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { isJsonObject } from "../relativize-paths.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { isJsonObject } from "../paths/relativize-paths.ts";
 import { rewriteMounts } from "./mount-rewrite.ts";
 import { isDirectory, packageFolderNames, readIgnores, scanPackages } from "./package-scan.ts";
 import { contentKey, fileStamps, writeOnce } from "./shadow-copy.ts";

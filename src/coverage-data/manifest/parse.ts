@@ -1,8 +1,8 @@
 import { type } from "arktype";
 
-import { isFileNotFound } from "../../utils/file-not-found.ts";
-import type { FileSystem } from "../../utils/file-system.ts";
-import { nodeFileSystem } from "../../utils/file-system.ts";
+import { isFileNotFound } from "../../file-system/file-not-found.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { nodeFileSystem } from "../../file-system/file-system.ts";
 
 /**
  * Read result shared by the manifest readers.

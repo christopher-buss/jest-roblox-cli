@@ -2,17 +2,17 @@ import type { LuauParser } from "@isentinel/luau-ast/parser";
 
 import * as path from "node:path";
 
+import type { FileSystem } from "../file-system/file-system.ts";
+import { dropDriveLetter, normalizeWindowsPath } from "../paths/normalize-windows-path.ts";
+import { isTsSource } from "../test-files/extensions.ts";
 import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import type { TsconfigReader } from "../tsconfig/tsconfig-mappings.ts";
-import { isTsSource } from "../utils/extensions.ts";
-import type { FileSystem } from "../utils/file-system.ts";
-import { dropDriveLetter, normalizeWindowsPath } from "../utils/normalize-windows-path.ts";
 import type { ChangeKind, ChangeScope } from "./change-scope.ts";
 import { classifyChange } from "./change-scope.ts";
-import type { LuauOutputResolver } from "./luau-output.ts";
-import { createLuauOutputResolver } from "./luau-output.ts";
-import type { DependencyReader } from "./module-dependencies.ts";
-import { createReaderCache } from "./module-dependencies.ts";
+import type { LuauOutputResolver } from "./graph/luau-output.ts";
+import { createLuauOutputResolver } from "./graph/luau-output.ts";
+import type { DependencyReader } from "./graph/module-dependencies.ts";
+import { createReaderCache } from "./graph/module-dependencies.ts";
 
 export interface RelatedFileFilterOptions {
 	fileSystem: FileSystem;
