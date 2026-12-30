@@ -201,7 +201,7 @@ function startWatches({
 	onExpired: (error: Error) => void;
 }): Pick<RunFrameRoute, "deadlines" | "nilRelay"> & { settle: () => void } {
 	const shared = { ...deadlineOptions, onExpired };
-	const deadlines = startRunDeadlines({ ...shared, launchStep: child.launchStep });
+	const deadlines = startRunDeadlines({ ...shared, launch: child });
 	const onRelay = deadlines.markTestsStarted;
 	const nilRelay = startNilReturnRelay({ ...shared, onRelay, requestId });
 	const processWatch = startProcessWatch({

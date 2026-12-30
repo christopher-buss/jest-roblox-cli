@@ -19,7 +19,15 @@ import type { StudioLog } from "./studio-log.ts";
 
 function boot(
 	onTestFinished: TestContext["onTestFinished"],
-	{ bootTimeout = 5000, launchStep }: { bootTimeout?: number; launchStep?: () => string } = {},
+	{
+		bootTimeout = 5000,
+		launchStep,
+		updateStep,
+	}: {
+		bootTimeout?: number;
+		launchStep?: () => string;
+		updateStep?: () => string | undefined;
+	} = {},
 ) {
 	useFakeTimeouts(onTestFinished);
 	const { fileSystem, volume } = createMemoryFileSystem();
@@ -32,6 +40,7 @@ function boot(
 		fileSystem,
 		launchStep,
 		search: STUDIO_LOG,
+		updateStep,
 	});
 	return { expired, fileSystem, started, volume };
 }
@@ -432,6 +441,57 @@ describe(startBoot, () => {
 
 		expect(failure(expired)).toStartWith(
 			"studio-cli: Studio exited to install an update, and the updated Studio did not start the run within 5000ms.\n",
+		);
+	});
+
+	it("should wait for an installer up to the boot cap and then name its log", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const { expired, started } = boot(onTestFinished, { updateStep: () => {} });
+		vi.advanceTimersByTime(2000);
+		started.restart("0.751.0.7511608");
+		vi.advanceTimersByTime(14_999);
+
+		expect(expired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(failure(expired)).toBe(
+			[
+				"studio-cli: Studio exited to install version 0.751.0.7511608, but the installer did not start the updated Studio within 15000ms.",
+				`  See the newest RobloxStudioInstaller log in ${STUDIO_LOGS}.`,
+				SLOW_MACHINE,
+			].join("\n"),
+		);
+	});
+
+	it("should give the updated Studio one boot timeout from its start to make its log", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		let step: string | undefined;
+		const { expired, started } = boot(onTestFinished, { updateStep: () => step });
+		started.restart(undefined);
+		vi.advanceTimersByTime(6500);
+		step = "updated Studio process 60 started after 6500ms";
+		vi.advanceTimersByTime(5499);
+
+		expect(expired).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1);
+
+		expect(failure(expired)).toBe(
+			[
+				"studio-cli: Studio exited to install an update, and the updated Studio did not start the run within 5000ms of its last launch step.",
+				NO_STUDIO_LOG,
+				"  Last launch step: updated Studio process 60 started after 6500ms.",
+				SLOW_MACHINE,
+			].join("\n"),
 		);
 	});
 

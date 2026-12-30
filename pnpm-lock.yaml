@@ -361,6 +361,9 @@ importers:
       eslint-plugin-project-structure:
         specifier: 3.14.7
         version: 3.14.7(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(tsrs@7.1.0)(typescript@6.0.3)
+      fast-check:
+        specifier: 5.0.1
+        version: 5.0.1
       jscpd:
         specifier: 5.4.4
         version: 5.4.4

@@ -32,8 +32,9 @@ interface BootOptions {
 	arm: ArmExpiry;
 	bootTimeout: number;
 	fileSystem: FileSystem;
-	launchStep?: (() => string) | undefined;
+	launchStep?: (() => string | undefined) | undefined;
 	search: StudioLogSearch;
+	updateStep?: (() => string | undefined) | undefined;
 }
 
 type BootFailure = "cap" | "no-log" | "no-log-after-step" | "stall";
@@ -65,6 +66,13 @@ interface ProgressTracker {
 
 interface BootWatchOptions extends BootOptions {
 	update: BootUpdate | undefined;
+}
+
+interface BootFailureContext extends Pick<
+	BootWatchOptions,
+	"bootTimeout" | "launchStep" | "search" | "update"
+> {
+	failure: BootFailure;
 }
 
 export function updateTarget(version: string | undefined): string {
@@ -103,7 +111,7 @@ export function startBoot(options: BootOptions): Boot {
 			watch.clear();
 			watch = watchBoot({
 				...options,
-				launchStep: undefined,
+				launchStep: options.updateStep,
 				search: { ...options.search, launchedAtMs: Date.now(), read },
 				update: { version },
 			});
@@ -111,11 +119,14 @@ export function startBoot(options: BootOptions): Boot {
 	};
 }
 
+function isInstalling({ launchStep }: Pick<BootOptions, "launchStep">): boolean {
+	return launchStep !== undefined && launchStep() === undefined;
+}
+
 function bootCause(ownLog: StudioLog | undefined, launchStep: BootOptions["launchStep"]): string {
 	if (ownLog === undefined) {
-		return launchStep === undefined
-			? NO_LOG_CAUSE
-			: `${NO_LOG_CAUSE}\n  Last launch step: ${launchStep()}.`;
+		const step = launchStep?.();
+		return step === undefined ? NO_LOG_CAUSE : `${NO_LOG_CAUSE}\n  Last launch step: ${step}.`;
 	}
 
 	const step = readLoggedInBootStep(ownLog);
@@ -124,30 +135,35 @@ function bootCause(ownLog: StudioLog | undefined, launchStep: BootOptions["launc
 		: `  Studio logged in, but did not start the run in time: a slow boot, or Studio stuck after login. Last boot step: ${step}`;
 }
 
-function bootFailureHeadline({
-	bootTimeout,
-	failure,
-	launchStep,
-	search,
-	update,
-}: Pick<BootWatchOptions, "bootTimeout" | "launchStep" | "search" | "update"> & {
-	failure: BootFailure;
-}): Exclude<Headline, string> {
+function describeBootFailure(
+	ownLog: StudioLog | undefined,
+	{ bootTimeout, failure, launchStep, search, update }: BootFailureContext,
+): Array<string> {
+	const exited = `studio-cli: Studio exited to install ${updateTarget(update?.version)}`;
+	if (isInstalling({ launchStep })) {
+		return [
+			`${exited}, but the installer did not start the updated Studio within ${bootCapMs(bootTimeout).toString()}ms.`,
+			`  See the newest RobloxStudioInstaller log in ${String(search.directory)}.`,
+		];
+	}
+
 	const studio =
-		update === undefined
-			? "studio-cli: Studio"
-			: `studio-cli: Studio exited to install ${updateTarget(update.version)}, and the updated Studio`;
+		update === undefined ? "studio-cli: Studio" : `${exited}, and the updated Studio`;
 	const failed = {
 		"cap": `did not start the run within ${bootCapMs(bootTimeout).toString()}ms, the boot cap of ${BOOT_CAP_FACTOR.toString()} times the boot timeout, while its own log still grew.`,
 		"no-log": `did not start the run within ${bootTimeout.toString()}ms.`,
 		"no-log-after-step": `did not start the run within ${bootTimeout.toString()}ms of its last launch step.`,
 		"stall": `did not start the run, and its own log did not grow for ${bootTimeout.toString()}ms.`,
 	}[failure];
+	return [`${studio} ${failed}`, bootCause(ownLog, launchStep)];
+}
+
+function bootFailureHeadline(context: BootFailureContext): Exclude<Headline, string> {
+	const { search } = context;
 	return {
 		describe: (ownLog) => {
 			return [
-				`${studio} ${failed}`,
-				bootCause(ownLog, launchStep),
+				...describeBootFailure(ownLog, context),
 				`  On a slow machine, set ${BOOT_TIMEOUT_ENV} to allow a slower boot.`,
 			].join("\n");
 		},
@@ -221,7 +237,7 @@ function watchBoot(options: BootWatchOptions): BootWatch {
 	}
 
 	const progress = trackProgress(options);
-	let windowTimer = armFailure(bootTimeout, "no-log");
+	let windowTimer = isInstalling(options) ? undefined : armFailure(bootTimeout, "no-log");
 	const capTimer = armFailure(bootCapMs(bootTimeout), "cap");
 	let pollTimer = setTimeout(poll, BOOT_POLL_MS).unref();
 

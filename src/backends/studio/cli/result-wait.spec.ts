@@ -68,7 +68,10 @@ function useFakeTimers(onTestFinished: TestContext["onTestFinished"]): void {
 	});
 }
 
-function startWait({ studioLog }: { studioLog?: string } = {}) {
+function startWait({
+	studioLog,
+	updateStep,
+}: Pick<StudioCliProcess, "updateStep"> & { studioLog?: string } = {}) {
 	const { fileSystem } = createMemoryFileSystem(
 		studioLog === undefined
 			? {}
@@ -87,6 +90,7 @@ function startWait({ studioLog }: { studioLog?: string } = {}) {
 		onStudioExit: (listener) => {
 			studioExits.push(listener);
 		},
+		updateStep,
 	} satisfies StudioCliProcess;
 	const waiting = waitForResultAsync({
 		child,
@@ -345,6 +349,26 @@ describe(waitForResultAsync, () => {
 		expect(stderr).toHaveBeenCalledExactlyOnceWith(
 			"studio-cli: Studio exited to install an update; waiting for the updated Studio to run the tests.\n",
 		);
+	});
+
+	it("should wait past the boot timeout while the installer of an update runs", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useFakeTimers(onTestFinished);
+		vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		const { exitStudio, reply, waiting } = startWait({
+			studioLog: "About to exit application due to update.",
+			updateStep: vi.fn<() => string | undefined>(),
+		});
+		vi.advanceTimersByTime(1000);
+		exitStudio();
+		vi.advanceTimersByTime(179_999);
+		reply();
+
+		await expect(waiting).resolves.toMatchObject({ type: "results" });
 	});
 
 	it("should ignore an exit after the result", async ({ expect, onTestFinished }) => {

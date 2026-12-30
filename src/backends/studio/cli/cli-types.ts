@@ -23,6 +23,11 @@ export interface StudioCliProcess {
 	onStudioExit?: ((listener: () => void) => void) | undefined;
 	/** The folder with this Studio's logs, when it is not the local default. */
 	studioLogDirectory?: string | undefined;
+	/**
+	 * Tells how far the updated Studio came after the first Studio exits, if
+	 * the launch can tell. It gives `undefined` while the installer runs.
+	 */
+	updateStep?: (() => string | undefined) | undefined;
 }
 
 /** What a launcher needs to start one Studio. */

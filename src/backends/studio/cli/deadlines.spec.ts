@@ -28,6 +28,7 @@ function deadlines({ bootTimeout = 100 } = {}) {
 	const started = startRunDeadlines({
 		bootTimeout,
 		fileSystem,
+		launch: {},
 		onExpired,
 		onStarted,
 		outputFile: OUTPUT_FILE,

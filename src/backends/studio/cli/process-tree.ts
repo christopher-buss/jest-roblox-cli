@@ -12,14 +12,14 @@ const PROCESS_PREFIX = /^(\d+) +(\d+) +(\d+) +[^Z\s]\S* +(?=\S)/u;
 const TASKKILL_PID = /\d+/u;
 const taskkillErrorSchema = type({ "status?": "number | null", "stdout?": "string" });
 
-type LineWriter = (line: string) => void;
-
-interface ProcessRow {
+export interface ProcessRow {
 	command: string;
 	group: number;
 	parent: number;
 	pid: number;
 }
+
+type LineWriter = (line: string) => void;
 
 interface PosixStudioTarget {
 	childProcess: ChildProcessRunner;
@@ -64,6 +64,39 @@ export function killWindowsStudio(
 	} catch (err) {
 		reportWindowsFailure(err, { pid, writeLine });
 	}
+}
+
+export function sendKill(childProcess: ChildProcessRunner, target: number): boolean {
+	try {
+		childProcess.execFileSync("/bin/kill", ["-KILL", "--", target.toString()], {
+			encoding: "utf8",
+			stdio: "pipe",
+			timeout: COMMAND_TIMEOUT_MS,
+			windowsHide: true,
+		});
+		return true;
+	} catch (err) {
+		reportKillFailure(target, err);
+		return false;
+	}
+}
+
+export function readProcesses(childProcess: ChildProcessRunner): Array<ProcessRow> | undefined {
+	try {
+		const output = childProcess.execFileSync(
+			"/bin/ps",
+			["-ww", "-axo", "pid=,ppid=,pgid=,state=,command="],
+			{ encoding: "utf8", stdio: "pipe", timeout: COMMAND_TIMEOUT_MS, windowsHide: true },
+		);
+		return output.split("\n").flatMap(parseProcessLine);
+	} catch (err) {
+		process.stderr.write(`studio-cli: Could not list Studio processes. ${String(err)}\n`);
+		return undefined;
+	}
+}
+
+export function namesExecutable(command: string, executable: string): boolean {
+	return command === executable || command.startsWith(`${executable} `);
 }
 
 export function killPosixStudio(target: PosixStudioTarget): void {
@@ -143,19 +176,23 @@ function reportKillFailure(target: number, error: unknown): void {
 	);
 }
 
-function sendKill(childProcess: ChildProcessRunner, target: number): boolean {
-	try {
-		childProcess.execFileSync("/bin/kill", ["-KILL", "--", target.toString()], {
-			encoding: "utf8",
-			stdio: "pipe",
-			timeout: COMMAND_TIMEOUT_MS,
-			windowsHide: true,
-		});
-		return true;
-	} catch (err) {
-		reportKillFailure(target, err);
-		return false;
+function parseProcessLine(line: string): Array<ProcessRow> {
+	const trimmed = line.trimStart();
+	const fields = PROCESS_PREFIX.exec(trimmed);
+	if (fields === null) {
+		// https://man7.org/linux/man-pages/man1/procps.1.html#PROCESS_STATE_CODES
+		return [];
 	}
+
+	const [prefix, pid, parent, group] = fields;
+	return [
+		{
+			command: trimmed.slice(prefix.length),
+			group: Number(group),
+			parent: Number(parent),
+			pid: Number(pid),
+		},
+	];
 }
 
 function killListedProcesses(
@@ -201,43 +238,6 @@ function reportUnexpectedStudio({ command, pid }: ProcessRow): void {
 	process.stderr.write(
 		`studio-cli: Studio PID ${pid.toString()} was not stopped. Unexpected command: ${command}\n`,
 	);
-}
-
-function parseProcessLine(line: string): Array<ProcessRow> {
-	const trimmed = line.trimStart();
-	const fields = PROCESS_PREFIX.exec(trimmed);
-	if (fields === null) {
-		// https://man7.org/linux/man-pages/man1/procps.1.html#PROCESS_STATE_CODES
-		return [];
-	}
-
-	const [prefix, pid, parent, group] = fields;
-	return [
-		{
-			command: trimmed.slice(prefix.length),
-			group: Number(group),
-			parent: Number(parent),
-			pid: Number(pid),
-		},
-	];
-}
-
-function readProcesses(childProcess: ChildProcessRunner): Array<ProcessRow> | undefined {
-	try {
-		const output = childProcess.execFileSync(
-			"/bin/ps",
-			["-ww", "-axo", "pid=,ppid=,pgid=,state=,command="],
-			{ encoding: "utf8", stdio: "pipe", timeout: COMMAND_TIMEOUT_MS, windowsHide: true },
-		);
-		return output.split("\n").flatMap(parseProcessLine);
-	} catch (err) {
-		process.stderr.write(`studio-cli: Could not list Studio processes. ${String(err)}\n`);
-		return undefined;
-	}
-}
-
-function namesExecutable(command: string, executable: string): boolean {
-	return command === executable || command.startsWith(`${executable} `);
 }
 
 function namesStudioPid(command: string, pid: number): boolean {

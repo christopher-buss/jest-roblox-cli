@@ -50,6 +50,8 @@ const CONFIG_SCHEMA_MODULES = [
 	"src/config/config-validation.ts",
 	"scripts/luau-config-types.ts",
 ].map((file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`);
+const STUDIO_UPDATE_MODULES = [`^${SOURCE_ROOT}/backends/macos-update[.]ts$`];
+
 const RUN_REPORT_MODULES = ["src/output/output.ts", "src/run/seams.ts"].map(
 	(file) => `^${RegExp.escape(path.posix.join(PROJECT_ROOT, file))}$`,
 );
@@ -219,12 +221,13 @@ export default createConfig({
 	allowedImports: {
 		"integration-imports-only-package-interface": {
 			comment:
-				"The configuration reference check reads the option registry it documents, and the Luau config type checks the schema they mirror and the renderer of the committed types. The plugin checks read the wire constants the plugin must match. A backend check swaps the child process seam for a fake executable and reports the run as the CLI prints it.",
+				"The configuration reference check reads the option registry it documents, and the Luau config type checks the schema they mirror and the renderer of the committed types. The plugin checks read the wire constants the plugin must match. A backend check swaps the child process seam for a fake executable and reports the run as the CLI prints it. The Studio update model test drives the macOS launch follower alone, because the package interface needs a place build and a result socket.",
 			targets: [
 				OPTION_REGISTRY_MODULES,
 				CONFIG_SCHEMA_MODULES,
 				PROTOCOL_MODULES,
 				RUN_REPORT_MODULES,
+				STUDIO_UPDATE_MODULES,
 			].flat(),
 		},
 		"neutral-fixtures-contain-no-production-access": {

@@ -12,6 +12,9 @@ import { findAppBundle, launchHiddenOnMacos } from "./macos-hidden.ts";
 const PLACE_FILE = "/work/place.rbxl";
 const BUNDLE = "/Applications/RobloxStudio.app";
 const STUDIO = `${BUNDLE}/Contents/MacOS/RobloxStudio`;
+const RUN_SCRIPT_FILE = "/work/.jest-roblox/studio-cli/bootstrap.server.luau";
+// cspell:ignore runscriptfile
+const UPDATED_STUDIO = `4400 1 4400 S ${STUDIO} -isInstallerLaunch true -launchIntentString {"runscriptfile":"${RUN_SCRIPT_FILE}"}\n`;
 const CRASH_HANDLER = `${BUNDLE}/Contents/MacOS/RobloxCrashHandler`;
 
 function makeLaunch(
@@ -23,7 +26,7 @@ function makeLaunch(
 		vi.useRealTimers();
 	});
 	const { fileSystem } = createMemoryFileSystem();
-	const helper = new FakeHelper();
+	const helper = Object.assign(new FakeHelper(), { unref: vi.fn<() => void>() });
 	const calls: Array<FakeHelperSpawnCall> = [];
 	const killCommands: Array<Array<string>> = [];
 	const childProcess: ChildProcessRunner = fromAny({
@@ -54,6 +57,7 @@ function makeLaunch(
 			environment: { CFFIXED_USER_HOME: "/studio-home" },
 			fileSystem,
 			placeFile: PLACE_FILE,
+			runScriptFile: RUN_SCRIPT_FILE,
 			studioPath: STUDIO,
 		},
 		BUNDLE,
@@ -62,7 +66,11 @@ function makeLaunch(
 	studio.onError((error) => {
 		errors.push(error);
 	});
-	return { calls, errors, helper, killCommands, studio };
+	const onExit = vi.fn<() => void>();
+	const onStudioExit = vi.fn<() => void>();
+	studio.onExit(onExit);
+	studio.onStudioExit?.(onStudioExit);
+	return { calls, errors, helper, killCommands, onExit, onStudioExit, studio };
 }
 
 describe(findAppBundle, () => {
@@ -137,20 +145,57 @@ describe(launchHiddenOnMacos, () => {
 		);
 	});
 
-	it("should not report Studio's exit apart from the helper's", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+	it("should hide the updated Studio through a second JXA helper", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(6);
 
-		const { studio } = makeLaunch(onTestFinished);
+		const { calls, helper, onExit, onStudioExit } = makeLaunch(onTestFinished, UPDATED_STUDIO);
+		helper.finish({ code: 0, stdout: "4321\n" });
 
-		expect(studio.onStudioExit).toBeUndefined();
+		expect(onStudioExit).toHaveBeenCalledOnce();
+		expect(onExit).not.toHaveBeenCalled();
+		expect(calls[1]).toStrictEqual({
+			args: ["-l", "JavaScript", "-e", expect.any(String)],
+			file: "osascript",
+			options: {
+				detached: true,
+				env: { CFFIXED_USER_HOME: "/studio-home", JEST_ROBLOX_MACOS_PID: "4400" },
+				stdio: fromAny("ignore"),
+				windowsHide: true,
+			},
+		});
+		expect(calls[1]!.args[3]).toContain('environment.objectForKey("JEST_ROBLOX_MACOS_PID")');
+		expect(calls[1]!.args[3]).toContain("!app.isHidden && !app.isActive");
+		expect(helper.unref).toHaveBeenCalledOnce();
 	});
 
-	it("should hand osascript a script that parses as JavaScript", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+	it("should keep the run when it cannot hide the updated Studio", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
 
-		const script = makeLaunch(onTestFinished).calls[0]!.args[3]!;
+		const log = vi.spyOn(nodeProcess.stderr, "write").mockReturnValue(true);
+		const { errors, helper } = makeLaunch(onTestFinished, UPDATED_STUDIO);
+		helper.finish({ code: 0, stdout: "4321\n" });
+		helper.emit("error", new Error("spawn osascript ENOENT"));
 
-		expect(() => new Script(script)).not.toThrow();
+		expect(errors).toStrictEqual([]);
+		expect(log).toHaveBeenCalledWith(
+			"studio-cli: Could not hide the updated Studio. spawn osascript ENOENT\n",
+		);
+	});
+
+	it("should hand osascript scripts that parse as JavaScript", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const { calls, helper } = makeLaunch(onTestFinished, UPDATED_STUDIO);
+		helper.finish({ code: 0, stdout: "4321\n" });
+
+		expect(() => new Script(calls[0]!.args[3]!)).not.toThrow();
+		expect(() => new Script(calls[1]!.args[3]!)).not.toThrow();
 	});
 
 	it("should kill Studio and its detached crash handler and log their PIDs", ({

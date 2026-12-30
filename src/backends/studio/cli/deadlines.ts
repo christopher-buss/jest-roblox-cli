@@ -6,6 +6,7 @@ import { encodeNilRelayFrame, NIL_RETURN_PLUGIN_WAIT_MS } from "../../../protoco
 import type { FileSystem } from "../../../utils/file-system.ts";
 import { BOOT_TIMEOUT_ENV } from "../boot-timeout.ts";
 import { type ArmExpiry, type Boot, bootCapMs, type Headline, startBoot } from "./boot-watch.ts";
+import type { StudioCliProcess } from "./cli-types.ts";
 import { findStudioLog, type StudioLogSearch } from "./studio-log.ts";
 
 const LOG_LINE_SPLIT_PATTERN = /\r?\n/u;
@@ -73,14 +74,14 @@ export function expiryTimer({
 export function startRunDeadlines({
 	bootTimeout,
 	fileSystem,
-	launchStep,
+	launch,
 	onExpired,
 	onStarted,
 	timeout,
 	...logs
 }: ResultDeadline & {
 	fileSystem: FileSystem;
-	launchStep?: (() => string) | undefined;
+	launch: Pick<StudioCliProcess, "launchStep" | "updateStep">;
 	onExpired: (error: Error) => void;
 }): RunDeadlines {
 	const arm = expiryTimer({ ...logs, fileSystem, onExpired });
@@ -93,7 +94,7 @@ export function startRunDeadlines({
 		armTests: () => {
 			return arm(timeout, `studio-cli: Studio run timed out after ${timeout.toString()}ms.`);
 		},
-		boot: startBoot({ arm, bootTimeout, fileSystem, launchStep, search: logs.studioLog }),
+		boot: startBoot({ ...launch, arm, bootTimeout, fileSystem, search: logs.studioLog }),
 	});
 }
 

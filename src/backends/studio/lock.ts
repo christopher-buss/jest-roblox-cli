@@ -3,8 +3,12 @@ import { watchStudioInterrupt } from "./interrupt.ts";
 
 const LOCK_POLL_INTERVAL_MS = 50;
 
+export function placeLockFile(placeFile: string): string {
+	return `${placeFile}.lock`;
+}
+
 export function clearStaleLock(fileSystem: FileSystem, placeFile: string): string {
-	const lockFile = `${placeFile}.lock`;
+	const lockFile = placeLockFile(placeFile);
 	fileSystem.rmSync(lockFile, { force: true });
 	return lockFile;
 }

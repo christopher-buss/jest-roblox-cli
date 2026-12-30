@@ -142,6 +142,7 @@
 		"eslint-plugin-n": "18.5.0",
 		"eslint-plugin-pnpm": "1.9.1",
 		"eslint-plugin-project-structure": "3.14.7",
+		"fast-check": "5.0.1",
 		"jscpd": "5.4.4",
 		"knip": "6.29.0",
 		"oxlint": "1.96.0",
