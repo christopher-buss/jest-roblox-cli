@@ -1,8 +1,8 @@
 import path from "node:path";
 
-import type { LuauParser } from "./parser.ts";
-import type { RequireFileSystem } from "./require-aliases.ts";
-import { createAliasLookup, toPosix } from "./require-aliases.ts";
+import type { LuauParser } from "../parser.ts";
+import type { RequireFileSystem } from "./aliases.ts";
+import { createAliasLookup, toPosix } from "./aliases.ts";
 
 /** The file a string require loads, or why it loads none. */
 export type StringRequireResolution =

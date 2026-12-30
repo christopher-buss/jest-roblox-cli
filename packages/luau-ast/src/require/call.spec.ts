@@ -2,9 +2,9 @@ import { describe, it } from "vitest";
 
 import { lastStatementCall } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
-import type { CstCall } from "./cst/cst.ts";
-import type { RequireCall } from "./require-call.ts";
-import { readRequireCall } from "./require-call.ts";
+import type { CstCall } from "../cst/cst.ts";
+import type { RequireCall } from "./call.ts";
+import { readRequireCall } from "./call.ts";
 
 function outerCall(source: string): CstCall {
 	return lastStatementCall(cstTree(source));

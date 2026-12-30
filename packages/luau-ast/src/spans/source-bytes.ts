@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 
-import type { LuauSpan, Utf16Column, Utf16Span } from "./ast-types.ts";
+import type { LuauSpan, Utf16Column, Utf16Span } from "../ast-types.ts";
 import { createUtf8OffsetMap } from "./utf-8-offsets.ts";
 
 /** Byte-offset range within a source file. Start inclusive, end exclusive. */

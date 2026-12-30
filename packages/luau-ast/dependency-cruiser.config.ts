@@ -5,18 +5,18 @@ import { createConfig } from "../../dependency-cruiser.shared.ts";
 const SOURCE = "packages/luau-ast/src";
 
 export default createConfig({
-	fileSystemSeam: "packages/luau-ast/src/lute-spawner.ts",
+	fileSystemSeam: "packages/luau-ast/src/lute/spawner.ts",
 	projectRoot: "packages/luau-ast",
 	rules: [
 		{
 			name: "pure-tree-modules-do-not-load-runtime-adapters",
 			from: {
-				path: `^${SOURCE}/(?:cst/|(?:visit|source-bytes|utf-8-offsets|string-literal)[.]ts$)`,
+				path: `^${SOURCE}/(?:cst/|spans/|(?:visit|string-literal)[.]ts$)`,
 			},
 			severity: "error",
 			to: {
 				dependencyTypesNot: ["type-only"],
-				path: `^${SOURCE}/(?:wasm/|(?:parser|compiler|lute-spawner)[.]ts$)`,
+				path: `^${SOURCE}/(?:wasm/|(?:parser|compiler|lute/spawner)[.]ts$)`,
 			},
 		},
 		{
@@ -70,7 +70,7 @@ export default createConfig({
 			name: "only-lute-spawner-starts-processes",
 			from: {
 				path: `^${SOURCE}/`,
-				pathNot: `^${SOURCE}/lute-spawner[.]ts$`,
+				pathNot: `^${SOURCE}/lute/spawner[.]ts$`,
 			},
 			severity: "error",
 			to: {

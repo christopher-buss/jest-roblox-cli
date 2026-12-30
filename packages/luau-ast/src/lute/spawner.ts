@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-import { type LuteSearch, resolveLute, type RunSync } from "./lute-binary.ts";
+import { type LuteSearch, resolveLute, type RunSync } from "./binary.ts";
 
 const DEFAULT_MAX_BUFFER = 1024 * 1024;
 const DEFAULT_TIMEOUT = 30_000;

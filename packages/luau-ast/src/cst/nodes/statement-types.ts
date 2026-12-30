@@ -1,3 +1,4 @@
+import type { Token } from "../token/token.ts";
 import type {
 	CstAttributes,
 	CstFunctionTypeArgument,
@@ -14,7 +15,6 @@ import type {
 	CstTokenNode,
 	Punctuated,
 } from "./expression-types.ts";
-import type { Token } from "./token.ts";
 
 /**
  * A concrete statement with an optional terminating semicolon.

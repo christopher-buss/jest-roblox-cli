@@ -36,8 +36,8 @@
 			"default": "./src/cst/cst.ts"
 		},
 		"./lute": {
-			"source": "./src/lute-binary.ts",
-			"default": "./src/lute-binary.ts"
+			"source": "./src/lute/binary.ts",
+			"default": "./src/lute/binary.ts"
 		},
 		"./package.json": "./package.json",
 		"./parser": {

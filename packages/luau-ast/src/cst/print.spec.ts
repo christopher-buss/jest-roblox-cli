@@ -5,7 +5,7 @@ import { assert, describe, it } from "vitest";
 import cst from "#test/fixtures/trees/cst.json" with { type: "json" };
 import { numberNode } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
-import type { SourceBytes } from "../source-bytes.ts";
+import type { SourceBytes } from "../spans/source-bytes.ts";
 import type { CstBlock, CstIndexName, CstNode, CstRoot, CstStat, Token } from "./cst.ts";
 import type { CstEdits, Replacement } from "./edit.ts";
 import { printCst, printCstMapped } from "./print.ts";

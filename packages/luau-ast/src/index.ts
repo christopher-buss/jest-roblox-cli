@@ -78,8 +78,8 @@ export type {
 	LuteSpawnHost,
 	LuteSpawnOptions,
 	TemporaryLuauScriptOptions,
-} from "./lute-spawner.ts";
-export { spawnLute, writeTemporaryLuauScript } from "./lute-spawner.ts";
+} from "./lute/spawner.ts";
+export { spawnLute, writeTemporaryLuauScript } from "./lute/spawner.ts";
 
 export type {
 	CommentSpan,
@@ -91,25 +91,25 @@ export type {
 } from "./parser.ts";
 export { loadLuauParser } from "./parser.ts";
 
-export type { RequireFileSystem } from "./require-aliases.ts";
-export type { InstancePath, InstanceTraversal, RequireCall } from "./require-call.ts";
-export { readRequireCall } from "./require-call.ts";
-export type { StringRequireResolution, StringRequireResolver } from "./require-resolver.ts";
-export { createStringRequireResolver } from "./require-resolver.ts";
+export type { RequireFileSystem } from "./require/aliases.ts";
+export type { InstancePath, InstanceTraversal, RequireCall } from "./require/call.ts";
+export { readRequireCall } from "./require/call.ts";
+export type { StringRequireResolution, StringRequireResolver } from "./require/resolver.ts";
+export { createStringRequireResolver } from "./require/resolver.ts";
 
-export type { ByteRange, SourceBytes } from "./source-bytes.ts";
+export type { ByteRange, SourceBytes } from "./spans/source-bytes.ts";
 export {
 	BYTE_CARRIAGE_RETURN,
 	BYTE_LINE_FEED,
 	BYTE_SPACE,
 	BYTE_TAB,
 	indexSourceBytes,
-} from "./source-bytes.ts";
+} from "./spans/source-bytes.ts";
 
+export type { Utf8OffsetMap } from "./spans/utf-8-offsets.ts";
+
+export { createUtf8OffsetMap } from "./spans/utf-8-offsets.ts";
 export { decodeLuauString } from "./string-literal.ts";
-
-export type { Utf8OffsetMap } from "./utf-8-offsets.ts";
-export { createUtf8OffsetMap } from "./utf-8-offsets.ts";
 
 export type { LuauVisitor } from "./visit.ts";
 export { visitBlock, visitExpression, visitStatement } from "./visit.ts";

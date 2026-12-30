@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { SourceBytes } from "../source-bytes.ts";
+import type { SourceBytes } from "../spans/source-bytes.ts";
 import type {
 	CstBlock,
 	CstInterpString,
@@ -13,7 +13,7 @@ import type {
 } from "./cst.ts";
 import { isCstNode, isToken, tokenBounds, walkCst } from "./cst.ts";
 import type { CstEdits, Removal, Replacement } from "./edit.ts";
-import { INTERPOLATION_OPEN, wouldJoin } from "./token-join.ts";
+import { INTERPOLATION_OPEN, wouldJoin } from "./token/join.ts";
 
 /**
  * A position in printed or original text: 1-based line, 0-based UTF-16

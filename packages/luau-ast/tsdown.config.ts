@@ -15,7 +15,7 @@ export default defineConfig({
 
 		cst: "src/cst/cst.ts",
 		index: "src/index.ts",
-		lute: "src/lute-binary.ts",
+		lute: "src/lute/binary.ts",
 		parser: "src/parser.ts",
 		visit: "src/visit.ts",
 	},

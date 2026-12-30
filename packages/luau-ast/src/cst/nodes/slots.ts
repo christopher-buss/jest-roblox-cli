@@ -1,4 +1,4 @@
-import type { CstNode, CstNodeKind, Punctuated } from "./cst.ts";
+import type { CstNode, CstNodeKind, Punctuated } from "../cst.ts";
 
 type Slot<Kind extends CstNodeKind> = Exclude<
 	keyof Extract<CstNode, { type: Kind }>,

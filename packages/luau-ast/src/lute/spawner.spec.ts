@@ -4,8 +4,8 @@ import path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-import type { RunSync } from "./lute-binary.ts";
-import { spawnLute, writeTemporaryLuauScript } from "./lute-spawner.ts";
+import type { RunSync } from "./binary.ts";
+import { spawnLute, writeTemporaryLuauScript } from "./spawner.ts";
 
 function fakeRun(...replies: Array<() => string>) {
 	const run = vi.fn<RunSync>();

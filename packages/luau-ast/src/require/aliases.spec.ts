@@ -4,8 +4,8 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, it } from "vitest";
 
 import { fixtureCstParser } from "#test/helpers/unit/trees";
-import type { LuauParser } from "./parser.ts";
-import { createAliasLookup } from "./require-aliases.ts";
+import type { LuauParser } from "../parser.ts";
+import { createAliasLookup } from "./aliases.ts";
 
 const ALIASES =
 	'return { luau = { aliases = { Shared = "./shared", ["Deep-Lib"] = "lib/deep", abs = "/abs/root" } } }\n';

@@ -1,6 +1,6 @@
 import { describe, it, vi } from "vitest";
 
-import { checkLuteAsync, findLute, resolveLute, type RunSync } from "./lute-binary.ts";
+import { checkLuteAsync, findLute, resolveLute, type RunSync } from "./binary.ts";
 
 const INSTALL = "Install lute 1.x (https://github.com/luau-lang/lute) or set";
 const VERSION_OPTIONS = { encoding: "utf-8", timeout: 30_000, windowsHide: true };

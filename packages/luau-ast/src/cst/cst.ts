@@ -10,7 +10,7 @@ import type {
 	CstType,
 	CstTypePack,
 	CstTypeTableItem,
-} from "./cst-types.ts";
+} from "./nodes/cst-types.ts";
 import type {
 	CstElseIfExpr,
 	CstExpr,
@@ -19,23 +19,23 @@ import type {
 	CstTableItem,
 	CstTypeArguments,
 	Punctuated,
-} from "./expression-types.ts";
-import { CST_SLOTS, punctuatedSlots } from "./slots.ts";
+} from "./nodes/expression-types.ts";
+import { CST_SLOTS, punctuatedSlots } from "./nodes/slots.ts";
 import type {
 	CstBlock,
 	CstElseIf,
 	CstExternTypeMethod,
 	CstRoot,
 	CstStat,
-} from "./statement-types.ts";
-import type { Token } from "./token.ts";
+} from "./nodes/statement-types.ts";
+import type { Token } from "./token/token.ts";
 
-export type * from "./cst-types.ts";
-export type * from "./expression-types.ts";
-export type * from "./statement-types.ts";
-export { wouldJoin } from "./token-join.ts";
-export type { Token, Trivia } from "./token.ts";
-export { isToken } from "./token.ts";
+export type * from "./nodes/cst-types.ts";
+export type * from "./nodes/expression-types.ts";
+export type * from "./nodes/statement-types.ts";
+export { wouldJoin } from "./token/join.ts";
+export type { Token, Trivia } from "./token/token.ts";
+export { isToken } from "./token/token.ts";
 
 /**
  * Every node kind the serializer emits.

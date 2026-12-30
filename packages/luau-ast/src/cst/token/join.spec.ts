@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { wouldJoin } from "./token-join.ts";
+import { wouldJoin } from "./join.ts";
 
 describe(wouldJoin, () => {
 	it.for<[string, string]>([

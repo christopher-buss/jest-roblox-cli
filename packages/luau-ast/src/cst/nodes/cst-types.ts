@@ -1,3 +1,4 @@
+import type { Token } from "../token/token.ts";
 import type {
 	CstExpr,
 	CstGlobal,
@@ -6,7 +7,6 @@ import type {
 	CstTokenNode,
 	Punctuated,
 } from "./expression-types.ts";
-import type { Token } from "./token.ts";
 
 /**
  * A named or qualified type, with its arguments when it has any. The
