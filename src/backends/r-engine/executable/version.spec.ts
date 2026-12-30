@@ -11,6 +11,18 @@ describe(readRengineVersion, () => {
 		);
 	});
 
+	it("should refuse a release below the minimum that the caller names", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(() => {
+			readRengineVersion({
+				minimumVersion: "0.41.0",
+				printed: "r-engine 0.40.9",
+				rEnginePath: "r-engine",
+			});
+		}).toThrow("needs r-engine 0.41.0 or newer");
+	});
+
 	it("should accept a newer minor release with a lower patch", ({ expect }) => {
 		expect.assertions(1);
 

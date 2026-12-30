@@ -104,8 +104,12 @@ describe(resolveLayoutProject, () => {
 });
 
 describe(resolveRengine, () => {
-	it("should take an optional configured path and return the path to run", () => {
-		expectTypeOf(resolveRengine).parameter(1).toEqualTypeOf<string | undefined>();
+	it("should take an optional path and minimum version and return the path to run", () => {
+		expectTypeOf(resolveRengine)
+			.parameter(1)
+			.toEqualTypeOf<
+				undefined | { configuredPath?: string | undefined; minimumVersion?: string }
+			>();
 		expectTypeOf(resolveRengine).returns.toBeString();
 	});
 });

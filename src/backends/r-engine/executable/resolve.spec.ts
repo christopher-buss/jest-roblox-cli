@@ -21,7 +21,7 @@ describe(resolveRengine, () => {
 
 			const { childProcess, execFileSync } = printing("r-engine 0.33.0\n");
 
-			expect(resolveRengine(childProcess, configured)).toBe(expected);
+			expect(resolveRengine(childProcess, { configuredPath: configured })).toBe(expected);
 			expect(execFileSync).toHaveBeenCalledExactlyOnceWith(
 				expected,
 				["--version"],
@@ -37,6 +37,16 @@ describe(resolveRengine, () => {
 
 		expect(() => resolveRengine(childProcess)).toThrow(
 			/The r-engine backend needs r-engine .* or newer/u,
+		);
+	});
+
+	it("should refuse a version below the minimum of the caller", ({ expect }) => {
+		expect.assertions(1);
+
+		const { childProcess } = printing("r-engine 0.40.0\n");
+
+		expect(() => resolveRengine(childProcess, { minimumVersion: "0.41.0" })).toThrow(
+			"needs r-engine 0.41.0 or newer",
 		);
 	});
 });
