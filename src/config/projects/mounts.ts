@@ -54,10 +54,7 @@ export function resolveMounts({
 	readonly displayName: string;
 	readonly project: ProjectTestConfig;
 	readonly rojoTree: RojoTreeNode;
-	readonly roots: Array<{
-		root: string;
-		testMatch: Array<string>;
-	}>;
+	readonly roots: ReadonlyArray<{ readonly root: string }>;
 }): Array<Mount> {
 	if (project.outDir !== undefined) {
 		const resolvedOutDirectory = joinProjectRoot(project.outDir, project.root);

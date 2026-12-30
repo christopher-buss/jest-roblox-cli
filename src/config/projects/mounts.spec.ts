@@ -46,7 +46,7 @@ describe("outDir mapping", () => {
 			displayName: "project",
 			project: { displayName: "project", include: [], outDir: "out/client" },
 			rojoTree: simpleRojoTree,
-			roots: [{ root: "out/server", testMatch: [] }],
+			roots: [{ root: "out/server" }],
 		});
 
 		expect(mounts).toStrictEqual([

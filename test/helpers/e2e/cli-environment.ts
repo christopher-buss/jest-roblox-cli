@@ -9,6 +9,10 @@ const ALLOWED_ENV_VARS = [
 	"CI",
 	"ComSpec",
 	"JEST_ROBLOX_OCALE_MAX_RETRIES",
+	"MACHINE_BUDGET",
+	"MACHINE_BUDGET_DIR",
+	"MACHINE_BUDGET_OWNER",
+	"MACHINE_BUDGET_RUN",
 	"MSYSTEM",
 	"NODE_OPTIONS",
 	"NUMBER_OF_PROCESSORS",
@@ -41,19 +45,27 @@ export function hermeticEnvironment(): NodeJS.ProcessEnv {
 	};
 }
 
-export function buildCliEnvironment(
-	overrides?: Record<string, string | undefined>,
-): NodeJS.ProcessEnv {
-	const environment: NodeJS.ProcessEnv = { FORCE_COLOR: "0", NO_COLOR: "1" };
-
+export function inheritedEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	const environment: NodeJS.ProcessEnv = {};
 	for (const key of ALLOWED_ENV_VARS) {
-		const value = nodeProcess.env[key];
+		const value = source[key];
 		if (value !== undefined) {
 			environment[key] = value;
 		}
 	}
 
-	Object.assign(environment, hermeticEnvironment());
+	return environment;
+}
+
+export function buildCliEnvironment(
+	overrides?: Record<string, string | undefined>,
+): NodeJS.ProcessEnv {
+	const environment: NodeJS.ProcessEnv = {
+		FORCE_COLOR: "0",
+		NO_COLOR: "1",
+		...inheritedEnvironment(nodeProcess.env),
+		...hermeticEnvironment(),
+	};
 	environment["JEST_ROBLOX_QUOTA_STATE_DIR"] = path.join(
 		environment["HOME"] ?? "",
 		"quota",

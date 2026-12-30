@@ -4,6 +4,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 
 import { type } from "arktype";
 import * as path from "node:path";
+import picomatch from "picomatch";
 import { describe, it } from "vitest";
 
 import { createResolvedConfig } from "#test/helpers/unit/resolved-config.ts";
@@ -205,6 +206,17 @@ describe("include roots", () => {
 		};
 	}
 
+	function inPlaceMatches(
+		{ testMatch }: ResolvedProjectConfig,
+		instancePaths: Array<string>,
+	): Array<string> {
+		const isMatch = picomatch(
+			testMatch.map((pattern) => `${pattern}?(.lua|.luau)`),
+			{ dot: true },
+		);
+		return instancePaths.filter((instancePath) => isMatch(instancePath));
+	}
+
 	async function resolveInclude(include: Array<string>, ...fsPaths: Array<string>) {
 		return resolveProject({
 			project: makeProject({ include }),
@@ -214,12 +226,12 @@ describe("include roots", () => {
 	}
 
 	it.for([
-		["**/*.spec.ts", "**/*.spec"],
-		["**/*.test.tsx", "**/*.test"],
-		["**/*.spec.lua", "**/*.spec"],
-		["**/*.spec.luau", "**/*.spec"],
-		["**/*.spec", "**/*.spec"],
-		["**/*.spec.js", "**/*.spec.js"],
+		["**/*.spec.ts", "Root0/**/*.spec"],
+		["**/*.test.tsx", "Root0/**/*.test"],
+		["**/*.spec.lua", "Root0/**/*.spec"],
+		["**/*.spec.luau", "Root0/**/*.spec"],
+		["**/*.spec", "Root0/**/*.spec"],
+		["**/*.spec.js", "Root0/**/*.spec.js"],
 	] as const)("should derive testMatch %s as %s", async ([glob, testMatch], { expect }) => {
 		expect.assertions(1);
 
@@ -233,7 +245,7 @@ describe("include roots", () => {
 
 		const result = await resolveInclude(["src/client/**/*.spec.ts"], "src/client");
 
-		expect(result.testMatch).toStrictEqual(["**/*.spec"]);
+		expect(result.testMatch).toStrictEqual(["Root0/**/*.spec"]);
 		expect(result.rojoMounts).toStrictEqual([{ dataModelPath: "Root0", fsPath: "src/client" }]);
 	});
 
@@ -245,7 +257,7 @@ describe("include roots", () => {
 			"src/client",
 		);
 
-		expect(result.testMatch).toStrictEqual(["**/*.spec", "**/*.test"]);
+		expect(result.testMatch).toStrictEqual(["Root0/**/*.spec", "Root0/**/*.test"]);
 		expect(result.rojoMounts).toStrictEqual([{ dataModelPath: "Root0", fsPath: "src/client" }]);
 	});
 
@@ -258,27 +270,86 @@ describe("include roots", () => {
 			"src/server",
 		);
 
-		expect(result.testMatch).toStrictEqual(["**/*.spec"]);
+		expect(result.testMatch).toStrictEqual(["Root0/**/*.spec", "Root1/**/*.spec"]);
 		expect(result.rojoMounts).toStrictEqual([
 			{ dataModelPath: "Root0", fsPath: "src/client" },
 			{ dataModelPath: "Root1", fsPath: "src/server" },
 		]);
 	});
 
-	it("should prepend **/ to testMatch without path separator", async ({ expect }) => {
+	it("should match in place only the files that a single-level glob matches on the host", async ({
+		expect,
+	}) => {
 		expect.assertions(1);
 
-		const result = await resolveInclude(["src/*.spec.ts"], "src");
+		const result = await resolveInclude(["src/*.spec.ts", "src/only.test.ts"], "src");
 
-		expect(result.testMatch).toStrictEqual(["**/*.spec"]);
+		expect(
+			inPlaceMatches(result, [
+				"Root0/top.spec",
+				"Root0/only.test",
+				"Root0/nested/deep.spec",
+				"Root0/nested/only.test",
+			]),
+		).toStrictEqual(["Root0/top.spec", "Root0/only.test"]);
 	});
 
-	it("should not prepend **/ to testMatch with path separator", async ({ expect }) => {
+	it("should match in place a root below the mount of another root", async ({ expect }) => {
 		expect.assertions(1);
 
-		const result = await resolveInclude(["src/**/*.spec.ts"], "src");
+		const result = await resolveInclude(["test/*.spec.luau", "test/e2e/*.spec.luau"], "test");
 
-		expect(result.testMatch).toStrictEqual(["**/*.spec"]);
+		expect(
+			inPlaceMatches(result, [
+				"Root0/unit.spec",
+				"Root0/e2e/run.spec",
+				"Root0/e2e/deep/far.spec",
+				"Root0/fixtures/sample.spec",
+			]),
+		).toStrictEqual(["Root0/unit.spec", "Root0/e2e/run.spec"]);
+	});
+
+	it("should keep the globs of one mount out of the other mounts", async ({ expect }) => {
+		expect.assertions(1);
+
+		const result = await resolveInclude(
+			["src/client/*.spec.ts", "src/server/**/*.test.ts"],
+			"src/client",
+			"src/server",
+		);
+
+		expect(
+			inPlaceMatches(result, [
+				"Root0/top.spec",
+				"Root0/deep/far.test",
+				"Root1/deep/far.test",
+				"Root1/top.spec",
+			]),
+		).toStrictEqual(["Root0/top.spec", "Root1/deep/far.test"]);
+	});
+
+	it("should match a path from the DataModel root and a path from the mount", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const result = await resolveProject({
+			project: makeProject({ include: ["src/*.spec.ts"] }),
+			rojoTree: {
+				$className: "DataModel",
+				ReplicatedStorage: { "pkg (v2)": { $path: "src" } },
+			},
+			rootConfig,
+		});
+
+		expect(
+			inPlaceMatches(result, [
+				"ReplicatedStorage/pkg (v2)/top.spec",
+				"pkg (v2)/top.spec",
+				"ReplicatedStorage/pkg (v2)/nested/deep.spec",
+				"pkg v2/top.spec",
+			]),
+		).toStrictEqual(["ReplicatedStorage/pkg (v2)/top.spec", "pkg (v2)/top.spec"]);
 	});
 
 	it("should handle mixed roots and patterns", async ({ expect }) => {
@@ -290,7 +361,11 @@ describe("include roots", () => {
 			"src/server",
 		);
 
-		expect(result.testMatch).toStrictEqual(["**/*.spec", "**/*.test"]);
+		expect(result.testMatch).toStrictEqual([
+			"Root0/**/*.spec",
+			"Root0/**/*.test",
+			"Root1/**/*.spec",
+		]);
 		expect(result.rojoMounts).toStrictEqual([
 			{ dataModelPath: "Root0", fsPath: "src/client" },
 			{ dataModelPath: "Root1", fsPath: "src/server" },
@@ -386,6 +461,19 @@ describe("project resolution", () => {
 			rootConfig,
 		});
 	}
+
+	it("should match every depth when no mount holds the root of a glob", async ({ expect }) => {
+		expect.assertions(1);
+
+		const project = makeProject({
+			include: ["src/client/*.spec.ts", "src/client/unit/*.test.ts"],
+			outDir: "out/client",
+		});
+
+		const result = await resolveProject({ project, rojoTree: simpleRojoTree, rootConfig });
+
+		expect(result.testMatch).toStrictEqual(["**/*.spec", "**/*.test"]);
+	});
 
 	it("should resolve DataModel path from outDir", async ({ expect }) => {
 		expect.assertions(1);
@@ -1345,8 +1433,7 @@ describe(resolveAllProjects, () => {
 		const tree = {
 			$className: "DataModel",
 			ReplicatedStorage: {
-				src: { $path: "src" },
-				test: { $path: "test" },
+				out: { $path: "out" },
 			},
 		} satisfies RojoTreeNode;
 
@@ -1354,7 +1441,8 @@ describe(resolveAllProjects, () => {
 			{
 				test: makeProject({
 					displayName: "shared",
-					include: ["src/**/*.spec.luau", "test/**/*.spec.luau"],
+					include: ["src/**/*.spec.ts", "test/**/*.spec.ts"],
+					outDir: "out",
 				}),
 			},
 		];

@@ -12,6 +12,7 @@ import { loadProjectConfigFile } from "./config-file.ts";
 import { createFsClassifier, resolveMounts } from "./mounts.ts";
 
 const GLOB_CHARACTER = /[*?[{]/;
+const GLOB_SYNTAX = /[\\*?[\]{}()]/g;
 
 /** A project with its merged config, mounts and discovery patterns. */
 export interface ResolvedProjectConfig {
@@ -42,6 +43,11 @@ export interface StaticRootPattern {
 	root: string;
 }
 
+interface IncludeRoot {
+	globs: Array<string>;
+	root: string;
+}
+
 export function extractStaticRoot(pattern: string): StaticRootPattern {
 	const firstGlobIndex = GLOB_CHARACTER.exec(pattern)?.index ?? -1;
 
@@ -64,27 +70,50 @@ export function extractStaticRoot(pattern: string): StaticRootPattern {
 	};
 }
 
-function extractProjectRoots(include: Array<string>): Array<{
-	root: string;
-	testMatch: Array<string>;
-}> {
+function extractProjectRoots(include: Array<string>): Array<IncludeRoot> {
 	const rootMap = new Map<string, Array<string>>();
 
 	for (const pattern of include) {
 		const { glob, root } = extractStaticRoot(pattern);
-		const stripped = stripTsExtension(glob);
-		const qualified = stripped.includes("/") ? stripped : `**/${stripped}`;
 
-		let patterns = rootMap.get(root);
-		if (patterns === undefined) {
-			patterns = [];
-			rootMap.set(root, patterns);
+		let globs = rootMap.get(root);
+		if (globs === undefined) {
+			globs = [];
+			rootMap.set(root, globs);
 		}
 
-		patterns.push(qualified);
+		globs.push(stripTsExtension(glob));
 	}
 
-	return Array.from(rootMap, ([root, testMatch]) => ({ root, testMatch }));
+	return Array.from(rootMap, ([root, globs]) => ({ globs, root }));
+}
+
+function escapeGlob(text: string): string {
+	return text.replace(GLOB_SYNTAX, String.raw`\$&`);
+}
+
+function pathBelow(directory: string, target: string): string | undefined {
+	if (target === directory) {
+		return "";
+	}
+
+	return target.startsWith(`${directory}/`) ? target.slice(directory.length + 1) : undefined;
+}
+
+function anchoredTestMatch({ globs, root }: IncludeRoot, mounts: Array<Mount>): Array<string> {
+	for (const { dataModelPath, fsPath } of mounts) {
+		const below = pathBelow(fsPath, root);
+		if (below === undefined) {
+			continue;
+		}
+
+		const anchors = [dataModelPath, path.posix.basename(dataModelPath)].map((anchor) => {
+			return path.posix.join(escapeGlob(anchor), escapeGlob(below));
+		});
+		return anchors.flatMap((anchor) => globs.map((glob) => `${anchor}/${glob}`));
+	}
+
+	return globs.map((glob) => (glob.includes("/") ? glob : `**/${glob}`));
 }
 
 function validateProjects(projects: Array<ProjectConfigFile>): Array<ProjectTestConfig> {
@@ -228,10 +257,10 @@ function resolveProjectConfig({
 	const rootPrefixedInclude = applyProjectRoot(project.include, project.root);
 	const rootPrefixedExclude = applyProjectRoot(project.exclude ?? [], project.root);
 	const roots = extractProjectRoots(rootPrefixedInclude);
-	const testMatch = [...new Set(roots.flatMap((entry) => entry.testMatch))];
 
 	const displayName = displayNameOf(project);
 	const rojoMounts = resolveMounts({ classify, displayName, project, rojoTree, roots });
+	const testMatch = [...new Set(roots.flatMap((root) => anchoredTestMatch(root, rojoMounts)))];
 
 	const projects = rojoMounts.map((mount) => mount.dataModelPath);
 	const singleMount = rojoMounts.length === 1 ? rojoMounts[0] : undefined;
