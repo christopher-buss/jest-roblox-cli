@@ -46,12 +46,6 @@ export default isentinel(
 		},
 	},
 	{
-		name: "project/all-files",
-		rules: {
-			"flawless/max-files-per-directory": ["error", { max: 7 }],
-		},
-	},
-	{
 		name: "project/src-max-params",
 		files: SOURCE_FILES,
 		rules: {

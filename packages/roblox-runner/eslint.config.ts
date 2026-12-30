@@ -23,7 +23,6 @@ export default isentinel(
 		},
 		roblox: false,
 		rules: {
-			"flawless/max-files-per-directory": ["error", { max: 7 }],
 			"flawless/no-conditional-empty-object-spread": "off",
 			"flawless/no-known-value-widening": "off",
 			"flawless/no-redundant-type-annotation": "off",

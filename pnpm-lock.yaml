@@ -266,8 +266,8 @@ importers:
         specifier: 1.0.24
         version: 1.0.24
       '@isentinel/eslint-config':
-        specifier: 9.4.0
-        version: 9.4.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.5.0
+        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/luau-ast':
         specifier: workspace:*
         version: link:packages/luau-ast
@@ -423,8 +423,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.4.0
-        version: 9.4.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.5.0
+        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -490,8 +490,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.4.0
-        version: 9.4.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.5.0
+        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -566,8 +566,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.4.0
-        version: 9.4.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.5.0
+        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -636,8 +636,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.4.0
-        version: 9.4.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.5.0
+        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -703,8 +703,8 @@ importers:
         specifier: 0.4.0
         version: 0.4.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@isentinel/eslint-config':
-        specifier: 9.4.0
-        version: 9.4.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.5.0
+        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -1763,8 +1763,8 @@ packages:
     resolution: {integrity: sha512-8nYXcBi5vyLdDC+xPAf5hYxIc3wKwcmIe/6l3gkI5KqMLZYfwDcp+AYlE1PWJ4J0a+V+VhWbMk3erk2UPZajtw==}
     engines: {node: '>=20.18.0'}
 
-  '@isentinel/eslint-config@9.4.0':
-    resolution: {integrity: sha512-uphedy4P+YJU/95FnDLSDwNkjyE7l4qFOFI8j+A+y6WfRL/Px5HCPlJHv1mfO0nd5V0ZkckKiDX0YUgavOc0Zw==}
+  '@isentinel/eslint-config@9.5.0':
+    resolution: {integrity: sha512-Tx+cNGZvJdOgZVq5o2rj1SSClSvuoS9Upu9AWZ2WeoeFM753IwNc5t1OpHlLr/yo4+mKgWYYT3KxT8WFhZa2iQ==}
     engines: {node: '>=26.0.0'}
     hasBin: true
     peerDependencies:
@@ -7431,7 +7431,7 @@ snapshots:
 
   '@isentinel/dict-roblox@1.0.26': {}
 
-  '@isentinel/eslint-config@9.4.0(61b78eb85be9324d282aeeeea033c072)':
+  '@isentinel/eslint-config@9.5.0(61b78eb85be9324d282aeeeea033c072)':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@clack/prompts': 1.9.0
