@@ -206,6 +206,11 @@ and put it in your Studio plugins folder, or install it with
 [Drillbit](https://github.com/jacktabscode/drillbit). With another `port`, set a
 number attribute `JEST_ROBLOX_PORT` on `ReplicatedStorage` in the open place.
 
+Only the copy that the CLI attaches to runs the tests, also when `studio-cli`
+has put its own copies in the plugins folder. A `JestRobloxRunner.rbxm` older
+than this rule does not name itself: with it, every installed copy runs the
+tests, and the run fails with `Structural collision`. Update it.
+
 Every installed copy of the plugin opens its own connection; the CLI dispatches
 to the one announcing a matching protocol version. When none matches, the run
 stops and names every connection, even with Open Cloud credentials set. Remove

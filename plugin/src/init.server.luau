@@ -132,6 +132,7 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 
 				const payload = table.clone(message)
 				payload.action = nil
+				payload.pluginKey = plugin.Name
 				payload.requestId = nil
 				payload.test = true
 				payload.protocolVersion = PROTOCOL_VERSION

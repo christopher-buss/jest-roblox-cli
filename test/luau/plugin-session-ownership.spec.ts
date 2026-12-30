@@ -190,6 +190,36 @@ assert(output.success == false and string.find(output.err, "plugin key mismatch"
 		).toContain("ALL OK");
 	});
 
+	it("should run an attached session that names this copy by its plugin name", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#results == 1, "The named copy must end the session")
+local output = HttpService:JSONDecode(results[1].jestOutput)
+assert(output.entries ~= nil and #output.entries == 0, output.err or "Expected an empty workspace result")`,
+				request:
+					'{ test = true, protocolVersion = 13, pluginKey = "user_JestRobloxRunner.rbxm", workspace = { entries = {} } }',
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should leave an attached session that names another copy to the copy that claimed it", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion:
+					'assert(#results == 0, "A copy answered an attached run that names another copy")',
+				request:
+					'{ test = true, protocolVersion = 13, pluginKey = "user_AnotherCopy.rbxm", workspace = { entries = {} } }',
+				runClaim: "13",
+			}),
+		).toContain("ALL OK");
+	});
+
 	it("should return an embedded workspace result for a marked session", ({ expect }) => {
 		expect.assertions(1);
 

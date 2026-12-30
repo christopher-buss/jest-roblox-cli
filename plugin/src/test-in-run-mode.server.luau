@@ -173,6 +173,10 @@ if typeof(testArgs) ~= "table" or testArgs.test ~= true then
 	return
 end
 
+if testArgs.pluginKey == plugin.Name then
+	testArgs.pluginKey = PluginKey
+end
+
 const clientVersion = if typeof(testArgs.protocolVersion) == "number"
 	then testArgs.protocolVersion
 	else nil

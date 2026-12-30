@@ -111,6 +111,7 @@ local loadstring = function(source)
 	assert(source == "return true", "Unexpected LoadString request")
 	return function() return true end
 end
+local plugin = { Name = "user_JestRobloxRunner.rbxm" }
 local Enum = {
 	WebStreamClientType = { WebSocket = "WebSocket" },
 	MessageType = { MessageOutput = { Value = 0 }, MessageWarning = { Value = 2 } },
