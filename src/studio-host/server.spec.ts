@@ -5,6 +5,7 @@ import { duplexPair } from "node:stream";
 import { assert, describe, it, type TestContext, vi } from "vitest";
 
 import {
+	CLIENT_SCRIPT,
 	fakeHostDependencies,
 	helloMessage,
 	HOST_LOGS,
@@ -325,6 +326,32 @@ describe(serveStudioHostConnection, () => {
 		expect(volume.existsSync(RUN_DIRECTORY)).toBeFalse();
 		expect(closed).toHaveBeenCalledOnce();
 		expect(openWork.size).toBe(0);
+	});
+
+	it("should send Studio's log before it reports that Studio exited", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { launches, received, studio, volume } = await launchedAsync(onTestFinished);
+		const updateExit = [
+			"2026-12-30T00:58:05.532Z,0.532345,cc84,6,Info [FLog::StartupUpdateUtils] interruptWithApplicationUpdateIfAvailable - Application is currently at version 0.751.0.7511605 and channel production. Latest version 0.751.0.7511608 with guid version-0f7d2691d8c34f57",
+			"2026-12-30T00:58:06.374Z,1.374814,cc84,6,Warning [FLog::Output] About to exit application due to update.",
+			"2026-12-30T00:58:06.374Z,1.374814,cc84,6 [FLog::Output] About to exit the application, doing cleanup.",
+		].join("\n");
+		volume.writeFileSync(STUDIO_LOG, `${launches[0]!.runScriptFile}\n${updateExit}`);
+		studio.events.emit("studioExit");
+		await settleAsync();
+
+		expect(received.slice(-2)).toStrictEqual([
+			{
+				name: "0.1_Studio_new_last.log",
+				text: `${CLIENT_SCRIPT}\n${updateExit}`,
+				type: "log",
+			},
+			{ type: "studio-exit" },
+		]);
 	});
 
 	it("should send the output Studio wrote before it exited", async ({

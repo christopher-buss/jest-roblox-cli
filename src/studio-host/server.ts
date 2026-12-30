@@ -120,6 +120,11 @@ function relay(channel: HostSideChannel, run: HostRun): void {
 	}
 }
 
+function reportStudioExit(channel: HostSideChannel, run: HostRun): void {
+	relay(channel, run);
+	channel.send({ type: "studio-exit" });
+}
+
 function trackRun(connection: Connection, run: HostRun): () => void {
 	const ended = Promise.withResolvers<void>();
 	trackWork(connection, ended.promise);
@@ -158,7 +163,7 @@ function watch(connection: Connection, run: HostRun): void {
 		finish([{ message: error.message, type: "error" }, { type: "exit" }]);
 	});
 	run.process.onStudioExit?.(() => {
-		channel.send({ type: "studio-exit" });
+		reportStudioExit(channel, run);
 	});
 	run.process.onExit(() => {
 		finish([{ type: "exit" }]);
