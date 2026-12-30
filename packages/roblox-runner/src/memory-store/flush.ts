@@ -1,7 +1,7 @@
 import type { HttpClient } from "@bedrock-rbx/ocale";
 
-import type { OpenCloudConnection } from "./client-options.ts";
-import { requestOpenCloudAsync } from "./open-cloud-fetch.ts";
+import type { OpenCloudConnection } from "../open-cloud/client-options.ts";
+import { requestOpenCloudAsync } from "../open-cloud/fetch.ts";
 
 /** Universe-wide destructive flush authorization and transport. */
 export type FlushMemoryStoreOptions = OpenCloudConnection;

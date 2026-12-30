@@ -13,7 +13,7 @@ import {
 	refuseRememberedLockout,
 	refuseUnfitWait,
 	toSubmitError,
-} from "./submit-diagnosis.ts";
+} from "./diagnosis.ts";
 
 const TASK = { apiKey: "secret", placeVersion: 4, timeoutSeconds: 6 };
 

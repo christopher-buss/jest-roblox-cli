@@ -1,7 +1,7 @@
 import type { EnqueueQueueItemParameters, StorageClient } from "@bedrock-rbx/ocale/storage";
 
-import type { PacedConnection } from "../client-options.ts";
-import { createStorageClient } from "../client-options.ts";
+import type { PacedConnection } from "../open-cloud/client-options.ts";
+import { createStorageClient } from "../open-cloud/client-options.ts";
 import type { QueueData } from "./shared.ts";
 import { msToSecondsCeil } from "./shared.ts";
 

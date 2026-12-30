@@ -8,12 +8,12 @@ import type { LuauExecutionClient } from "@bedrock-rbx/ocale/luau-execution";
 
 import { type } from "arktype";
 
-import type { RefusedCreate } from "./infrastructure-evidence.ts";
+import type { RefusedCreate } from "../poll/infrastructure-evidence.ts";
 import {
 	collectQuotaEvidence,
 	computeUnlockTime,
 	redactSecret,
-} from "./infrastructure-evidence.ts";
+} from "../poll/infrastructure-evidence.ts";
 import type { ActiveQuotaLockout, QuotaLockoutScope } from "./quota-lockout.ts";
 import { readQuotaLockout, recordQuotaLockout } from "./quota-lockout.ts";
 import { TaskQuotaError } from "./task-quota-error.ts";

@@ -1,6 +1,6 @@
 import type { AdmissionWaitObserver } from "@bedrock-rbx/ocale";
 
-import type { OpenCloudConnection } from "./client-options.ts";
+import type { OpenCloudConnection } from "./open-cloud/client-options.ts";
 
 /**
  * Credentials bind all operations to one universe and place.

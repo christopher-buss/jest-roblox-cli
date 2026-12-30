@@ -2,9 +2,9 @@ import type { PlacesClient, PublishParameters } from "@bedrock-rbx/ocale/places"
 
 import type buffer from "node:buffer";
 
+import { describeUploadFailure } from "../poll/diagnosis.ts";
+import type { RunnerCredentials, UploadPlaceOptions, UploadPlaceResult } from "../runner-types.ts";
 import { createPlacePayload } from "./file-system.ts";
-import { describeUploadFailure } from "./poll-diagnosis.ts";
-import type { RunnerCredentials, UploadPlaceOptions, UploadPlaceResult } from "./runner-types.ts";
 
 interface UploadAdapters {
 	credentials: RunnerCredentials;

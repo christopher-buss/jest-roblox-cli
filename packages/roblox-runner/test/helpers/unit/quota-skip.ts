@@ -4,9 +4,9 @@ import type {
 	QuotaLockoutFileSystem,
 	QuotaLockoutScope,
 	QuotaLockoutStore,
-} from "#src/quota-lockout.ts";
-import { readQuotaLockout } from "#src/quota-lockout.ts";
-import { TaskQuotaError } from "#src/task-quota-error.ts";
+} from "#src/submit/quota-lockout.ts";
+import { readQuotaLockout } from "#src/submit/quota-lockout.ts";
+import { TaskQuotaError } from "#src/submit/task-quota-error.ts";
 import type { QuotaSkipContext } from "#test/helpers/unit/quota-skip-context.d.ts";
 
 /**

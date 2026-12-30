@@ -1,6 +1,6 @@
 import { describe, it, vi } from "vitest";
 
-import { requestOpenCloudAsync } from "./open-cloud-fetch.ts";
+import { requestOpenCloudAsync } from "./fetch.ts";
 
 async function requestAsync(body?: { topic: string }) {
 	return requestOpenCloudAsync(

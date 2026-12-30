@@ -6,7 +6,7 @@ import {
 	maximumSubmitDuration,
 	pauseBudgetWhileWaiting,
 	waitForSubmitRetryAsync,
-} from "./submit-budget.ts";
+} from "./budget.ts";
 
 describe("submission wait accounting", () => {
 	it("should exclude overlapping waits once and preserve spent inactivity", async ({

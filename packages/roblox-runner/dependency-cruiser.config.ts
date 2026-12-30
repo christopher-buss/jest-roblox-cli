@@ -4,12 +4,12 @@ import { createConfig } from "../../dependency-cruiser.shared.ts";
 
 const ROOT = "packages/roblox-runner";
 const SOURCE = `${ROOT}/src`;
-const ADAPTERS = `^${SOURCE}/(?:capacity-submit-client|client-options|cloud-uploads|file-system|memory-store-flush|messaging-publish|open-cloud-fetch|progress-map|sorted-map-inbox|task-reads|work-queue/(?:reader|shared|writer))[.]ts$`;
-const CORE = `^${SOURCE}/(?:credentials|execution-timeout|infrastructure-evidence|place-identity-guard|poll-diagnosis|runner-types|submit-budget|submit-diagnosis|task-envelope|task-quota-error|task-stall-error|task-submit-error)[.]ts$`;
-const ORCHESTRATION = `^${SOURCE}/(?:index|memory-store-janitor|ocale-runner|task-pool|task-submission)[.]ts$`;
+const ADAPTERS = `^${SOURCE}/(?:memory-store/(?:flush|progress-map|sorted-map-inbox)|messaging-publish|open-cloud/(?:client-options|fetch)|poll/task-reads|submit/capacity-submit-client|upload/(?:cloud-uploads|file-system)|work-queue/(?:reader|shared|writer))[.]ts$`;
+const CORE = `^${SOURCE}/(?:open-cloud/credentials|poll/(?:diagnosis|execution-timeout|infrastructure-evidence|task-stall-error)|runner-types|submit/(?:budget|diagnosis|task-quota-error|task-submit-error)|task-envelope|upload/place-identity-guard)[.]ts$`;
+const ORCHESTRATION = `^${SOURCE}/(?:index|memory-store/janitor|ocale-runner|submit/task-submission|task-pool)[.]ts$`;
 
 export default createConfig({
-	fileSystemSeam: `${SOURCE}/file-system.ts`,
+	fileSystemSeam: `${SOURCE}/upload/file-system.ts`,
 	projectRoot: ROOT,
 	rules: [
 		{

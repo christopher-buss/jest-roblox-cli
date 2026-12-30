@@ -11,7 +11,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { type } from "arktype";
 import { assert, describe, it, type TestContext, vi } from "vitest";
 
-import type { ExecuteScriptOptions } from "./runner-types.ts";
+import type { ExecuteScriptOptions } from "../runner-types.ts";
 import type { TaskQuotaError } from "./task-quota-error.ts";
 import { TaskSubmission } from "./task-submission.ts";
 

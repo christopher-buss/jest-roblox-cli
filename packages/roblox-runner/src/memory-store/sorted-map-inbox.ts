@@ -1,8 +1,8 @@
 import type { OpenCloudError, Result } from "@bedrock-rbx/ocale";
 import type { ListSortedMapItemsParameters, StorageClient } from "@bedrock-rbx/ocale/storage";
 
-import type { PacedConnection } from "./client-options.ts";
-import { createStorageClient } from "./client-options.ts";
+import type { PacedConnection } from "../open-cloud/client-options.ts";
+import { createStorageClient } from "../open-cloud/client-options.ts";
 
 /**
  * Transport and decoding policy for one run-owned SortedMap.

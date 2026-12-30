@@ -13,7 +13,7 @@ import {
 	readTaskField,
 	resolveBudgets,
 	toPollError,
-} from "./poll-diagnosis.ts";
+} from "./diagnosis.ts";
 
 describe(resolveBudgets, () => {
 	it.for([

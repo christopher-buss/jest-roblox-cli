@@ -6,7 +6,7 @@ import type {
 	LuauExecutionTaskRef,
 } from "@bedrock-rbx/ocale/luau-execution";
 
-import { FAILURE_LOG_TAIL, formatLogMessage } from "./poll-diagnosis.ts";
+import { FAILURE_LOG_TAIL, formatLogMessage } from "./diagnosis.ts";
 
 const POLL_RETRYABLE_TRANSPORT_CODES = [...TRANSIENT_TRANSPORT_CODES, RESPONSE_UNPARSEABLE];
 

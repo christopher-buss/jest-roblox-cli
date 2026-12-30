@@ -1,4 +1,4 @@
-import type { ScriptResult } from "./runner-types.ts";
+import type { ScriptResult } from "../runner-types.ts";
 
 /**
  * A timed-out observer can re-read its original task without submitting work.

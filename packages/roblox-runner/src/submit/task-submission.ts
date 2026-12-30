@@ -13,19 +13,19 @@ import { LuauExecutionClient } from "@bedrock-rbx/ocale/luau-execution";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { CapacitySubmitClientOptions } from "./capacity-submit-client.ts";
-import { createCapacitySubmitClient } from "./capacity-submit-client.ts";
-import { createSubmitRequestOptions } from "./client-options.ts";
-import type { ExecuteScriptOptions, RunnerCredentials } from "./runner-types.ts";
-import type { SubmitBudgetController } from "./submit-budget.ts";
+import { createSubmitRequestOptions } from "../open-cloud/client-options.ts";
+import type { ExecuteScriptOptions, RunnerCredentials } from "../runner-types.ts";
+import { buildTaskParameters } from "../task-envelope.ts";
+import type { SubmitBudgetController } from "./budget.ts";
 import {
 	combineSubmitSignals,
 	createSubmitBudgetController,
 	pauseBudgetWhileWaiting,
 	waitForSubmitRetryAsync,
-} from "./submit-budget.ts";
-import { isEdgeRateLimited, refuseUnfitWait, toSubmitError } from "./submit-diagnosis.ts";
-import { buildTaskParameters } from "./task-envelope.ts";
+} from "./budget.ts";
+import type { CapacitySubmitClientOptions } from "./capacity-submit-client.ts";
+import { createCapacitySubmitClient } from "./capacity-submit-client.ts";
+import { isEdgeRateLimited, refuseUnfitWait, toSubmitError } from "./diagnosis.ts";
 
 type SubmitResult = Awaited<ReturnType<LuauExecutionClient["tasks"]["submit"]>>;
 

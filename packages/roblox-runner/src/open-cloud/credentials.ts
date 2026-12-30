@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import process from "node:process";
 import type { Except } from "type-fest";
 
-import type { RunnerCredentials } from "./runner-types.ts";
+import type { RunnerCredentials } from "../runner-types.ts";
 
 /**
  * Explicit credentials and environment precedence for one runner.

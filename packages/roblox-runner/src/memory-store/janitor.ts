@@ -1,9 +1,9 @@
 import type { SleepFunc } from "@bedrock-rbx/ocale";
 import type { StorageClient } from "@bedrock-rbx/ocale/storage";
 
-import type { OpenCloudConnection } from "./client-options.ts";
-import { createStorageClient } from "./client-options.ts";
-import { dequeueOrEmptyAsync } from "./work-queue/shared.ts";
+import type { OpenCloudConnection } from "../open-cloud/client-options.ts";
+import { createStorageClient } from "../open-cloud/client-options.ts";
+import { dequeueOrEmptyAsync } from "../work-queue/shared.ts";
 
 /**
  * Run-owned storage and bounded claim-recovery policy.

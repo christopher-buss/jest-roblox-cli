@@ -3,7 +3,7 @@ import * as path from "node:path";
 import process from "node:process";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
 
-import type { QuotaLockoutFileSystem } from "#src/quota-lockout.ts";
+import type { QuotaLockoutFileSystem } from "#src/submit/quota-lockout.ts";
 
 /** The file operations the report needs; `node:fs` satisfies it. */
 export type QuotaReportFileSystem = Pick<QuotaLockoutFileSystem, "mkdirSync" | "writeFileSync">;

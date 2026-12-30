@@ -1,6 +1,6 @@
 import type { OpenCloudError } from "@bedrock-rbx/ocale";
 
-import type { CreateQuotaEvidence } from "./infrastructure-evidence.ts";
+import type { CreateQuotaEvidence } from "../poll/infrastructure-evidence.ts";
 import { TaskSubmitError } from "./task-submit-error.ts";
 
 /**

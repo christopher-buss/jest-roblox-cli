@@ -1,4 +1,4 @@
-import { PLACE_MISMATCH } from "#src/place-identity-guard.ts";
+import { PLACE_MISMATCH } from "#src/upload/place-identity-guard.ts";
 
 /**
  * Writes a refusal as the place identity guard writes it, so a fake task that

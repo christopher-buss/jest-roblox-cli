@@ -5,13 +5,12 @@ import { PlacesClient } from "@bedrock-rbx/ocale/places";
 
 import type buffer from "node:buffer";
 
-import type { PacedConnection } from "./client-options.ts";
-import { createClientOptions } from "./client-options.ts";
-import { CloudUploads } from "./cloud-uploads.ts";
-import { readPlaceFile } from "./file-system.ts";
-import type { PollContext } from "./poll-diagnosis.ts";
-import { describeTaskFailure, resolveBudgets } from "./poll-diagnosis.ts";
-import type { QuotaLockoutScope, QuotaLockoutStore } from "./quota-lockout.ts";
+import type { PacedConnection } from "./open-cloud/client-options.ts";
+import { createClientOptions } from "./open-cloud/client-options.ts";
+import type { PollContext } from "./poll/diagnosis.ts";
+import { describeTaskFailure, resolveBudgets } from "./poll/diagnosis.ts";
+import { type TaskReadOptions, TaskReads } from "./poll/task-reads.ts";
+import { toExecutionError } from "./poll/task-stall-error.ts";
 import type {
 	ExecuteScriptOptions,
 	RemoteRunner,
@@ -20,11 +19,12 @@ import type {
 	UploadPlaceOptions,
 	UploadPlaceResult,
 } from "./runner-types.ts";
-import { refuseRememberedLockout, rememberQuotaRefusal } from "./submit-diagnosis.ts";
+import { refuseRememberedLockout, rememberQuotaRefusal } from "./submit/diagnosis.ts";
+import type { QuotaLockoutScope, QuotaLockoutStore } from "./submit/quota-lockout.ts";
+import { TaskSubmission } from "./submit/task-submission.ts";
 import { completedResult } from "./task-envelope.ts";
-import { type TaskReadOptions, TaskReads } from "./task-reads.ts";
-import { toExecutionError } from "./task-stall-error.ts";
-import { TaskSubmission } from "./task-submission.ts";
+import { CloudUploads } from "./upload/cloud-uploads.ts";
+import { readPlaceFile } from "./upload/file-system.ts";
 
 /**
  * Injectable adapters and SDK request policy for one runner.

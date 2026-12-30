@@ -1,4 +1,4 @@
-import type { PollContext } from "#src/poll-diagnosis.ts";
+import type { PollContext } from "#src/poll/diagnosis.ts";
 
 export function makePollContext(overrides: Partial<PollContext> = {}): PollContext {
 	return {

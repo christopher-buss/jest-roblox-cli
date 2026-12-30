@@ -3,7 +3,7 @@ import { createTestTemporaryDirectory } from "@isentinel/dev-vitest-utils/integr
 import fs from "node:fs";
 import path from "node:path";
 
-import { readPlaceFile } from "#src/file-system.ts";
+import { readPlaceFile } from "#src/upload/file-system.ts";
 import { describePlaceFileContract } from "#test/helpers/contract/place-file.ts";
 
 describePlaceFileContract("node:fs", ({ onTestFinished }, bytes) => {

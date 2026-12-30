@@ -18,7 +18,7 @@ function sourceUrl(file: string): string {
 
 function refusedSpec(assertion: string): string {
 	return `
-import { TaskQuotaError } from ${sourceUrl("src/task-quota-error.ts")};
+import { TaskQuotaError } from ${sourceUrl("src/submit/task-quota-error.ts")};
 import { skipOnQuotaAsync } from ${sourceUrl("test/helpers/unit/quota-skip.ts")};
 
 test("live", async (context) => {

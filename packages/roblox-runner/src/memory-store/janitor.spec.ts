@@ -9,7 +9,7 @@ import {
 
 import { describe, it, vi } from "vitest";
 
-import { MemoryStoreJanitor } from "./memory-store-janitor.ts";
+import { MemoryStoreJanitor } from "./janitor.ts";
 
 interface SortedMapItemBody {
 	id: string;

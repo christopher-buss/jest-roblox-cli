@@ -1,8 +1,8 @@
 import type { HttpClient, OpenCloudError } from "@bedrock-rbx/ocale";
 import { ApiError } from "@bedrock-rbx/ocale";
 
-import type { OpenCloudConnection } from "./client-options.ts";
-import { requestOpenCloudAsync } from "./open-cloud-fetch.ts";
+import type { OpenCloudConnection } from "./open-cloud/client-options.ts";
+import { requestOpenCloudAsync } from "./open-cloud/fetch.ts";
 
 /** Transport and topic for a message delivered to running tasks. */
 export interface PublishMessageOptions extends OpenCloudConnection {

@@ -2,7 +2,7 @@ import { createFakeHttpClient } from "@bedrock-rbx/ocale/testing";
 
 import { describe, it, vi } from "vitest";
 
-import { flushMemoryStoreAsync } from "./memory-store-flush.ts";
+import { flushMemoryStoreAsync } from "./flush.ts";
 
 describe("memory store flush", () => {
 	it("should POST the universe-wide flush endpoint", async ({ expect }) => {

@@ -2,7 +2,7 @@ import { RateLimitError } from "@bedrock-rbx/ocale";
 
 import { describe, it } from "vitest";
 
-import type { CreateQuotaEvidence } from "./infrastructure-evidence.ts";
+import type { CreateQuotaEvidence } from "../poll/infrastructure-evidence.ts";
 import { TaskQuotaError } from "./task-quota-error.ts";
 
 describe(TaskQuotaError, () => {

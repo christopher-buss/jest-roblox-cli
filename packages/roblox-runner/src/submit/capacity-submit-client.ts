@@ -4,7 +4,7 @@ import { RateLimitError } from "@bedrock-rbx/ocale";
 import { type } from "arktype";
 import { setTimeout as delay } from "node:timers/promises";
 
-import type { RunnerCredentials } from "./runner-types.ts";
+import type { RunnerCredentials } from "../runner-types.ts";
 
 const CAPACITY_POLL_MS = 5_000;
 const CAPACITY_WAIT_MS = 60_000;

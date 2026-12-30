@@ -1,6 +1,6 @@
 import { describe, it, vi } from "vitest";
 
-import { createUploadWaitObserver } from "./upload-wait.ts";
+import { createUploadWaitObserver } from "./wait.ts";
 
 describe(createUploadWaitObserver, () => {
 	it("should announce a wait without a duration and count each wait once", ({ expect }) => {

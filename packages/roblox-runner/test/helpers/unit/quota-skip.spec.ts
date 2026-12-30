@@ -6,8 +6,8 @@ import path from "node:path";
 import type { TaskMeta, TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
-import { recordQuotaLockout } from "#src/quota-lockout.ts";
-import { TaskQuotaError } from "#src/task-quota-error.ts";
+import { recordQuotaLockout } from "#src/submit/quota-lockout.ts";
+import { TaskQuotaError } from "#src/submit/task-quota-error.ts";
 import { liveQuotaLockout, skipOnQuotaAsync, skipWhileQuotaLocked } from "./quota-skip.ts";
 
 function fakeContext() {

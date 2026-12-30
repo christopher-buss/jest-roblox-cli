@@ -1,8 +1,8 @@
 import type { PollTimeoutError, RateLimitError } from "@bedrock-rbx/ocale";
 
-import type { PollContext } from "./poll-diagnosis.ts";
-import { describeTaskRef, readTaskField } from "./poll-diagnosis.ts";
-import type { RunnerCredentials } from "./runner-types.ts";
+import type { RunnerCredentials } from "../runner-types.ts";
+import type { PollContext } from "./diagnosis.ts";
+import { describeTaskRef, readTaskField } from "./diagnosis.ts";
 
 /**
  * What Roblox needs to look up a task that never reached a terminal state.
