@@ -1,4 +1,4 @@
-import { GLOB_DTS } from "@isentinel/eslint-config";
+import { GLOB_DTS, GLOB_TESTS } from "@isentinel/eslint-config";
 import {
 	isentinel,
 	type OxlintConfig,
@@ -21,6 +21,13 @@ const OXLINT_OVERRIDES: Array<OxlintOverride> = [
 		files: ["**/*.config.ts", "**/*.config.mts", "**/*.shared.ts"],
 		rules: {
 			"max-lines": "off",
+		},
+	},
+	{
+		files: [...GLOB_TESTS],
+		plugins: ["vitest"],
+		rules: {
+			"vitest/require-top-level-describe": ["error", {}],
 		},
 	},
 	{
