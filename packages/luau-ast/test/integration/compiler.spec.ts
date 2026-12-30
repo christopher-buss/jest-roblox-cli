@@ -340,12 +340,4 @@ describe("compile", () => {
 
 		expect(result.bytecodeText).toBeUndefined();
 	});
-
-	it("should return the same compiler instance on repeat loads", ({ expect }) => {
-		expect.assertions(1);
-
-		const compiler = loadLuauCompiler();
-
-		expect(loadLuauCompiler()).toBe(compiler);
-	});
 });

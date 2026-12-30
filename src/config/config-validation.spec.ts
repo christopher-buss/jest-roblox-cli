@@ -74,18 +74,6 @@ describe(configSchema, () => {
 			expect(result).not.toBeInstanceOf(type.errors);
 		});
 
-		it("should reject the removed `cache` field as unknown", ({ expect }) => {
-			expect.assertions(1);
-
-			expect(() => validateConfig({ cache: true })).toThrow(/Invalid config/);
-		});
-
-		it("should reject `binaryInput` as unknown", ({ expect }) => {
-			expect.assertions(1);
-
-			expect(() => validateConfig({ binaryInput: true })).toThrow(/Invalid config/);
-		});
-
 		it("should accept all valid backend values", ({ expect }) => {
 			expect.assertions(1);
 

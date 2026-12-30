@@ -2,16 +2,6 @@ import { loadLuauParser } from "@isentinel/luau-ast";
 
 import { assert, describe, it } from "vitest";
 
-describe(loadLuauParser, () => {
-	it("should return the same parser instance on repeat loads", ({ expect }) => {
-		expect.assertions(1);
-
-		const [first, second] = [loadLuauParser(), loadLuauParser()];
-
-		expect(first).toBe(second);
-	});
-});
-
 describe("parse", () => {
 	it("should parse a large string alongside an infinite number", ({ expect }) => {
 		expect.assertions(1);

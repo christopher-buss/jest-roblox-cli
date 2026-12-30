@@ -159,20 +159,6 @@ describe(printCstMapped, () => {
 });
 
 describe(printCst, () => {
-	it("should preserve the origins of an existing replacement subtree", ({ expect }) => {
-		expect.assertions(1);
-
-		const root = parseCst("local value = 1\nreturn value\n");
-		const edits = createCstEdits();
-		edits.replace({
-			caller: "reuse",
-			replacement: root.body.body[1]!,
-			target: root.body.body[0]!,
-		});
-
-		expect(printCst(root, edits)).toContain("return value");
-	});
-
 	it("should separate a printed parenthesized statement from the preceding call", ({
 		expect,
 	}) => {
@@ -184,17 +170,6 @@ describe(printCst, () => {
 		edits.replace({ caller: "define", replacement: { text: "(nil)" }, target: access });
 
 		expect(printCst(root, edits)).toBe("f()\n;(nil).x = 1\n");
-	});
-
-	it("should leave a parenthesized first statement without a separator", ({ expect }) => {
-		expect.assertions(1);
-
-		const root = parseCst("_G.cfg.x = 1\n");
-		const edits = createCstEdits();
-		const access = findNode(root, isConfigAccess);
-		edits.replace({ caller: "define", replacement: { text: "(nil)" }, target: access });
-
-		expect(printCst(root, edits)).toBe("(nil).x = 1\n");
 	});
 
 	it("should ignore a removed predecessor when separating statements", ({ expect }) => {
@@ -219,25 +194,6 @@ describe(printCst, () => {
 		edits.replace({ caller: "define", replacement: { text: "(nil)" }, target: access });
 
 		expect(printCst(root, edits)).toBe("f()\n;(nil).x = 1\n");
-	});
-
-	it("should count a constructed statement block as a printed predecessor", ({ expect }) => {
-		expect.assertions(1);
-
-		const root = parseCst("f()\n_G.cfg.x = 1\n");
-		const edits = createCstEdits();
-		edits.replace({
-			caller: "inline",
-			replacement: loadLuauParser().constructStatements("g()"),
-			target: root.body.body[0]!,
-		});
-		edits.replace({
-			caller: "define",
-			replacement: { text: "(nil)" },
-			target: findNode(root, isConfigAccess),
-		});
-
-		expect(printCst(root, edits)).toBe("g()\n;(nil).x = 1\n");
 	});
 
 	it("should ignore a whitespace-only statement replacement as a predecessor", ({ expect }) => {

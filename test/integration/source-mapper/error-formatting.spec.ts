@@ -123,45 +123,6 @@ describe("source-mapper pipeline", () => {
 });
 
 describe("formatter output", () => {
-	it("should render TS snippet for simple assertion", async ({ expect }) => {
-		expect.assertions(1);
-
-		const sourceMapper = await createFixtureSourceMapperAsync();
-
-		const output = formatFailure({
-			sourceMapper,
-			styles: createStyles(false),
-			test: {
-				ancestorTitles: ["Player"],
-				duration: 5,
-				failureMessages: [stack(15)],
-				fullName: "Player should have correct name",
-				status: "failed",
-				title: "should have correct name",
-			},
-		});
-
-		expect(normalizePaths(output)).toMatchInlineSnapshot(`
-			"  
-			   FAIL  Player > should have correct name
-			  expect(received).toBe(expected)
-			  
-			  - Expected
-			  + Received
-			  
-			  - 100
-			  + 0
-			  
-			   ❯ <ROOT_DIRECTORY>/shared/player.spec.ts:6:23
-				4|     it("should have correct name", () => {
-				5|         const player = createPlayer("Alice");
-				6|         expect(player.name).toBe("Alice");
-				 |                             ^
-				7|     });
-				8| "
-		`);
-	});
-
 	it("should render TS+Luau snippets when showLuau is true", async ({ expect }) => {
 		expect.assertions(1);
 

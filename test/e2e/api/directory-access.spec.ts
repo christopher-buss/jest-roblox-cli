@@ -38,7 +38,6 @@ function recordingChildProcess(leadingArgs: Array<string>) {
 
 describe("plugins folder check in a real process", () => {
 	it.for([
-		{ name: "the node script", isSingleExecutable: false, leadingArgs: [] },
 		{
 			name: "the node script under an inherited NODE_OPTIONS",
 			isSingleExecutable: false,

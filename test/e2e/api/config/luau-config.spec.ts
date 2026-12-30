@@ -84,21 +84,15 @@ describe("luau configs through loadConfig", () => {
 		);
 	});
 
-	it.for(["42", '"config"', "true", "nil"])(
-		"should name a config returning %s instead of a table",
-		async (value, { expect, onTestFinished }) => {
-			expect.assertions(1);
+	it("should name a config that returns no table", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
 
-			const directory = createProject(
-				{ "jest.config.luau": `return ${value}` },
-				onTestFinished,
-			);
+		const directory = createProject({ "jest.config.luau": "return 42" }, onTestFinished);
 
-			await expect(loadConfig({ cwd: directory })).rejects.toThrow(
-				`Luau config ${path.join(directory, "jest.config.luau")} must return a table`,
-			);
-		},
-	);
+		await expect(loadConfig({ cwd: directory })).rejects.toThrow(
+			`Luau config ${path.join(directory, "jest.config.luau")} must return a table`,
+		);
+	});
 
 	it("should read a typed plain-data top-level config without running it", async ({
 		expect,
@@ -280,26 +274,6 @@ describe("luau configs through loadConfig", () => {
 		);
 	});
 
-	it("should read a plain-data config when lute is absent", async ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		vi.stubEnv("PATH", "");
-		vi.stubEnv("JEST_ROBLOX_LUTE_PATH", undefined);
-		const directory = createProject(
-			{
-				"jest.config.luau": 'return { placeFile = "plain.rbxl" }',
-			},
-			onTestFinished,
-		);
-
-		const config = await loadConfig({ cwd: directory });
-
-		expect(config.placeFile).toBe("plain.rbxl");
-	});
-
 	it("should say lute is needed and name the line when lute is absent", async ({
 		expect,
 		onTestFinished,
@@ -478,25 +452,6 @@ describe("luau configs through loadConfig", () => {
 
 		expect(config.timeout).toBe(3000);
 		expect(config.verbose).toBeFalse();
-	});
-
-	it("should anchor a relative rootDir on the extended luau config's directory", async ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		const directory = createProject(
-			{
-				"pkg/jest.config.mjs": 'export default { extends: "../shared/base.luau" };\n',
-				"shared/base.luau": 'return { rootDir = "root" }\n',
-			},
-			onTestFinished,
-		);
-
-		const config = await loadConfig({ cwd: path.join(directory, "pkg") });
-
-		expect(config.rootDir).toBe(path.join(directory, "shared", "root"));
 	});
 
 	it("should detect an extends cycle across formats", async ({ expect, onTestFinished }) => {

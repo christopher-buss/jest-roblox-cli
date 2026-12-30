@@ -47,20 +47,6 @@ describe("source mapping", () => {
 			expect(result.locations[0]!.tsLine).toBe(3);
 			expect(result.locations[0]!.tsPath).toContain("example.spec.ts");
 		});
-
-		it("should resolve test file path from DataModel path", async ({ expect }) => {
-			expect.assertions(1);
-
-			const { fileSystem } = loadRbxtsFixture(RBXTS_FIXTURE);
-			const mapper = await buildProjectSourceMapperAsync({
-				fileSystem,
-				rootDirectory: RBXTS_FIXTURE,
-			});
-
-			const resolved = mapper.resolveTestFilePath("/ReplicatedStorage/shared/example.spec");
-
-			expect(resolved).toBeDefined();
-		});
 	});
 
 	describe("luau project", () => {

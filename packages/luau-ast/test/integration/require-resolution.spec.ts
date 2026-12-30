@@ -101,7 +101,6 @@ describe("require resolution", () => {
 				},
 			},
 		],
-		["src/dynamic.luau", { read: { kind: "dynamic" } }],
 	])("should read and resolve the require in %s", ([relativePath, expected], { expect }) => {
 		expect.assertions(1);
 

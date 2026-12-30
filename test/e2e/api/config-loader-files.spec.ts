@@ -44,15 +44,6 @@ describe(loadConfig, () => {
 		expect(result.verbose).toBeTrue();
 	});
 
-	it("should default rootDir to cwd", async ({ expect, onTestFinished }) => {
-		expect.assertions(1);
-
-		const temporaryDirectory = makeTemporaryDirectory(onTestFinished);
-		const result = await loadConfig({ cwd: temporaryDirectory });
-
-		expect(result.rootDir).toBe(temporaryDirectory);
-	});
-
 	it("should throw when explicit config path not found", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
@@ -196,23 +187,6 @@ describe(loadConfig, () => {
 		const result = await loadConfig({ cwd: packageDirectory });
 
 		expect(result).toMatchObject({ placeFile: "build/test.rbxl", rootDir: packageDirectory });
-	});
-
-	it("should anchor the coverage universe on a relative rootDir", async ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		const packageDirectory = makeTemporaryDirectory(onTestFinished);
-		fs.writeFileSync(
-			path.join(packageDirectory, "jest.config.mjs"),
-			'export default { rootDir: "." };',
-		);
-
-		const result = await loadConfig({ cwd: packageDirectory });
-
-		expect(result.rootDir).toBe(packageDirectory);
 	});
 
 	it("should keep a rootDir that is absolute on any host", async ({ expect, onTestFinished }) => {

@@ -38,7 +38,7 @@ function createProject(
 
 describe("typecheck integration", () => {
 	it("should pass all tests when file has no type errors", async ({ expect }) => {
-		expect.assertions(3);
+		expect.assertions(4);
 
 		const result = await runTypecheckAsync({
 			files: [path.join(FIXTURE_DIR, "passing.test-d.ts")],
@@ -50,10 +50,11 @@ describe("typecheck integration", () => {
 		expect(result.success).toBeTrue();
 		expect(result.numPassedTests).toBe(2);
 		expect(result.numFailedTests).toBe(0);
+		expect(result.testResults[0]!.testFilePath).toContain("passing.test-d.ts");
 	});
 
 	it("should fail the test containing a type error", async ({ expect }) => {
-		expect.assertions(4);
+		expect.assertions(5);
 
 		const result = await runTypecheckAsync({
 			files: [path.join(FIXTURE_DIR, "failing.test-d.ts")],
@@ -68,6 +69,7 @@ describe("typecheck integration", () => {
 		const failedTest = result.testResults[0]!.testResults.find((tc) => tc.status === "failed");
 
 		expect(failedTest!.title).toBe("should reject string as number");
+		expect(failedTest!.failureMessages[0]).toContain("TS2322");
 	});
 
 	it("should handle mixed files with passing and failing", async ({ expect }) => {
@@ -133,33 +135,6 @@ test.each([1, 2])("adds", () => { const value: number = "text"; });`,
 		expect(
 			result.testResults[0]!.testResults.map(({ status, title }) => [title, status]),
 		).toStrictEqual([["adds", "failed"]]);
-	});
-
-	it("should include TS error code in failure message", async ({ expect }) => {
-		expect.assertions(1);
-
-		const result = await runTypecheckAsync({
-			files: [path.join(FIXTURE_DIR, "failing.test-d.ts")],
-			rootDir: FIXTURE_DIR,
-			tsconfig: "tsconfig.json",
-		});
-
-		const failedTest = result.testResults[0]!.testResults.find((tc) => tc.status === "failed");
-
-		expect(failedTest!.failureMessages[0]).toContain("TS2322");
-	});
-
-	it("should report correct test file path", async ({ expect }) => {
-		expect.assertions(1);
-
-		const result = await runTypecheckAsync({
-			files: [path.join(FIXTURE_DIR, "passing.test-d.ts")],
-			ignoreSourceErrors: true,
-			rootDir: FIXTURE_DIR,
-			tsconfig: "tsconfig.json",
-		});
-
-		expect(result.testResults[0]!.testFilePath).toContain("passing.test-d.ts");
 	});
 
 	it("should fail the run when a non-test source file has a type error", async ({ expect }) => {

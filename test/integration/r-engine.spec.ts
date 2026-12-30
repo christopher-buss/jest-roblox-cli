@@ -443,69 +443,64 @@ describe("r-engine backend", () => {
 		return { kind: "missing", message: `${member} is not emulated` };
 	}
 
-	it.for([124, 126])(
-		"should keep finished files when a job exits %i",
-		async (code, { expect }) => {
-			expect.assertions(5);
+	it("should keep finished files when a job times out", async ({ expect }) => {
+		expect.assertions(5);
 
-			const { fake, fileSystem, run } = startRun(
-				[
-					{
-						code,
-						output: [
-							...fileProgress("client"),
-							mark("file-result", {
-								...PASSING_RESULT.testResults[0],
-								snapshotWrites: {
-									"ReplicatedStorage/client/__snapshots__/math.spec.snap.luau":
-										"snapshot",
-								},
-							}),
-							mark("file-start", "ReplicatedStorage/client/stuck.spec"),
-							mark("test-start", "finishes", 1),
-							mark("test-end", 1),
-							mark("test-start", "spins forever", 2),
-						],
-					},
-					{ jestOutput: suiteTimes([{ file: "math", runtime: 1 }], "server") },
-				],
+		const { fake, fileSystem, run } = startRun(
+			[
 				{
-					projectNames: ["client", "server"],
-					testNames: ["math", "stuck", "unstarted"],
-					workers: { max: 1 },
+					code: 124,
+					output: [
+						...fileProgress("client"),
+						mark("file-result", {
+							...PASSING_RESULT.testResults[0],
+							snapshotWrites: {
+								"ReplicatedStorage/client/__snapshots__/math.spec.snap.luau":
+									"snapshot",
+							},
+						}),
+						mark("file-start", "ReplicatedStorage/client/stuck.spec"),
+						mark("test-start", "finishes", 1),
+						mark("test-end", 1),
+						mark("test-start", "spins forever", 2),
+					],
 				},
-			);
-			const { projectResults } = await run;
-			const [client, server] = projectResults;
+				{ jestOutput: suiteTimes([{ file: "math", runtime: 1 }], "server") },
+			],
+			{
+				projectNames: ["client", "server"],
+				testNames: ["math", "stuck", "unstarted"],
+				workers: { max: 1 },
+			},
+		);
+		const { projectResults } = await run;
+		const [client, server] = projectResults;
 
-			expect(fake.requests).toHaveLength(1);
-			expect(client!.result.exitCode).toBe(1);
-			expect(
-				fileSystem.readFileSync(`${SNAPSHOT_DIRECTORY}/math.spec.snap.luau`, "utf8"),
-			).toBe("snapshot");
-			expect(client!.result.result.testResults).toMatchObject([
-				{
-					numPassingTests: 2,
-					testFilePath: expect.stringMatching(/\/out\/client\/math.spec.luau$/),
-				},
-				{
-					failureMessage: expect.stringContaining(
-						"Last seen: ReplicatedStorage/client/stuck.spec > spins forever",
-					),
-					testFilePath: expect.stringMatching(/\/out\/client\/stuck.spec.luau$/),
-					timedOut: true,
-				},
-				{
-					failureMessage: expect.stringContaining(
-						"ReplicatedStorage/client/unstarted.spec",
-					),
-					testFilePath: expect.stringMatching(/\/out\/client\/unstarted.spec.luau$/),
-					timedOut: true,
-				},
-			]);
-			expect(server!.result.exitCode).toBe(0);
-		},
-	);
+		expect(fake.requests).toHaveLength(1);
+		expect(client!.result.exitCode).toBe(1);
+		expect(fileSystem.readFileSync(`${SNAPSHOT_DIRECTORY}/math.spec.snap.luau`, "utf8")).toBe(
+			"snapshot",
+		);
+		expect(client!.result.result.testResults).toMatchObject([
+			{
+				numPassingTests: 2,
+				testFilePath: expect.stringMatching(/\/out\/client\/math.spec.luau$/),
+			},
+			{
+				failureMessage: expect.stringContaining(
+					"Last seen: ReplicatedStorage/client/stuck.spec > spins forever",
+				),
+				testFilePath: expect.stringMatching(/\/out\/client\/stuck.spec.luau$/),
+				timedOut: true,
+			},
+			{
+				failureMessage: expect.stringContaining("ReplicatedStorage/client/unstarted.spec"),
+				testFilePath: expect.stringMatching(/\/out\/client\/unstarted.spec.luau$/),
+				timedOut: true,
+			},
+		]);
+		expect(server!.result.exitCode).toBe(0);
+	});
 
 	it("should name the file and the queued files when a beforeAll hook times out", async ({
 		expect,

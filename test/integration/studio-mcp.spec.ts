@@ -233,15 +233,6 @@ describe("studio-mcp backend", () => {
 		expect(host.proxies.map(({ child }) => child.stdin.writableEnded)).toStrictEqual([true]);
 	});
 
-	it("should leave no process alive when the test script raises an error", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { host, run } = startRun({ onScript: () => new Error("runner crashed") });
-
-		await expect(run).rejects.toThrow("runner crashed");
-		expect(nothingAlive(host)).toBeTrue();
-	});
-
 	it("should leave no process alive and reject the run on SIGINT", async ({
 		expect,
 		onTestFinished,

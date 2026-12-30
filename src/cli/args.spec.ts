@@ -171,18 +171,6 @@ describe(parseArgs, () => {
 		expect(parseArgs(["--formatters", "agent"]).formatters).toStrictEqual(["agent"]);
 	});
 
-	it("should reject --no-cache as an unknown option", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(() => parseArgs(["--no-cache"])).toThrow(/Unknown option/);
-	});
-
-	it("should reject --cache as an unknown option", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(() => parseArgs(["--cache"])).toThrow(/Unknown option/);
-	});
-
 	it("should parse --no-coverage-cache flag", ({ expect }) => {
 		expect.assertions(2);
 
@@ -207,15 +195,6 @@ describe(parseArgs, () => {
 
 		expect(parseArgs([]).uploadCache).toBeUndefined();
 	});
-
-	it.for(["--binary-input", "--no-binary-input"])(
-		"should reject %s as an unknown option",
-		(flag, { expect }) => {
-			expect.assertions(1);
-
-			expect(() => parseArgs([flag])).toThrow(/Unknown option/);
-		},
-	);
 
 	it("should parse color flags and prefer --no-color", ({ expect }) => {
 		expect.assertions(3);

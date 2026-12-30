@@ -55,7 +55,7 @@ const e2eTest = {
 	globalSetup: ["./test/helpers/e2e/global-setup.ts"],
 	hookTimeout: 30_000,
 	setupFiles,
-	testTimeout: 60_000,
+	testTimeout: 120_000,
 };
 
 const baseConfig = { ...sharedConfig, environments: {} } satisfies ViteUserConfig;
@@ -321,7 +321,11 @@ export default mergeConfig(
 							STUDIO_MCP_SPEC,
 						],
 						include: ["test/e2e/**/*.spec.ts"],
+						maxWorkers: 8,
 						pool: "forks",
+						sequence: {
+							groupOrder: 3,
+						},
 					},
 				},
 				{

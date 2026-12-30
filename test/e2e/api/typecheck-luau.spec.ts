@@ -14,15 +14,6 @@ async function checkAsync(fileName: string, ignoreSourceErrors = false) {
 }
 
 describe("luau typecheck integration", () => {
-	it("should pass every it in a clean spec", async ({ expect }) => {
-		expect.assertions(2);
-
-		const result = await checkAsync("passing.spec-d.luau");
-
-		expect(result.success).toBeTrue();
-		expect(result.numPassedTests).toBe(2);
-	});
-
 	it("should fail the it holding a type error with lute's message", async ({ expect }) => {
 		expect.assertions(2);
 

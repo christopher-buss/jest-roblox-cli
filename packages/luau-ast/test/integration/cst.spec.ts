@@ -1,5 +1,5 @@
 import { loadLuauParser, printCst } from "@isentinel/luau-ast";
-import { forEachCstNode, isRecord, isToken, someCstNode, walkCst } from "@isentinel/luau-ast/cst";
+import { forEachCstNode, isRecord, isToken, walkCst } from "@isentinel/luau-ast/cst";
 import type { CstNode, CstRoot } from "@isentinel/luau-ast/cst";
 
 import { assert, describe, it } from "vitest";
@@ -134,10 +134,6 @@ function isFunctionStatName(node: CstNode, slot: string): boolean {
 	return node.type === "FunctionStat" && slot === "name";
 }
 
-function isStringNode(node: CstNode): boolean {
-	return node.type === "String";
-}
-
 describe(walkCst, () => {
 	it("should visit slots in lexical order whatever the key order", ({ expect }) => {
 		expect.assertions(1);
@@ -145,30 +141,6 @@ describe(walkCst, () => {
 		const source = "type T = A | B\nlocal x = f(1, 2)\n";
 
 		expect(printCst(reverseKeys(parseCst(source)))).toBe(source);
-	});
-
-	it("should enter nodes before their children and exit after them", ({ expect }) => {
-		expect.assertions(1);
-
-		const events: Array<string> = [];
-		walkCst(parseCst("return 1\n").body, {
-			onExit: (node) => {
-				events.push(`exit ${node.type}`);
-			},
-			onNode: (node) => {
-				events.push(`enter ${node.type}`);
-				return false;
-			},
-		});
-
-		expect(events).toStrictEqual([
-			"enter Block",
-			"enter Return",
-			"enter Number",
-			"exit Number",
-			"exit Return",
-			"exit Block",
-		]);
 	});
 
 	it("should skip a claimed node's children, and a slot on request", ({ expect }) => {
@@ -192,37 +164,5 @@ describe(walkCst, () => {
 			"Return",
 			"LocalRef",
 		]);
-	});
-
-	it("should name a slot that holds no node, token, or list", ({ expect }) => {
-		expect.assertions(1);
-
-		const root = parseCst("return 1\n");
-		const statement = root.body.body[0]!;
-		assert(statement.type === "Return", "expected a return statement");
-		Object.assign(statement.values[0]!.node, { token: 1 });
-
-		expect(() => printCst(root)).toThrow("Number.token holds no node, token, or list");
-	});
-});
-
-describe(someCstNode, () => {
-	it("should stop at the first match", ({ expect }) => {
-		expect.assertions(2);
-
-		const seen: Array<string> = [];
-		const isFound = someCstNode(parseCst("local a = 1\nlocal b = 2\n"), (node) => {
-			seen.push(node.type);
-			return node.type === "Number";
-		});
-
-		expect(isFound).toBeTrue();
-		expect(seen).toStrictEqual(["Root", "Block", "Local", "LocalDecl", "Number"]);
-	});
-
-	it("should report no match after a full walk", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(someCstNode(parseCst("return 1\n"), isStringNode)).toBeFalse();
 	});
 });

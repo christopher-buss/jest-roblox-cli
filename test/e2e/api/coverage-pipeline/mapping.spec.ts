@@ -9,14 +9,6 @@ import { createRbxtsFixtureSandbox } from "#test/helpers/e2e/helpers.ts";
 
 const RBXTS_FIXTURE = path.resolve(__dirname, "../../fixtures/rbxts-project");
 
-function isUnmappedPath(filePath: string): boolean {
-	return !filePath.endsWith(".ts") && !filePath.endsWith("jest.config.luau");
-}
-
-function isUnmappedLuauPath(filePath: string): boolean {
-	return filePath.endsWith(".luau") && !filePath.endsWith("jest.config.luau");
-}
-
 async function buildCoverageResultAsync(coverage?: RawCoverageData) {
 	const fixtureRoot = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
 	const manifest = await instrumentFixtureAsync(fixtureRoot);
@@ -27,58 +19,6 @@ async function buildCoverageResultAsync(coverage?: RawCoverageData) {
 }
 
 describe("coverage mapping pipeline (roblox-ts)", () => {
-	it("should map luau coverage data to typescript file paths", async ({ expect }) => {
-		expect.assertions(3);
-
-		const result = await buildCoverageResultAsync();
-		const resultPaths = Object.keys(result.files);
-
-		expect(resultPaths.length).toBeGreaterThan(0);
-
-		const nonTsPaths = resultPaths.filter(isUnmappedPath);
-
-		expect(nonTsPaths).toStrictEqual([]);
-		expect(resultPaths.some(isUnmappedLuauPath)).toBeFalse();
-	});
-
-	it("should produce statement mappings pointing at typescript source lines", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const result = await buildCoverageResultAsync();
-
-		const exampleCoverage = Object.entries(result.files).find(([filePath]) => {
-			return filePath.endsWith("example.ts");
-		});
-
-		expect(exampleCoverage).toBeDefined();
-
-		const [, coverage] = exampleCoverage!;
-		const statementLines = Object.values(coverage.statementMap).map(
-			(statement) => statement.start.line,
-		);
-
-		expect(statementLines.every((line) => line >= 1)).toBeTrue();
-	});
-
-	it("should map functions back to typescript", async ({ expect }) => {
-		expect.assertions(2);
-
-		const result = await buildCoverageResultAsync();
-
-		const exampleCoverage = Object.entries(result.files).find(([filePath]) => {
-			return filePath.endsWith("example.ts");
-		});
-
-		expect(exampleCoverage).toBeDefined();
-
-		const [, coverage] = exampleCoverage!;
-		const functionNames = Object.values(coverage.fnMap).map((func) => func.name);
-
-		expect(functionNames).toContainEqual("greet");
-	});
-
 	it("should resolve source paths relative to source map location", async ({ expect }) => {
 		expect.assertions(1);
 

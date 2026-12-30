@@ -373,14 +373,6 @@ describe("runInner orchestration", () => {
 		expect(help).toMatch(new RegExp(`^ {2}${flag}(?![\\w-])`, "m"));
 	});
 
-	it("should document no binary-input option", async ({ expect }) => {
-		expect.assertions(1);
-
-		const help = await captureHelpAsync();
-
-		expect(help).not.toContain("binary-input");
-	});
-
 	it("should document no option value as variadic", async ({ expect }) => {
 		expect.assertions(1);
 

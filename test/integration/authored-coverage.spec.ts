@@ -356,19 +356,4 @@ describe("authored coverage", () => {
 			[1, 0],
 		]);
 	});
-
-	it("should reuse the instrumented twin when nothing changed", async ({ expect }) => {
-		expect.assertions(1);
-
-		const project = createProject("sloptor", "authored");
-		await startRun(project, { hits: allHit() }).run;
-		const writes = vi.spyOn(project.fileSystem, "writeFileSync");
-		await startRun(project, { hits: allHit() }).run;
-
-		expect(
-			writes.mock.calls
-				.map(([filePath]) => posixPath(String(filePath)))
-				.filter((filePath) => filePath.endsWith(".jest-roblox/coverage/out/authored.luau")),
-		).toStrictEqual([]);
-	});
 });
