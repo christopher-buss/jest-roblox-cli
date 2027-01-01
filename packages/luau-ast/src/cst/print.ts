@@ -44,12 +44,17 @@ export interface PrintedCst {
 	segments: Array<CstSourcemapSegment>;
 }
 
+/** The trivia printed around a token in place of its own. */
+export type TokenTrivia = Pick<Token, "leading" | "trailing">;
+
 /** Replacement and source-index settings for one print pass. */
 export interface PrintOptions {
 	/** Replacements to print in place of nodes. */
 	edits?: CstEdits | undefined;
 	/** The indexed source the tree was parsed from; needed for segments. */
 	source?: SourceBytes;
+	/** Tokens of the tree that print other trivia than their own. */
+	trivia?: ReadonlyMap<Token, TokenTrivia> | undefined;
 }
 
 interface Output {
@@ -196,6 +201,10 @@ function writeTrivia(printer: Printer, items: ReadonlyArray<Trivia>): void {
 	}
 }
 
+function triviaOf({ trivia }: Printer, token: Token): TokenTrivia {
+	return trivia?.get(token) ?? token;
+}
+
 function startCode(printer: Printer, text: string): string {
 	const { statement } = printer;
 	if (statement === undefined || statement.started) {
@@ -217,21 +226,30 @@ function startCode(printer: Printer, text: string): string {
 	return code;
 }
 
+function addSegment(
+	{ segments, source, writer }: Printer,
+	{ caller, origin, text }: { caller: string | undefined; origin: Token["origin"]; text: string },
+): void {
+	if (source === undefined || origin === undefined || text.length === 0) {
+		return;
+	}
+
+	writer.separate(text);
+	const { beginColumn, beginLine } = origin;
+	segments.push({
+		generated: writer.position(),
+		...(caller === undefined ? {} : { generatedBy: caller }),
+		original: { column: source.toUtf16Column(beginLine, beginColumn) - 1, line: beginLine },
+	});
+}
+
 function emitToken(printer: Printer, token: Token): void {
-	writeTrivia(printer, token.leading);
+	writeTrivia(printer, triviaOf(printer, token).leading);
 	const tokenText = printer.edits?.tokenTextFor(token) ?? token.text;
 	const text = startCode(printer, tokenText);
-	if (printer.source !== undefined && token.origin !== undefined && tokenText.length > 0) {
-		printer.writer.separate(text);
-		const { beginColumn, beginLine } = token.origin;
-		printer.segments.push({
-			generated: printer.writer.position(),
-			...(token.generatedBy === undefined ? {} : { generatedBy: token.generatedBy }),
-			original: {
-				column: printer.source.toUtf16Column(beginLine, beginColumn) - 1,
-				line: beginLine,
-			},
-		});
+	// Stryker disable next-line ConditionalExpression: addSegment checks the source too, so the check only saves an object for each token
+	if (printer.source !== undefined) {
+		addSegment(printer, { caller: token.generatedBy, origin: token.origin, text });
 	}
 
 	printer.writer.write(text);
@@ -240,7 +258,7 @@ function emitToken(printer: Printer, token: Token): void {
 		printer.lastCode = lastCode;
 	}
 
-	writeTrivia(printer, token.trailing);
+	writeTrivia(printer, triviaOf(printer, token).trailing);
 }
 
 function printBlock(printer: Printer, block: CstBlock): void {
@@ -267,7 +285,7 @@ function printInterpolation(printer: Printer, { parts }: CstInterpString): void 
 		const isOpened = isTouching === true && !isToken(part) && printer.lastCode === "{";
 		printer.writer.follow(isOpened ? INTERPOLATION_OPEN : undefined);
 		walk(printer, part);
-		isTouching = isToken(part) && part.trailing.length === 0;
+		isTouching = isToken(part) && triviaOf(printer, part).trailing.length === 0;
 	}
 }
 
@@ -306,12 +324,12 @@ function printRemoval(
 	printer: Printer,
 	{ first, last, removal }: TokenBounds & { removal: Removal },
 ): void {
-	const leading = removal.preserveLeading ? first.leading : [];
+	const leading = removal.preserveLeading ? triviaOf(printer, first).leading : [];
 	const lineStart = leading.findLastIndex(isNewlineWhitespace) + 1;
 	const indentation = leading.slice(lineStart);
 	writeTrivia(printer, leading.slice(0, lineStart));
 
-	const [firstTrailing] = last.trailing;
+	const [firstTrailing] = triviaOf(printer, last).trailing;
 	const isWholeLine =
 		printer.writer.position().column === 0 &&
 		indentation.every((trivia) => trivia.kind === "whitespace") &&
@@ -321,7 +339,7 @@ function printRemoval(
 	}
 
 	writeTrivia(printer, indentation);
-	writeTrivia(printer, last.trailing);
+	writeTrivia(printer, triviaOf(printer, last).trailing);
 }
 
 function printTextReplacement(
@@ -335,26 +353,14 @@ function printTextReplacement(
 		TokenBounds & { replacement: Exclude<Replacement, CstNode | Removal> },
 ): void {
 	if (replacement.preserveLeading !== false) {
-		writeTrivia(printer, first.leading);
+		writeTrivia(printer, triviaOf(printer, first).leading);
 	}
 
 	const startedText = startCode(printer, replacement.text);
 	const code = startedText.trimStart();
 	printer.writer.write(startedText.slice(0, startedText.length - code.length));
-	if (printer.source !== undefined && first.origin !== undefined && code.length > 0) {
-		printer.writer.separate(code);
-		const { beginColumn, beginLine } = first.origin;
-		const generatedBy = printer.edits?.callerFor(target);
-		printer.segments.push({
-			generated: printer.writer.position(),
-			...(generatedBy === undefined ? {} : { generatedBy }),
-			original: {
-				column: printer.source.toUtf16Column(beginLine, beginColumn) - 1,
-				line: beginLine,
-			},
-		});
-	}
-
+	const caller = printer.edits?.callerFor(target);
+	addSegment(printer, { caller, origin: first.origin, text: code });
 	printer.writer.write(code);
 	const lastCode = code.trimEnd().at(-1);
 	if (lastCode !== undefined) {
@@ -362,7 +368,7 @@ function printTextReplacement(
 	}
 
 	if (replacement.preserveTrailing !== false) {
-		writeTrivia(printer, last.trailing);
+		writeTrivia(printer, triviaOf(printer, last).trailing);
 	}
 }
 
@@ -376,9 +382,9 @@ function printReplacement(printer: Printer, { replacement, target }: Replaced): 
 	}
 
 	if (isCstNode(replacement)) {
-		writeTrivia(printer, first.leading);
+		writeTrivia(printer, triviaOf(printer, first).leading);
 		walk(printer, replacement);
-		writeTrivia(printer, last.trailing);
+		writeTrivia(printer, triviaOf(printer, last).trailing);
 		return;
 	}
 

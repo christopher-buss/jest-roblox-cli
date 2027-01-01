@@ -6,8 +6,18 @@ import cst from "#test/fixtures/trees/cst.json" with { type: "json" };
 import { numberNode, owned } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
 import type { SourceBytes } from "../spans/source-bytes.ts";
-import type { CstBlock, CstIndexName, CstNode, CstRoot, CstStat, Token } from "./cst.ts";
+import type {
+	CstBlock,
+	CstIndexName,
+	CstInterpString,
+	CstNode,
+	CstRoot,
+	CstStat,
+	Token,
+	Trivia,
+} from "./cst.ts";
 import type { CstEdits, Replacement } from "./edit.ts";
+import type { TokenTrivia } from "./print.ts";
 import { printCst, printCstMapped } from "./print.ts";
 
 function editFor(target: CstNode, replacement: Replacement): CstEdits {
@@ -57,6 +67,7 @@ function terminatedCall() {
 
 function editsFor(replacements: ReadonlyMap<CstNode, Replacement>): CstEdits {
 	return fromPartial<CstEdits>({
+		callerFor: () => {},
 		replacementFor: (node: CstNode) => replacements.get(node),
 		tokenTextFor: () => {},
 	});
@@ -68,6 +79,10 @@ function blockOf(...body: Array<CstStat>): CstBlock {
 
 function numberToken(text: string): Token {
 	return { ...numberNode().token, text };
+}
+
+function blockComment(text: string): Trivia {
+	return { kind: "blockComment", text };
 }
 
 function touchingTokens(left: string, right: string) {
@@ -308,6 +323,79 @@ describe("print", () => {
 			},
 		);
 
+		it("should print the given trivia in place of the token's own", ({ expect }) => {
+			expect.assertions(2);
+
+			const { source } = sourceIndex();
+			const root = cstTree("return 1\n");
+			const statement = root.body.body[0]!;
+			assert(statement.type === "Return");
+			const trivia = new Map<Token, TokenTrivia>([
+				[
+					statement.keyword,
+					{
+						leading: [blockComment("--[[x]]")],
+						trailing: [{ kind: "whitespace", text: "\t" }],
+					},
+				],
+			]);
+			const { code, segments } = printCstMapped(root, { source, trivia });
+
+			expect(code).toBe("--[[x]]return\t1\n");
+			expect(segments[1]!.generated).toStrictEqual({ column: 14, line: 1 });
+		});
+
+		it.for<{ expected: string; replacement: Replacement; type: string }>([
+			{ expected: "--[[new]]nil--[[end]]", replacement: { text: "nil" }, type: "text" },
+			{ expected: "--[[new]]1--[[end]]", replacement: numberNode(), type: "node" },
+			{
+				expected: "--[[new]]--[[end]]",
+				replacement: { preserveLeading: true, remove: true },
+				type: "removal",
+			},
+		])(
+			"should print the given trivia around a $type replacement",
+			({ expected, replacement }, { expect }) => {
+				expect.assertions(1);
+
+				const { source } = sourceIndex();
+				const root = cstTree("return 1\n");
+				const statement = root.body.body[0]!;
+				assert(statement.type === "Return");
+				const value = statement.values[0]!.node;
+				assert(value.type === "Number");
+				const trivia = new Map([
+					[statement.keyword, { leading: [blockComment("--[[new]]")], trailing: [] }],
+					[value.token, { leading: [], trailing: [blockComment("--[[end]]")] }],
+				]);
+				const edits = editFor(statement, replacement);
+
+				expect(printCstMapped(root, { edits, source, trivia }).code).toBe(expected);
+			},
+		);
+
+		it("should separate a hole's braces when the given trivia leaves none", ({ expect }) => {
+			expect.assertions(1);
+
+			const { source } = sourceIndex();
+			const table = { ...numberNode(), token: numberToken("{}") };
+			const open = { ...numberToken("`a{"), trailing: [blockComment("--[[x]]")] };
+			const interpolation = {
+				location: table.location,
+				parts: [open, table, numberToken("}`")],
+				type: "InterpString",
+			} satisfies CstInterpString;
+			const statement = {
+				expr: interpolation,
+				location: table.location,
+				type: "ExprStat",
+			} satisfies CstStat;
+			const root = { ...cstTree("return 1\n"), body: blockOf(statement) };
+			const trivia = new Map([[open, { leading: [], trailing: [] }]]);
+
+			expect(printCstMapped(root, { source, trivia }).code).toBe("`a{ {}}`");
+		});
+
 		it("should omit mappings for tokens without source origins and replacements", ({
 			expect,
 		}) => {
@@ -381,10 +469,7 @@ describe("print", () => {
 					[root.body.body[0]!, { text }],
 					[root.body.body[1]!, { text: "(get()).x = 1" }],
 				]);
-				const edits = fromPartial<CstEdits>({
-					replacementFor: (node: CstNode) => replacements.get(node),
-					tokenTextFor: () => {},
-				});
+				const edits = editsFor(replacements);
 
 				expect(printCst(root, edits)).toBe(expected);
 			},
@@ -424,10 +509,7 @@ describe("print", () => {
 				[root.body.body[1]!, { text: "" }],
 				[root.body.body[2]!, { text: "(get()).x = 1" }],
 			]);
-			const edits = fromPartial<CstEdits>({
-				replacementFor: (node: CstNode) => replacements.get(node),
-				tokenTextFor: () => {},
-			});
+			const edits = editsFor(replacements);
 
 			expect(printCst(root, edits)).toBe("f();\n\n(get()).x = 1\n");
 		});
@@ -443,10 +525,7 @@ describe("print", () => {
 				[root.body.body[0]!, replacement],
 				[root.body.body[1]!, { text: "(get()).x = 1" }],
 			]);
-			const edits = fromPartial<CstEdits>({
-				replacementFor: (node: CstNode) => replacements.get(node),
-				tokenTextFor: () => {},
-			});
+			const edits = editsFor(replacements);
 
 			expect(printCst(root, edits)).toBe("local x = 1\n\n;(get()).x = 1\n");
 		});
