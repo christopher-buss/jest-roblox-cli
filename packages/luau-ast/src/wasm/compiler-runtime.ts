@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { luauCompilerWasmBase64 } from "./compiler-embedded.ts";
 import type { WasmModuleExports } from "./host.ts";
-import { callWasm, instantiateWasm } from "./host.ts";
+import { callWasm, instantiateWasm, replaceAfterThrow } from "./host.ts";
 
 /** The raw JSON surface exposed by the compiler wrapper. */
 export interface CompilerWasmRuntime {
@@ -41,14 +41,16 @@ interface CompilerWasmExports {
 export function createCompilerWasmRuntime(
 	instantiate: typeof instantiateWasm = instantiateWasm,
 ): CompilerWasmRuntime {
-	const exports = instantiate(luauCompilerWasmBase64);
-	assert(isCompilerWasmExports(exports), "compiler wasm must export the wrapper surface");
-	exports._initialize();
-	const wasm: CompilerWasmExports = exports;
+	const use = replaceAfterThrow((): CompilerWasmExports => {
+		const exports = instantiate(luauCompilerWasmBase64);
+		assert(isCompilerWasmExports(exports), "compiler wasm must export the wrapper surface");
+		exports._initialize();
+		return exports;
+	});
 
 	return {
 		compileWithStatistics(request) {
-			return callCompiler(wasm, request);
+			return use((wasm) => callCompiler(wasm, request));
 		},
 	};
 }

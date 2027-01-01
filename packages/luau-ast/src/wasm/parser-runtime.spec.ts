@@ -4,17 +4,18 @@ import { createWasmRuntime, DEFECT_MARKER } from "./parser-runtime.ts";
 
 function parserExports() {
 	const initialize = vi.fn<() => void>();
+	const malloc = vi.fn<() => number>(() => 0);
 	const exports = Object.fromEntries<readonly [string, unknown]>([
 		["_initialize", initialize],
 		["free", () => {}],
 		["free_result", () => {}],
 		["inject_cst_fault", () => {}],
-		["malloc", () => 0],
+		["malloc", malloc],
 		["memory", new WebAssembly.Memory({ initial: 1 })],
 		["parse_to_cst_json", () => 0],
 		["parse_to_json", () => 0],
 	]);
-	return { exports, initialize };
+	return { exports, initialize, malloc };
 }
 
 describe(createWasmRuntime, () => {
@@ -59,6 +60,26 @@ describe(createWasmRuntime, () => {
 		expect(runtime.parseToJson("local =")).toStartWith("\u0001");
 		expect(runtime.parseToJson("return 4")).toContain('"value":4');
 	});
+
+	it.for(["parseToCstJson", "parseToJson"] as const)(
+		"should load a new backend after %s throws",
+		(method, { expect }) => {
+			expect.assertions(3);
+
+			const { exports, initialize, malloc } = parserExports();
+			const instantiate = vi.fn<() => typeof exports>(() => exports);
+			const runtime = createWasmRuntime(instantiate);
+			malloc.mockThrowOnce(new RangeError("Maximum call stack size exceeded"));
+
+			expect(() => runtime[method]("return 1")).toThrow("Maximum call stack size exceeded");
+
+			runtime[method]("return 1");
+			runtime.injectCstFault();
+
+			expect(instantiate).toHaveBeenCalledTimes(2);
+			expect(initialize).toHaveBeenCalledTimes(2);
+		},
+	);
 
 	it("should initialize an injected backend once", ({ expect }) => {
 		expect.assertions(1);

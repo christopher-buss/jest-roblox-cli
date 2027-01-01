@@ -51,6 +51,26 @@ describe(createCompilerWasmRuntime, () => {
 		},
 	);
 
+	it("should load a new backend after a compile throws", ({ expect }) => {
+		expect.assertions(3);
+
+		const { compile, exports, initialize } = compilerExports();
+		const instantiate = vi.fn<() => typeof exports>(() => exports);
+		const runtime = createCompilerWasmRuntime(instantiate);
+		const request = { bytecodeText: false, debugLevel: 0, optimizationLevel: 0, source: "" };
+		compile.mockThrowOnce(new RangeError("Maximum call stack size exceeded"));
+
+		expect(() => runtime.compileWithStatistics(request)).toThrow(
+			"Maximum call stack size exceeded",
+		);
+
+		runtime.compileWithStatistics(request);
+		runtime.compileWithStatistics(request);
+
+		expect(instantiate).toHaveBeenCalledTimes(2);
+		expect(initialize).toHaveBeenCalledTimes(2);
+	});
+
 	it("should return compiler payloads across repeated calls", ({ expect }) => {
 		expect.assertions(2);
 

@@ -72,7 +72,8 @@ let cachedParser: LuauParser | undefined;
 /**
  * Instantiate the wasm build of the official Luau parser. Instantiation is
  * synchronous (the module is embedded, not fetched) and the instance is
- * cached for the process; repeat calls return the same parser.
+ * cached for the process; repeat calls return the same parser. After a call
+ * into the wasm throws, the next call runs on a new instance.
  *
  * @param runtime - The backend for an uncached instance; omit it to use the shared wasm instance.
  * @returns The shared parser or an uncached instance over the supplied runtime.

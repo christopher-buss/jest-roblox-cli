@@ -1,6 +1,7 @@
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
-import type { LuauCompileFailure, LuauCompileSuccess } from "./compiler.ts";
+import { watchWasmInstances } from "#test/helpers/unit/wasm-instances";
+import type { LuauCompileFailure, LuauCompileOptions, LuauCompileSuccess } from "./compiler.ts";
 import { loadLuauCompiler } from "./compiler.ts";
 import type { CompilerWasmRuntime } from "./wasm/compiler-runtime.ts";
 
@@ -187,6 +188,42 @@ describe("compiler", () => {
 
 			expect(loadLuauCompiler()).toBe(loadLuauCompiler());
 			expect(loadLuauCompiler()).not.toBe(payloadCompiler(compilerPayload()));
+		});
+	});
+
+	describe("the shared compiler instance", () => {
+		it("should compile on a new wasm instance after a wasm call throws", async ({ expect }) => {
+			expect.assertions(4);
+
+			vi.resetModules();
+			const { fault, instantiate } = watchWasmInstances("compile_with_statistics");
+			const { loadLuauCompiler: loadShared } = await import("./compiler.ts");
+			const compiler = loadShared();
+			const options = { debugLevel: 0, optimizationLevel: 1 } satisfies LuauCompileOptions;
+
+			expect(compiler.compile("return 1", options)).toMatchObject({ ok: true });
+
+			fault.mockThrowOnce(new RangeError("Maximum call stack size exceeded"));
+
+			expect(() => compiler.compile("return 2", options)).toThrow(
+				"Maximum call stack size exceeded",
+			);
+			expect(loadShared().compile("return 3", options)).toMatchObject({ ok: true });
+			expect(instantiate).toHaveBeenCalledTimes(2);
+		});
+
+		it("should keep the wasm instance after a compile error", async ({ expect }) => {
+			expect.assertions(3);
+
+			vi.resetModules();
+			const { instantiate } = watchWasmInstances("compile_with_statistics");
+			const { loadLuauCompiler: loadShared } = await import("./compiler.ts");
+			const compiler = loadShared();
+			const options = { debugLevel: 0, optimizationLevel: 1 } satisfies LuauCompileOptions;
+
+			expect(compiler.compile("local =", options)).toMatchObject({ ok: false });
+			expect(loadShared().compile("return 1", options)).toMatchObject({ ok: true });
+			expect(instantiate).toHaveBeenCalledOnce();
 		});
 	});
 });

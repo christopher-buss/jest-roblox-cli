@@ -4,7 +4,7 @@ import { Buffer } from "node:buffer";
 import { describe, it, vi } from "vitest";
 
 import type { WasmHeap } from "./host.ts";
-import { callWasm, instantiateWasm } from "./host.ts";
+import { callWasm, instantiateWasm, replaceAfterThrow } from "./host.ts";
 
 const WASM_HEADER = [0, 97, 115, 109, 1, 0, 0, 0];
 
@@ -82,6 +82,50 @@ describe("host", () => {
 			});
 
 			expect(payload).toBe("new");
+		});
+	});
+
+	describe(replaceAfterThrow, () => {
+		it("should give each call that follows a return the same instance", ({ expect }) => {
+			expect.assertions(2);
+
+			const load = vi.fn<() => object>(() => ({}));
+			const use = replaceAfterThrow(load);
+			const first = use((instance) => instance);
+
+			expect(use((instance) => instance)).toBe(first);
+			expect(load).toHaveBeenCalledOnce();
+		});
+
+		it("should load the first instance before a call", ({ expect }) => {
+			expect.assertions(1);
+
+			const load = vi.fn<() => object>(() => ({}));
+			replaceAfterThrow(load);
+
+			expect(load).toHaveBeenCalledOnce();
+		});
+
+		it("should pass the error of a call on and give later calls one new instance", ({
+			expect,
+		}) => {
+			expect.assertions(4);
+
+			const load = vi.fn<() => object>(() => ({}));
+			const use = replaceAfterThrow(load);
+			const damaged = use((instance) => instance);
+
+			expect(() => {
+				use(() => {
+					throw new RangeError("Maximum call stack size exceeded");
+				});
+			}).toThrow(new RangeError("Maximum call stack size exceeded"));
+
+			const replacement = use((instance) => instance);
+
+			expect(replacement).not.toBe(damaged);
+			expect(use((instance) => instance)).toBe(replacement);
+			expect(load).toHaveBeenCalledTimes(2);
 		});
 	});
 

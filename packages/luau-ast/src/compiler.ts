@@ -77,7 +77,8 @@ let cachedCompiler: LuauCompiler | undefined;
 
 /**
  * Instantiate and cache the separate wasm build of the official Luau
- * compiler.
+ * compiler. After a call into the wasm throws, the next call runs on a new
+ * instance.
  * @param runtime - The backend for an uncached instance; omit it to use the shared wasm instance.
  * @returns The shared compiler, or a fresh instance over the supplied runtime.
  */

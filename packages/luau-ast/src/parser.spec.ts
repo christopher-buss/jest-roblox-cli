@@ -1,6 +1,7 @@
-import { assert, describe, it } from "vitest";
+import { assert, describe, it, vi } from "vitest";
 
 import { astTree, cstTree, rawTree } from "#test/helpers/unit/trees";
+import { watchWasmInstances } from "#test/helpers/unit/wasm-instances";
 import type { CstParseResult } from "./cst/materialize.ts";
 import { loadLuauParser } from "./parser.ts";
 
@@ -352,6 +353,38 @@ describe("parser", () => {
 
 			expect(loadLuauParser()).toBe(loadLuauParser());
 			expect(loadLuauParser()).not.toBe(parserForPayload(""));
+		});
+	});
+
+	describe("the shared parser instance", () => {
+		it("should parse on a new wasm instance after a wasm call throws", async ({ expect }) => {
+			expect.assertions(4);
+
+			vi.resetModules();
+			const { fault, instantiate } = watchWasmInstances("parse_to_json");
+			const { loadLuauParser: loadShared } = await import("./parser.ts");
+			const parser = loadShared();
+
+			expect(parser.parse("return 1")).toMatchObject({ ok: true });
+
+			fault.mockThrowOnce(new RangeError("Maximum call stack size exceeded"));
+
+			expect(() => parser.parse("return 2")).toThrow("Maximum call stack size exceeded");
+			expect(JSON.stringify(loadShared().parse("return 3"))).toContain('"value":3');
+			expect(instantiate).toHaveBeenCalledTimes(2);
+		});
+
+		it("should keep the wasm instance after a syntax error", async ({ expect }) => {
+			expect.assertions(3);
+
+			vi.resetModules();
+			const { instantiate } = watchWasmInstances("parse_to_json");
+			const { loadLuauParser: loadShared } = await import("./parser.ts");
+			const parser = loadShared();
+
+			expect(parser.parse("local =")).toMatchObject({ ok: false });
+			expect(loadShared().parse("return 1")).toMatchObject({ ok: true });
+			expect(instantiate).toHaveBeenCalledOnce();
 		});
 	});
 });

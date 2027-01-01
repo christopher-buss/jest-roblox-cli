@@ -36,6 +36,19 @@ export function instantiateWasm(base64: string): WasmModuleExports {
 	return instance.exports;
 }
 
+export function replaceAfterThrow<Instance>(
+	load: () => Instance,
+): <Result>(call: (instance: Instance) => Result) => Result {
+	let idle: Instance | undefined = load();
+	return (call) => {
+		const instance = idle ?? load();
+		idle = undefined;
+		const result = call(instance);
+		idle = instance;
+		return result;
+	};
+}
+
 export function callWasm(heap: WasmHeap, { run, source }: WasmCall): string {
 	const bytes = encoder.encode(source);
 	const sourcePointer = heap.malloc(bytes.length + 1);

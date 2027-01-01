@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import type { WasmModuleExports } from "./host.ts";
-import { callWasm, instantiateWasm } from "./host.ts";
+import { callWasm, instantiateWasm, replaceAfterThrow } from "./host.ts";
 import { luauParserWasmBase64 } from "./parser-embedded.ts";
 
 export const PARSE_ERROR_MARKER = "";
@@ -44,20 +44,24 @@ interface WasmExports {
 export function createWasmRuntime(
 	instantiate: typeof instantiateWasm = instantiateWasm,
 ): WasmRuntime {
-	const exports = instantiate(luauParserWasmBase64);
-	assert(isWasmExports(exports), "wasm module must export the wrapper surface");
-	exports._initialize();
-	const wasm: WasmExports = exports;
+	const use = replaceAfterThrow((): WasmExports => {
+		const exports = instantiate(luauParserWasmBase64);
+		assert(isWasmExports(exports), "wasm module must export the wrapper surface");
+		exports._initialize();
+		return exports;
+	});
 
 	return {
 		injectCstFault() {
-			wasm.inject_cst_fault();
+			use((wasm) => {
+				wasm.inject_cst_fault();
+			});
 		},
 		parseToCstJson(source) {
-			return callWasm(wasm, { run: wasm.parse_to_cst_json, source });
+			return use((wasm) => callWasm(wasm, { run: wasm.parse_to_cst_json, source }));
 		},
 		parseToJson(source) {
-			return callWasm(wasm, { run: wasm.parse_to_json, source });
+			return use((wasm) => callWasm(wasm, { run: wasm.parse_to_json, source }));
 		},
 	};
 }
