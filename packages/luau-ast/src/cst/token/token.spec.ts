@@ -1,5 +1,6 @@
 import { describe, it } from "vitest";
 
+import type { Token } from "./token.ts";
 import { createToken, isToken } from "./token.ts";
 
 describe("token", () => {
@@ -9,7 +10,7 @@ describe("token", () => {
 
 			const origin = { beginColumn: 2, beginLine: 1, endColumn: 3, endLine: 1 };
 
-			expect(createToken("x", origin)).toStrictEqual({
+			expect<Token>(createToken("x", origin)).toStrictEqual({
 				leading: [],
 				origin,
 				text: "x",

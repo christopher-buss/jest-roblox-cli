@@ -1,4 +1,4 @@
-import { decodeLuauString, printCst, tokenBounds } from "@isentinel/luau-ast";
+import { decodeLuauString, printCst, tokenBounds, writable } from "@isentinel/luau-ast";
 import type {
 	CstNode,
 	CstRoot,
@@ -69,7 +69,7 @@ export function addConfigLuauAlias({
 	if (existing === undefined) {
 		appendItem(table, constructItem(aliasEntry(alias)));
 	} else if (existing.value.type === "String") {
-		existing.value.token.text = quote(alias.value);
+		writable(existing.value.token).text = quote(alias.value);
 	} else {
 		return { kind: "computed" };
 	}
@@ -146,8 +146,8 @@ function constructItem(entry: string): CstTableItem {
 	assert(item !== undefined, `Expected a table entry: ${entry}`);
 
 	const { first, last } = bounds(item);
-	first.leading = [];
-	last.trailing = [];
+	writable(first).leading = [];
+	writable(last).trailing = [];
 	return item;
 }
 
@@ -171,8 +171,8 @@ function separatorAfter(item: CstTableItem): Token {
 
 	const { last } = bounds(item.value);
 	const separator: Token = { leading: [], text: ",", trailing: last.trailing };
-	last.trailing = [];
-	item.separator = separator;
+	writable(last).trailing = [];
+	writable(item).separator = separator;
 	return separator;
 }
 
@@ -180,14 +180,18 @@ function fillEmptyTable(table: CstTable, item: CstTableItem): void {
 	const { first, last } = bounds(item);
 	const { close, open } = table;
 	if (open.trailing.some(({ text }) => text.includes("\n"))) {
-		first.leading = [whitespace(`${indentation(close.leading)}\t`)];
-		item.separator = { leading: [], text: ",", trailing: open.trailing.slice(-1) };
+		writable(first).leading = [whitespace(`${indentation(close.leading)}\t`)];
+		writable(item).separator = {
+			leading: [],
+			text: ",",
+			trailing: open.trailing.slice(-1),
+		};
 	} else {
-		first.leading = open.trailing.length === 0 ? [whitespace(" ")] : [];
-		last.trailing = [whitespace(" ")];
+		writable(first).leading = open.trailing.length === 0 ? [whitespace(" ")] : [];
+		writable(last).trailing = [whitespace(" ")];
 	}
 
-	table.items.push(item);
+	writable(table.items).push(item);
 }
 
 function appendItem(table: CstTable, item: CstTableItem): void {
@@ -200,12 +204,12 @@ function appendItem(table: CstTable, item: CstTableItem): void {
 	const hasTrailingComma = previous.separator !== undefined;
 	const closing = separatorAfter(previous).trailing.slice(-1);
 	const { first, last } = bounds(item);
-	first.leading = [whitespace(indentation(bounds(previous).first.leading))];
+	writable(first).leading = [whitespace(indentation(bounds(previous).first.leading))];
 	if (hasTrailingComma) {
-		item.separator = { leading: [], text: ",", trailing: closing };
+		writable(item).separator = { leading: [], text: ",", trailing: closing };
 	} else {
-		last.trailing = closing;
+		writable(last).trailing = closing;
 	}
 
-	table.items.push(item);
+	writable(table.items).push(item);
 }

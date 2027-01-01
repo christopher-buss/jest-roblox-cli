@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import type { LuauSpan } from "../ast-types.ts";
 import type { CstParseOptions } from "../parser.ts";
 import { constructExpression, constructStatements } from "./construct.ts";
-import type { CstNumber, CstRoot, Token } from "./cst.ts";
+import type { CstBlock, CstExpr, CstNumber, CstRoot, Token } from "./cst.ts";
 import type { CstParseResult } from "./materialize.ts";
 
 function makeSnippet() {
@@ -40,7 +40,7 @@ describe("construct", () => {
 			const result = constructExpression(parse, "1");
 
 			expect(requests).toStrictEqual([{ fileName: "snippet", source: "return 1" }]);
-			expect(result).toBe(expression);
+			expect<CstExpr>(result).toBe(expression);
 			expect(token.origin).toBeUndefined();
 			expect(keyword.origin).toBeDefined();
 		});
@@ -79,7 +79,7 @@ describe("construct", () => {
 			const result = constructStatements(parse, "return 1");
 
 			expect(requests).toStrictEqual([{ fileName: "snippet", source: "return 1" }]);
-			expect(result).toBe(root.body);
+			expect<CstBlock>(result).toBe(root.body);
 			expect(keyword.origin).toBeUndefined();
 			expect(token.origin).toBeUndefined();
 			expect(root.eof.origin).toBeDefined();

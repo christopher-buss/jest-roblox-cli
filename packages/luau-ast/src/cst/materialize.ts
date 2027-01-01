@@ -7,6 +7,8 @@ import { isCstNode } from "./cst.ts";
 import type { CstRoot } from "./nodes/statement-types.ts";
 import type { Token, Trivia } from "./token/token.ts";
 import { createToken } from "./token/token.ts";
+import type { Built } from "./write.ts";
+import { ownTree } from "./write.ts";
 
 /** A rejected CST parse or materialization defect. */
 export interface CstFailure {
@@ -34,7 +36,7 @@ export interface MaterializeOptions {
 
 interface PlacedToken {
 	range: ByteRange;
-	token: Token;
+	token: Built<Token>;
 }
 
 interface Slicer {
@@ -61,8 +63,9 @@ export function materializeCst(options: MaterializeOptions): CstParseResult {
 	);
 
 	const end = { end: bytes.byteLength, start: bytes.byteLength };
-	root.eof = createToken("", bytes.rangeToSpan(end));
-	placed.push({ range: end, token: root.eof });
+	const eof = createToken("", bytes.rangeToSpan(end));
+	ownTree<CstRoot>(root).eof = eof;
+	placed.push({ range: end, token: eof });
 
 	// Splits trivia the way Lute does: trailing through the first newline, then
 	// leading.
@@ -128,7 +131,7 @@ function materializeInPlace(
 
 function splitTrivia(
 	items: Array<Trivia>,
-	{ previous, token }: { previous: Token | undefined; token: Token },
+	{ previous, token }: { previous: Built<Token> | undefined; token: Built<Token> },
 ): void {
 	if (previous === undefined) {
 		token.leading = items;

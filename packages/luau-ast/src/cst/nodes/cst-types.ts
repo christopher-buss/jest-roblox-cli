@@ -15,17 +15,17 @@ import type {
  */
 export interface CstTypeReference extends CstNodeBase<"TypeReference"> {
 	/** Referenced type name token after any qualifier. */
-	name: Token;
+	readonly name: Token;
 	/** Type arguments paired with their trailing separators. */
-	arguments?: Array<Punctuated<CstType | CstTypePack>>;
+	readonly arguments?: ReadonlyArray<Punctuated<CstType | CstTypePack>>;
 	/** Closing delimiter token. */
-	close?: Token;
+	readonly close?: Token;
 	/** Dot token separating the qualifier from the type name. */
-	dot?: Token;
+	readonly dot?: Token;
 	/** Opening delimiter token. */
-	open?: Token;
+	readonly open?: Token;
 	/** Qualifier expression before the type name. */
-	prefix?: CstGlobal | CstLocalRef;
+	readonly prefix?: CstGlobal | CstLocalRef;
 }
 
 /**
@@ -35,31 +35,31 @@ export interface CstTypeReference extends CstNodeBase<"TypeReference"> {
  */
 export interface CstTypeTableItem extends CstNodeBase<"TypeTableItem"> {
 	/** Indexer key type, absent for named properties and array types. */
-	key?: CstType;
+	readonly key?: CstType;
 	/** Property name token, absent for indexers and array types. */
-	name?: Token;
+	readonly name?: Token;
 	/** `read` or `write`. */
-	access?: Token;
+	readonly access?: Token;
 	/** Closing delimiter token. */
-	close?: Token;
+	readonly close?: Token;
 	/** Colon introducing the type annotation. */
-	colon?: Token;
+	readonly colon?: Token;
 	/** Opening delimiter token. */
-	open?: Token;
+	readonly open?: Token;
 	/** Separator token, absent when the entry has none. */
-	separator?: Token;
+	readonly separator?: Token;
 	/** Value type of the property, indexer, or array element. */
-	value: CstType;
+	readonly value: CstType;
 }
 
 /** A table type retaining its braces and members. */
 export interface CstTypeTable extends CstNodeBase<"TypeTable"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Entries in source order. */
-	items: Array<CstTypeTableItem>;
+	readonly items: ReadonlyArray<CstTypeTableItem>;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /**
@@ -68,11 +68,11 @@ export interface CstTypeTable extends CstNodeBase<"TypeTable"> {
  */
 export interface CstFunctionTypeArgument extends CstNodeBase<"FunctionTypeArgument"> {
 	/** Parameter name token, absent for an unnamed parameter. */
-	name?: Token;
+	readonly name?: Token;
 	/** Type annotation attached to the expression or declaration. */
-	annotation?: CstType;
+	readonly annotation?: CstType;
 	/** Colon introducing the type annotation. */
-	colon?: Token;
+	readonly colon?: Token;
 }
 
 /**
@@ -81,60 +81,60 @@ export interface CstFunctionTypeArgument extends CstNodeBase<"FunctionTypeArgume
  */
 export interface CstAttribute extends CstNodeBase<"Attribute"> {
 	/** Attribute name token following the at-sign or inside a list. */
-	name: Token;
+	readonly name: Token;
 	/** Attribute arguments paired with their trailing separators. */
-	arguments?: Array<Punctuated<CstExpr>>;
+	readonly arguments?: ReadonlyArray<Punctuated<CstExpr>>;
 	/** At-sign token introducing a bare attribute. */
-	at?: Token;
+	readonly at?: Token;
 	/** Closing delimiter token. */
-	close?: Token;
+	readonly close?: Token;
 	/** Opening delimiter token. */
-	open?: Token;
+	readonly open?: Token;
 }
 
 /** A bracketed attribute list: `@[a, b]`. */
 export interface CstAttributeList extends CstNodeBase<"AttributeList"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Entries in source order. */
-	items: Array<Punctuated<CstAttribute>>;
+	readonly items: ReadonlyArray<Punctuated<CstAttribute>>;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /** Attributes in source order, each bare or grouped into its list. */
-export type CstAttributes = Array<CstAttribute | CstAttributeList>;
+export type CstAttributes = ReadonlyArray<CstAttribute | CstAttributeList>;
 
 /** A function type retaining parameters, generics, and return pack. */
 export interface CstTypeFunction extends CstNodeBase<"TypeFunction"> {
 	/** Arrow token preceding the function return type. */
-	arrow: Token;
+	readonly arrow: Token;
 	/** Attributes attached to the declaration. */
-	attributes?: CstAttributes;
+	readonly attributes?: CstAttributes;
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Generic type parameters attached to the declaration. */
-	generics?: CstGenerics;
+	readonly generics?: CstGenerics;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 	/** Parameters in source order, each with its separator. */
-	parameters: Array<Punctuated<CstFunctionTypeArgument>>;
+	readonly parameters: ReadonlyArray<Punctuated<CstFunctionTypeArgument>>;
 	/** Function return type pack. */
-	returnType: CstTypePack;
+	readonly returnType: CstTypePack;
 	/** The `...T` or `T...` after the last parameter. */
-	tail?: CstTypePack;
+	readonly tail?: CstTypePack;
 }
 
 /** A typeof type annotation retaining its expression. */
 export interface CstTypeTypeof extends CstNodeBase<"TypeTypeof"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Expression whose inferred type the annotation selects. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Typeof keyword introducing the annotation. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /** The `?` of `T?`, a member of the union the parser makes of it. */
@@ -148,13 +148,13 @@ export type CstTypeOptional = CstTokenNode<"TypeOptional">;
  */
 export interface CstTypeUnion extends CstNodeBase<"TypeUnion"> {
 	/** Union members paired with their preceding pipe token. */
-	items: Array<Punctuated<CstType>>;
+	readonly items: ReadonlyArray<Punctuated<CstType>>;
 }
 
 /** An intersection of types with leading separator tokens. */
 export interface CstTypeIntersection extends CstNodeBase<"TypeIntersection"> {
 	/** Intersection members paired with their preceding ampersand token. */
-	items: Array<Punctuated<CstType>>;
+	readonly items: ReadonlyArray<Punctuated<CstType>>;
 }
 
 /** A boolean singleton type and its literal token. */
@@ -166,11 +166,11 @@ export type CstTypeSingletonString = CstTokenNode<"TypeSingletonString">;
 /** A parenthesized type annotation. */
 export interface CstTypeGroup extends CstNodeBase<"TypeGroup"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Type wrapped by this group or type pack. */
-	inner: CstType;
+	readonly inner: CstType;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /** Every type annotation kind in the concrete syntax tree. */
@@ -192,29 +192,29 @@ export type CstType =
  */
 export interface CstTypePackExplicit extends CstNodeBase<"TypePackExplicit"> {
 	/** Closing delimiter token. */
-	close?: Token;
+	readonly close?: Token;
 	/** Fixed type-pack elements with their trailing separators. */
-	items: Array<Punctuated<CstType>>;
+	readonly items: ReadonlyArray<Punctuated<CstType>>;
 	/** Opening delimiter token. */
-	open?: Token;
+	readonly open?: Token;
 	/** Trailing variadic or generic type pack. */
-	tail?: CstTypePack;
+	readonly tail?: CstTypePack;
 }
 
 /** `...T`; the ellipsis is absent on a function's `...: T` annotation. */
 export interface CstTypePackVariadic extends CstNodeBase<"TypePackVariadic"> {
 	/** Ellipsis token marking a variadic or generic type pack. */
-	ellipsis?: Token;
+	readonly ellipsis?: Token;
 	/** Type wrapped by this group or type pack. */
-	inner: CstType;
+	readonly inner: CstType;
 }
 
 /** A named generic type pack: `T...`. */
 export interface CstTypePackGeneric extends CstNodeBase<"TypePackGeneric"> {
 	/** Name token of the referenced generic type pack. */
-	name: Token;
+	readonly name: Token;
 	/** Ellipsis token marking a variadic or generic type pack. */
-	ellipsis: Token;
+	readonly ellipsis: Token;
 }
 
 /** An explicit, named generic, or variadic type pack. */
@@ -223,31 +223,31 @@ export type CstTypePack = CstTypePackExplicit | CstTypePackGeneric | CstTypePack
 /** A generic type parameter: `T` or `T = Default`. */
 export interface CstGenericType extends CstNodeBase<"GenericType"> {
 	/** Generic type parameter name token. */
-	name: Token;
+	readonly name: Token;
 	/** Default type or type pack when supplied. */
-	default?: CstType;
+	readonly default?: CstType;
 	/** Equals token introducing the default type. */
-	equals?: Token;
+	readonly equals?: Token;
 }
 
 /** A generic pack parameter: `T...` or `T... = Default`. */
 export interface CstGenericTypePack extends CstNodeBase<"GenericTypePack"> {
 	/** Generic type-pack parameter name token. */
-	name: Token;
+	readonly name: Token;
 	/** Default type or type pack when supplied. */
-	default?: CstTypePack;
+	readonly default?: CstTypePack;
 	/** Ellipsis token marking a variadic or generic type pack. */
-	ellipsis: Token;
+	readonly ellipsis: Token;
 	/** Equals token introducing the default type pack. */
-	equals?: Token;
+	readonly equals?: Token;
 }
 
 /** A generic parameter list retaining its angle brackets. */
 export interface CstGenerics extends CstNodeBase<"Generics"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Entries in source order. */
-	items: Array<Punctuated<CstGenericType | CstGenericTypePack>>;
+	readonly items: ReadonlyArray<Punctuated<CstGenericType | CstGenericTypePack>>;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }

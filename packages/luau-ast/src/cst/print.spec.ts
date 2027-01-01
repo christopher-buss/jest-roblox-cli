@@ -3,7 +3,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { assert, describe, it } from "vitest";
 
 import cst from "#test/fixtures/trees/cst.json" with { type: "json" };
-import { numberNode } from "#test/helpers/unit/cst";
+import { numberNode, owned } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
 import type { SourceBytes } from "../spans/source-bytes.ts";
 import type { CstBlock, CstIndexName, CstNode, CstRoot, CstStat, Token } from "./cst.ts";
@@ -50,8 +50,8 @@ function terminatedCall() {
 	const first = root.body.body[0]!;
 	assert(first.type === "ExprStat" && first.expr.type === "Call");
 	const close = first.expr.close!;
-	first.semicolon = { leading: [], text: ";", trailing: close.trailing };
-	close.trailing = [];
+	owned(first).semicolon = owned({ leading: [], text: ";", trailing: close.trailing });
+	owned(close).trailing = [];
 	return root;
 }
 
@@ -76,11 +76,11 @@ function touchingTokens(left: string, right: string) {
 	assert(statement.type === "Return");
 	const value = statement.values[0]!.node;
 	assert(value.type === "Global");
-	statement.keyword.text = left;
-	statement.keyword.trailing = [];
-	value.name.leading = [];
-	value.name.text = right;
-	value.name.trailing = [];
+	owned(statement.keyword).text = left;
+	owned(statement.keyword).trailing = [];
+	owned(value.name).leading = [];
+	owned(value.name).text = right;
+	owned(value.name).trailing = [];
 	return { left: statement.keyword, right: value.name, root, value };
 }
 
@@ -90,8 +90,8 @@ describe("print", () => {
 			expect.assertions(1);
 
 			const root = numberNode();
-			root.token.leading.push({ kind: "comment", text: "-- value\n" });
-			root.token.trailing.push({ kind: "whitespace", text: "\n" });
+			owned(root.token).leading = [{ kind: "comment", text: "-- value\n" }];
+			owned(root.token).trailing = [{ kind: "whitespace", text: "\n" }];
 
 			expect(printCst(root)).toBe("-- value\n1\n");
 		});
@@ -233,7 +233,7 @@ describe("print", () => {
 
 			const root = cstTree("-- header\nlocal boilerplate = 1\nreturn 2\n");
 			const replacement = numberNode();
-			replacement.token.text = "replacement";
+			owned(replacement.token).text = "replacement";
 
 			expect(printCst(root, editFor(root.body.body[0]!, replacement))).toBe(
 				"-- header\nreplacement\nreturn 2\n",
@@ -263,7 +263,7 @@ describe("print", () => {
 			assert(statement.type === "Return");
 			const number = statement.values[0]!.node;
 			assert(number.type === "Number");
-			number.token.generatedBy = "number-rule";
+			owned(number.token).generatedBy = "number-rule";
 
 			expect(printCstMapped(root, { source })).toStrictEqual({
 				code: "return 1\n",
@@ -317,10 +317,10 @@ describe("print", () => {
 			const root = cstTree("return 1\n");
 			const statement = root.body.body[0]!;
 			assert(statement.type === "Return");
-			delete statement.keyword.origin;
+			delete owned(statement.keyword).origin;
 			const number = statement.values[0]!.node;
 			assert(number.type === "Number");
-			delete number.token.origin;
+			delete owned(number.token).origin;
 
 			expect(printCstMapped(root, { source }).segments).toStrictEqual([]);
 			expect(
@@ -408,7 +408,7 @@ describe("print", () => {
 				middle.equals!,
 				value.token,
 			]) {
-				token.text = "";
+				owned(token).text = "";
 			}
 
 			expect(printCst(root, editFor(root.body.body[2]!, { text: "(get()).x = 1" }))).toBe(
@@ -652,7 +652,7 @@ describe("print", () => {
 
 			const { value } = touchingTokens("", "{");
 			const open = numberToken("`a{");
-			open.trailing = [{ kind: "whitespace", text: " " }];
+			owned(open).trailing = [{ kind: "whitespace", text: " " }];
 			const interpolation = {
 				location: value.location,
 				parts: [open, value, numberToken("}`")],
@@ -679,7 +679,7 @@ describe("print", () => {
 			expect.assertions(1);
 
 			const { right, root } = touchingTokens("-", "a");
-			right.leading = [{ kind: "blockComment", text: "--[[c]]" }];
+			owned(right).leading = [{ kind: "blockComment", text: "--[[c]]" }];
 
 			expect(printCst(root)).toBe("- --[[c]]a");
 		});
@@ -688,10 +688,10 @@ describe("print", () => {
 			expect.assertions(1);
 
 			const { left, right, root } = touchingTokens("nil", "");
-			left.trailing = [{ kind: "whitespace", text: "" }];
-			right.trailing = [{ kind: "whitespace", text: "" }];
+			owned(left).trailing = [{ kind: "whitespace", text: "" }];
+			owned(right).trailing = [{ kind: "whitespace", text: "" }];
 			const following = cstTree("return value\n").body.body[0]!;
-			root.body.body.push(following);
+			owned(root.body.body).push(owned(following));
 
 			expect(printCst(root)).toBe("nil return value\n");
 		});

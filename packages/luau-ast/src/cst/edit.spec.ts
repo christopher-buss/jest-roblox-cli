@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { numberNode } from "#test/helpers/unit/cst";
+import { numberNode, owned } from "#test/helpers/unit/cst";
 import type { CstBlock, CstLocal, CstLocalDeclaration, CstLocalRef } from "./cst.ts";
 import { createCstEdits, renameBinding, renameBindings } from "./edit.ts";
 
@@ -158,10 +158,15 @@ describe("edit", () => {
 
 			const edits = createCstEdits();
 			const target = numberNode();
-			target.token.origin = { beginColumn: 3, beginLine: 2, endColumn: 4, endLine: 2 };
+			owned(target.token).origin = {
+				beginColumn: 3,
+				beginLine: 2,
+				endColumn: 4,
+				endLine: 2,
+			};
 			const subtree = numberNode();
 			const inner = numberNode();
-			inner.token.generatedBy = "earlier";
+			owned(inner.token).generatedBy = "earlier";
 			edits.replace({ caller: "inner", replacement: inner, target: subtree });
 			edits.replace({ caller: "outer", replacement: subtree, target });
 
@@ -177,10 +182,10 @@ describe("edit", () => {
 			expect.assertions(2);
 
 			const target = numberNode();
-			target.token.origin = target.location;
+			owned(target.token).origin = target.location;
 			const replacement = numberNode();
 			const origin = { beginColumn: 8, beginLine: 4, endColumn: 9, endLine: 4 };
-			replacement.token.origin = origin;
+			owned(replacement.token).origin = origin;
 			createCstEdits().replace({ caller: "outer", replacement, target });
 
 			expect(replacement.token.origin).toBe(origin);
@@ -194,7 +199,7 @@ describe("edit", () => {
 
 			const edits = createCstEdits();
 			const target = numberNode();
-			target.token.origin = target.location;
+			owned(target.token).origin = target.location;
 			const subtree = numberNode();
 			edits.replace({
 				caller: "inner",

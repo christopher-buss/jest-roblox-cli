@@ -185,7 +185,7 @@ function print(root: CstNode, options: PrintOptions): PrintedCst {
 	return { code: printer.writer.code(), segments: printer.segments };
 }
 
-function writeTrivia(printer: Printer, items: Array<Trivia>): void {
+function writeTrivia(printer: Printer, items: ReadonlyArray<Trivia>): void {
 	for (const trivia of items) {
 		// Stryker disable next-line ConditionalExpression: whitespace joins nothing, so the check only costs time
 		if (trivia.kind === "whitespace") {

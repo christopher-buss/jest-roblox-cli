@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import type { AstStatBlock, LuauSpan } from "./ast-types.ts";
 import { constructExpression, constructStatements } from "./cst/construct.ts";
-import type { CstBlock, CstExpr } from "./cst/cst.ts";
+import type { Built, CstBlock, CstExpr } from "./cst/cst.ts";
 import type { CstParseResult } from "./cst/materialize.ts";
 import { materializeCst } from "./cst/materialize.ts";
 import type { WasmRuntime } from "./wasm/parser-runtime.ts";
@@ -54,9 +54,9 @@ export interface LuauParser {
 	 * tokens carry no origin. Throws: a snippet is authored by the caller,
 	 * so a snippet that does not parse is a defect there.
 	 */
-	constructExpression: (snippet: string) => CstExpr;
+	constructExpression: (snippet: string) => Built<CstExpr>;
 	/** Parse a statement list into a block ready to splice over a statement. */
-	constructStatements: (snippet: string) => CstBlock;
+	constructStatements: (snippet: string) => Built<CstBlock>;
 	/** Parse source into a normalized AST or parser diagnostics. */
 	parse: (source: string) => ParseResult;
 	/**

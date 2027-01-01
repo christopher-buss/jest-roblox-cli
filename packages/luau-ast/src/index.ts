@@ -53,11 +53,13 @@ export {
 	CST_NODE_KINDS,
 	forEachCstNode,
 	forEachToken,
+	graft,
 	isCstNode,
 	isToken,
 	someCstNode,
 	tokenBounds,
 	walkCst,
+	writable,
 } from "./cst/cst.ts";
 export type {
 	CstEdits,

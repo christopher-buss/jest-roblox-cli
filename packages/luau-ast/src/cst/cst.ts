@@ -36,6 +36,8 @@ export type * from "./nodes/statement-types.ts";
 export { wouldJoin } from "./token/join.ts";
 export type { Token, Trivia } from "./token/token.ts";
 export { isToken } from "./token/token.ts";
+export type { Built, BuiltBrand, Grafted, Writable } from "./write.ts";
+export { graft, writable } from "./write.ts";
 
 /**
  * Every node kind the serializer emits.

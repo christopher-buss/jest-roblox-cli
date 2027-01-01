@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 
 import type { CstParseOptions } from "../parser.ts";
-import type { CstBlock, CstExpr, CstNode, CstRoot } from "./cst.ts";
+import type { Built, CstBlock, CstExpr, CstNode, CstRoot } from "./cst.ts";
 import { forEachToken } from "./cst.ts";
 import type { CstParseResult } from "./materialize.ts";
+import { ownTree } from "./write.ts";
 
 type ParseCst = (options: CstParseOptions) => CstParseResult;
 
-export function constructExpression(parse: ParseCst, snippet: string): CstExpr {
+export function constructExpression(parse: ParseCst, snippet: string): Built<CstExpr> {
 	const [statement] = parseSnippet(parse, `return ${snippet}`).body.body;
 	assert(statement?.type === "Return", "a return snippet parsed to something else");
 	const [value, extra] = statement.values;
@@ -18,7 +19,7 @@ export function constructExpression(parse: ParseCst, snippet: string): CstExpr {
 	return detach(value.node);
 }
 
-export function constructStatements(parse: ParseCst, snippet: string): CstBlock {
+export function constructStatements(parse: ParseCst, snippet: string): Built<CstBlock> {
 	return detach(parseSnippet(parse, snippet).body);
 }
 
@@ -31,10 +32,10 @@ function parseSnippet(parse: ParseCst, source: string): CstRoot {
 	return result.root;
 }
 
-function detach<Node extends CstNode>(node: Node): Node {
+function detach<Node extends CstNode>(node: Node): Built<Node> {
 	forEachToken(node, (token) => {
-		delete token.origin;
+		delete ownTree(token).origin;
 	});
 
-	return node;
+	return ownTree(node);
 }

@@ -13,6 +13,7 @@ import {
 	someCstNode,
 	tokenBounds,
 	walkCst,
+	writable,
 } from "./cst.ts";
 
 function numberWithToken(token: Token): CstNode {
@@ -212,9 +213,10 @@ describe("cst", () => {
 			const union = cstTree(UNION_AND_CALL).body.body[0]!;
 			assert(union.type === "TypeAlias" && union.value.type === "TypeUnion", "a union alias");
 			const { items } = union.value;
-			items[0]!.separator = { leading: [], text: "|", trailing: [] };
+			const separator = { leading: [], text: "|", trailing: [] };
+			writable(items[0]!).separator = separator;
 
-			expect(tokenBounds(union.value)!.first).toBe(items[0]!.separator);
+			expect(tokenBounds(union.value)!.first).toBe(separator);
 			expect(tokenBounds(union.value)!.last.text).toBe("B");
 		});
 

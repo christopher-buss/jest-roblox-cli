@@ -9,9 +9,9 @@ import type { CstBlock } from "./statement-types.ts";
  */
 export interface Punctuated<T> {
 	/** Element paired with this separator. */
-	node: T;
+	readonly node: T;
 	/** Separator token, absent when the entry has none. */
-	separator?: Token;
+	readonly separator?: Token;
 }
 
 /**
@@ -20,9 +20,9 @@ export interface Punctuated<T> {
  */
 export interface CstNodeBase<Kind extends string> {
 	/** Source span with 1-based lines and UTF-8 byte columns. */
-	location: LuauSpan;
+	readonly location: LuauSpan;
 	/** Node kind used to discriminate the tree union. */
-	type: Kind;
+	readonly type: Kind;
 }
 
 /**
@@ -31,7 +31,7 @@ export interface CstNodeBase<Kind extends string> {
  */
 export interface CstTokenNode<Kind extends string> extends CstNodeBase<Kind> {
 	/** Source token represented by this node. */
-	token: Token;
+	readonly token: Token;
 }
 
 /**
@@ -40,39 +40,39 @@ export interface CstTokenNode<Kind extends string> extends CstNodeBase<Kind> {
  */
 export interface CstLocalDeclaration extends CstNodeBase<"LocalDecl"> {
 	/** Name token introducing this local binding. */
-	name: Token;
+	readonly name: Token;
 	/** Type annotation attached to the expression or declaration. */
-	annotation?: CstType;
+	readonly annotation?: CstType;
 	/**
 	 * Binding identifier shared by the declaration and its references.
 	 */
-	binding: number;
+	readonly binding: number;
 	/** Colon introducing the type annotation. */
-	colon?: Token;
+	readonly colon?: Token;
 }
 
 /** `<<A, B>>` on a call or a bare instantiation. */
 export interface CstTypeArguments extends CstNodeBase<"TypeArguments"> {
 	/** First closing angle bracket of the type argument list. */
-	close1: Token;
+	readonly close1: Token;
 	/** Second closing angle bracket of the type argument list. */
-	close2: Token;
+	readonly close2: Token;
 	/** Entries in source order. */
-	items: Array<Punctuated<CstType | CstTypePack>>;
+	readonly items: ReadonlyArray<Punctuated<CstType | CstTypePack>>;
 	/** First opening angle bracket of the type argument list. */
-	open1: Token;
+	readonly open1: Token;
 	/** Second opening angle bracket of the type argument list. */
-	open2: Token;
+	readonly open2: Token;
 }
 
 /** A parenthesized expression with both delimiters. */
 export interface CstGroup extends CstNodeBase<"Group"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Expression inside the parentheses. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /** The nil literal and its source token. */
@@ -89,53 +89,53 @@ export type CstVarargs = CstTokenNode<"Varargs">;
 /** A reference to a local; `binding` matches its declaration. */
 export interface CstLocalRef extends CstNodeBase<"LocalRef"> {
 	/** Name token referencing the resolved local binding. */
-	name: Token;
+	readonly name: Token;
 	/**
 	 * Binding identifier shared by the declaration and its references.
 	 */
-	binding: number;
+	readonly binding: number;
 }
 
 /** A global name reference retaining its source token. */
 export interface CstGlobal extends CstNodeBase<"Global"> {
 	/** Name token referencing an unresolved global. */
-	name: Token;
+	readonly name: Token;
 }
 
 /** `open` and `close` are absent on `f"s"` and `f{}` calls. */
 export interface CstCall extends CstNodeBase<"Call"> {
 	/** Call arguments paired with their trailing separators. */
-	arguments: Array<Punctuated<CstExpr>>;
+	readonly arguments: ReadonlyArray<Punctuated<CstExpr>>;
 	/** Expression whose value is called. */
-	callee: CstExpr;
+	readonly callee: CstExpr;
 	/** Closing delimiter token. */
-	close?: Token;
+	readonly close?: Token;
 	/** Opening delimiter token. */
-	open?: Token;
+	readonly open?: Token;
 	/** Explicit type arguments supplied to the expression. */
-	typeArguments?: CstTypeArguments;
+	readonly typeArguments?: CstTypeArguments;
 }
 
 /** A named field or method access. */
 export interface CstIndexName extends CstNodeBase<"IndexName"> {
 	/** Expression producing the value whose member is accessed. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Literal field or method name token. */
-	index: Token;
+	readonly index: Token;
 	/** Dot for field access or colon for method access. */
-	operator: Token;
+	readonly operator: Token;
 }
 
 /** A bracketed index expression. */
 export interface CstIndexExpr extends CstNodeBase<"IndexExpr"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Expression producing the indexed value. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Expression producing the index key. */
-	index: CstExpr;
+	readonly index: CstExpr;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /**
@@ -144,138 +144,138 @@ export interface CstIndexExpr extends CstNodeBase<"IndexExpr"> {
  */
 export interface CstSignature<Parameter> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 	/** Parameters in source order, each with its separator. */
-	parameters: Array<Punctuated<Parameter>>;
+	readonly parameters: ReadonlyArray<Punctuated<Parameter>>;
 	/** Colon introducing the return annotation. */
-	returnColon?: Token;
+	readonly returnColon?: Token;
 	/** Return type pack, absent on an unannotated signature. */
-	returnType?: CstTypePack;
+	readonly returnType?: CstTypePack;
 	/** Ellipsis token marking a variadic parameter. */
-	vararg?: Token;
+	readonly vararg?: Token;
 	/** Type annotation for the variadic parameter when present. */
-	varargAnnotation?: CstTypePack;
+	readonly varargAnnotation?: CstTypePack;
 	/** Colon introducing the variadic parameter annotation. */
-	varargColon?: Token;
+	readonly varargColon?: Token;
 }
 
 /** Everything after `function` (and, for statements, the name). */
 export interface CstFunctionBody
 	extends CstNodeBase<"FunctionBody">, CstSignature<CstLocalDeclaration> {
 	/** Statements in the function body. */
-	block: CstBlock;
+	readonly block: CstBlock;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 	/** Generic type parameters attached to the declaration. */
-	generics?: CstGenerics;
+	readonly generics?: CstGenerics;
 }
 
 /** A function expression with its keyword and body. */
 export interface CstFunctionExpr extends CstNodeBase<"FunctionExpr"> {
 	/** Attributes attached to the declaration. */
-	attributes?: CstAttributes;
+	readonly attributes?: CstAttributes;
 	/** Function signature and body following the keyword. */
-	body: CstFunctionBody;
+	readonly body: CstFunctionBody;
 	/** Function keyword introducing the expression. */
-	keyword: Token;
+	readonly keyword: Token;
 }
 
 /** A positional, named, or bracketed table constructor entry. */
 export interface CstTableItem extends CstNodeBase<"TableItem"> {
 	/** Key expression, absent for a positional entry. */
-	key?: CstExpr;
+	readonly key?: CstExpr;
 	/** Closing delimiter token. */
-	close?: Token;
+	readonly close?: Token;
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/** Opening delimiter token. */
-	open?: Token;
+	readonly open?: Token;
 	/** Separator token, absent when the entry has none. */
-	separator?: Token;
+	readonly separator?: Token;
 	/** Expression supplying the table entry value. */
-	value: CstExpr;
+	readonly value: CstExpr;
 }
 
 /** A table constructor retaining its braces and entries. */
 export interface CstTable extends CstNodeBase<"Table"> {
 	/** Closing delimiter token. */
-	close: Token;
+	readonly close: Token;
 	/** Entries in source order. */
-	items: Array<CstTableItem>;
+	readonly items: ReadonlyArray<CstTableItem>;
 	/** Opening delimiter token. */
-	open: Token;
+	readonly open: Token;
 }
 
 /** A unary expression retaining its operator token. */
 export interface CstUnary extends CstNodeBase<"Unary"> {
 	/** Operand of the unary operator. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Operator token connecting this node to its operand or target. */
-	operator: Token;
+	readonly operator: Token;
 }
 
 /** A binary expression retaining its operator token. */
 export interface CstBinary extends CstNodeBase<"Binary"> {
 	/** Left operand of the binary expression. */
-	left: CstExpr;
+	readonly left: CstExpr;
 	/** Operator token connecting this node to its operand or target. */
-	operator: Token;
+	readonly operator: Token;
 	/** Right operand of the binary expression. */
-	right: CstExpr;
+	readonly right: CstExpr;
 }
 
 /** A type assertion retaining the `::` operator. */
 export interface CstTypeAssertion extends CstNodeBase<"TypeAssertion"> {
 	/** Type annotation attached to the expression or declaration. */
-	annotation: CstType;
+	readonly annotation: CstType;
 	/** Expression whose type is asserted. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Double-colon token introducing the type assertion. */
-	operator: Token;
+	readonly operator: Token;
 }
 
 /** An elseif branch of a conditional expression. */
 export interface CstElseIfExpr extends CstNodeBase<"ElseIfExpr"> {
 	/** Expression selecting a branch or controlling a loop. */
-	condition: CstExpr;
+	readonly condition: CstExpr;
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/** Keyword introducing this construct. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Conditional binding visible only in the true expression. */
-	local?: CstLocalDeclaration;
+	readonly local?: CstLocalDeclaration;
 	/** Local or const keyword introducing a conditional binding. */
-	localKeyword?: Token;
+	readonly localKeyword?: Token;
 	/** Then keyword when recorded by the parser. */
-	then?: Token;
+	readonly then?: Token;
 	/** Expression evaluated when the condition is true. */
-	trueExpr: CstExpr;
+	readonly trueExpr: CstExpr;
 }
 
 /** A conditional expression retaining its branch keywords. */
 export interface CstIfElse extends CstNodeBase<"IfElse"> {
 	/** Expression selecting a branch or controlling a loop. */
-	condition: CstExpr;
+	readonly condition: CstExpr;
 	/** Else keyword when the alternate branch is present. */
-	else?: Token;
+	readonly else?: Token;
 	/** Elseif branches in source order. */
-	elseifs: Array<CstElseIfExpr>;
+	readonly elseifs: ReadonlyArray<CstElseIfExpr>;
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/** Expression evaluated when the condition is false. */
-	falseExpr?: CstExpr;
+	readonly falseExpr?: CstExpr;
 	/** If keyword introducing the first branch. */
-	if: Token;
+	readonly if: Token;
 	/** Conditional binding visible only in the true expression. */
-	local?: CstLocalDeclaration;
+	readonly local?: CstLocalDeclaration;
 	/** Local or const keyword introducing a conditional binding. */
-	localKeyword?: Token;
+	readonly localKeyword?: Token;
 	/** Then keyword when recorded by the parser. */
-	then?: Token;
+	readonly then?: Token;
 	/** Expression evaluated when the condition is true. */
-	trueExpr: CstExpr;
+	readonly trueExpr: CstExpr;
 }
 
 /**
@@ -285,15 +285,15 @@ export interface CstIfElse extends CstNodeBase<"IfElse"> {
  */
 export interface CstInterpString extends CstNodeBase<"InterpString"> {
 	/** Alternating literal segment tokens and embedded expressions. */
-	parts: Array<CstExpr | Token>;
+	readonly parts: ReadonlyArray<CstExpr | Token>;
 }
 
 /** An expression with explicit type arguments. */
 export interface CstInstantiate extends CstNodeBase<"Instantiate"> {
 	/** Expression receiving the explicit type arguments. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 	/** Explicit type arguments supplied to the expression. */
-	typeArguments: CstTypeArguments;
+	readonly typeArguments: CstTypeArguments;
 }
 
 /** Every expression kind in the concrete syntax tree. */

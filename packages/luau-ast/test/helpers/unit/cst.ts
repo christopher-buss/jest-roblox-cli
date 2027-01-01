@@ -1,6 +1,12 @@
+import { fromAny } from "@total-typescript/shoehorn";
+
 import { assert } from "vitest";
 
-import type { CstCall, CstExpr, CstNumber, CstRoot, CstStat } from "#src/cst/cst.ts";
+import type { Built, CstCall, CstExpr, CstNumber, CstRoot, CstStat } from "#src/cst/cst.ts";
+
+export function owned<Finished>(value: Finished): Built<Finished> {
+	return fromAny(value);
+}
 
 export function numberNode(): CstNumber {
 	return {

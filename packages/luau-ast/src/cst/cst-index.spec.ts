@@ -1,6 +1,6 @@
 import { assert, describe, it } from "vitest";
 
-import { numberNode } from "#test/helpers/unit/cst";
+import { numberNode, owned } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
 import { indexCst } from "./cst-index.ts";
 import type { CstBlock, CstNode, CstWalker } from "./cst.ts";
@@ -29,7 +29,7 @@ describe(indexCst, () => {
 		const statement = root.body.body[0]!;
 		assert(statement.type === "Return", "the fixture returns");
 		const index = indexCst(root);
-		index.tokens[0]!.text = "exit";
+		owned(index.tokens[0]!).text = "exit";
 
 		expect(index.nodes).toStrictEqual([root, root.body, statement, statement.values[0]!.node]);
 		expect(index.tokens.map(({ text }) => text)).toStrictEqual(["exit", "1", ""]);

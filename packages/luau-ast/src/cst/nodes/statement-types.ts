@@ -22,102 +22,102 @@ import type {
  */
 export interface CstStatBase<Kind extends string> extends CstNodeBase<Kind> {
 	/** Optional semicolon terminating the statement. */
-	semicolon?: Token;
+	readonly semicolon?: Token;
 }
 
 /** Statements in one lexical block, in source order. */
 export interface CstBlock extends CstNodeBase<"Block"> {
 	/** Statements executed by this block or declaration. */
-	body: Array<CstStat>;
+	readonly body: ReadonlyArray<CstStat>;
 }
 
 /** An explicit do block with its closing end token. */
 export interface CstDo extends CstStatBase<"Do"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Do keyword introducing the block when recorded. */
-	do: Token;
+	readonly do: Token;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 }
 
 /** An elseif branch with its condition and statements. */
 export interface CstElseIf extends CstNodeBase<"ElseIf"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Expression selecting a branch or controlling a loop. */
-	condition: CstExpr;
+	readonly condition: CstExpr;
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/** Keyword introducing this construct. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Conditional binding visible only in this branch. */
-	local?: CstLocalDeclaration;
+	readonly local?: CstLocalDeclaration;
 	/** Local or const keyword introducing a conditional binding. */
-	localKeyword?: Token;
+	readonly localKeyword?: Token;
 	/** Then keyword when recorded by the parser. */
-	then?: Token;
+	readonly then?: Token;
 }
 
 /** An if statement with elseif and else branches. */
 export interface CstIf extends CstStatBase<"If"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Expression selecting a branch or controlling a loop. */
-	condition: CstExpr;
+	readonly condition: CstExpr;
 	/** Else keyword when the alternate branch is present. */
-	else?: Token;
+	readonly else?: Token;
 	/** Statements of the else branch when present. */
-	elseBody?: CstBlock;
+	readonly elseBody?: CstBlock;
 	/** Elseif branches in source order. */
-	elseifs: Array<CstElseIf>;
+	readonly elseifs: ReadonlyArray<CstElseIf>;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/** If keyword introducing the first branch. */
-	if: Token;
+	readonly if: Token;
 	/** Conditional binding visible only in the first branch. */
-	local?: CstLocalDeclaration;
+	readonly local?: CstLocalDeclaration;
 	/** Local or const keyword introducing a conditional binding. */
-	localKeyword?: Token;
+	readonly localKeyword?: Token;
 	/** Then keyword when recorded by the parser. */
-	then?: Token;
+	readonly then?: Token;
 }
 
 /** A while loop retaining its condition and delimiters. */
 export interface CstWhile extends CstStatBase<"While"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Expression selecting a branch or controlling a loop. */
-	condition: CstExpr;
+	readonly condition: CstExpr;
 	/** Do keyword introducing the block when recorded. */
-	do?: Token;
+	readonly do?: Token;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/**
 	 * Conditional binding, rebound each iteration and visible only in the
 	 * body.
 	 */
-	local?: CstLocalDeclaration;
+	readonly local?: CstLocalDeclaration;
 	/** Local or const keyword introducing a conditional binding. */
-	localKeyword?: Token;
+	readonly localKeyword?: Token;
 	/** While keyword introducing the loop. */
-	while: Token;
+	readonly while: Token;
 }
 
 /** A repeat loop retaining its trailing until condition. */
 export interface CstRepeat extends CstStatBase<"Repeat"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Expression selecting a branch or controlling a loop. */
-	condition: CstExpr;
+	readonly condition: CstExpr;
 	/** Repeat keyword introducing the loop. */
-	repeat: Token;
+	readonly repeat: Token;
 	/** Until keyword introducing the terminating condition. */
-	until: Token;
+	readonly until: Token;
 }
 
 /** A break statement and its keyword token. */
@@ -129,105 +129,105 @@ export interface CstContinue extends CstStatBase<"Continue">, CstTokenNode<"Cont
 /** A return statement retaining its separated expressions. */
 export interface CstReturn extends CstStatBase<"Return"> {
 	/** Return keyword introducing the statement. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Returned expressions paired with their trailing separators. */
-	values: Array<Punctuated<CstExpr>>;
+	readonly values: ReadonlyArray<Punctuated<CstExpr>>;
 }
 
 /** An expression used as a statement. */
 export interface CstExprStat extends CstStatBase<"ExprStat"> {
 	/** Expression executed as a statement. */
-	expr: CstExpr;
+	readonly expr: CstExpr;
 }
 
 /** `keyword` is `local` or `const`. */
 export interface CstLocal extends CstStatBase<"Local"> {
 	/** Equals token introducing the assigned value or initializer. */
-	equals?: Token;
+	readonly equals?: Token;
 	/** Export keyword when the declaration is exported. */
-	export?: Token;
+	readonly export?: Token;
 	/** Local or const keyword introducing the bindings. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Initializer expressions, empty for an uninitialized declaration. */
-	values: Array<Punctuated<CstExpr>>;
+	readonly values: ReadonlyArray<Punctuated<CstExpr>>;
 	/** Local declarations paired with their trailing separators. */
-	variables: Array<Punctuated<CstLocalDeclaration>>;
+	readonly variables: ReadonlyArray<Punctuated<CstLocalDeclaration>>;
 }
 
 /** A numeric for loop retaining its bounds and separators. */
 export interface CstFor extends CstStatBase<"For"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Do keyword introducing the block when recorded. */
-	do?: Token;
+	readonly do?: Token;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 	/** Equals token introducing the assigned value or initializer. */
-	equals: Token;
+	readonly equals: Token;
 	/** For keyword introducing the loop. */
-	for: Token;
+	readonly for: Token;
 	/** Initial value of the numeric loop variable. */
-	from: CstExpr;
+	readonly from: CstExpr;
 	/** Comma separating the initial value from the bound. */
-	fromComma: Token;
+	readonly fromComma: Token;
 	/** Loop increment, absent when the default step applies. */
-	step?: CstExpr;
+	readonly step?: CstExpr;
 	/** Inclusive upper or lower bound of the numeric loop. */
-	to: CstExpr;
+	readonly to: CstExpr;
 	/** Comma preceding the explicit loop step when present. */
-	toComma?: Token;
+	readonly toComma?: Token;
 	/** Local binding for the numeric loop variable. */
-	variable: CstLocalDeclaration;
+	readonly variable: CstLocalDeclaration;
 }
 
 /** A generic for loop retaining bindings and iterator expressions. */
 export interface CstForIn extends CstStatBase<"ForIn"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Do keyword introducing the block when recorded. */
-	do?: Token;
+	readonly do?: Token;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 	/** For keyword introducing the loop. */
-	for: Token;
+	readonly for: Token;
 	/** In keyword preceding the iterator expressions when recorded. */
-	in?: Token;
+	readonly in?: Token;
 	/** Iterator expressions paired with their trailing separators. */
-	values: Array<Punctuated<CstExpr>>;
+	readonly values: ReadonlyArray<Punctuated<CstExpr>>;
 	/** Loop bindings paired with their trailing separators. */
-	variables: Array<Punctuated<CstLocalDeclaration>>;
+	readonly variables: ReadonlyArray<Punctuated<CstLocalDeclaration>>;
 }
 
 /** An assignment retaining its separated targets and values. */
 export interface CstAssign extends CstStatBase<"Assign"> {
 	/** Equals token introducing the assigned value or initializer. */
-	equals: Token;
+	readonly equals: Token;
 	/** Right-hand expressions paired with their trailing separators. */
-	values: Array<Punctuated<CstExpr>>;
+	readonly values: ReadonlyArray<Punctuated<CstExpr>>;
 	/** Assignment targets paired with their trailing separators. */
-	variables: Array<Punctuated<CstExpr>>;
+	readonly variables: ReadonlyArray<Punctuated<CstExpr>>;
 }
 
 /** A compound assignment retaining its operator token. */
 export interface CstCompoundAssign extends CstStatBase<"CompoundAssign"> {
 	/** Operator token connecting this node to its operand or target. */
-	operator: Token;
+	readonly operator: Token;
 	/** Right-hand operand combined with the target. */
-	value: CstExpr;
+	readonly value: CstExpr;
 	/** Expression receiving the compound assignment. */
-	variable: CstExpr;
+	readonly variable: CstExpr;
 }
 
 /** A named function declaration retaining its name expression. */
 export interface CstFunctionStat extends CstStatBase<"FunctionStat"> {
 	/** Expression naming the global or member receiving the function. */
-	name: CstExpr;
+	readonly name: CstExpr;
 	/** Attributes attached to the declaration. */
-	attributes?: CstAttributes;
+	readonly attributes?: CstAttributes;
 	/** Function signature and body following the name. */
-	body: CstFunctionBody;
+	readonly body: CstFunctionBody;
 	/** Function keyword introducing the declaration. */
-	keyword: Token;
+	readonly keyword: Token;
 }
 
 /**
@@ -235,107 +235,107 @@ export interface CstFunctionStat extends CstStatBase<"FunctionStat"> {
  */
 export interface CstLocalFunction extends CstStatBase<"LocalFunction"> {
 	/** Local declaration receiving the function definition. */
-	name: CstLocalDeclaration;
+	readonly name: CstLocalDeclaration;
 	/** Attributes attached to the declaration. */
-	attributes?: CstAttributes;
+	readonly attributes?: CstAttributes;
 	/** Function signature and body following the name. */
-	body: CstFunctionBody;
+	readonly body: CstFunctionBody;
 	/** Export keyword when the declaration is exported. */
-	export?: Token;
+	readonly export?: Token;
 	/** Function keyword following the local, const, or export keyword. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Local or const keyword, absent on exported function declarations. */
-	local?: Token;
+	readonly local?: Token;
 }
 
 /** A type alias declaration retaining its annotation syntax. */
 export interface CstTypeAlias extends CstStatBase<"TypeAlias"> {
 	/** Name token introduced by the type alias. */
-	name: Token;
+	readonly name: Token;
 	/** Equals token introducing the assigned value or initializer. */
-	equals: Token;
+	readonly equals: Token;
 	/** Export keyword when the declaration is exported. */
-	export?: Token;
+	readonly export?: Token;
 	/** Generic type parameters attached to the declaration. */
-	generics?: CstGenerics;
+	readonly generics?: CstGenerics;
 	/** Type keyword introducing the alias. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Type annotation assigned to the alias. */
-	value: CstType;
+	readonly value: CstType;
 }
 
 /** A type function declaration: `type function Name(...) ... End`. */
 export interface CstTypeFunctionStat extends CstStatBase<"TypeFunctionStat"> {
 	/** Name token introduced by the type function. */
-	name: Token;
+	readonly name: Token;
 	/** Type function signature and executable body. */
-	body: CstFunctionBody;
+	readonly body: CstFunctionBody;
 	/** Export keyword when the declaration is exported. */
-	export?: Token;
+	readonly export?: Token;
 	/** Function keyword introducing the declaration. */
-	function: Token;
+	readonly function: Token;
 	/** Type keyword preceding the function keyword. */
-	keyword: Token;
+	readonly keyword: Token;
 }
 
 /** An ambient global declaration: `declare name: T`. */
 export interface CstDeclareGlobal extends CstStatBase<"DeclareGlobal"> {
 	/** Name token introduced by the ambient global declaration. */
-	name: Token;
+	readonly name: Token;
 	/** Type annotation attached to the expression or declaration. */
-	annotation: CstType;
+	readonly annotation: CstType;
 	/** Colon introducing the type annotation. */
-	colon: Token;
+	readonly colon: Token;
 	/** Declare keyword introducing the ambient declaration. */
-	declare: Token;
+	readonly declare: Token;
 }
 
 /** An ambient function declaration and its typed signature. */
 export interface CstDeclareFunction
 	extends CstSignature<CstFunctionTypeArgument>, CstStatBase<"DeclareFunction"> {
 	/** Name token introduced by the ambient function declaration. */
-	name: Token;
+	readonly name: Token;
 	/** Attributes attached to the declaration. */
-	attributes?: CstAttributes;
+	readonly attributes?: CstAttributes;
 	/** Declare keyword introducing the ambient declaration. */
-	declare: Token;
+	readonly declare: Token;
 	/** Function keyword introducing the declaration. */
-	function: Token;
+	readonly function: Token;
 	/** Generic type parameters attached to the declaration. */
-	generics?: CstGenerics;
+	readonly generics?: CstGenerics;
 }
 
 /** A method's `self` is its first parameter. */
 export interface CstExternTypeMethod
 	extends CstNodeBase<"ExternTypeMethod">, CstSignature<CstFunctionTypeArgument> {
 	/** Method name token in the extern type body. */
-	name: Token;
+	readonly name: Token;
 	/** Attributes attached to the declaration. */
-	attributes?: CstAttributes;
+	readonly attributes?: CstAttributes;
 	/** Function keyword introducing the declaration. */
-	function: Token;
+	readonly function: Token;
 }
 
 /** An extern type: `declare extern type Name [extends Super] with ... End`. */
 export interface CstDeclareExternType extends CstStatBase<"DeclareExternType"> {
 	/** Name token introduced by the extern type declaration. */
-	name: Token;
+	readonly name: Token;
 	/** Declare keyword introducing the ambient declaration. */
-	declare: Token;
+	readonly declare: Token;
 	/** End keyword closing the construct. */
-	end: Token;
+	readonly end: Token;
 	/** Extends keyword when a superclass is declared. */
-	extends?: Token;
+	readonly extends?: Token;
 	/** Extern keyword marking the type declaration. */
-	extern: Token;
+	readonly extern: Token;
 	/** Type keyword introducing the extern type name. */
-	keyword: Token;
+	readonly keyword: Token;
 	/** Properties and methods in declaration order. */
-	members: Array<CstExternTypeMethod | CstTypeTableItem>;
+	readonly members: ReadonlyArray<CstExternTypeMethod | CstTypeTableItem>;
 	/** Name token of the extended extern type. */
-	super?: Token;
+	readonly super?: Token;
 	/** With keyword introducing the extern type members. */
-	with: Token;
+	readonly with: Token;
 }
 
 /** Every statement kind in the concrete syntax tree. */
@@ -367,7 +367,7 @@ export type CstStat =
  */
 export interface CstRoot extends CstNodeBase<"Root"> {
 	/** Statements executed by this block or declaration. */
-	body: CstBlock;
+	readonly body: CstBlock;
 	/** Empty final token carrying the remaining file trivia. */
-	eof: Token;
+	readonly eof: Token;
 }

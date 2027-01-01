@@ -1,6 +1,7 @@
 import type { LuauSpan } from "../ast-types.ts";
 import type { CstNode, Token } from "./cst.ts";
 import { forEachCstNode, isCstNode, tokenBounds, walkCst } from "./cst.ts";
+import { writable } from "./write.ts";
 
 /**
  * Text printed in a node's place. The node's outer trivia stays on both
@@ -162,7 +163,7 @@ export function createCstEdits(): CstEdits {
 export function renameBindings(root: CstNode, names: ReadonlyMap<number, string>): void {
 	forEachCstNode(root, (node) => {
 		if (node.type === "LocalDecl" || node.type === "LocalRef") {
-			node.name.text = names.get(node.binding) ?? node.name.text;
+			writable(node.name).text = names.get(node.binding) ?? node.name.text;
 		}
 	});
 }
@@ -200,7 +201,7 @@ function markGenerated(subtree: CstNode, caller: string): void {
 	walkCst(subtree, {
 		onToken: (token) => {
 			if (token.origin === undefined) {
-				token.generatedBy ??= caller;
+				writable(token).generatedBy ??= caller;
 			}
 		},
 	});
@@ -215,7 +216,7 @@ function anchor({ origin, replacements, subtree }: AnchorOptions): void {
 			}
 		},
 		onToken: (token) => {
-			token.origin ??= origin;
+			writable(token).origin ??= origin;
 		},
 	});
 }

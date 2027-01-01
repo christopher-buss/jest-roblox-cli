@@ -1,14 +1,16 @@
 import type { LuauSpan } from "../../ast-types.ts";
+import type { Built } from "../write.ts";
+import { ownTree } from "../write.ts";
 
 /** Whitespace or a comment between source tokens. */
 export interface Trivia {
 	/** Whether the trivia is whitespace, a line comment, or a block comment. */
-	kind: "blockComment" | "comment" | "whitespace";
+	readonly kind: "blockComment" | "comment" | "whitespace";
 	/**
 	 * Source spelling of this trivia segment. A line comment that a carriage
 	 * return ends keeps that carriage return.
 	 */
-	text: string;
+	readonly text: string;
 }
 
 /** A source token: its text, where it came from, and the trivia around it. */
@@ -16,22 +18,22 @@ export interface Token {
 	/**
 	 * Rule that constructed this token, retained across the checkpoint parse.
 	 */
-	generatedBy?: string;
+	readonly generatedBy?: string;
 	/** Trivia between the previous token's trailing trivia and this token. */
-	leading: Array<Trivia>;
+	readonly leading: ReadonlyArray<Trivia>;
 	/**
 	 * Where the token sat: 1-based, exclusive end, UTF-8 byte columns. Absent
 	 * on a token that came from node construction rather than the source.
 	 */
-	origin?: LuauSpan;
-	/** Mutable; the printer emits whatever is here. */
-	text: string;
+	readonly origin?: LuauSpan;
+	/** The printer emits whatever is here. */
+	readonly text: string;
 	/** Trivia after the token up to and including the first newline. */
-	trailing: Array<Trivia>;
+	readonly trailing: ReadonlyArray<Trivia>;
 }
 
-export function createToken(text: string, origin: LuauSpan): Token {
-	return { leading: [], origin, text, trailing: [] };
+export function createToken(text: string, origin: LuauSpan): Built<Token> {
+	return ownTree<Token>({ leading: [], origin, text, trailing: [] });
 }
 
 /**

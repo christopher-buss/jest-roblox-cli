@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 
-import type { CstBlock, CstExpr } from "./cst/cst.ts";
+import type { Built, CstBlock, CstExpr } from "./cst/cst.ts";
 import type { CstParseResult } from "./cst/materialize.ts";
 import type {
 	CstParseOptions,
@@ -19,7 +19,7 @@ describe("parser interface", () => {
 		expectTypeOf<LuauParser["parseCst"]>().toEqualTypeOf<
 			(options: CstParseOptions) => CstParseResult
 		>();
-		expectTypeOf<LuauParser["constructExpression"]>().returns.toEqualTypeOf<CstExpr>();
-		expectTypeOf<LuauParser["constructStatements"]>().returns.toEqualTypeOf<CstBlock>();
+		expectTypeOf<LuauParser["constructExpression"]>().returns.toEqualTypeOf<Built<CstExpr>>();
+		expectTypeOf<LuauParser["constructStatements"]>().returns.toEqualTypeOf<Built<CstBlock>>();
 	});
 });

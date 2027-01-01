@@ -13,6 +13,7 @@ import {
 	forEachToken,
 	tokenBounds,
 	walkCst,
+	writable,
 } from "@isentinel/luau-ast/cst";
 import type { CstNode, CstRoot, CstWalker, Token, TokenBounds } from "@isentinel/luau-ast/cst";
 
@@ -235,8 +236,8 @@ describe("cst-fixtures", () => {
 
 				const root = parseFixture(fileName, source);
 				forEachToken(root, (token) => {
-					token.leading = [];
-					token.trailing = [];
+					writable(token).leading = [];
+					writable(token).trailing = [];
 				});
 
 				expect(tokenTexts(parseFixture(fileName, printCst(root)))).toStrictEqual(
