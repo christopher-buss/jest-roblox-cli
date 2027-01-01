@@ -62,8 +62,11 @@ const READY_CHANNEL = 'readyChannel = { requestId = "request-456", url = "ws://1
 const ATTACHED_REQUEST = `{ test = true, protocolVersion = 13, workspace = { entries = {} }, ${READY_CHANNEL} }`;
 
 interface RunState {
+	copies?: ReadonlyArray<{ beforeTheFix?: boolean; key?: string }>;
 	edit?: boolean;
+	resumesLastWaiterFirst?: boolean;
 	runningAfter?: number;
+	workSeconds?: number;
 }
 
 interface SessionOptions {
@@ -76,9 +79,19 @@ interface SessionOptions {
 	sideChannelPayload?: string;
 }
 
-function luauRunState({ edit = false, runningAfter = 0 }: RunState): string {
+function luauRunState({
+	copies = [{}],
+	edit = false,
+	resumesLastWaiterFirst = false,
+	runningAfter = 0,
+	workSeconds = 0,
+}: RunState): string {
 	const after = runningAfter === Infinity ? "math.huge" : runningAfter.toString();
-	return `{ edit = ${edit.toString()}, runningAfter = ${after} }`;
+	const luauCopies = copies.map(({ key, beforeTheFix = false }) => {
+		const luauKey = key === undefined ? "nil" : JSON.stringify(key);
+		return `{ beforeTheFix = ${beforeTheFix.toString()}, key = ${luauKey} }`;
+	});
+	return `{ copies = { ${luauCopies.join(", ")} }, edit = ${edit.toString()}, resumesLastWaiterFirst = ${resumesLastWaiterFirst.toString()}, runningAfter = ${after}, workSeconds = ${workSeconds.toString()} }`;
 }
 
 function runSession({
@@ -103,6 +116,111 @@ function runSession({
 			.replace("__ASSERTION__", () => assertion),
 	);
 }
+
+const KEYED_REQUEST =
+	'{ test = true, protocolVersion = 13, pluginKey = "asked-key", workspace = { entries = {} } }';
+
+const ASKED_COPY_ANSWERED = `assert(#results == 1, "The run must end once")
+local output = HttpService:JSONDecode(results[1].jestOutput)
+assert(results[1].pluginKey == "asked-key" and output.entries ~= nil,
+    "Copy " .. tostring(results[1].pluginKey) .. " answered: " .. tostring(output.err))`;
+
+function hasLog(pattern: string): string {
+	return `(function()
+    for _, line in logs do
+        if string.find(line, ${JSON.stringify(pattern)}) then return true end
+    end
+    return false
+end)()`;
+}
+
+describe("studio plugin copies that share one run", () => {
+	it("should leave the run to the asked copy when its work holds the thread past the wait of another copy", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: ASKED_COPY_ANSWERED,
+				request: KEYED_REQUEST,
+				runState: { copies: [{ key: "other-key" }, { key: "asked-key" }], workSeconds: 5 },
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should read the claim once more when the wait ends, for an asked copy that claims and then holds the thread", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `${ASKED_COPY_ANSWERED}
+assert(${hasLog("^%[jest%-roblox%] plugin other%-key stands down")}, "The copy that stood down logged nothing")`,
+				request: KEYED_REQUEST,
+				runState: {
+					copies: [{ key: "other-key" }, { key: "asked-key", beforeTheFix: true }],
+					workSeconds: 5,
+				},
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should make a copy released before the fix stand down before the asked copy holds the thread", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `${ASKED_COPY_ANSWERED}
+assert(${hasLog("^%[jest%-roblox%] plugin asked%-key claims the run")}, "The copy that claimed the run logged nothing")`,
+				request: KEYED_REQUEST,
+				runState: {
+					copies: [{ key: "other-key", beforeTheFix: true }, { key: "asked-key" }],
+					workSeconds: 5,
+				},
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should make a copy released before the fix stand down when the scheduler resumes the asked copy first", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: ASKED_COPY_ANSWERED,
+				request: KEYED_REQUEST,
+				runState: {
+					copies: [{ key: "other-key", beforeTheFix: true }, { key: "asked-key" }],
+					resumesLastWaiterFirst: true,
+					workSeconds: 5,
+				},
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should report the mismatch, and log how long it waited, when no copy claims the run", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#results == 1 and results[1].pluginKey == "other-key", "The mismatch was not reported once")
+local output = HttpService:JSONDecode(results[1].jestOutput)
+assert(output.success == false and string.find(output.err, "plugin key mismatch", 1, true), output.err)
+assert(elapsed >= 3 and elapsed < 3.1, "The copy waited " .. elapsed .. " s")
+assert(${hasLog("^%[jest%-roblox%] plugin other%-key reports a mismatch after 3%.%ds with no run claim")}, "The copy that reported logged nothing")`,
+				request: KEYED_REQUEST,
+				runState: { copies: [{ key: "other-key" }] },
+			}),
+		).toContain("ALL OK");
+	});
+});
 
 describe("studio plugin session ownership", () => {
 	it("should leave an unmarked nativeAudit session to its caller", ({ expect }) => {

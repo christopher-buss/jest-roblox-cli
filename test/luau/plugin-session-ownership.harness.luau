@@ -16,6 +16,9 @@ local receiveRelay = nil
 local socketsOpened = 0
 local testArgsReads = 0
 local Studio
+local logs = {}
+local waiting = {}
+local waitCount = 0
 
 local HttpService = {}
 function HttpService:JSONEncode(value)
@@ -78,6 +81,7 @@ function StudioTestService:GetTestArgs()
 end
 
 function StudioTestService:EndTest(result)
+	assert(#results == 0, "EndTest: can only be called once")
 	table.insert(results, result)
 end
 
@@ -104,11 +108,9 @@ end
 local os = { clock = function() return elapsed end }
 local task = {
 	wait = function(seconds)
-		elapsed += seconds
-		if receiveRelay ~= nil then
-			receiveRelay(HttpService:JSONEncode({ type = Studio.frame.nilRelay, requestId = "request-123" }))
-			receiveRelay = nil
-		end
+		waitCount += 1
+		table.insert(waiting, { order = waitCount, thread = coroutine.running(), wake = elapsed + seconds })
+		coroutine.yield()
 		return seconds
 	end,
 }
@@ -121,16 +123,23 @@ local Enum = {
 	WebStreamClientType = { WebSocket = "WebSocket" },
 	MessageType = { MessageOutput = { Value = 0 }, MessageWarning = { Value = 2 } },
 }
-local script = {
-	Parent = {
-		FindFirstChild = function() return nil end,
-		shared = { envelope = "envelope", protocol = "protocol", ["vm-parallel"] = "vm-parallel", staging = { ["embedded-runner"] = "staging/embedded-runner" } },
-	},
-}
+local function scriptOf(pluginKey)
+	return {
+		Parent = {
+			FindFirstChild = function(_self, name)
+				return if name == Studio.pluginKeyModule then pluginKey else nil
+			end,
+			shared = { envelope = "envelope", protocol = "protocol", ["vm-parallel"] = "vm-parallel", staging = { ["embedded-runner"] = "staging/embedded-runner" } },
+		},
+	}
+end
 local factories = {}
 local loaded = {}
 local loadModule
 loadModule = function(module)
+	if module == "staging/embedded-runner" then
+		elapsed += runState.workSeconds
+	end
 	assert(factories[module], "ModuleScript is absent: " .. tostring(module))
 	if loaded[module] == nil then
 		loaded[module] = factories[module]()
@@ -154,11 +163,79 @@ end
 serverStorageAttributes[Studio.runClaimAttribute] = runClaim
 replicatedStorageAttributes[Studio.runClaimAttribute] = replicatedStorageRunClaim
 
-local function runPlugin()
+local function runPlugin(script, print)
 __PLUGIN__
 end
 
-runPlugin()
+local function runCopyBeforeTheFix(pluginKey)
+	if pluginKey == request.pluginKey then
+		ServerStorage:SetAttribute(Studio.runClaimAttribute, Studio.protocolVersion)
+		ReplicatedStorage:SetAttribute(Studio.runClaimAttribute, Studio.protocolVersion)
+		elapsed += runState.workSeconds
+		task.wait(0.05)
+		StudioTestService:EndTest({
+			jestOutput = HttpService:JSONEncode({ entries = {}, success = true }),
+			pluginKey = pluginKey,
+		})
+		return
+	end
+
+	local deadline = os.clock() + 3
+	repeat
+		if
+			ServerStorage:GetAttribute(Studio.runClaimAttribute) ~= nil
+			or ReplicatedStorage:GetAttribute(Studio.runClaimAttribute) ~= nil
+		then
+			return
+		end
+
+		task.wait(0.05)
+	until os.clock() >= deadline
+
+	StudioTestService:EndTest({
+		jestOutput = HttpService:JSONEncode({ err = Studio.pluginKeyMismatch, success = false }),
+		pluginKey = pluginKey,
+	})
+end
+
+local function resume(thread, ...)
+	local ok, err = coroutine.resume(thread, ...)
+	assert(ok, err)
+end
+
+for _, copy in runState.copies do
+	if copy.key ~= nil then
+		factories[copy.key] = function() return copy.key end
+	end
+
+	if copy.beforeTheFix then
+		resume(coroutine.create(runCopyBeforeTheFix), copy.key)
+	else
+		resume(coroutine.create(runPlugin), scriptOf(copy.key), function(message)
+			table.insert(logs, message)
+		end)
+	end
+end
+
+while #waiting > 0 do
+	local nextIndex = 1
+	for index, waiter in waiting do
+		local best = waiting[nextIndex]
+		if waiter.wake < best.wake or (waiter.wake == best.wake and runState.resumesLastWaiterFirst and waiter.order > best.order) then
+			nextIndex = index
+		end
+	end
+
+	local waiter = table.remove(waiting, nextIndex)
+	elapsed = math.max(elapsed, waiter.wake)
+	if receiveRelay ~= nil then
+		receiveRelay(HttpService:JSONEncode({ type = Studio.frame.nilRelay, requestId = "request-123" }))
+		receiveRelay = nil
+	end
+
+	resume(waiter.thread)
+end
+
 __ASSERTION__
 assert(#replicatedStorageAttributeAccess == 0, "The plugin used ReplicatedStorage attribute " .. tostring(replicatedStorageAttributeAccess[1]))
 assert(#warnings == 0, "Unexpected warning: " .. tostring(warnings[1]))

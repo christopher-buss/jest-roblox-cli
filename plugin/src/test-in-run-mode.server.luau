@@ -60,6 +60,7 @@ end
 const RUN_CLAIM_ATTRIBUTE = Protocol.studio.runClaimAttribute
 
 const MISMATCH_DEFER_SECONDS = 3
+const CLAIM_POLL_SECONDS = 0.05
 
 const HOST_READY_TIMEOUT_SECONDS = 10
 
@@ -181,12 +182,12 @@ const clientVersion = if typeof(testArgs.protocolVersion) == "number"
 	then testArgs.protocolVersion
 	else nil
 const requestedKey = if typeof(testArgs.pluginKey) == "string" then testArgs.pluginKey else nil
+const thisCopy = PluginKey or `manually installed {PluginVersion}`
 local mismatchMessage: string? = nil
 if clientVersion ~= PROTOCOL_VERSION then
 	mismatchMessage =
 		`Studio plugin protocol version mismatch: plugin v{PROTOCOL_VERSION} ({PluginVersion}), CLI v{clientVersion}. Update the jest-roblox Studio plugin to match the CLI.`
 elseif requestedKey ~= nil and requestedKey ~= PluginKey then
-	const thisCopy = PluginKey or `manually installed {PluginVersion}`
 	mismatchMessage =
 		`{Protocol.studio.pluginKeyMismatch}: the CLI asked for plugin {requestedKey}, but no copy with that key answered (this copy: {thisCopy}). The CLI's managed plugin did not load.`
 end
@@ -194,21 +195,29 @@ end
 if mismatchMessage ~= nil then
 	-- `EndTest` is first-past-the-post: defer to a copy that can serve the run
 	-- before reporting, or a stale copy's refusal wins.
-	const deadline = os.clock() + MISMATCH_DEFER_SECONDS
-	repeat
-		if
-			ServerStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil
-			or ReplicatedStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) ~= nil
-		then
+	const started = os.clock()
+	while
+		ServerStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) == nil
+		and ReplicatedStorage:GetAttribute(RUN_CLAIM_ATTRIBUTE) == nil
+	do
+		const waited = os.clock() - started
+		if waited >= MISMATCH_DEFER_SECONDS then
+			const seconds = string.format("%.1f", waited)
+			print(
+				`[jest-roblox] plugin {thisCopy} reports a mismatch after {seconds}s with no run claim`
+			)
+			endWithError(mismatchMessage)
 			return
 		end
 
-		task.wait(0.05)
-	until os.clock() >= deadline
+		task.wait(CLAIM_POLL_SECONDS)
+	end
 
-	endWithError(mismatchMessage)
+	print(`[jest-roblox] plugin {thisCopy} stands down: another copy claimed the run`)
 	return
 end
+
+print(`[jest-roblox] plugin {thisCopy} claims the run`)
 
 -- Claim the run before doing anything that takes time, so the copies that
 -- cannot serve it stand down rather than answering in our place.
@@ -241,6 +250,10 @@ end)
 if not loadStringEnabled then
 	endWithError("LoadString must be enabled in ServerScriptService to run tests")
 	return
+end
+
+for _ = 1, 2 do
+	task.wait(CLAIM_POLL_SECONDS)
 end
 
 const VmParallel = require(script.Parent.shared["vm-parallel"])
