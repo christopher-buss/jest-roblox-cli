@@ -228,6 +228,8 @@ describe(buildTestPlan, () => {
 			{
 				cwd: "/test",
 				files: [path.resolve("/test", "src/a.spec-d.ts")],
+				ignoreSourceErrors: undefined,
+				spawnTimeout: undefined,
 				tsconfig: "tsconfig.spec.json",
 			},
 		]);

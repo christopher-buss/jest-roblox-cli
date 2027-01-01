@@ -197,15 +197,14 @@ describe(selectWorkspaceTests, () => {
 					path.join(fooDirectory, "main/a.spec-d.ts"),
 					path.join(fooDirectory, "main/skip.spec-d.ts"),
 				],
+				ignoreSourceErrors: true,
+				spawnTimeout: undefined,
 				tsconfig: undefined,
 			},
 		]);
 		expect(selection.typeTestProjects).toStrictEqual([{ pkg: "foo", project: "main" }]);
 		expect([...selection.typecheckByDirectory]).toStrictEqual([
-			[
-				fooDirectory,
-				{ ignoreSourceErrors: true, pkg: "foo", spawnTimeout: undefined, timeout: 5000 },
-			],
+			[fooDirectory, { pkg: "foo", timeout: 5000 }],
 		]);
 	});
 

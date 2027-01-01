@@ -1,9 +1,5 @@
 import type { ResolvedProjectConfig } from "../../config/projects/projects.ts";
-import type { TypecheckCliOptions } from "../../config/resolved/resolve-typecheck-config.ts";
-import {
-	resolveTypecheckConfig,
-	toTypecheckCliOptions,
-} from "../../config/resolved/resolve-typecheck-config.ts";
+import { toTypecheckCliOptions } from "../../config/resolved/resolve-typecheck-config.ts";
 import type { CliOptions } from "../../config/resolved/resolved-config.ts";
 import { selectProjectScopes } from "../../discovery/project-selector.ts";
 import type { EmptyRunPolicy, PlannedScope, PlanScope } from "../../discovery/test-plan.ts";
@@ -22,9 +18,7 @@ export interface PendingEntry {
 }
 
 export interface PackageTypecheck {
-	ignoreSourceErrors?: boolean | undefined;
 	pkg: string;
-	spawnTimeout?: number | undefined;
 	timeout: number;
 }
 
@@ -104,7 +98,7 @@ export function selectWorkspaceTests({
 			});
 		}),
 		tsconfigCache: plan.tsconfigCache,
-		...collectTypeTests(plan.scopes, cliTypecheck),
+		...collectTypeTests(plan.scopes),
 		typeTestEntries: plan.typeTestEntries,
 	};
 }
@@ -205,7 +199,6 @@ function toPendingEntries(
 
 function collectTypeTests(
 	packages: Array<PlannedPackage>,
-	cli: TypecheckCliOptions,
 ): Pick<WorkspaceTestSelection, "typecheckByDirectory" | "typeTestProjects"> {
 	const typecheckByDirectory = new Map<string, PackageTypecheck>();
 	const typeTestProjects: Array<TypeTestProject> = [];
@@ -222,11 +215,8 @@ function collectTypeTests(
 			typeTestProjects.push({ pkg: ctx.info.name, project: project.displayName });
 		}
 
-		const packageTypecheck = resolveTypecheckConfig({ cli, root: ctx.pkgConfig.typecheck });
 		typecheckByDirectory.set(ctx.info.packageDirectory, {
-			ignoreSourceErrors: packageTypecheck.ignoreSourceErrors,
 			pkg: ctx.info.name,
-			spawnTimeout: packageTypecheck.spawnTimeout,
 			timeout: ctx.pkgConfig.timeout,
 		});
 	}

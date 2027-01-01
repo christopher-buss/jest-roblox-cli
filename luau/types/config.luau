@@ -136,7 +136,7 @@ export type CoverageThreshold = {
 	.include ({ string } | ((below: { string }) -> { string }))? -- Type Test globs; derived from the runtime `include` when unset.
 	.only boolean? -- Run only Type Tests; implies `enabled`. Default `false`.
 	.spawnTimeout number? -- Milliseconds to wait for the TypeScript checker to start. Default `10000`.
-	.tsconfig string? -- Custom tsconfig used for type checking (root-only in projects mode).
+	.tsconfig string? -- Custom tsconfig used for type checking.
 
 	Host-only Type Test config, at root and per-project `test:`.
 ]=]

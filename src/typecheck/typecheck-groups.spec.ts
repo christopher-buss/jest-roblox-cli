@@ -372,10 +372,18 @@ describe(runPolicyTypecheckPassAsync, () => {
 		expect.assertions(2);
 
 		const runTypecheck = vi.fn<RunTypecheck>(async () => makeResult({ numTotalTests: 1 }));
-		const policy = { ignoreSourceErrors: true, spawnTimeout: 9, timeout: 1234 };
+		const policy = { timeout: 1234 };
 
 		const outcome = await runPolicyTypecheckPassAsync({
-			entries: [{ cwd: "/a", files: ["x.spec-d.ts"], tsconfig: "t.json" }],
+			entries: [
+				{
+					cwd: "/a",
+					files: ["x.spec-d.ts"],
+					ignoreSourceErrors: true,
+					spawnTimeout: 9,
+					tsconfig: "t.json",
+				},
+			],
 			finishGroup: (result, applied) => ({ ...result, numTotalTests: applied.timeout }),
 			policyByDirectory: new Map([["/a", policy]]),
 			runTypecheck,
@@ -391,6 +399,64 @@ describe(runPolicyTypecheckPassAsync, () => {
 		});
 		expect(outcome.result!.numTotalTests).toBe(1234);
 	});
+
+	it.for([
+		{ entries: [{ ignoreSourceErrors: true }, {}], expected: false, reason: "one does not" },
+		{
+			entries: [{ ignoreSourceErrors: false }, { ignoreSourceErrors: true }],
+			expected: false,
+			reason: "the first does not",
+		},
+		{
+			entries: [{ ignoreSourceErrors: true }, { ignoreSourceErrors: true }],
+			expected: true,
+			reason: "all do",
+		},
+	])(
+		"should set ignoreSourceErrors to $expected for a shared tsconfig when $reason",
+		async ({ entries, expected }, { expect }) => {
+			expect.assertions(1);
+
+			const runTypecheck = vi.fn<RunTypecheck>(async () => makeResult());
+
+			await runPolicyTypecheckPassAsync({
+				entries: entries.map((entry) => {
+					return { cwd: "/a", files: ["x.spec-d.ts"], ...entry };
+				}),
+				policyByDirectory: new Map([["/a", {}]]),
+				runTypecheck,
+			});
+
+			expect(runTypecheck).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ ignoreSourceErrors: expected }),
+			);
+		},
+	);
+
+	it.for([
+		{ expected: 20_000, spawnTimeouts: [20_000, 15_000] },
+		{ expected: 10_000, spawnTimeouts: [5000, undefined] },
+		{ expected: 5000, spawnTimeouts: [4000, 5000] },
+	])(
+		"should wait $expected ms for the start when projects set $spawnTimeouts",
+		async ({ expected, spawnTimeouts }, { expect }) => {
+			expect.assertions(1);
+
+			const runTypecheck = vi.fn<RunTypecheck>(async () => makeResult());
+
+			await runPolicyTypecheckPassAsync({
+				entries: spawnTimeouts.map((spawnTimeout) => {
+					return { cwd: "/a", files: ["x.spec-d.ts"], spawnTimeout };
+				}),
+				policyByDirectory: new Map([["/a", {}]]),
+				runTypecheck,
+			});
+
+			expect(runTypecheck).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ spawnTimeout: expected }),
+			);
+		},
+	);
 
 	it("should pass a group's result through when no finisher is given", async ({ expect }) => {
 		expect.assertions(1);

@@ -18,7 +18,7 @@ export interface TypecheckConfig {
 	 * `10000`.
 	 */
 	spawnTimeout?: number | undefined;
-	/** Custom tsconfig used for type checking (root-only in projects mode). */
+	/** Custom tsconfig used for type checking. */
 	tsconfig?: string | undefined;
 }
 

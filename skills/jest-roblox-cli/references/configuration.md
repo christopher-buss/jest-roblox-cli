@@ -189,9 +189,13 @@ Host-only: never forwarded to the Roblox runtime.
 | `only`               | Run only Type Tests, skip Runtime Tests                                                                              | `false` |
 | `include`            | Globs for Type Test files; when unset, derived from the project's runtime `include` (`.spec.`→`.spec-d.`)            | derived |
 | `exclude`            | Globs to exclude from Type Test discovery                                                                            | -       |
-| `tsconfig`           | Custom tsconfig for type testing (root-only in projects mode)                                                        | -       |
+| `tsconfig`           | Custom tsconfig for type testing                                                                                     | -       |
 | `ignoreSourceErrors` | `false`: surface type errors in non-test source files; `true`: hide them, unless they stop the type check            | `false` |
 | `spawnTimeout`       | Milliseconds to wait for the checker process to start before the run throws; bounds startup only, not the type-check | `10000` |
+
+A project value overrides the root value. Projects that share a tsconfig are
+checked together: source errors are hidden only when `ignoreSourceErrors` is
+`true` for each of them, and the longest `spawnTimeout` applies.
 
 The type pass runs concurrently with the Roblox run, as do multiple tsconfig
 groups. The run-level `timeout` bounds the type-check itself.

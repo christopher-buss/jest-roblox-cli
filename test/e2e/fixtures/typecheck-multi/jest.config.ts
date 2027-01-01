@@ -4,8 +4,9 @@ import { defineConfig } from "@isentinel/jest-roblox";
 // `tsconfig.typetest.json`. The two distinct tsconfigs make the typecheck pass
 // group per project (`alpha` is checked against its tsconfig, `beta` against
 // its own), and the merged result carries both. `beta` holds a deliberate type
-// error so the failing-run assertions have an attribution to surface; `alpha`
-// stays clean so `--project alpha` exercises the all-pass path. Pure-local tsgo
+// error so the failing-run assertions have an attribution to surface. `alpha` has
+// a type error in `source.ts` and its own `ignoreSourceErrors`, so
+// `--project alpha` passes only when the project value applies. Pure-local tsgo
 // under `--typecheckOnly`: no compiled `out` tree, no rojo build, no Open Cloud.
 export default defineConfig({
 	rojoProject: "default.project.json",
@@ -18,6 +19,7 @@ export default defineConfig({
 					outDir: "alpha/out",
 					typecheck: {
 						enabled: true,
+						ignoreSourceErrors: true,
 						tsconfig: "alpha/tsconfig.typetest.json",
 					},
 				},

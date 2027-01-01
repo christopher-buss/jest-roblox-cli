@@ -8,10 +8,13 @@ import type { TimingCollector } from "../timing/orchestration-collector.ts";
 import { mergeJestResults } from "../types/jest-result-merge.ts";
 import type { JestResult } from "../types/jest-result-types.ts";
 import type { RunTypecheck, TypecheckOptions } from "./runner.ts";
+import { DEFAULT_SPAWN_TIMEOUT } from "./spawn-checker.ts";
 
 export interface TypecheckGroupEntry {
 	cwd: string;
 	files: Array<string>;
+	ignoreSourceErrors?: boolean | undefined;
+	spawnTimeout?: number | undefined;
 	tsconfig?: string | undefined;
 }
 
@@ -20,16 +23,15 @@ export interface TypecheckPassOutcome {
 	result?: JestResult | undefined;
 }
 
-export type TypecheckGroupPolicy = Pick<
-	TypecheckOptions,
-	"ignoreSourceErrors" | "spawnTimeout" | "timeout"
->;
+type TypecheckGroupPolicy = Pick<TypecheckOptions, "timeout">;
 
 type RunTypecheckGroup = (group: TypecheckGroupEntry) => Promise<JestResult>;
 
 interface GroupAccumulator {
 	cwd: string;
 	files: Set<string>;
+	ignoreSourceErrors: boolean;
+	spawnTimeout: number;
 	tsconfig?: string | undefined;
 }
 
@@ -81,12 +83,23 @@ function collectGroups(entries: ReadonlyArray<TypecheckGroupEntry>): Array<Group
 			const key = JSON.stringify([isLuau, entry.cwd, tsconfig ?? null]);
 			let group = groups.get(key);
 			if (group === undefined) {
-				group = { cwd: entry.cwd, files: new Set(), tsconfig };
+				group = {
+					cwd: entry.cwd,
+					files: new Set(),
+					ignoreSourceErrors: true,
+					spawnTimeout: 0,
+					tsconfig,
+				};
 
 				groups.set(key, group);
 			}
 
 			group.files.add(file);
+			group.ignoreSourceErrors &&= entry.ignoreSourceErrors === true;
+			group.spawnTimeout = Math.max(
+				group.spawnTimeout,
+				entry.spawnTimeout ?? DEFAULT_SPAWN_TIMEOUT,
+			);
 		}
 	}
 
@@ -98,11 +111,7 @@ async function groupTypecheckPassesAsync(
 	run: RunTypecheckGroup,
 ): Promise<JestResult | undefined> {
 	async function toResultAsync(group: GroupAccumulator): Promise<JestResult> {
-		return run({
-			cwd: group.cwd,
-			files: [...group.files],
-			tsconfig: group.tsconfig,
-		});
+		return run({ ...group, files: [...group.files] });
 	}
 
 	const groups = collectGroups(entries);
@@ -138,9 +147,9 @@ async function checkTypecheckGroupAsync({
 }): Promise<JestResult> {
 	return runTypecheck({
 		files: group.files,
-		ignoreSourceErrors: policy.ignoreSourceErrors,
+		ignoreSourceErrors: group.ignoreSourceErrors,
 		rootDir: group.cwd,
-		spawnTimeout: policy.spawnTimeout,
+		spawnTimeout: group.spawnTimeout,
 		timeout: policy.timeout,
 		tsconfig: group.tsconfig,
 	});

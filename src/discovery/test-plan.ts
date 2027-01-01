@@ -226,6 +226,8 @@ function collectTypeTestEntries(scopes: Array<PlannedScope>): Array<TypecheckGro
 				return {
 					cwd: scope.rootDirectory,
 					files: typeTestFiles,
+					ignoreSourceErrors: typecheck.ignoreSourceErrors,
+					spawnTimeout: typecheck.spawnTimeout,
 					tsconfig: typecheck.tsconfig,
 				};
 			});

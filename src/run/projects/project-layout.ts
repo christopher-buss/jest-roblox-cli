@@ -35,7 +35,6 @@ import { buildTestPlan, type RunDiscovery, type TestPlan } from "../pipeline/run
 import { type StagedRun, stageRunAsync } from "../pipeline/staging.ts";
 import type { RunSeams } from "../seams.ts";
 import { buildMultiRunResult } from "./multi-result.ts";
-import { buildProjectRunPolicy } from "./project-run-policy.ts";
 import { readRunRojoTree, resolveRunProjectsAsync } from "./single-projects.ts";
 
 export interface ProjectLayoutInput {
@@ -96,14 +95,13 @@ export async function runProjectLayoutAsync(input: ProjectLayoutInput): Promise<
 }
 
 async function typecheckProjectsAsync(
-	{ cliTypecheck, rootConfig, seams }: ProjectLayoutContext,
+	{ rootConfig, seams }: ProjectLayoutContext,
 	plan: TestPlan,
 ): Promise<TypecheckPass> {
-	const { typecheck: policy } = buildProjectRunPolicy({ cliTypecheck, rootConfig });
 	return {
 		outcome: await runPolicyTypecheckPassAsync({
 			entries: plan.typeTestEntries,
-			policyByDirectory: new Map([[rootConfig.rootDir, policy]]),
+			policyByDirectory: new Map([[rootConfig.rootDir, { timeout: rootConfig.timeout }]]),
 			runTypecheck: seams.runTypecheck,
 		}),
 	};
@@ -139,7 +137,10 @@ async function dispatchProjectJobsAsync(
 	const { jobs } = plan;
 	const dispatched = await dispatchJobsAsync({
 		backend,
-		dispatch: buildProjectRunPolicy({ cliTypecheck: {}, rootConfig: effectiveConfig }).dispatch,
+		dispatch: {
+			parallel: effectiveConfig.parallel,
+			vmParallel: effectiveConfig.experimentalVmParallel,
+		},
 		fileSystem,
 		jobs,
 		progress,

@@ -1633,6 +1633,36 @@ describe(runProjectLayoutAsync, () => {
 		expect(result.typecheckResult!.success).toBeTrue();
 	});
 
+	it("should forward the checker settings of a project over the root settings", async ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		const { config, fileSystem, volume } = setupDefaults({
+			timeout: 4321,
+			typecheck: { enabled: true, ignoreSourceErrors: true, only: true },
+		});
+		mocks.runTypecheck.mockResolvedValue(makeJestResult());
+		seedClientTypeTests(volume);
+		mocks.resolveAllProjects.mockResolvedValue([
+			makeResolvedProject({
+				displayName: "client",
+				include: ["src/client/**/*.spec.ts"],
+				typecheck: { ignoreSourceErrors: false, spawnTimeout: 20_000 },
+			}),
+		]);
+
+		await runClientAsync(config, fileSystem);
+
+		expect(mocks.runTypecheck).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				ignoreSourceErrors: false,
+				spawnTimeout: 20_000,
+				timeout: 4321,
+			}),
+		);
+	});
+
 	it("should not discover type tests when include is set but typecheck is disabled", async ({
 		expect,
 	}) => {

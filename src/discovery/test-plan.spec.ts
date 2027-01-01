@@ -18,6 +18,7 @@ interface ScopeOptions {
 	exclude?: Array<string>;
 	include?: Array<string>;
 	passWithNoTests?: boolean;
+	projectTypecheck?: TypecheckConfig;
 	typecheck?: TypecheckConfig;
 }
 
@@ -28,6 +29,7 @@ function makeScope({
 	exclude = [],
 	include = ["src/**/*.spec.ts"],
 	passWithNoTests = false,
+	projectTypecheck,
 	typecheck,
 }: ScopeOptions = {}): PlanScope {
 	const rootDirectory = `/ws/${name}`;
@@ -39,6 +41,7 @@ function makeScope({
 		projects: ["ReplicatedStorage.src"],
 		rojoMounts: [],
 		testMatch: ["**/*.spec"],
+		typecheck: projectTypecheck,
 	});
 	return {
 		emptyMessage: `empty ${name}\n`,
@@ -94,8 +97,28 @@ describe(planTests, () => {
 			{
 				cwd: "/ws/pkg",
 				files: [path.resolve("/ws/pkg", "src/a.spec-d.ts")],
+				ignoreSourceErrors: undefined,
+				spawnTimeout: undefined,
 				tsconfig: undefined,
 			},
+		]);
+	});
+
+	it("should give the type tests of a project its own checker settings", ({ expect }) => {
+		expect.assertions(1);
+
+		const result = plan(
+			[
+				makeScope({
+					projectTypecheck: { ignoreSourceErrors: false, spawnTimeout: 20_000 },
+					typecheck: { enabled: true, ignoreSourceErrors: true, spawnTimeout: 1000 },
+				}),
+			],
+			["/ws/pkg/src/a.spec-d.ts"],
+		);
+
+		expect(result.typeTestEntries).toMatchObject([
+			{ ignoreSourceErrors: false, spawnTimeout: 20_000 },
 		]);
 	});
 
