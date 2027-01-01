@@ -5,6 +5,7 @@ import { assert } from "vitest";
 import type { AstStatBlock } from "#src/ast-types.ts";
 import type { CstRoot } from "#src/cst/cst.ts";
 import type { CstParseResult } from "#src/cst/materialize.ts";
+import { printCst } from "#src/cst/print.ts";
 import type { CstParseOptions, LuauParser } from "#src/parser.ts";
 import ast from "../../fixtures/trees/ast.json" with { type: "json" };
 import cst from "../../fixtures/trees/cst.json" with { type: "json" };
@@ -23,6 +24,10 @@ export function cstTree(source: string): CstRoot {
 	const tree = trees[source];
 	assert(tree !== undefined, `missing CST fixture for ${source}`);
 	return structuredClone(tree);
+}
+
+export function printTree(tree: CstRoot): string {
+	return printCst(tree);
 }
 
 export function rawTree(source: string, kind: "ast" | "cst"): string {

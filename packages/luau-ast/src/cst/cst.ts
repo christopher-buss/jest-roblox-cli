@@ -203,6 +203,38 @@ export function isCstNode(value: unknown): value is CstNode {
 }
 
 /**
+ * The value of one slot of a node.
+ *
+ * @param node - The node that holds the slot.
+ * @param slot - A name that {@link slotsOf} gives.
+ * @returns The node, token or list, or `undefined` for an absent slot.
+ */
+export function readSlot(node: CstNode, slot: string): CstValue {
+	// eslint-disable-next-line flawless/no-reflect-get -- slot names come from the parsed Lute JSON, not from the node types
+	const value = Reflect.get(node, slot);
+	if (!isSlotValue(value)) {
+		assert.fail(`${node.type}.${slot} holds no node, token, or list`);
+	}
+
+	return value;
+}
+
+/**
+ * The names of the slots of a node, in lexical order.
+ *
+ * @param node - Decides which slots there are.
+ * @returns Each slot of its kind, also an absent one.
+ */
+export function slotsOf(node: CstNode): ReadonlyArray<string> {
+	const slots = slotsByKind.get(node.type);
+	if (slots === undefined) {
+		assert.fail(`${node.type} is not a node kind`);
+	}
+
+	return slots;
+}
+
+/**
  * Pre-order walk over every value under a tree in lexical order, visiting
  * each node's slots in `CST_SLOTS` order whatever order its keys are in.
  *
@@ -345,25 +377,6 @@ function isSlotValue(value: unknown): value is CstValue {
 		: typeof value.text === "string" &&
 				Array.isArray(value.leading) &&
 				Array.isArray(value.trailing);
-}
-
-function readSlot(node: CstNode, slot: string): CstValue {
-	// eslint-disable-next-line flawless/no-reflect-get -- slot names come from the parsed Lute JSON, not from the node types
-	const value = Reflect.get(node, slot);
-	if (!isSlotValue(value)) {
-		assert.fail(`${node.type}.${slot} holds no node, token, or list`);
-	}
-
-	return value;
-}
-
-function slotsOf(node: CstNode): ReadonlyArray<string> {
-	const slots = slotsByKind.get(node.type);
-	if (slots === undefined) {
-		assert.fail(`${node.type} is not a node kind`);
-	}
-
-	return slots;
 }
 
 function findEdge<Value>(

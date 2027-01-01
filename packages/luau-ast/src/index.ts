@@ -81,6 +81,10 @@ export type {
 	TokenTrivia,
 } from "./cst/print.ts";
 export { printCst, printCstMapped } from "./cst/print.ts";
+export { builtTokenBounds, forEachBuiltNode } from "./cst/tree-edits/built-walk.ts";
+export type { NextTree } from "./cst/tree-edits/next-tree.ts";
+export type { TokenSlots, TreeEdits } from "./cst/tree-edits/tree-edits.ts";
+export { createTreeEdits } from "./cst/tree-edits/tree-edits.ts";
 
 export type {
 	LuteSpawnHost,
