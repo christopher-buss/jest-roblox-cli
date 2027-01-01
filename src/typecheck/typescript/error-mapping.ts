@@ -1,4 +1,9 @@
-import type { JestResult, TestCaseResult, TestFileResult } from "../../types/jest-result-types.ts";
+import type {
+	JestResult,
+	TestCaseResult,
+	TestFileResult,
+	TestStatus,
+} from "../../types/jest-result-types.ts";
 import type { RawErrorsMap, TestDefinition, TypeTestDiagnostic } from "../typecheck-types.ts";
 
 export interface FileInfo {
@@ -22,29 +27,21 @@ export function mapErrorsToTests({
 	ignoreSourceErrors?: boolean | undefined;
 	startTime: number;
 }): JestResult {
-	const testResults: Array<TestFileResult> = [];
-	let numberFailed = 0;
-	let numberPassed = 0;
-
-	for (const [filePath, fileInfo] of files) {
-		const fileErrors = errors.get(filePath) ?? [];
-		const fileResult = buildFileResult({ errors: fileErrors, fileInfo, filePath });
-		testResults.push(fileResult);
-		numberFailed += fileResult.numFailingTests;
-		numberPassed += fileResult.numPassingTests;
-	}
-
-	const sourceResults = collectSourceResults({ errors, files, ignoreSourceErrors });
-	for (const sourceResult of sourceResults) {
-		testResults.push(sourceResult);
-		numberFailed += sourceResult.numFailingTests;
-	}
+	const testResults = [
+		...Array.from(files, ([filePath, fileInfo]) => {
+			return buildFileResult({ errors: errors.get(filePath) ?? [], fileInfo, filePath });
+		}),
+		...collectSourceResults({ errors, files, ignoreSourceErrors }),
+	];
+	const testCases = testResults.flatMap((file) => file.testResults);
+	const numberFailed = countStatus(testCases, "failed");
 
 	return {
 		numFailedTests: numberFailed,
-		numPassedTests: numberPassed,
-		numPendingTests: 0,
-		numTotalTests: numberFailed + numberPassed,
+		numPassedTests: countStatus(testCases, "passed"),
+		numPendingTests: countStatus(testCases, "pending"),
+		numTodoTests: countStatus(testCases, "todo"),
+		numTotalTests: testCases.length,
 		startTime,
 		success: numberFailed === 0,
 		testResults,
@@ -117,6 +114,10 @@ function collectSourceResults({
 	return sourceResults;
 }
 
+function countStatus(testCases: Array<TestCaseResult>, status: TestStatus): number {
+	return testCases.filter((testCase) => testCase.status === status).length;
+}
+
 function partitionErrors({
 	errors,
 	indexMap,
@@ -138,7 +139,7 @@ function partitionErrors({
 
 		const message = `${error.code}: ${error.message}`;
 
-		if (definition) {
+		if (definition && definition.mode === undefined) {
 			const existing = errorsByTest.getOrInsert(definition, []);
 			existing.push(message);
 		} else {
@@ -147,6 +148,14 @@ function partitionErrors({
 	}
 
 	return { errorsByTest, fileErrors };
+}
+
+function readStatus({ mode }: TestDefinition, failures: Array<string>): TestStatus {
+	if (mode !== undefined) {
+		return mode === "skip" ? "pending" : "todo";
+	}
+
+	return failures.length > 0 ? "failed" : "passed";
 }
 
 function buildTestCases(
@@ -159,7 +168,7 @@ function buildTestCases(
 			ancestorTitles: definition.ancestorNames,
 			failureMessages: failures,
 			fullName: [...definition.ancestorNames, definition.name].join(" > "),
-			status: failures.length > 0 ? "failed" : "passed",
+			status: readStatus(definition, failures),
 			title: definition.name,
 		};
 	});
@@ -195,12 +204,11 @@ function buildFileResult({
 		sortedDefinitions,
 	});
 	const testCases = buildTestCases(testDefinitions, partitioned);
-	const numberFailing = testCases.filter((testCase) => testCase.status === "failed").length;
 
 	return {
-		numFailingTests: numberFailing,
-		numPassingTests: testCases.length - numberFailing,
-		numPendingTests: 0,
+		numFailingTests: countStatus(testCases, "failed"),
+		numPassingTests: countStatus(testCases, "passed"),
+		numPendingTests: countStatus(testCases, "pending"),
 		testFilePath: filePath,
 		testResults: testCases,
 	};

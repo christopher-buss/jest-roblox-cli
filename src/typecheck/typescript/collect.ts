@@ -9,8 +9,13 @@ import type {
 
 import { parseSync, Visitor } from "oxc-parser";
 
-import { buildAncestorChain } from "../ancestor-chain.ts";
-import type { RawTestDefinition, TestDefinition } from "../typecheck-types.ts";
+import { buildAncestorChain, readMode } from "../ancestor-chain.ts";
+import type {
+	RawTestDefinition,
+	TestCallee,
+	TestDefinition,
+	TestMode,
+} from "../typecheck-types.ts";
 
 const TEST_FUNCTIONS = new Set(["it", "test"]);
 const SUITE_FUNCTIONS = new Set(["describe", "suite"]);
@@ -75,10 +80,12 @@ function isStaticMemberExpression(node: Expression): node is StaticMemberExpress
 	return node.type === "MemberExpression" && !node.computed;
 }
 
-function getCalleeName(callee: Expression): string | undefined {
+function readCallee(callee: Expression): TestCallee | undefined {
+	let mode: TestMode = {};
 	let current = callee;
 	while (!isIdentifier(current)) {
 		if (isStaticMemberExpression(current)) {
+			mode = readMode(current.property.name, mode);
 			current = current.object;
 		} else if (current.type === "CallExpression") {
 			current = current.callee;
@@ -89,7 +96,7 @@ function getCalleeName(callee: Expression): string | undefined {
 		}
 	}
 
-	return current.name;
+	return { name: current.name, ...mode };
 }
 
 function isFactory(callee: Expression): boolean {
@@ -97,8 +104,8 @@ function isFactory(callee: Expression): boolean {
 }
 
 function extractDefinition(node: CallExpression, source: string): RawTestDefinition | undefined {
-	const name = getCalleeName(node.callee);
-	if (name === undefined || !ALL_FUNCTIONS.has(name) || isFactory(node.callee)) {
+	const callee = readCallee(node.callee);
+	if (callee === undefined || !ALL_FUNCTIONS.has(callee.name) || isFactory(node.callee)) {
 		return undefined;
 	}
 
@@ -108,9 +115,10 @@ function extractDefinition(node: CallExpression, source: string): RawTestDefinit
 	}
 
 	return {
+		...callee,
 		name: extractStringArgument(firstArgument, source),
 		end: node.end,
 		start: node.start,
-		type: TEST_FUNCTIONS.has(name) ? "test" : "suite",
+		type: TEST_FUNCTIONS.has(callee.name) ? "test" : "suite",
 	};
 }

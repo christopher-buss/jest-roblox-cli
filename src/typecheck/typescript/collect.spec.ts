@@ -15,10 +15,10 @@ describe(collectTestDefinitions, () => {
 		['it.each([1, 2])("adds", () => {});', "test"],
 		['it.for([1, 2])("adds", () => {});', "test"],
 		['it.each`a | b`("adds", () => {});', "test"],
-		['it.skip.each([1, 2])("adds", () => {});', "test"],
+		['it.only.each([1, 2])("adds", () => {});', "test"],
 		['test.skipIf(true)("adds", () => {});', "test"],
 		['test.runIf(true)("adds", () => {});', "test"],
-		['it.concurrent.skip("adds", () => {});', "test"],
+		['it.concurrent.only("adds", () => {});', "test"],
 		['describe.each([1, 2])("adds", () => {});', "suite"],
 	] as const)("should collect one definition from %s", ([source, type], { expect }) => {
 		expect.assertions(1);
@@ -37,6 +37,20 @@ describe(collectTestDefinitions, () => {
 		expect.assertions(1);
 
 		expect(collectTestDefinitions(source)).toBeEmpty();
+	});
+
+	it.for([
+		['it("adds", () => {});', undefined],
+		['it.only("adds", () => {});', undefined],
+		['it.skip("adds", () => {});', "skip"],
+		['it.todo("adds");', "todo"],
+		['it.concurrent.skip("adds", () => {});', "skip"],
+		['it.skip.each([1, 2])("adds", () => {});', "skip"],
+		['test.skipIf(true)("adds", () => {});', undefined],
+	] as const)("should read the mode of %s", ([source, mode], { expect }) => {
+		expect.assertions(1);
+
+		expect(collectTestDefinitions(source)[0]!.mode).toBe(mode);
 	});
 
 	it("should normalize carriage returns in a template literal name", ({ expect }) => {

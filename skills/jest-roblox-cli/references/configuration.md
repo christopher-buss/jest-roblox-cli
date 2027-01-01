@@ -206,6 +206,9 @@ Test globs only select which files are collected as Type Tests and how
 diagnostics are attributed. The run fails and names each Type Test file that the
 tsconfig does not include. It ignores `noCheck` in the tsconfig.
 
+`it.skip`, `it.todo` and `describe.skip` tests are reported as skipped or todo.
+The checker still checks them, so a type error in one fails the run.
+
 The `--typecheck`, `--typecheckOnly`, and `--typecheckTsconfig` CLI flags map
 onto `enabled`, `only`, and `tsconfig`.
 

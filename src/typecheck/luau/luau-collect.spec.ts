@@ -49,6 +49,31 @@ describe(collectLuauTestDefinitions, () => {
 		]);
 	});
 
+	it.for([
+		['it.skip("adds", function() end)', { mode: "skip", type: "test" }],
+		['it.todo("adds")', { mode: "todo", type: "test" }],
+		['it.only("adds", function() end)', { type: "test" }],
+		['it.each({ 1 })("adds", function() end)', { type: "test" }],
+		['it.each("a | b", 1, 2)("adds", function() end)', { type: "test" }],
+		['jest.it.skip.each({ 1 })("adds", function() end)', { mode: "skip", type: "test" }],
+		['describe.skip("adds", function() end)', { mode: "skip", type: "suite" }],
+	] as const)("should collect one definition from %s", ([call, expected], { expect }) => {
+		expect.assertions(1);
+
+		const prefix = "--!strict\n";
+		const { definitions } = collectLuauTestDefinitions(`${prefix}${call}`, FILE);
+
+		expect(definitions).toStrictEqual([
+			{
+				name: "adds",
+				ancestorNames: [],
+				end: prefix.length + call.length,
+				start: prefix.length,
+				...expected,
+			},
+		]);
+	});
+
 	it("should span the call in byte offsets after non-ASCII text", ({ expect }) => {
 		expect.assertions(1);
 

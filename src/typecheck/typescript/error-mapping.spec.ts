@@ -213,6 +213,81 @@ describe(mapErrorsToTests, () => {
 		]);
 	});
 
+	it("should report skipped and todo tests and count them apart", ({ expect }) => {
+		expect.assertions(2);
+
+		const definitions: Array<TestDefinition> = [
+			{ name: "runs", ancestorNames: [], end: 10, start: 0, type: "test" },
+			{ name: "skips", ancestorNames: [], end: 20, mode: "skip", start: 11, type: "test" },
+			{ name: "waits", ancestorNames: [], end: 30, mode: "todo", start: 21, type: "test" },
+		];
+		const files = new Map<string, FileInfo>([
+			["/test.ts", { definitions, locations: new Map() }],
+		]);
+
+		const result = mapErrorsToTests({ errors: new Map(), files, startTime: 123 });
+
+		expect(result).toMatchObject({
+			numFailedTests: 0,
+			numPassedTests: 1,
+			numPendingTests: 1,
+			numTodoTests: 1,
+			numTotalTests: 3,
+			success: true,
+			testResults: [{ numFailingTests: 0, numPassingTests: 1, numPendingTests: 1 }],
+		});
+		expect(result.testResults[0]!.testResults.map(({ status }) => status)).toStrictEqual([
+			"passed",
+			"pending",
+			"todo",
+		]);
+	});
+
+	it("should fail the file for a type error in a skipped test", ({ expect }) => {
+		expect.assertions(2);
+
+		const source = 'it.skip("skips", () => { bad; });';
+		const errors: RawErrorsMap = new Map([
+			[
+				"/test.ts",
+				[
+					{
+						code: "TS2322",
+						column: 25,
+						filePath: "/test.ts",
+						line: 1,
+						message: "Mismatch",
+					},
+				],
+			],
+		]);
+		const definitions: Array<TestDefinition> = [
+			{
+				name: "skips",
+				ancestorNames: [],
+				end: source.length - 1,
+				mode: "skip",
+				start: 0,
+				type: "test",
+			},
+		];
+		const files = new Map<string, FileInfo>([
+			["/test.ts", { definitions, locations: createLocationsIndexMap(source) }],
+		]);
+
+		const result = mapErrorsToTests({ errors, files, startTime: 123 });
+
+		expect(result).toMatchObject({ numFailedTests: 1, numPendingTests: 1, success: false });
+		expect(result.testResults[0]!.testResults).toMatchObject([
+			{
+				failureMessages: ["TS2322: Mismatch"],
+				status: "failed",
+				title: "<file-level type error>",
+			},
+			{ failureMessages: [], status: "pending", title: "skips" },
+		]);
+	});
+
 	it("should collect multiple errors in the same test", ({ expect }) => {
 		expect.assertions(1);
 

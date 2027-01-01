@@ -12,8 +12,15 @@ export type RawErrorsMap = Map<string, Array<TypeTestDiagnostic>>;
 export interface RawTestDefinition {
 	name: string;
 	end: number;
+	mode?: "skip" | "todo";
 	start: number;
 	type: "suite" | "test";
+}
+
+export type TestMode = Pick<RawTestDefinition, "mode">;
+
+export interface TestCallee extends TestMode {
+	name: string;
 }
 
 export interface TestDefinition extends RawTestDefinition {

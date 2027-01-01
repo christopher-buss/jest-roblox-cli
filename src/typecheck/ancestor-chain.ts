@@ -1,11 +1,12 @@
-import type { RawTestDefinition, TestDefinition } from "./typecheck-types.ts";
+import type { RawTestDefinition, TestDefinition, TestMode } from "./typecheck-types.ts";
+
+export function readMode(modifier: string | undefined, fallback: TestMode): TestMode {
+	return modifier === "skip" || modifier === "todo" ? { mode: modifier } : fallback;
+}
 
 export function buildAncestorChain(sorted: Array<RawTestDefinition>): Array<TestDefinition> {
 	const result: Array<TestDefinition> = [];
-	const suiteStack: Array<{
-		end: number;
-		name: string;
-	}> = [];
+	const suiteStack: Array<TestDefinition> = [];
 
 	for (const definition of sorted) {
 		while (
@@ -16,13 +17,16 @@ export function buildAncestorChain(sorted: Array<RawTestDefinition>): Array<Test
 			suiteStack.pop();
 		}
 
-		result.push({
+		const inheritedMode = suiteStack.at(-1)?.mode;
+		const resolved = {
+			...(inheritedMode === undefined ? {} : { mode: inheritedMode }),
 			...definition,
 			ancestorNames: suiteStack.map((suite) => suite.name),
-		});
+		} satisfies TestDefinition;
+		result.push(resolved);
 
 		if (definition.type === "suite") {
-			suiteStack.push({ name: definition.name, end: definition.end });
+			suiteStack.push(resolved);
 		}
 	}
 

@@ -115,6 +115,34 @@ describe("second", () => { it("adds", () => { const value: number = "text"; }); 
 		]);
 	});
 
+	it("should report a skipped test as pending and still fail for its type error", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const rootDirectory = createProject(onTestFinished, {
+			"a.spec-d.ts": `
+declare const test: { skip(name: string, body: () => void): void; todo(name: string): void };
+test.skip("skips", () => { const value: number = "text"; });
+test.todo("waits");`,
+			"tsconfig.json": { compilerOptions: { noEmit: true, strict: true, types: [] } },
+		});
+
+		await expect(
+			runTypecheckAsync({
+				files: [path.join(rootDirectory, "a.spec-d.ts")],
+				rootDir: rootDirectory,
+			}),
+		).resolves.toMatchObject({
+			numFailedTests: 1,
+			numPassedTests: 0,
+			numPendingTests: 1,
+			numTodoTests: 1,
+			success: false,
+		});
+	});
+
 	it("should report the error of an it.each test on that test", async ({
 		expect,
 		onTestFinished,

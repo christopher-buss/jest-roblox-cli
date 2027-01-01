@@ -6,11 +6,18 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 
 import { luauParser } from "../../luau/parser.ts";
-import { buildAncestorChain } from "../ancestor-chain.ts";
-import type { CollectedFile, RawTestDefinition, TypeTestDiagnostic } from "../typecheck-types.ts";
+import { buildAncestorChain, readMode } from "../ancestor-chain.ts";
+import type {
+	CollectedFile,
+	RawTestDefinition,
+	TestCallee,
+	TestMode,
+	TypeTestDiagnostic,
+} from "../typecheck-types.ts";
 import { applyLuauExpectErrors } from "./luau-expect-error.ts";
 
 const LINE_SPLIT = /\r?\n/;
+const TEST_FUNCTIONS = new Set(["describe", "it"]);
 const MODE_DIRECTIVE = /^--!(nocheck|nonstrict|strict)\s*$/;
 
 const STRICT_MESSAGE =
@@ -102,21 +109,46 @@ function hasStrictDirective(source: string, parsed: ParseSuccess): boolean {
 	return false;
 }
 
-function getCalleeName(callee: AstExpr): string | undefined {
-	let current = callee;
-	while (current.type === "AstExprInstantiate") {
-		current = current.expr;
+function readName(expression: AstExpr): string | undefined {
+	if (expression.type === "AstExprGlobal") {
+		return expression.global;
 	}
 
-	if (current.type === "AstExprGlobal") {
-		return current.global;
+	if (expression.type === "AstExprIndexName") {
+		return expression.index;
 	}
 
-	if (current.type === "AstExprIndexName") {
-		return current.index;
+	return expression.type === "AstExprLocal" ? expression.local.name : undefined;
+}
+
+function readTarget(expression: AstExpr): AstExpr | undefined {
+	if (expression.type === "AstExprCall") {
+		return expression.func;
 	}
 
-	return current.type === "AstExprLocal" ? current.local.name : undefined;
+	return expression.type === "AstExprIndexName" || expression.type === "AstExprInstantiate"
+		? expression.expr
+		: undefined;
+}
+
+function readCallee(callee: AstExpr): TestCallee | undefined {
+	let mode: TestMode = {};
+	let current: AstExpr | undefined = callee;
+	while (current !== undefined) {
+		const name = readName(current);
+		if (name !== undefined && TEST_FUNCTIONS.has(name)) {
+			return { name, ...mode };
+		}
+
+		mode = readMode(name, mode);
+		current = readTarget(current);
+	}
+
+	return undefined;
+}
+
+function isEachTable({ func }: AstExprCall): boolean {
+	return func.type === "AstExprIndexName" && func.index === "each";
 }
 
 function offsetOf(
@@ -145,8 +177,8 @@ function extractDefinition(
 	node: AstExprCall,
 	locations: Map<string, number>,
 ): RawTestDefinition | undefined {
-	const name = getCalleeName(node.func);
-	if (name !== "describe" && name !== "it") {
+	const callee = readCallee(node.func);
+	if (callee === undefined || isEachTable(node)) {
 		return undefined;
 	}
 
@@ -156,8 +188,9 @@ function extractDefinition(
 	}
 
 	return {
+		...callee,
 		name: firstArgument.value,
 		...spanOffsets(node.location, locations),
-		type: name === "it" ? "test" : "suite",
+		type: callee.name === "it" ? "test" : "suite",
 	};
 }
