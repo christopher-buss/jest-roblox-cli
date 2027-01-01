@@ -203,6 +203,57 @@ function connectAndReply(wss: MockWebSocketServer, reply: ReplyOptions): MockWeb
 	return socket;
 }
 
+const RUN_LIMIT = 10_000;
+const BOOT_TIMEOUT = 1000;
+const SETUP_LIMIT = 3 * BOOT_TIMEOUT + RUN_LIMIT;
+
+function startTimedRun(options: { bootTimeout?: number | undefined } = {}) {
+	const backend = new StudioBackend({
+		bootTimeout: BOOT_TIMEOUT,
+		port: 0,
+		webSocketServerFactory,
+		...options,
+	});
+	const settled = backend.runTestsAsync(timed(singleJobOptions, RUN_LIMIT)).catch((err) => err);
+	const wss = getLastCreatedServer()!;
+	const socket = new MockWebSocket();
+	let requestId = "";
+	socket.send.mockImplementation((data) => {
+		({ requestId } = runRequestSchema.assert(JSON.parse(data)));
+	});
+
+	return {
+		connectAsync: async () => {
+			connectPlugin({ socket, wss });
+			await vi.advanceTimersByTimeAsync(0);
+		},
+		reportReady: () => {
+			const playServer = new MockWebSocket();
+			wss.emit("connection", playServer);
+			playServer.emit(
+				"message",
+				Buffer.from(JSON.stringify({ requestId, type: "pluginReady" })),
+			);
+		},
+		sendResults: () => {
+			socket.emit(
+				"message",
+				Buffer.from(
+					JSON.stringify({
+						gameOutput: "[]",
+						jestOutput: envelope([{ jestOutput: successResult() }]),
+						protocolVersion: STUDIO_PROTOCOL_VERSION,
+						requestId,
+						type: "results",
+					}),
+				),
+			);
+		},
+		settled,
+		wss,
+	};
+}
+
 const it = baseIt.extend(
 	"warm",
 	{ auto: true, scope: "file" },
@@ -600,11 +651,7 @@ describe(StudioBackend, () => {
 	}) => {
 		expect.assertions(1);
 
-		const now = vi
-			.spyOn(Date, "now")
-			.mockReturnValueOnce(100)
-			.mockReturnValueOnce(120)
-			.mockReturnValueOnce(145);
+		const now = vi.spyOn(Date, "now").mockReturnValueOnce(100).mockReturnValueOnce(145);
 		onTestFinished(() => {
 			now.mockRestore();
 		});
@@ -688,77 +735,156 @@ describe(StudioBackend, () => {
 		);
 	});
 
-	it("should throw when the selected plugin never returns results", async ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		useSelectionTimers(onTestFinished);
-		const backend = new StudioBackend({ port: 0, webSocketServerFactory });
-		const settled = backend.runTestsAsync(timed(singleJobOptions, 100)).catch((err) => err);
-
-		connectPlugin({ wss: getLastCreatedServer()! });
-		await vi.runAllTimersAsync();
-		const caught = await settled;
-
-		assert(caught instanceof Error);
-
-		expect(caught.message).toBe("Timed out waiting for the Studio plugin to return results");
-	});
-
-	it("should end the run at one timeout, counted from before the plugin connected", async ({
+	it("should not count the wait for the plugin connection in the run timeout", async ({
 		expect,
 		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
 		useClockTimers(onTestFinished);
-		const backend = new StudioBackend({ port: 0, webSocketServerFactory });
-		const settled = backend.runTestsAsync(timed(singleJobOptions, 10_000)).catch((err) => err);
+		const run = startTimedRun();
 
 		await vi.advanceTimersByTimeAsync(6000);
-		connectPlugin({ wss: getLastCreatedServer()! });
-		await vi.advanceTimersByTimeAsync(4000);
+		await run.connectAsync();
+		run.reportReady();
+		await vi.advanceTimersByTimeAsync(RUN_LIMIT - 1);
+		run.sendResults();
 
-		await expect(settled).resolves.toHaveProperty(
+		await expect(run.settled).resolves.toHaveProperty("rawResults", [expect.anything()]);
+	});
+
+	it("should not count the start of the play server in the run timeout", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useClockTimers(onTestFinished);
+		const run = startTimedRun();
+
+		await run.connectAsync();
+		await vi.advanceTimersByTimeAsync(9000);
+		run.reportReady();
+		await vi.advanceTimersByTimeAsync(RUN_LIMIT - 1);
+		run.sendResults();
+
+		await expect(run.settled).resolves.toHaveProperty("rawResults", [expect.anything()]);
+	});
+
+	it("should end the run one timeout after the play server is ready for tests", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useClockTimers(onTestFinished);
+		const run = startTimedRun();
+
+		await run.connectAsync();
+		await vi.advanceTimersByTimeAsync(9000);
+		run.reportReady();
+		await vi.advanceTimersByTimeAsync(RUN_LIMIT);
+
+		await expect(run.settled).resolves.toHaveProperty(
 			"message",
 			"Timed out waiting for the Studio plugin to return results",
 		);
 	});
 
-	it("should accept results that arrive just before the one timeout ends", async ({
+	it("should name the setup when the play server is never ready for tests", async ({
 		expect,
 		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
 		useClockTimers(onTestFinished);
-		const backend = new StudioBackend({ port: 0, webSocketServerFactory });
-		const settled = backend.runTestsAsync(timed(singleJobOptions, 10_000));
+		const run = startTimedRun();
 
-		await vi.advanceTimersByTimeAsync(6000);
-		const socket = new MockWebSocket();
-		let requestId = "";
-		socket.send.mockImplementation((data) => {
-			({ requestId } = runRequestSchema.assert(JSON.parse(data)));
-		});
-		connectPlugin({ socket, wss: getLastCreatedServer()! });
-		await vi.advanceTimersByTimeAsync(3999);
-		socket.emit(
+		await run.connectAsync();
+		await vi.advanceTimersByTimeAsync(SETUP_LIMIT);
+
+		await expect(run.settled).resolves.toHaveProperty(
 			"message",
-			Buffer.from(
-				JSON.stringify({
-					gameOutput: "[]",
-					jestOutput: envelope([{ jestOutput: successResult() }]),
-					protocolVersion: STUDIO_PROTOCOL_VERSION,
-					requestId,
-					type: "results",
-				}),
-			),
+			[
+				`Studio setup timed out: the play server did not report that it was ready for tests, and sent no result, within ${SETUP_LIMIT.toString()}ms of the start of the run.`,
+				"  On a slow machine, set JEST_ROBLOX_STUDIO_BOOT_TIMEOUT to allow a slower setup.",
+				"  A Studio plugin older than this CLI does not report it: update the jest-roblox Studio plugin.",
+			].join("\n"),
 		);
+	});
 
-		await expect(settled).resolves.toHaveProperty("rawResults", [expect.anything()]);
+	it("should take the setup limit from the boot timeout of the environment", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useClockTimers(onTestFinished);
+		vi.stubEnv("JEST_ROBLOX_STUDIO_BOOT_TIMEOUT", "2000");
+		onTestFinished(() => {
+			vi.unstubAllEnvs();
+		});
+		const run = startTimedRun({ bootTimeout: undefined });
+
+		await run.connectAsync();
+		await vi.advanceTimersByTimeAsync(3 * 2000 + RUN_LIMIT);
+
+		await expect(run.settled).resolves.toHaveProperty(
+			"message",
+			expect.stringContaining("within 16000ms of the start of the run"),
+		);
+	});
+
+	it("should end the run of a plugin that does not report that it is ready when its result arrives", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useClockTimers(onTestFinished);
+		const run = startTimedRun();
+
+		await run.connectAsync();
+		await vi.advanceTimersByTimeAsync(2000);
+		run.sendResults();
+
+		await expect(run.settled).resolves.toHaveProperty("timing.executionMs", 2000);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("should take a result from a plugin that does not report that it is ready", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		useClockTimers(onTestFinished);
+		const run = startTimedRun();
+
+		await run.connectAsync();
+		await vi.advanceTimersByTimeAsync(SETUP_LIMIT - 1);
+		run.sendResults();
+
+		await expect(run.settled).resolves.toHaveProperty("rawResults", [expect.anything()]);
+	});
+
+	it("should stop listening for the play server when the run ends", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useClockTimers(onTestFinished);
+		const run = startTimedRun();
+		const listeners = run.wss.listenerCount("connection");
+
+		await run.connectAsync();
+		run.sendResults();
+		await run.settled;
+		run.reportReady();
+
+		expect(run.wss.listenerCount("connection")).toBe(listeners);
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it("should throw when the plugin disconnects before sending results", async ({

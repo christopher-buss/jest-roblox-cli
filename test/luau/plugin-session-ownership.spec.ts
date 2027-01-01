@@ -9,6 +9,10 @@ const PLUGIN_SOURCE = fs.readFileSync(
 	path.join(REPOSITORY_DIRECTORY, "plugin/src/test-in-run-mode.server.luau"),
 	"utf8",
 );
+const EDIT_PLUGIN_SOURCE = fs.readFileSync(
+	path.join(REPOSITORY_DIRECTORY, "plugin/src/init.server.luau"),
+	"utf8",
+);
 const HARNESS_SOURCE = readHarness("plugin-session-ownership");
 
 function moduleFactories(): string {
@@ -53,6 +57,10 @@ const MODULE_FACTORIES = moduleFactories();
 const MARKED_WORKSPACE_REQUEST =
 	"{ test = true, protocolVersion = 13, workspace = { entries = {} } }";
 
+const READY_CHANNEL = 'readyChannel = { requestId = "request-456", url = "ws://127.0.0.1:3001" }';
+
+const ATTACHED_REQUEST = `{ test = true, protocolVersion = 13, workspace = { entries = {} }, ${READY_CHANNEL} }`;
+
 interface RunState {
 	edit?: boolean;
 	runningAfter?: number;
@@ -60,6 +68,7 @@ interface RunState {
 
 interface SessionOptions {
 	assertion: string;
+	failsSocket?: boolean;
 	replicatedStorageRunClaim?: string;
 	request: string;
 	runClaim?: string;
@@ -74,6 +83,7 @@ function luauRunState({ edit = false, runningAfter = 0 }: RunState): string {
 
 function runSession({
 	assertion,
+	failsSocket = false,
 	replicatedStorageRunClaim = "nil",
 	request,
 	runClaim = "nil",
@@ -86,6 +96,7 @@ function runSession({
 			.replace("__SIDE_CHANNEL_PAYLOAD__", () => sideChannelPayload)
 			.replace("__RUN_CLAIM__", () => runClaim)
 			.replace("__REPLICATED_STORAGE_RUN_CLAIM__", () => replicatedStorageRunClaim)
+			.replace("__FAILS_SOCKET__", () => failsSocket.toString())
 			.replace("__RUN_STATE__", () => luauRunState(runState))
 			.replace("__MODULES__", () => MODULE_FACTORIES)
 			.replace("__PLUGIN__", () => PLUGIN_SOURCE)
@@ -396,5 +407,70 @@ table.clear(warnings)`,
 				runState: { runningAfter: Infinity },
 			}),
 		).toContain("ALL OK");
+	});
+
+	it("should report to the CLI of an attached run that the play server is ready for tests", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#results == 1, "An attached session must end through EndTest")
+assert(#readyReports == 1, "The play server sent no ready report")
+assert(readyReports[1].requestId == "request-456", "The ready report names another run")
+assert(readyReports[1].url == "ws://127.0.0.1:3001", "The ready report went to another socket")`,
+				request: ATTACHED_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should run the tests of an attached run whose ready socket does not open", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion: `assert(#results == 1, "A session with no ready socket must still end")
+local output = HttpService:JSONDecode(results[1].jestOutput)
+assert(output.entries ~= nil and #output.entries == 0, output.err or "Expected an empty workspace result")`,
+				failsSocket: true,
+				request: ATTACHED_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should open no socket for a run that names no ready channel", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion:
+					'assert(#results == 1 and socketsOpened == 0, "A run with no ready channel opened a socket")',
+				request: MARKED_WORKSPACE_REQUEST,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should leave the ready report to a copy that can serve the run", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(
+			runSession({
+				assertion:
+					'assert(socketsOpened == 0, "A copy that cannot serve the run reported that it was ready")',
+				request: `{ test = true, protocolVersion = 9, ${READY_CHANNEL} }`,
+			}),
+		).toContain("ALL OK");
+	});
+
+	it("should hand the ready channel from the edit plugin to the run-mode plugin", ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		expect(EDIT_PLUGIN_SOURCE).toContain(
+			"payload.readyChannel = { requestId = message.requestId, url = url }",
+		);
+		expect(PLUGIN_SOURCE).toContain("testArgs.readyChannel");
 	});
 });

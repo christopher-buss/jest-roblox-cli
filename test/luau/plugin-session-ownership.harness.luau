@@ -6,6 +6,8 @@ local runClaim = __RUN_CLAIM__
 local replicatedStorageRunClaim = __REPLICATED_STORAGE_RUN_CLAIM__
 local results = {}
 local relayedResults = {}
+local readyReports = {}
+local failsSocket = __FAILS_SOCKET__
 local encoded = {}
 local elapsed = 0
 local serverStorageAttributes = {}
@@ -27,7 +29,8 @@ function HttpService:JSONDecode(token)
 	return encoded[token]
 end
 
-function HttpService:CreateWebStreamClient()
+function HttpService:CreateWebStreamClient(_kind, options)
+	assert(not failsSocket, "WebStreamClient cap reached")
 	socketsOpened += 1
 	return {
 		Opened = { Once = function(_self, callback) callback() end },
@@ -36,6 +39,8 @@ function HttpService:CreateWebStreamClient()
 			local frame = HttpService:JSONDecode(token)
 			if frame.type == Studio.frame.results then
 				table.insert(relayedResults, frame)
+			elseif frame.type == Studio.frame.pluginReady then
+				table.insert(readyReports, { requestId = frame.requestId, url = options.Url })
 			end
 		end,
 	}

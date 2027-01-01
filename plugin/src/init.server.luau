@@ -136,6 +136,7 @@ const function connect(attempt: ReconnectLoop.Attempt): ()
 				payload.requestId = nil
 				payload.test = true
 				payload.protocolVersion = PROTOCOL_VERSION
+				payload.readyChannel = { requestId = message.requestId, url = url }
 
 				const runOk, result = pcall(function(): { gameOutput: string?, jestOutput: string? }
 					return StudioTestService:ExecuteRunModeAsync(payload)

@@ -216,6 +216,12 @@ to the one announcing a matching protocol version. When none matches, the run
 stops and names every connection, even with Open Cloud credentials set. Remove
 the stale `JestRobloxRunner.rbxm` copies from the Studio plugins folder.
 
+`timeout` starts once the play server is ready for tests, so a slow plugin
+connection or a slow play server does not eat the test budget. Both have their
+own limits; `JEST_ROBLOX_STUDIO_BOOT_TIMEOUT` (ms) raises the limit of the play
+server. An older plugin does not report that the play server is ready: its run
+ends only at that limit plus `timeout`.
+
 ## Experimental VM parallelism
 
 `--experimental-vm-parallel [n]` runs a multi-project suite across `n` Luau VMs

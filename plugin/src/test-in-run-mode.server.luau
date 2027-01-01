@@ -216,6 +216,24 @@ ServerStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
 ReplicatedStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
 ServerStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
 
+const readyChannel = testArgs.readyChannel
+if typeof(readyChannel) == "table" then
+	const readyOk, readySocket = pcall(function()
+		return HttpService:CreateWebStreamClient(
+			Enum.WebStreamClientType.WebSocket,
+			{ Url = readyChannel.url }
+		)
+	end)
+	if readyOk then
+		readySocket.Opened:Once(function()
+			readySocket:Send(HttpService:JSONEncode({
+				type = FRAME.pluginReady,
+				requestId = readyChannel.requestId,
+			}))
+		end)
+	end
+end
+
 const loadStringEnabled = pcall(function()
 	loadstring("return true")
 end)

@@ -1,6 +1,7 @@
 import { type } from "arktype";
 import type buffer from "node:buffer";
 import { randomUUID } from "node:crypto";
+import process from "node:process";
 import type { WebSocket, WebSocketServer } from "ws";
 
 import { NOOP_RUN_PROGRESS } from "../../../progress/run-progress.ts";
@@ -16,6 +17,7 @@ import {
 } from "../../../protocol/backends/studio.ts";
 import { decodeEnvelope } from "../../envelope.ts";
 import type { BackendOf, BackendResult } from "../../interface.ts";
+import { resolveBootTimeout } from "../boot-timeout.ts";
 import {
 	closePluginServer,
 	describePluginMismatch,
@@ -29,10 +31,12 @@ import {
 	type RunPayloadRequest,
 	type StudioDispatch,
 } from "./plugin-payload.ts";
+import { type RunLimits, startRunDeadlines } from "./plugin-run-deadlines.ts";
 import type { WebSocketServerFactory } from "./web-socket-server-factory.ts";
 import { nodeWebSocketServerFactory } from "./web-socket-server-factory.ts";
 
 interface StudioOptions {
+	bootTimeout?: number | undefined;
 	port: number;
 	webSocketServerFactory?: undefined | WebSocketServerFactory;
 }
@@ -48,13 +52,13 @@ type RunTestsMessage = RunPayload & {
 	requestId: string;
 };
 
-interface PluginMessageWait {
+interface PluginMessageWait extends RunLimits {
 	reject: (err: Error) => void;
 	requestId: string;
 	requestMessage: RunTestsMessage;
 	resolve: (message: PluginMessage) => void;
 	socket: WebSocket;
-	timeout: number;
+	wss: WebSocketServer;
 }
 
 interface PluginSocketAttachment {
@@ -62,11 +66,12 @@ interface PluginSocketAttachment {
 	requestId: string;
 	requestMessage: RunTestsMessage;
 	resolve: (message: PluginMessage) => void;
+	settle: () => void;
 	socket: WebSocket;
-	timer: NodeJS.Timeout;
 }
 
 export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
+	private readonly bootTimeout: number;
 	private readonly port: number;
 	private readonly webSocketServerFactory: WebSocketServerFactory;
 
@@ -76,6 +81,7 @@ export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 	public readonly kind = "studio" as const;
 
 	constructor(options: StudioOptions) {
+		this.bootTimeout = options.bootTimeout ?? resolveBootTimeout(process.env);
 		this.port = options.port;
 		this.webSocketServerFactory = options.webSocketServerFactory ?? nodeWebSocketServerFactory;
 	}
@@ -121,10 +127,9 @@ export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 
 		const executionStart = Date.now();
 		const message = await this.waitForResultAsync({
-			connectTimeoutMs: timeout,
-			deadline: executionStart + timeout,
 			requestId,
 			requestMessage,
+			timeout,
 			wss,
 		});
 
@@ -166,30 +171,30 @@ export class StudioBackend implements BackendOf<"studio", StudioDispatch> {
 	}
 
 	private async waitForResultAsync({
-		connectTimeoutMs,
-		deadline,
 		requestId,
 		requestMessage,
+		timeout,
 		wss,
 	}: {
-		readonly connectTimeoutMs: number;
-		readonly deadline: number;
 		readonly requestId: string;
 		readonly requestMessage: RunTestsMessage;
+		readonly timeout: number;
 		readonly wss: WebSocketServer;
 	}): Promise<PluginMessage> {
 		return new Promise((resolve, reject) => {
 			wss.on("error", reject);
 
-			this.selectSocketAsync(wss, connectTimeoutMs)
+			this.selectSocketAsync(wss, timeout)
 				.then((socket) => {
 					awaitPluginMessage({
+						bootTimeout: this.bootTimeout,
 						reject,
 						requestId,
 						requestMessage,
 						resolve,
 						socket,
-						timeout: deadline - Date.now(),
+						timeout,
+						wss,
 					});
 				})
 				.catch(reject);
@@ -225,8 +230,8 @@ function attachPluginSocket({
 	requestId,
 	requestMessage,
 	resolve,
+	settle,
 	socket,
-	timer,
 }: PluginSocketAttachment): void {
 	socket.send(JSON.stringify(requestMessage));
 
@@ -235,24 +240,24 @@ function attachPluginSocket({
 		const message = pluginMessageSchema(raw);
 
 		if (message instanceof type.errors) {
-			clearTimeout(timer);
+			settle();
 			reject(new Error(`Invalid plugin message: ${message.summary}`));
 			return;
 		}
 
 		if (message.requestId === requestId) {
-			clearTimeout(timer);
+			settle();
 			resolve(message);
 		}
 	});
 
 	socket.on("close", () => {
-		clearTimeout(timer);
+		settle();
 		reject(new Error("Studio plugin disconnected before sending results"));
 	});
 
 	socket.on("error", (err) => {
-		clearTimeout(timer);
+		settle();
 		reject(err);
 	});
 }
@@ -263,11 +268,9 @@ function awaitPluginMessage({
 	requestMessage,
 	resolve,
 	socket,
-	timeout,
+	wss,
+	...limits
 }: PluginMessageWait): void {
-	const timer = setTimeout(() => {
-		reject(new Error("Timed out waiting for the Studio plugin to return results"));
-	}, timeout);
-
-	attachPluginSocket({ reject, requestId, requestMessage, resolve, socket, timer });
+	const settle = startRunDeadlines({ ...limits, onExpired: reject, requestId, wss });
+	attachPluginSocket({ reject, requestId, requestMessage, resolve, settle, socket });
 }
