@@ -57,407 +57,414 @@ function narrowRootToUniverse(
 	return answers[0]!.roots.map((root) => path.posix.relative(luauRoot, root));
 }
 
-describe("narrowRootToUniverse", () => {
-	it("should keep the mount whole when the run narrows nothing", ({ expect }) => {
-		expect.assertions(1);
+describe("narrow-roots", () => {
+	describe("narrowRootToUniverse", () => {
+		it("should keep the mount whole when the run narrows nothing", ({ expect }) => {
+			expect.assertions(1);
 
-		const fileSystem = seed("modules/ecs/world.luau");
+			const fileSystem = seed("modules/ecs/world.luau");
 
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: undefined,
-			}),
-		).toStrictEqual([""]);
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: undefined,
+				}),
+			).toStrictEqual([""]);
+		});
+
+		it("should drop a mount the universe never reaches", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed("modules/ecs/world.luau");
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf(),
+				}),
+			).toStrictEqual([]);
+		});
+
+		it("should keep the mount whole when the ignore list is what emptied it", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed("modules/ecs/world.luau");
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: copyIgnoreMatcher(["**/ecs/**"]),
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual([""]);
+		});
+
+		it("should still narrow when ignored paths leave a probe elsewhere", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"modules/generated/init.luau",
+				"modules/ui/button.luau",
+				"server/init.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: copyIgnoreMatcher(["**/generated/**"]),
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual(["modules/ecs"]);
+		});
+
+		it("should read a mount written with a trailing separator", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"modules/other/a.luau",
+				"modules/other/b.luau",
+				"client/button.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(posixRoot(`${MOUNT}/`), {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual(["modules/ecs"]);
+		});
+
+		it("should narrow to the directory the probed files live in", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"modules/ecs/query.luau",
+				"modules/other/a.luau",
+				"modules/other/b.luau",
+				"client/a.luau",
+				"client/b.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf("modules/ecs/world.luau", "modules/ecs/query.luau"),
+				}),
+			).toStrictEqual(["modules/ecs"]);
+		});
+
+		it("should collapse a probed directory nested inside another", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"modules/ecs/plugins/delta-time/init.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf(
+						"modules/ecs/world.luau",
+						"modules/ecs/plugins/delta-time/init.luau",
+					),
+				}),
+			).toStrictEqual(["modules/ecs"]);
+		});
+
+		it("should keep one root per probed branch", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"react/hooks/ecs/use-world.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf(
+						"modules/ecs/world.luau",
+						"react/hooks/ecs/use-world.luau",
+					),
+				}),
+			).toStrictEqual(["modules/ecs", "react/hooks/ecs"]);
+		});
+
+		it("should keep the mount whole when a probed file sits directly in it", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"world.luau",
+				"modules/ecs/query.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf("world.luau", "modules/ecs/query.luau"),
+				}),
+			).toStrictEqual([""]);
+		});
+
+		it("should keep the mount whole when narrowing would shed almost nothing", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"a/one.luau",
+				"a/two.luau",
+				"a/three.luau",
+				"a/four.luau",
+				"a/five.luau",
+				"a/six.luau",
+				"a/seven.luau",
+				"a/eight.luau",
+				"a/nine.luau",
+				"a/ten.luau",
+				"b/eleven.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf("a/one.luau"),
+				}),
+			).toStrictEqual([""]);
+		});
+
+		it("should narrow when the retained share lands exactly on the line", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"a/one.luau",
+				"a/two.luau",
+				"a/three.luau",
+				"a/four.luau",
+				"a/five.luau",
+				"a/six.luau",
+				"a/seven.luau",
+				"a/eight.luau",
+				"a/nine.luau",
+				"b/ten.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf("a/one.luau"),
+				}),
+			).toStrictEqual(["a"]);
+		});
+
+		it("should count a file kept by any one root, not by all of them", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed(
+				"a/one.luau",
+				"a/two.luau",
+				"a/three.luau",
+				"a/four.luau",
+				"a/five.luau",
+				"b/six.luau",
+				"b/seven.luau",
+				"b/eight.luau",
+				"b/nine.luau",
+				"b/ten.luau",
+				"c/eleven.luau",
+			);
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					universe: universeOf("a/one.luau", "b/six.luau"),
+				}),
+			).toStrictEqual([""]);
+		});
+
+		it("should judge the share against the files the shadow would carry", ({ expect }) => {
+			expect.assertions(1);
+
+			const fileSystem = seed("a/one.luau", "b/two.luau", "b/three.luau", "b/four.luau");
+
+			expect(
+				narrowRootToUniverse(MOUNT, {
+					fileSystem,
+					isCopyIgnored: copyIgnoreMatcher(["b/**"]),
+					universe: universeOf("a/one.luau"),
+				}),
+			).toStrictEqual([""]);
+		});
 	});
 
-	it("should drop a mount the universe never reaches", ({ expect }) => {
-		expect.assertions(1);
+	describe(narrowRootsInFrame, () => {
+		it("should carry a mount through whole when nothing narrows it", ({ expect }) => {
+			expect.assertions(1);
 
-		const fileSystem = seed("modules/ecs/world.luau");
+			const fileSystem = seed("world.luau");
 
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf(),
-			}),
-		).toStrictEqual([]);
-	});
+			expect(
+				narrowLuauRoots([MOUNT], {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set([MOUNT]),
+					universe: undefined,
+				}),
+			).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
+		});
 
-	it("should keep the mount whole when the ignore list is what emptied it", ({ expect }) => {
-		expect.assertions(1);
+		it("should name the roots and the way down to them", ({ expect }) => {
+			expect.assertions(1);
 
-		const fileSystem = seed("modules/ecs/world.luau");
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
 
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: copyIgnoreMatcher(["**/ecs/**"]),
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual([""]);
-	});
+			expect(
+				narrowLuauRoots([MOUNT], {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set([MOUNT]),
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual([
+				{
+					luauRoot: MOUNT,
+					roots: [posixRoot(`${MOUNT}/modules/ecs`)],
+					spine: [MOUNT, posixRoot(`${MOUNT}/modules`)],
+				},
+			]);
+		});
 
-	it("should still narrow when ignored paths leave a probe elsewhere", ({ expect }) => {
-		expect.assertions(1);
+		it("should keep a mount the universe never reaches out of the shadow", ({ expect }) => {
+			expect.assertions(1);
 
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"modules/generated/init.luau",
-			"modules/ui/button.luau",
-			"server/init.luau",
-		);
+			const fileSystem = seed("client/a.luau");
 
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: copyIgnoreMatcher(["**/generated/**"]),
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual(["modules/ecs"]);
-	});
+			expect(
+				narrowLuauRoots([MOUNT], {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set([MOUNT]),
+					universe: universeOf(),
+				}),
+			).toStrictEqual([{ luauRoot: MOUNT, roots: [], spine: [] }]);
+		});
 
-	it("should read a mount written with a trailing separator", ({ expect }) => {
-		expect.assertions(1);
+		it("should read a mount written with a trailing slash as the same directory", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"modules/other/a.luau",
-			"modules/other/b.luau",
-			"client/button.luau",
-		);
+			expect(
+				narrowLuauRoots([posixRoot(`${MOUNT}/`)], {
+					fileSystem: createMemoryFileSystem().fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set([MOUNT]),
+					universe: undefined,
+				}),
+			).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
+		});
 
-		expect(
-			narrowRootToUniverse(posixRoot(`${MOUNT}/`), {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual(["modules/ecs"]);
-	});
+		it("should keep the mount whole when the mounts reach past the narrowed roots", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-	it("should narrow to the directory the probed files live in", ({ expect }) => {
-		expect.assertions(1);
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
 
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"modules/ecs/query.luau",
-			"modules/other/a.luau",
-			"modules/other/b.luau",
-			"client/a.luau",
-			"client/b.luau",
-		);
+			expect(
+				narrowLuauRoots([MOUNT], {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set([`${path.posix.dirname(MOUNT)}/client`]),
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
+		});
 
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("modules/ecs/world.luau", "modules/ecs/query.luau"),
-			}),
-		).toStrictEqual(["modules/ecs"]);
-	});
+		it("should keep the mount whole when no rojo mount can reach the narrowed roots", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-	it("should collapse a probed directory nested inside another", ({ expect }) => {
-		expect.assertions(1);
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
 
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"modules/ecs/plugins/delta-time/init.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
+			expect(
+				narrowLuauRoots([MOUNT], {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set(),
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
+		});
 
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf(
-					"modules/ecs/world.luau",
-					"modules/ecs/plugins/delta-time/init.luau",
-				),
-			}),
-		).toStrictEqual(["modules/ecs"]);
-	});
+		it("should hang the spine off the rojo mount, not the luauRoot above it", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should keep one root per probed branch", ({ expect }) => {
-		expect.assertions(1);
+			const fileSystem = seed(
+				"modules/ecs/world.luau",
+				"client/a.luau",
+				"client/b.luau",
+				"client/c.luau",
+				"client/d.luau",
+			);
 
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"react/hooks/ecs/use-world.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
-
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("modules/ecs/world.luau", "react/hooks/ecs/use-world.luau"),
-			}),
-		).toStrictEqual(["modules/ecs", "react/hooks/ecs"]);
-	});
-
-	it("should keep the mount whole when a probed file sits directly in it", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"world.luau",
-			"modules/ecs/query.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
-
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("world.luau", "modules/ecs/query.luau"),
-			}),
-		).toStrictEqual([""]);
-	});
-
-	it("should keep the mount whole when narrowing would shed almost nothing", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"a/one.luau",
-			"a/two.luau",
-			"a/three.luau",
-			"a/four.luau",
-			"a/five.luau",
-			"a/six.luau",
-			"a/seven.luau",
-			"a/eight.luau",
-			"a/nine.luau",
-			"a/ten.luau",
-			"b/eleven.luau",
-		);
-
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("a/one.luau"),
-			}),
-		).toStrictEqual([""]);
-	});
-
-	it("should narrow when the retained share lands exactly on the line", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"a/one.luau",
-			"a/two.luau",
-			"a/three.luau",
-			"a/four.luau",
-			"a/five.luau",
-			"a/six.luau",
-			"a/seven.luau",
-			"a/eight.luau",
-			"a/nine.luau",
-			"b/ten.luau",
-		);
-
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("a/one.luau"),
-			}),
-		).toStrictEqual(["a"]);
-	});
-
-	it("should count a file kept by any one root, not by all of them", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"a/one.luau",
-			"a/two.luau",
-			"a/three.luau",
-			"a/four.luau",
-			"a/five.luau",
-			"b/six.luau",
-			"b/seven.luau",
-			"b/eight.luau",
-			"b/nine.luau",
-			"b/ten.luau",
-			"c/eleven.luau",
-		);
-
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				universe: universeOf("a/one.luau", "b/six.luau"),
-			}),
-		).toStrictEqual([""]);
-	});
-
-	it("should judge the share against the files the shadow would carry", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed("a/one.luau", "b/two.luau", "b/three.luau", "b/four.luau");
-
-		expect(
-			narrowRootToUniverse(MOUNT, {
-				fileSystem,
-				isCopyIgnored: copyIgnoreMatcher(["b/**"]),
-				universe: universeOf("a/one.luau"),
-			}),
-		).toStrictEqual([""]);
-	});
-});
-
-describe(narrowRootsInFrame, () => {
-	it("should carry a mount through whole when nothing narrows it", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed("world.luau");
-
-		expect(
-			narrowLuauRoots([MOUNT], {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set([MOUNT]),
-				universe: undefined,
-			}),
-		).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
-	});
-
-	it("should name the roots and the way down to them", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
-
-		expect(
-			narrowLuauRoots([MOUNT], {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set([MOUNT]),
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual([
-			{
-				luauRoot: MOUNT,
-				roots: [posixRoot(`${MOUNT}/modules/ecs`)],
-				spine: [MOUNT, posixRoot(`${MOUNT}/modules`)],
-			},
-		]);
-	});
-
-	it("should keep a mount the universe never reaches out of the shadow", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed("client/a.luau");
-
-		expect(
-			narrowLuauRoots([MOUNT], {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set([MOUNT]),
-				universe: universeOf(),
-			}),
-		).toStrictEqual([{ luauRoot: MOUNT, roots: [], spine: [] }]);
-	});
-
-	it("should read a mount written with a trailing slash as the same directory", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(
-			narrowLuauRoots([posixRoot(`${MOUNT}/`)], {
-				fileSystem: createMemoryFileSystem().fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set([MOUNT]),
-				universe: undefined,
-			}),
-		).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
-	});
-
-	it("should keep the mount whole when the mounts reach past the narrowed roots", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
-
-		expect(
-			narrowLuauRoots([MOUNT], {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set([`${path.posix.dirname(MOUNT)}/client`]),
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
-	});
-
-	it("should keep the mount whole when no rojo mount can reach the narrowed roots", ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
-
-		expect(
-			narrowLuauRoots([MOUNT], {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set(),
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual([{ luauRoot: MOUNT, roots: [MOUNT], spine: [] }]);
-	});
-
-	it("should hang the spine off the rojo mount, not the luauRoot above it", ({ expect }) => {
-		expect.assertions(1);
-
-		const fileSystem = seed(
-			"modules/ecs/world.luau",
-			"client/a.luau",
-			"client/b.luau",
-			"client/c.luau",
-			"client/d.luau",
-		);
-
-		expect(
-			narrowLuauRoots([MOUNT], {
-				fileSystem,
-				isCopyIgnored: NO_COPY_IGNORE,
-				rojoMounts: new Set([posixRoot(`${MOUNT}/modules`)]),
-				universe: universeOf("modules/ecs/world.luau"),
-			}),
-		).toStrictEqual([
-			{
-				luauRoot: MOUNT,
-				roots: [posixRoot(`${MOUNT}/modules/ecs`)],
-				spine: [posixRoot(`${MOUNT}/modules`)],
-			},
-		]);
+			expect(
+				narrowLuauRoots([MOUNT], {
+					fileSystem,
+					isCopyIgnored: NO_COPY_IGNORE,
+					rojoMounts: new Set([posixRoot(`${MOUNT}/modules`)]),
+					universe: universeOf("modules/ecs/world.luau"),
+				}),
+			).toStrictEqual([
+				{
+					luauRoot: MOUNT,
+					roots: [posixRoot(`${MOUNT}/modules/ecs`)],
+					spine: [posixRoot(`${MOUNT}/modules`)],
+				},
+			]);
+		});
 	});
 });

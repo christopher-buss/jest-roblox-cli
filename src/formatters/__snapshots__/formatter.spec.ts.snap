@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`complete formatter contracts > should render complete pass, skip, failure, and exec-error reports exactly 1`] = `
+exports[`formatter > complete formatter contracts > should render complete pass, skip, failure, and exec-error reports exactly 1`] = `
 [
   "
  ✓ src/utils.spec.ts (3 tests - 30ms)

@@ -53,367 +53,388 @@ function expectVersionMismatch(result: ReadManifestResult) {
 	return { actual: result.actual, expected: result.expected };
 }
 
-describe(writeManifest, () => {
-	it("should round-trip through readManifest", ({ expect }) => {
-		expect.assertions(2);
+describe("manifest", () => {
+	describe(writeManifest, () => {
+		it("should round-trip through readManifest", ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const manifest = exampleManifest();
+			const manifest = exampleManifest();
 
-		writeManifest({ filePath: "/coverage/manifest.json", fileSystem, manifest });
+			writeManifest({ filePath: "/coverage/manifest.json", fileSystem, manifest });
 
-		expect(expectOk(readManifest("/coverage/manifest.json", fileSystem))).toStrictEqual(
-			manifest,
-		);
-		expect(volume.readFileSync("/coverage/manifest.json", "utf8")).toStartWith(
-			'{\n\t"buildId"',
-		);
-	});
-
-	it("should round-trip per-test attribution records", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-
-		const manifest = exampleManifest({
-			files: {
-				"out/init.luau": {
-					key: "out/init.luau",
-					coverageMapPath: ".jest-roblox/coverage/out/init.luau.cov-map.json",
-					coveringTestIds: { "1": ["t1"], "2": ["t1", "t2"] },
-					instrumentedLuauPath: ".jest-roblox/coverage/out/init.luau",
-					originalLuauPath: "out/init.luau",
-					sourceHash: "abc123",
-					sourceMapPath: "out/init.luau.map",
-					statementCount: 3,
-				},
-			},
-			tests: [
-				{
-					testCaseId: "math > adds",
-					testFilePath: "out/math.spec.luau",
-					testFileSourceHash: "hash-a",
-					testId: "t1",
-				},
-				{
-					testCaseId: "math > subtracts",
-					testFilePath: "out/math.spec.luau",
-					testFileSourceHash: "hash-a",
-					testId: "t2",
-				},
-			],
+			expect(expectOk(readManifest("/coverage/manifest.json", fileSystem))).toStrictEqual(
+				manifest,
+			);
+			expect(volume.readFileSync("/coverage/manifest.json", "utf8")).toStartWith(
+				'{\n\t"buildId"',
+			);
 		});
 
-		writeManifest({ filePath: "/coverage/manifest.json", fileSystem, manifest });
+		it("should round-trip per-test attribution records", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(expectOk(readManifest("/coverage/manifest.json", fileSystem))).toStrictEqual(
-			manifest,
-		);
-	});
+			const { fileSystem } = createMemoryFileSystem();
 
-	it("should round-trip a per-file static-statement set", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-
-		const manifest = exampleManifest({
-			files: {
-				"out/init.luau": {
-					key: "out/init.luau",
-					coverageMapPath: ".jest-roblox/coverage/out/init.luau.cov-map.json",
-					instrumentedLuauPath: ".jest-roblox/coverage/out/init.luau",
-					originalLuauPath: "out/init.luau",
-					sourceHash: "abc123",
-					sourceMapPath: "out/init.luau.map",
-					statementCount: 3,
-					staticStatementIds: ["0", "2"],
+			const manifest = exampleManifest({
+				files: {
+					"out/init.luau": {
+						key: "out/init.luau",
+						coverageMapPath: ".jest-roblox/coverage/out/init.luau.cov-map.json",
+						coveringTestIds: { "1": ["t1"], "2": ["t1", "t2"] },
+						instrumentedLuauPath: ".jest-roblox/coverage/out/init.luau",
+						originalLuauPath: "out/init.luau",
+						sourceHash: "abc123",
+						sourceMapPath: "out/init.luau.map",
+						statementCount: 3,
+					},
 				},
-			},
+				tests: [
+					{
+						testCaseId: "math > adds",
+						testFilePath: "out/math.spec.luau",
+						testFileSourceHash: "hash-a",
+						testId: "t1",
+					},
+					{
+						testCaseId: "math > subtracts",
+						testFilePath: "out/math.spec.luau",
+						testFileSourceHash: "hash-a",
+						testId: "t2",
+					},
+				],
+			});
+
+			writeManifest({ filePath: "/coverage/manifest.json", fileSystem, manifest });
+
+			expect(expectOk(readManifest("/coverage/manifest.json", fileSystem))).toStrictEqual(
+				manifest,
+			);
 		});
 
-		writeManifest({ filePath: "/coverage/manifest.json", fileSystem, manifest });
+		it("should round-trip a per-file static-statement set", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(expectOk(readManifest("/coverage/manifest.json", fileSystem))).toStrictEqual(
-			manifest,
-		);
-	});
+			const { fileSystem } = createMemoryFileSystem();
 
-	it("should create parent directories before writing", ({ expect }) => {
-		expect.assertions(1);
+			const manifest = exampleManifest({
+				files: {
+					"out/init.luau": {
+						key: "out/init.luau",
+						coverageMapPath: ".jest-roblox/coverage/out/init.luau.cov-map.json",
+						instrumentedLuauPath: ".jest-roblox/coverage/out/init.luau",
+						originalLuauPath: "out/init.luau",
+						sourceHash: "abc123",
+						sourceMapPath: "out/init.luau.map",
+						statementCount: 3,
+						staticStatementIds: ["0", "2"],
+					},
+				},
+			});
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			writeManifest({ filePath: "/coverage/manifest.json", fileSystem, manifest });
 
-		writeManifest({
-			filePath: "/nested/dir/coverage/manifest.json",
-			fileSystem,
-			manifest: exampleManifest(),
+			expect(expectOk(readManifest("/coverage/manifest.json", fileSystem))).toStrictEqual(
+				manifest,
+			);
 		});
 
-		expect(volume.existsSync("/nested/dir/coverage/manifest.json")).toBeTrue();
-	});
-});
+		it("should create parent directories before writing", ({ expect }) => {
+			expect.assertions(1);
 
-describe(readManifest, () => {
-	it("should return missing when file does not exist", ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem } = createMemoryFileSystem();
+			writeManifest({
+				filePath: "/nested/dir/coverage/manifest.json",
+				fileSystem,
+				manifest: exampleManifest(),
+			});
 
-		const result = readManifest("/nonexistent/manifest.json", fileSystem);
-
-		expect(result.kind).toBe("missing");
-	});
-
-	it("should return malformed-json when file contains invalid JSON", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.mkdirSync("/coverage", { recursive: true });
-
-		volume.writeFileSync("/coverage/manifest.json", "{ not json");
-
-		const result = readManifest("/coverage/manifest.json", fileSystem);
-
-		expect(result.kind).toBe("malformed-json");
+			expect(volume.existsSync("/nested/dir/coverage/manifest.json")).toBeTrue();
+		});
 	});
 
-	it("should return invalid when JSON root is not an object", ({ expect }) => {
-		expect.assertions(1);
+	describe(readManifest, () => {
+		it("should return missing when file does not exist", ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem } = createMemoryFileSystem();
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			const result = readManifest("/nonexistent/manifest.json", fileSystem);
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(["not", "an", "object"]));
+			expect(result.kind).toBe("missing");
+		});
 
-		expect(
-			expectInvalid(readManifest("/coverage/manifest.json", fileSystem)).summary,
-		).toContain("object");
-	});
+		it("should return malformed-json when file contains invalid JSON", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should return invalid when JSON is the literal null", ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			volume.writeFileSync("/coverage/manifest.json", "{ not json");
 
-		volume.writeFileSync("/coverage/manifest.json", "null");
+			const result = readManifest("/coverage/manifest.json", fileSystem);
 
-		const result = readManifest("/coverage/manifest.json", fileSystem);
+			expect(result.kind).toBe("malformed-json");
+		});
 
-		expect(result.kind).toBe("invalid");
-	});
+		it("should return invalid when JSON root is not an object", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should return version-mismatch when version is a different number", ({ expect }) => {
-		expect.assertions(2);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		const otherVersion = MANIFEST_VERSION + 1;
-		const manifest = { ...exampleManifest(), version: otherVersion };
-		volume.mkdirSync("/coverage", { recursive: true });
+			volume.writeFileSync(
+				"/coverage/manifest.json",
+				JSON.stringify(["not", "an", "object"]),
+			);
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
+			expect(
+				expectInvalid(readManifest("/coverage/manifest.json", fileSystem)).summary,
+			).toContain("object");
+		});
 
-		const mismatch = expectVersionMismatch(readManifest("/coverage/manifest.json", fileSystem));
+		it("should return invalid when JSON is the literal null", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(mismatch.expected).toBe(MANIFEST_VERSION);
-		expect(mismatch.actual).toBe(otherVersion);
-	});
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-	it("should reject caches written by the pre-rojo-rewriter-collapse layout (version 1)", ({
-		expect,
-	}) => {
-		expect.assertions(1);
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			volume.writeFileSync("/coverage/manifest.json", "null");
 
-		const manifest = { ...exampleManifest(), version: 1 };
-		volume.mkdirSync("/coverage", { recursive: true });
+			const result = readManifest("/coverage/manifest.json", fileSystem);
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
+			expect(result.kind).toBe("invalid");
+		});
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("version-mismatch");
-	});
+		it("should return version-mismatch when version is a different number", ({ expect }) => {
+			expect.assertions(2);
 
-	it("should reject v2 caches (pre-buildId) as version-mismatch", ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const otherVersion = MANIFEST_VERSION + 1;
+			const manifest = { ...exampleManifest(), version: otherVersion };
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		const manifest = { ...exampleManifest(), version: 2 };
-		volume.mkdirSync("/coverage", { recursive: true });
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
+			const mismatch = expectVersionMismatch(
+				readManifest("/coverage/manifest.json", fileSystem),
+			);
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("version-mismatch");
-	});
+			expect(mismatch.expected).toBe(MANIFEST_VERSION);
+			expect(mismatch.actual).toBe(otherVersion);
+		});
 
-	it("should reject v3 caches (pre-static-statement-set) as version-mismatch", ({ expect }) => {
-		expect.assertions(1);
+		it("should reject caches written by the pre-rojo-rewriter-collapse layout (version 1)", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const manifest = { ...exampleManifest(), version: 3 };
-		volume.mkdirSync("/coverage", { recursive: true });
+			const manifest = { ...exampleManifest(), version: 1 };
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("version-mismatch");
-	});
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe(
+				"version-mismatch",
+			);
+		});
 
-	it("should reject v4 caches (pre-test-location) as version-mismatch", ({ expect }) => {
-		expect.assertions(1);
+		it("should reject v2 caches (pre-buildId) as version-mismatch", ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const manifest = { ...exampleManifest(), version: 4 };
-		volume.mkdirSync("/coverage", { recursive: true });
+			const manifest = { ...exampleManifest(), version: 2 };
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("version-mismatch");
-	});
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe(
+				"version-mismatch",
+			);
+		});
 
-	it("should return invalid when buildId is absent", ({ expect }) => {
-		expect.assertions(1);
+		it("should reject v3 caches (pre-static-statement-set) as version-mismatch", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { buildId, ...withoutBuildId } = exampleManifest();
+			const manifest = { ...exampleManifest(), version: 3 };
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.mkdirSync("/coverage", { recursive: true });
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(withoutBuildId));
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
-	});
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe(
+				"version-mismatch",
+			);
+		});
 
-	it("should return invalid (not version-mismatch) when version field is absent", ({
-		expect,
-	}) => {
-		expect.assertions(1);
+		it("should reject v4 caches (pre-test-location) as version-mismatch", ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			const manifest = { ...exampleManifest(), version: 4 };
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify({ generatedAt: "x" }));
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(manifest));
 
-		const result = readManifest("/coverage/manifest.json", fileSystem);
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe(
+				"version-mismatch",
+			);
+		});
 
-		expect(result.kind).toBe("invalid");
-	});
+		it("should return invalid when buildId is absent", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should return invalid when version field is a non-numeric value", ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { buildId, ...withoutBuildId } = exampleManifest();
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			volume.mkdirSync("/coverage", { recursive: true });
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(withoutBuildId));
 
-		volume.writeFileSync(
-			"/coverage/manifest.json",
-			JSON.stringify({ version: "not-a-number" }),
-		);
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
+		});
 
-		const result = readManifest("/coverage/manifest.json", fileSystem);
+		it("should return invalid (not version-mismatch) when version field is absent", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		expect(result.kind).toBe("invalid");
-	});
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-	it("should return invalid when coveringTestIds is not an array of test ids", ({ expect }) => {
-		expect.assertions(1);
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify({ generatedAt: "x" }));
 
-		const manifest = exampleManifest();
+			const result = readManifest("/coverage/manifest.json", fileSystem);
 
-		const malformed = {
-			...manifest,
-			files: {
-				"out/init.luau": {
-					...manifest.files["out/init.luau"],
-					coveringTestIds: { "1": "not-an-array" },
+			expect(result.kind).toBe("invalid");
+		});
+
+		it("should return invalid when version field is a non-numeric value", ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+
+			volume.mkdirSync("/coverage", { recursive: true });
+
+			volume.writeFileSync(
+				"/coverage/manifest.json",
+				JSON.stringify({ version: "not-a-number" }),
+			);
+
+			const result = readManifest("/coverage/manifest.json", fileSystem);
+
+			expect(result.kind).toBe("invalid");
+		});
+
+		it("should return invalid when coveringTestIds is not an array of test ids", ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+
+			const manifest = exampleManifest();
+
+			const malformed = {
+				...manifest,
+				files: {
+					"out/init.luau": {
+						...manifest.files["out/init.luau"],
+						coveringTestIds: { "1": "not-an-array" },
+					},
 				},
-			},
-		};
-		volume.mkdirSync("/coverage", { recursive: true });
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(malformed));
+			};
+			volume.mkdirSync("/coverage", { recursive: true });
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(malformed));
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
-	});
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
+		});
 
-	it("should return invalid when a static-statement set is not an array of ids", ({ expect }) => {
-		expect.assertions(1);
+		it("should return invalid when a static-statement set is not an array of ids", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const manifest = exampleManifest();
+			const manifest = exampleManifest();
 
-		const malformed = {
-			...manifest,
-			files: {
-				"out/init.luau": {
-					...manifest.files["out/init.luau"],
-					staticStatementIds: { "0": true },
+			const malformed = {
+				...manifest,
+				files: {
+					"out/init.luau": {
+						...manifest.files["out/init.luau"],
+						staticStatementIds: { "0": true },
+					},
 				},
-			},
-		};
-		volume.mkdirSync("/coverage", { recursive: true });
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(malformed));
+			};
+			volume.mkdirSync("/coverage", { recursive: true });
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(malformed));
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
-	});
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
+		});
 
-	it("should return invalid when a test record is missing its source hash", ({ expect }) => {
-		expect.assertions(1);
+		it("should return invalid when a test record is missing its source hash", ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const malformed = {
-			...exampleManifest(),
-			tests: [
-				{ testCaseId: "math > adds", testFilePath: "out/math.spec.luau", testId: "t1" },
-			],
-		};
-		volume.mkdirSync("/coverage", { recursive: true });
+			const malformed = {
+				...exampleManifest(),
+				tests: [
+					{ testCaseId: "math > adds", testFilePath: "out/math.spec.luau", testId: "t1" },
+				],
+			};
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.writeFileSync("/coverage/manifest.json", JSON.stringify(malformed));
+			volume.writeFileSync("/coverage/manifest.json", JSON.stringify(malformed));
 
-		expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
-	});
+			expect(readManifest("/coverage/manifest.json", fileSystem).kind).toBe("invalid");
+		});
 
-	it("should return invalid when version matches but body fails schema", ({ expect }) => {
-		expect.assertions(1);
+		it("should return invalid when version matches but body fails schema", ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		volume.writeFileSync(
-			"/coverage/manifest.json",
-			JSON.stringify({ generatedAt: 123, version: MANIFEST_VERSION }),
-		);
+			volume.writeFileSync(
+				"/coverage/manifest.json",
+				JSON.stringify({ generatedAt: 123, version: MANIFEST_VERSION }),
+			);
 
-		expect(
-			expectInvalid(readManifest("/coverage/manifest.json", fileSystem)).summary,
-		).not.toHaveLength(0);
-	});
+			expect(
+				expectInvalid(readManifest("/coverage/manifest.json", fileSystem)).summary,
+			).not.toHaveLength(0);
+		});
 
-	it("should propagate non-ENOENT IO errors rather than misreport as malformed-json", ({
-		expect,
-	}) => {
-		expect.assertions(1);
+		it("should propagate non-ENOENT IO errors rather than misreport as malformed-json", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		volume.mkdirSync("/coverage/manifest.json", { recursive: true });
+			volume.mkdirSync("/coverage/manifest.json", { recursive: true });
 
-		expect(() => readManifest("/coverage/manifest.json", fileSystem)).toThrow(
-			/EISDIR|illegal/i,
-		);
+			expect(() => readManifest("/coverage/manifest.json", fileSystem)).toThrow(
+				/EISDIR|illegal/i,
+			);
+		});
 	});
 });

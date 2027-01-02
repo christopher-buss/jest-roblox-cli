@@ -11,62 +11,66 @@ function runnerOutput(timing: Record<string, number>): string {
 	return `Roblox runner log\n${JSON.stringify({ runner: { timing } })}\n`;
 }
 
-describe(calculateTestsMs, () => {
-	it("should sum available durations across every file", ({ expect }) => {
-		expect.assertions(1);
+describe("timing-spans", () => {
+	describe(calculateTestsMs, () => {
+		it("should sum available durations across every file", ({ expect }) => {
+			expect.assertions(1);
 
-		const files = [
-			fromPartial<TestFileResult>({ testResults: [{ duration: 12 }, {}] }),
-			fromPartial<TestFileResult>({ testResults: [{ duration: 0 }, { duration: 8 }] }),
-		];
+			const files = [
+				fromPartial<TestFileResult>({ testResults: [{ duration: 12 }, {}] }),
+				fromPartial<TestFileResult>({ testResults: [{ duration: 0 }, { duration: 8 }] }),
+			];
 
-		expect(calculateTestsMs(files)).toBe(20);
-	});
-});
-
-describe(recordLuauTimingSpans, () => {
-	it("should record every Luau phase except its redundant total", ({ expect }) => {
-		expect.assertions(1);
-
-		const record = vi.fn<TimingCollector["record"]>();
-		const timing = fromPartial<TimingCollector>({ enabled: true, record });
-		const rawResults = [
-			fromPartial<RawBackendEntry>({
-				entry: { jestOutput: runnerOutput({ findJest: 0.2, jestRunCLI: 0.3, total: 0.5 }) },
-			}),
-		];
-
-		recordLuauTimingSpans(timing, rawResults);
-
-		expect(record.mock.calls).toStrictEqual([
-			["luau.findJest", 200],
-			["luau.jestRunCLI", 300],
-		]);
+			expect(calculateTestsMs(files)).toBe(20);
+		});
 	});
 
-	it("should skip an entry whose output carries no Luau timing", ({ expect }) => {
-		expect.assertions(1);
+	describe(recordLuauTimingSpans, () => {
+		it("should record every Luau phase except its redundant total", ({ expect }) => {
+			expect.assertions(1);
 
-		const record = vi.fn<TimingCollector["record"]>();
-		const timing = fromPartial<TimingCollector>({ enabled: true, record });
+			const record = vi.fn<TimingCollector["record"]>();
+			const timing = fromPartial<TimingCollector>({ enabled: true, record });
+			const rawResults = [
+				fromPartial<RawBackendEntry>({
+					entry: {
+						jestOutput: runnerOutput({ findJest: 0.2, jestRunCLI: 0.3, total: 0.5 }),
+					},
+				}),
+			];
 
-		recordLuauTimingSpans(timing, [
-			fromPartial<RawBackendEntry>({ entry: { jestOutput: "no json here" } }),
-		]);
+			recordLuauTimingSpans(timing, rawResults);
 
-		expect(record).not.toHaveBeenCalled();
-	});
+			expect(record.mock.calls).toStrictEqual([
+				["luau.findJest", 200],
+				["luau.jestRunCLI", 300],
+			]);
+		});
 
-	it("should avoid parsing output when timing is disabled", ({ expect }) => {
-		expect.assertions(1);
+		it("should skip an entry whose output carries no Luau timing", ({ expect }) => {
+			expect.assertions(1);
 
-		const entry = { jestOutput: runnerOutput({ findJest: 0.2 }) };
-		const readJestOutput = vi.spyOn(entry, "jestOutput", "get");
+			const record = vi.fn<TimingCollector["record"]>();
+			const timing = fromPartial<TimingCollector>({ enabled: true, record });
 
-		recordLuauTimingSpans(fromPartial<TimingCollector>({ enabled: false }), [
-			fromPartial<RawBackendEntry>({ entry }),
-		]);
+			recordLuauTimingSpans(timing, [
+				fromPartial<RawBackendEntry>({ entry: { jestOutput: "no json here" } }),
+			]);
 
-		expect(readJestOutput).not.toHaveBeenCalled();
+			expect(record).not.toHaveBeenCalled();
+		});
+
+		it("should avoid parsing output when timing is disabled", ({ expect }) => {
+			expect.assertions(1);
+
+			const entry = { jestOutput: runnerOutput({ findJest: 0.2 }) };
+			const readJestOutput = vi.spyOn(entry, "jestOutput", "get");
+
+			recordLuauTimingSpans(fromPartial<TimingCollector>({ enabled: false }), [
+				fromPartial<RawBackendEntry>({ entry }),
+			]);
+
+			expect(readJestOutput).not.toHaveBeenCalled();
+		});
 	});
 });

@@ -18,79 +18,81 @@ function packageConfig(overrides: Partial<ResolvedConfig> = {}): PackageConfig {
 	};
 }
 
-describe(loadPackageConfigsAsync, () => {
-	it("should load each package config once under its own span", async ({ expect }) => {
-		expect.assertions(3);
+describe("loader", () => {
+	describe(loadPackageConfigsAsync, () => {
+		it("should load each package config once under its own span", async ({ expect }) => {
+			expect.assertions(3);
 
-		const config = packageConfig();
-		const loadPackageConfig = vi.fn<PackageConfigLoader>(async () => config);
-		const info = { name: "@example/example", packageDirectory: "/repo/packages/example" };
-		const { fileSystem } = createMemoryFileSystem();
-		const childProcess = createLuteChildProcess({ version: "1.0.1" });
-		const { collector, paths } = recordingTimingCollector();
+			const config = packageConfig();
+			const loadPackageConfig = vi.fn<PackageConfigLoader>(async () => config);
+			const info = { name: "@example/example", packageDirectory: "/repo/packages/example" };
+			const { fileSystem } = createMemoryFileSystem();
+			const childProcess = createLuteChildProcess({ version: "1.0.1" });
+			const { collector, paths } = recordingTimingCollector();
 
-		const packages = await loadPackageConfigsAsync({
-			childProcess,
-			fileSystem,
-			loadPackageConfig,
-			packageInfos: [info],
-			timing: collector,
+			const packages = await loadPackageConfigsAsync({
+				childProcess,
+				fileSystem,
+				loadPackageConfig,
+				packageInfos: [info],
+				timing: collector,
+			});
+
+			expect(packages).toStrictEqual([{ config, info }]);
+			expect(loadPackageConfig).toHaveBeenCalledExactlyOnceWith({
+				childProcess,
+				cwd: "/repo/packages/example",
+				fileSystem,
+			});
+			expect(paths).toStrictEqual([
+				"loadPackages",
+				"loadPackages > load-config:@example/example",
+			]);
 		});
-
-		expect(packages).toStrictEqual([{ config, info }]);
-		expect(loadPackageConfig).toHaveBeenCalledExactlyOnceWith({
-			childProcess,
-			cwd: "/repo/packages/example",
-			fileSystem,
-		});
-		expect(paths).toStrictEqual([
-			"loadPackages",
-			"loadPackages > load-config:@example/example",
-		]);
-	});
-});
-
-describe(loadWorkspacePackages, () => {
-	it("should merge the CLI options and build a default descriptor", ({ expect }) => {
-		expect.assertions(2);
-
-		const config = packageConfig();
-		const info = { name: "@example/example", packageDirectory: "/repo/packages/example" };
-
-		const [loaded] = loadWorkspacePackages({
-			cli: { verbose: true },
-			fileSystem: createMemoryFileSystem().fileSystem,
-			packages: [{ config, info }],
-		});
-
-		expect(loaded!.descriptor).toStrictEqual({
-			name: "@example/example",
-			luauRoots: undefined,
-			packageDirectory: "/repo/packages/example",
-			rojoProjectPath: path.resolve("/repo/packages/example", "test.project.json"),
-		});
-		expect(loaded!.pkgConfig.verbose).toBeTrue();
 	});
 
-	it("should carry the package Luau roots and Rojo project", ({ expect }) => {
-		expect.assertions(1);
+	describe(loadWorkspacePackages, () => {
+		it("should merge the CLI options and build a default descriptor", ({ expect }) => {
+			expect.assertions(2);
 
-		const config = packageConfig({
-			luauRoots: ["src", "test"],
-			rojoProject: "custom.project.json",
+			const config = packageConfig();
+			const info = { name: "@example/example", packageDirectory: "/repo/packages/example" };
+
+			const [loaded] = loadWorkspacePackages({
+				cli: { verbose: true },
+				fileSystem: createMemoryFileSystem().fileSystem,
+				packages: [{ config, info }],
+			});
+
+			expect(loaded!.descriptor).toStrictEqual({
+				name: "@example/example",
+				luauRoots: undefined,
+				packageDirectory: "/repo/packages/example",
+				rojoProjectPath: path.resolve("/repo/packages/example", "test.project.json"),
+			});
+			expect(loaded!.pkgConfig.verbose).toBeTrue();
 		});
 
-		const [loaded] = loadWorkspacePackages({
-			cli: fromAny({}),
-			fileSystem: createMemoryFileSystem().fileSystem,
-			packages: [{ config, info: { name: "pkg", packageDirectory: "/repo/pkg" } }],
-		});
+		it("should carry the package Luau roots and Rojo project", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(loaded!.descriptor).toStrictEqual({
-			name: "pkg",
-			luauRoots: ["src", "test"],
-			packageDirectory: "/repo/pkg",
-			rojoProjectPath: path.resolve("/repo/pkg", "custom.project.json"),
+			const config = packageConfig({
+				luauRoots: ["src", "test"],
+				rojoProject: "custom.project.json",
+			});
+
+			const [loaded] = loadWorkspacePackages({
+				cli: fromAny({}),
+				fileSystem: createMemoryFileSystem().fileSystem,
+				packages: [{ config, info: { name: "pkg", packageDirectory: "/repo/pkg" } }],
+			});
+
+			expect(loaded!.descriptor).toStrictEqual({
+				name: "pkg",
+				luauRoots: ["src", "test"],
+				packageDirectory: "/repo/pkg",
+				rojoProjectPath: path.resolve("/repo/pkg", "custom.project.json"),
+			});
 		});
 	});
 });

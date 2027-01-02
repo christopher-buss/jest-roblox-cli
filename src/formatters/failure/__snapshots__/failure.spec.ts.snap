@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`complete formatter contracts > should render a snapshot diff exactly 1`] = `
+exports[`failure > complete formatter contracts > should render a snapshot diff exactly 1`] = `
 "  
    FAIL  src/inventory.spec.ts > inventory > matches snapshot
   expect(received).toMatchSnapshot()
@@ -12,7 +12,7 @@ exports[`complete formatter contracts > should render a snapshot diff exactly 1`
   +   "count": 1,"
 `;
 
-exports[`complete formatter contracts > should render an expected/received failure exactly 1`] = `
+exports[`failure > complete formatter contracts > should render an expected/received failure exactly 1`] = `
 "  
    FAIL  src/inventory.spec.ts > inventory > stacking > should merge items
   expect(received).toStrictEqual(expected)
@@ -26,7 +26,7 @@ exports[`complete formatter contracts > should render an expected/received failu
   ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯"
 `;
 
-exports[`formatExecErrorDetail > should render the cleaned failure, hint, separator, and counter update 1`] = `
+exports[`failure > formatExecErrorDetail > should render the cleaned failure, hint, separator, and counter update 1`] = `
 "   FAIL  src/init.spec.ts
   Test suite failed to run
 
@@ -43,7 +43,7 @@ exports[`formatExecErrorDetail > should render the cleaned failure, hint, separa
   ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯"
 `;
 
-exports[`formatFailure > should render expected/received and snapshot failures completely > plain 1`] = `
+exports[`failure > formatFailure > should render expected/received and snapshot failures completely > plain 1`] = `
 "  
   <badge> FAIL </badge> <fail>src/example.spec.ts > suite > case</fail>
   <fail><bold>Error:</bold> mismatch</fail>

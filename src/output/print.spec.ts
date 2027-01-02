@@ -135,83 +135,22 @@ const it = baseIt.extend(
 	}),
 );
 
-describe(printRunResults, () => {
-	it("should print nothing when silent", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+describe("print", () => {
+	describe(printRunResults, () => {
+		it("should print nothing when silent", ({ expect, onTestFinished }) => {
+			expect.assertions(1);
 
-		const output = captureOutput(onTestFinished);
+			const output = captureOutput(onTestFinished);
 
-		printRunResults(makeContext({ settings: makeSettings({ silent: true }) }));
+			printRunResults(makeContext({ settings: makeSettings({ silent: true }) }));
 
-		expect(output.log()).toBe("");
-	});
-
-	it("should render every project with the default formatter", ({ expect, onTestFinished }) => {
-		expect.assertions(2);
-
-		const output = captureOutput(onTestFinished);
-
-		printRunResults(
-			makeContext({
-				bail: { notRun: 1, ran: 1 },
-				projectResults: [makeProject("core"), makeProject("server")],
-				typecheckResult: makeJestResult(3),
-			}),
-		);
-
-		expect(output.log()).toBe(
-			[
-				"",
-				"▶ core  1 passed (1 tests - 1ms)",
-				" ✓ src/player.spec.ts (1 tests - 1ms)",
-				"",
-				"▶ server  1 passed (1 tests - 1ms)",
-				" ✓ src/player.spec.ts (1 tests - 1ms)",
-				"",
-				"  Snapshot Write  1 failed",
-				" Test Files  2 passed (2)",
-				"      Tests  2 passed (2)",
-				"Type Errors  3 failed",
-				"     Bailed  after 1 package, 1 not run",
-				"   Duration  110ms (environment 5ms, tests 5ms, cli 90ms, staging 3ms, coverage 7ms)",
-			].join("\n"),
-		);
-		expect(output.stderr()).toBe("");
-	});
-
-	it("should render the merged result as JSON relative to the root, with the run timing", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		const output = captureOutput(onTestFinished);
-
-		printRunResults(makeContext({ settings: makeSettings({ formatters: ["json"] }) }));
-
-		expect(JSON.parse(output.log())).toStrictEqual({
-			...makeJestResult(),
-			testResults: [
-				{ ...makeJestResult().testResults[0], testFilePath: "src/player.spec.ts" },
-			],
-			timing: {
-				cliMs: 90,
-				coverageMs: 7,
-				environmentMs: 5,
-				stagingMs: 3,
-				startTime: 0,
-				testsMs: 5,
-				totalMs: 110,
-			},
+			expect(output.log()).toBe("");
 		});
-	});
 
-	it.for<{ formatters: Array<FormatterEntry>; name: string }>([
-		{ name: "default", formatters: ["agent"] },
-		{ name: "one", formatters: [["agent", { maxFailures: 1 }]] },
-	])(
-		"should render agent output with $name max failures and the type detail",
-		({ formatters }, { expect, onTestFinished }) => {
+		it("should render every project with the default formatter", ({
+			expect,
+			onTestFinished,
+		}) => {
 			expect.assertions(2);
 
 			const output = captureOutput(onTestFinished);
@@ -219,27 +158,114 @@ describe(printRunResults, () => {
 			printRunResults(
 				makeContext({
 					bail: { notRun: 1, ran: 1 },
-					projectResults: [makeProject("core", 2)],
-					settings: makeSettings({
-						formatters,
-						gameOutput: "game.log",
-						outputFile: "out.json",
-					}),
-					typecheckResult: makeJestResult(2),
+					projectResults: [makeProject("core"), makeProject("server")],
+					typecheckResult: makeJestResult(3),
 				}),
 			);
 
-			expect(output.log()).toMatchSnapshot();
-			expect(output.stderr()).toMatchSnapshot();
-		},
-	);
-});
+			expect(output.log()).toBe(
+				[
+					"",
+					"▶ core  1 passed (1 tests - 1ms)",
+					" ✓ src/player.spec.ts (1 tests - 1ms)",
+					"",
+					"▶ server  1 passed (1 tests - 1ms)",
+					" ✓ src/player.spec.ts (1 tests - 1ms)",
+					"",
+					"  Snapshot Write  1 failed",
+					" Test Files  2 passed (2)",
+					"      Tests  2 passed (2)",
+					"Type Errors  3 failed",
+					"     Bailed  after 1 package, 1 not run",
+					"   Duration  110ms (environment 5ms, tests 5ms, cli 90ms, staging 3ms, coverage 7ms)",
+				].join("\n"),
+			);
+			expect(output.stderr()).toBe("");
+		});
 
-describe("printRunResults without a runtime job", () => {
-	it.for([false, true])(
-		"should write the whole typecheck report with color=%s",
-		(color, { expect, onTestFinished }) => {
-			expect.assertions(2);
+		it("should render the merged result as JSON relative to the root, with the run timing", ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(1);
+
+			const output = captureOutput(onTestFinished);
+
+			printRunResults(makeContext({ settings: makeSettings({ formatters: ["json"] }) }));
+
+			expect(JSON.parse(output.log())).toStrictEqual({
+				...makeJestResult(),
+				testResults: [
+					{ ...makeJestResult().testResults[0], testFilePath: "src/player.spec.ts" },
+				],
+				timing: {
+					cliMs: 90,
+					coverageMs: 7,
+					environmentMs: 5,
+					stagingMs: 3,
+					startTime: 0,
+					testsMs: 5,
+					totalMs: 110,
+				},
+			});
+		});
+
+		it.for<{ formatters: Array<FormatterEntry>; name: string }>([
+			{ name: "default", formatters: ["agent"] },
+			{ name: "one", formatters: [["agent", { maxFailures: 1 }]] },
+		])(
+			"should render agent output with $name max failures and the type detail",
+			({ formatters }, { expect, onTestFinished }) => {
+				expect.assertions(2);
+
+				const output = captureOutput(onTestFinished);
+
+				printRunResults(
+					makeContext({
+						bail: { notRun: 1, ran: 1 },
+						projectResults: [makeProject("core", 2)],
+						settings: makeSettings({
+							formatters,
+							gameOutput: "game.log",
+							outputFile: "out.json",
+						}),
+						typecheckResult: makeJestResult(2),
+					}),
+				);
+
+				expect(output.log()).toMatchSnapshot();
+				expect(output.stderr()).toMatchSnapshot();
+			},
+		);
+	});
+
+	describe("printRunResults without a runtime job", () => {
+		it.for([false, true])(
+			"should write the whole typecheck report with color=%s",
+			(color, { expect, onTestFinished }) => {
+				expect.assertions(2);
+
+				const output = captureOutput(onTestFinished);
+
+				printRunResults(
+					makeContext({
+						projectResults: [],
+						runtime: undefined,
+						settings: makeSettings({ color }),
+						typecheckResult: makeJestResult(1),
+					}),
+				);
+
+				expect(stripVTControlCharacters(output.stdout())).toMatchSnapshot();
+				expect(output.stdout() !== stripVTControlCharacters(output.stdout())).toBe(color);
+			},
+		);
+
+		it("should write the typecheck report without color for the agent formatter", ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(1);
 
 			const output = captureOutput(onTestFinished);
 
@@ -247,83 +273,62 @@ describe("printRunResults without a runtime job", () => {
 				makeContext({
 					projectResults: [],
 					runtime: undefined,
-					settings: makeSettings({ color }),
+					settings: makeSettings({ color: true, formatters: ["agent"] }),
 					typecheckResult: makeJestResult(1),
 				}),
 			);
 
-			expect(stripVTControlCharacters(output.stdout())).toMatchSnapshot();
-			expect(output.stdout() !== stripVTControlCharacters(output.stdout())).toBe(color);
-		},
-	);
+			expect(output.stdout()).toBe(stripVTControlCharacters(output.stdout()));
+		});
 
-	it("should write the typecheck report without color for the agent formatter", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
+		it("should print nothing without a Type Test result", ({ expect, onTestFinished }) => {
+			expect.assertions(1);
 
-		const output = captureOutput(onTestFinished);
+			const output = captureOutput(onTestFinished);
 
-		printRunResults(
-			makeContext({
-				projectResults: [],
-				runtime: undefined,
-				settings: makeSettings({ color: true, formatters: ["agent"] }),
-				typecheckResult: makeJestResult(1),
-			}),
-		);
+			printRunResults(makeContext({ projectResults: [], runtime: undefined }));
 
-		expect(output.stdout()).toBe(stripVTControlCharacters(output.stdout()));
+			expect(output.stdout()).toBe("");
+		});
 	});
 
-	it("should print nothing without a Type Test result", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+	describe("printRunResults type report beside the runtime output", () => {
+		it("should write the summary rows to stderr for the json formatter", ({
+			expect,
+			onTestFinished,
+		}) => {
+			expect.assertions(1);
 
-		const output = captureOutput(onTestFinished);
+			const output = captureOutput(onTestFinished);
 
-		printRunResults(makeContext({ projectResults: [], runtime: undefined }));
+			printRunResults(
+				makeContext({
+					settings: makeSettings({ formatters: ["json"] }),
+					typecheckResult: makeJestResult(),
+				}),
+			);
 
-		expect(output.stdout()).toBe("");
-	});
-});
-
-describe("printRunResults type report beside the runtime output", () => {
-	it("should write the summary rows to stderr for the json formatter", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		const output = captureOutput(onTestFinished);
-
-		printRunResults(
-			makeContext({
-				settings: makeSettings({ formatters: ["json"] }),
-				typecheckResult: makeJestResult(),
-			}),
-		);
-
-		expect(output.stderr()).toMatchInlineSnapshot(`
+			expect(output.stderr()).toMatchInlineSnapshot(`
 			"
 			      Tests  1 passed (1)
 			Type Errors  no errors
 			"
 		`);
-	});
+		});
 
-	it("should not write a clean agent type report", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+		it("should not write a clean agent type report", ({ expect, onTestFinished }) => {
+			expect.assertions(1);
 
-		const output = captureOutput(onTestFinished);
+			const output = captureOutput(onTestFinished);
 
-		printRunResults(
-			makeContext({
-				settings: makeSettings({ formatters: ["agent"] }),
-				typecheckResult: makeJestResult(),
-			}),
-		);
+			printRunResults(
+				makeContext({
+					settings: makeSettings({ formatters: ["agent"] }),
+					typecheckResult: makeJestResult(),
+				}),
+			);
 
-		expect(output.stderr()).toBe("");
+			expect(output.stderr()).toBe("");
+		});
 	});
 });

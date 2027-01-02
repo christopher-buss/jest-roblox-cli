@@ -94,118 +94,6 @@ function readVendoredShadow(sandbox: string) {
 	};
 }
 
-describe("workspace coverage: $path mounts specs alongside helpers", () => {
-	it(
-		"should preserve spec files in the shadow and reach backend dispatch",
-		async ({ expect }) => {
-			expect.assertions(4);
-
-			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
-
-			const server = await startFakeOpenCloudServerAsync([
-				{
-					jestOutput: buildPassingJestOutput(),
-					pkg: "@e2e/nested",
-					project: "@e2e/nested",
-				},
-			]);
-
-			const result = await runCliAsync(
-				["--workspace", "--packages=@e2e/nested", "--coverage", "--backend", "open-cloud"],
-				{
-					cwd: sandbox,
-					env: createOpenCloudEnvironment(server.baseUrl),
-					timeoutMs: RUN_TIMEOUT_MS,
-				},
-			);
-
-			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
-
-			const shadowSpecPath = path.join(
-				sandbox,
-				".jest-roblox/workspace/@e2e-nested/coverage/out-test/src/nested.spec.luau",
-			);
-
-			expect(fs.existsSync(shadowSpecPath)).toBeTrue();
-
-			expect(server.uploadCount).toBe(1);
-			expect(server.requests).toHaveLength(1);
-		},
-		RUN_TIMEOUT_MS + 5000,
-	);
-});
-
-describe("workspace coverage: collectCoverageFrom scopes instrumentation", () => {
-	it(
-		"should mirror an out-of-universe file verbatim and leave it out of the manifest",
-		async ({ expect }) => {
-			expect.assertions(5);
-
-			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
-			const extraSource = "return 2\n";
-			fs.writeFileSync(
-				path.join(sandbox, "packages/vendored-mount/src/extra.luau"),
-				extraSource,
-			);
-			writeVendoredMountConfig(sandbox, {
-				luauRoots: ["src"],
-				test: { collectCoverageFrom: ["src/init.luau"] },
-			});
-
-			const { result } = await runVendoredMountCoverageAsync(sandbox);
-
-			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
-
-			const shadowRoot = vendoredMountShadowRoot(sandbox);
-			const shadowExtra = path.join(shadowRoot, "src/extra.luau");
-
-			expect(fs.existsSync(shadowExtra)).toBeTrue();
-			expect(fs.readFileSync(shadowExtra, "utf-8")).toBe(extraSource);
-
-			const manifestFileKeys = readManifestFileKeys(
-				path.join(shadowRoot, "coverage-manifest.json"),
-			);
-
-			expect(manifestFileKeys.some((key) => key.endsWith("/src/init.luau"))).toBeTrue();
-			expect(manifestFileKeys.some((key) => key.endsWith("/src/extra.luau"))).toBeFalse();
-		},
-		RUN_TIMEOUT_MS + 5000,
-	);
-});
-
-describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", () => {
-	it.for([
-		{
-			name: "instrument only the luauRoot-listed mounts, skipping vendored $path dirs",
-			configure: (_sandbox: string) => {},
-		},
-		{
-			name: "respect per-package coveragePathIgnorePatterns over workspace defaults",
-			configure: (sandbox: string) => {
-				writeVendoredMountConfig(sandbox, {
-					test: { coveragePathIgnorePatterns: ["**/vendored-packages/**"] },
-				});
-			},
-		},
-	])("should $name", { timeout: RUN_TIMEOUT_MS + 5000 }, async ({ configure }, { expect }) => {
-		expect.assertions(5);
-
-		const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
-		configure(sandbox);
-
-		const { result, server } = await runVendoredMountCoverageAsync(sandbox);
-
-		expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
-
-		const shadow = readVendoredShadow(sandbox);
-
-		expect(shadow.hasSourceRoot).toBeTrue();
-		expect(shadow.hasVendoredMount).toBeFalse();
-		expect(shadow.manifestListsVendored).toBeFalse();
-		expect(server.uploadCount).toBe(1);
-	});
-});
-
 function sha256(text: string): string {
 	return createHash("sha256").update(text).digest("hex");
 }
@@ -286,30 +174,160 @@ async function runMixedCoverageAsync(sandbox: string): Promise<Record<string, nu
 	);
 }
 
-describe("workspace coverage: declared file origins", () => {
-	it(
-		"should reuse both twins of a mixed package and rebuild only the one whose map changed",
-		async ({ expect }) => {
-			expect.assertions(3);
+describe("workspace-coverage", () => {
+	describe("workspace coverage: $path mounts specs alongside helpers", () => {
+		it(
+			"should preserve spec files in the shadow and reach backend dispatch",
+			async ({ expect }) => {
+				expect.assertions(4);
 
-			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
-			const map = fs.readFileSync(
-				path.join(AUTHORED_FIXTURES_PATH, "sloptor/branches.luau.map"),
-				"utf-8",
-			);
-			writeMixedPackage(sandbox, map);
-			const fresh = await runMixedCoverageAsync(sandbox);
-			const reused = await runMixedCoverageAsync(sandbox);
-			writeMixedPackage(
-				sandbox,
-				map.replace('"file":"branches.luau"', '"file":"renamed.luau"'),
-			);
-			const changed = await runMixedCoverageAsync(sandbox);
+				const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
 
-			expect(reused).toStrictEqual(fresh);
-			expect(changed["switch.luau"]).toBe(fresh["switch.luau"]);
-			expect(changed["branches.luau"]).not.toBe(fresh["branches.luau"]);
-		},
-		3 * RUN_TIMEOUT_MS + 5000,
-	);
+				const server = await startFakeOpenCloudServerAsync([
+					{
+						jestOutput: buildPassingJestOutput(),
+						pkg: "@e2e/nested",
+						project: "@e2e/nested",
+					},
+				]);
+
+				const result = await runCliAsync(
+					[
+						"--workspace",
+						"--packages=@e2e/nested",
+						"--coverage",
+						"--backend",
+						"open-cloud",
+					],
+					{
+						cwd: sandbox,
+						env: createOpenCloudEnvironment(server.baseUrl),
+						timeoutMs: RUN_TIMEOUT_MS,
+					},
+				);
+
+				expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(
+					0,
+				);
+
+				const shadowSpecPath = path.join(
+					sandbox,
+					".jest-roblox/workspace/@e2e-nested/coverage/out-test/src/nested.spec.luau",
+				);
+
+				expect(fs.existsSync(shadowSpecPath)).toBeTrue();
+
+				expect(server.uploadCount).toBe(1);
+				expect(server.requests).toHaveLength(1);
+			},
+			RUN_TIMEOUT_MS + 5000,
+		);
+	});
+
+	describe("workspace coverage: collectCoverageFrom scopes instrumentation", () => {
+		it(
+			"should mirror an out-of-universe file verbatim and leave it out of the manifest",
+			async ({ expect }) => {
+				expect.assertions(5);
+
+				const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
+				const extraSource = "return 2\n";
+				fs.writeFileSync(
+					path.join(sandbox, "packages/vendored-mount/src/extra.luau"),
+					extraSource,
+				);
+				writeVendoredMountConfig(sandbox, {
+					luauRoots: ["src"],
+					test: { collectCoverageFrom: ["src/init.luau"] },
+				});
+
+				const { result } = await runVendoredMountCoverageAsync(sandbox);
+
+				expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(
+					0,
+				);
+
+				const shadowRoot = vendoredMountShadowRoot(sandbox);
+				const shadowExtra = path.join(shadowRoot, "src/extra.luau");
+
+				expect(fs.existsSync(shadowExtra)).toBeTrue();
+				expect(fs.readFileSync(shadowExtra, "utf-8")).toBe(extraSource);
+
+				const manifestFileKeys = readManifestFileKeys(
+					path.join(shadowRoot, "coverage-manifest.json"),
+				);
+
+				expect(manifestFileKeys.some((key) => key.endsWith("/src/init.luau"))).toBeTrue();
+				expect(manifestFileKeys.some((key) => key.endsWith("/src/extra.luau"))).toBeFalse();
+			},
+			RUN_TIMEOUT_MS + 5000,
+		);
+	});
+
+	describe("workspace coverage: multi-$path rojo tree honors per-pkg luauRoots", () => {
+		it.for([
+			{
+				name: "instrument only the luauRoot-listed mounts, skipping vendored $path dirs",
+				configure: (_sandbox: string) => {},
+			},
+			{
+				name: "respect per-package coveragePathIgnorePatterns over workspace defaults",
+				configure: (sandbox: string) => {
+					writeVendoredMountConfig(sandbox, {
+						test: { coveragePathIgnorePatterns: ["**/vendored-packages/**"] },
+					});
+				},
+			},
+		])(
+			"should $name",
+			{ timeout: RUN_TIMEOUT_MS + 5000 },
+			async ({ configure }, { expect }) => {
+				expect.assertions(5);
+
+				const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
+				configure(sandbox);
+
+				const { result, server } = await runVendoredMountCoverageAsync(sandbox);
+
+				expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(
+					0,
+				);
+
+				const shadow = readVendoredShadow(sandbox);
+
+				expect(shadow.hasSourceRoot).toBeTrue();
+				expect(shadow.hasVendoredMount).toBeFalse();
+				expect(shadow.manifestListsVendored).toBeFalse();
+				expect(server.uploadCount).toBe(1);
+			},
+		);
+	});
+
+	describe("workspace coverage: declared file origins", () => {
+		it(
+			"should reuse both twins of a mixed package and rebuild only the one whose map changed",
+			async ({ expect }) => {
+				expect.assertions(3);
+
+				const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
+				const map = fs.readFileSync(
+					path.join(AUTHORED_FIXTURES_PATH, "sloptor/branches.luau.map"),
+					"utf-8",
+				);
+				writeMixedPackage(sandbox, map);
+				const fresh = await runMixedCoverageAsync(sandbox);
+				const reused = await runMixedCoverageAsync(sandbox);
+				writeMixedPackage(
+					sandbox,
+					map.replace('"file":"branches.luau"', '"file":"renamed.luau"'),
+				);
+				const changed = await runMixedCoverageAsync(sandbox);
+
+				expect(reused).toStrictEqual(fresh);
+				expect(changed["switch.luau"]).toBe(fresh["switch.luau"]);
+				expect(changed["branches.luau"]).not.toBe(fresh["branches.luau"]);
+			},
+			3 * RUN_TIMEOUT_MS + 5000,
+		);
+	});
 });

@@ -12,223 +12,229 @@ import {
 	underRoot,
 } from "./normalize-windows-path.ts";
 
-describe(dropDriveLetter, () => {
-	it("should only drop a drive letter at the start", ({ expect }) => {
-		expect.assertions(2);
+describe("normalize-windows-path", () => {
+	describe(dropDriveLetter, () => {
+		it("should only drop a drive letter at the start", ({ expect }) => {
+			expect.assertions(2);
 
-		expect(dropDriveLetter("D:/repo/file.ts")).toBe("/repo/file.ts");
-		expect(dropDriveLetter("prefix/D:/repo/file.ts")).toBe("prefix/D:/repo/file.ts");
-	});
-});
-
-describe(isAbsolutePath, () => {
-	it("should only recognize drive roots at the start", ({ expect }) => {
-		expect.assertions(3);
-
-		expect(isAbsolutePath("D:/repo/file.ts")).toBeTrue();
-		expect(isAbsolutePath("/repo/file.ts")).toBeTrue();
-		expect(isAbsolutePath("prefix/D:/repo/file.ts")).toBeFalse();
-	});
-});
-
-describe(isPathInside, () => {
-	it("should hold a directory and the paths below it", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(isPathInside(path.resolve("/repo"), path.resolve("/repo"))).toBeTrue();
-		expect(isPathInside(path.resolve("/repo"), path.resolve("/repo/src/file.ts"))).toBeTrue();
+			expect(dropDriveLetter("D:/repo/file.ts")).toBe("/repo/file.ts");
+			expect(dropDriveLetter("prefix/D:/repo/file.ts")).toBe("prefix/D:/repo/file.ts");
+		});
 	});
 
-	it("should leave out a sibling and a parent", ({ expect }) => {
-		expect.assertions(2);
+	describe(isAbsolutePath, () => {
+		it("should only recognize drive roots at the start", ({ expect }) => {
+			expect.assertions(3);
 
-		expect(
-			isPathInside(path.resolve("/repo"), path.resolve("/repository/file.ts")),
-		).toBeFalse();
-		expect(isPathInside(path.resolve("/repo/src"), path.resolve("/repo"))).toBeFalse();
-	});
-});
-
-describe(normalizeWindowsPath, () => {
-	it("should return empty string when called with no arguments", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(normalizeWindowsPath()).toBe("");
+			expect(isAbsolutePath("D:/repo/file.ts")).toBeTrue();
+			expect(isAbsolutePath("/repo/file.ts")).toBeTrue();
+			expect(isAbsolutePath("prefix/D:/repo/file.ts")).toBeFalse();
+		});
 	});
 
-	it("should return empty string for empty input", ({ expect }) => {
-		expect.assertions(1);
+	describe(isPathInside, () => {
+		it("should hold a directory and the paths below it", ({ expect }) => {
+			expect.assertions(2);
 
-		expect(normalizeWindowsPath("")).toBe("");
+			expect(isPathInside(path.resolve("/repo"), path.resolve("/repo"))).toBeTrue();
+			expect(
+				isPathInside(path.resolve("/repo"), path.resolve("/repo/src/file.ts")),
+			).toBeTrue();
+		});
+
+		it("should leave out a sibling and a parent", ({ expect }) => {
+			expect.assertions(2);
+
+			expect(
+				isPathInside(path.resolve("/repo"), path.resolve("/repository/file.ts")),
+			).toBeFalse();
+			expect(isPathInside(path.resolve("/repo/src"), path.resolve("/repo"))).toBeFalse();
+		});
 	});
 
-	it("should convert backslashes to forward slashes", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(normalizeWindowsPath("src\\utils\\file.ts")).toBe("src/utils/file.ts");
-	});
-
-	it("should uppercase the drive letter", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(normalizeWindowsPath("c:/Users/foo")).toBe("C:/Users/foo");
-	});
-
-	it("should convert backslashes and uppercase drive letter together", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(normalizeWindowsPath("d:\\roblox\\project")).toBe("D:/roblox/project");
-	});
-
-	it("should leave already-normalized paths unchanged", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(normalizeWindowsPath("D:/roblox/project")).toBe("D:/roblox/project");
-	});
-
-	it("should only convert slashes for paths without drive letters", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(normalizeWindowsPath("src\\components\\App.tsx")).toBe("src/components/App.tsx");
-	});
-});
-
-describe(toPosixRoot, () => {
-	function root(spelling: string): string {
-		return toPosixRoot(spelling);
-	}
-
-	it("should remove a trailing separator", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(root("out/")).toBe("out");
-	});
-
-	it("should remove a leading current-directory prefix", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(root("./out")).toBe("out");
-		expect(root(".\\out")).toBe("out");
-	});
-
-	it.for(["out/./nested", "out//nested", "out\\.\\nested\\", "out/nested/../nested"])(
-		"should reduce the root spelled %s to one directory name",
-		(spelling, { expect }) => {
+	describe(normalizeWindowsPath, () => {
+		it("should return empty string when called with no arguments", ({ expect }) => {
 			expect.assertions(1);
 
-			expect(root(spelling)).toBe("out/nested");
-		},
-	);
+			expect(normalizeWindowsPath()).toBe("");
+		});
 
-	it("should resolve a parent segment against the directory it climbs from", ({ expect }) => {
-		expect.assertions(3);
+		it("should return empty string for empty input", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(root("out/../out")).toBe("out");
-		expect(root("out/nested/..")).toBe("out");
-		expect(root("D:/repo/./out/")).toBe("D:/repo/out");
+			expect(normalizeWindowsPath("")).toBe("");
+		});
+
+		it("should convert backslashes to forward slashes", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(normalizeWindowsPath("src\\utils\\file.ts")).toBe("src/utils/file.ts");
+		});
+
+		it("should uppercase the drive letter", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(normalizeWindowsPath("c:/Users/foo")).toBe("C:/Users/foo");
+		});
+
+		it("should convert backslashes and uppercase drive letter together", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(normalizeWindowsPath("d:\\roblox\\project")).toBe("D:/roblox/project");
+		});
+
+		it("should leave already-normalized paths unchanged", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(normalizeWindowsPath("D:/roblox/project")).toBe("D:/roblox/project");
+		});
+
+		it("should only convert slashes for paths without drive letters", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(normalizeWindowsPath("src\\components\\App.tsx")).toBe("src/components/App.tsx");
+		});
 	});
 
-	it("should spell the current directory as a single dot", ({ expect }) => {
-		expect.assertions(3);
+	describe(toPosixRoot, () => {
+		function root(spelling: string): string {
+			return toPosixRoot(spelling);
+		}
 
-		expect(root("")).toBe(".");
-		expect(root(".")).toBe(".");
-		expect(root("./")).toBe(".");
-	});
+		it("should remove a trailing separator", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should keep the separator a file-system root is made of", ({ expect }) => {
-		expect.assertions(2);
+			expect(root("out/")).toBe("out");
+		});
 
-		expect(root("/")).toBe("/");
-		expect(isAbsolutePath(toPosixRoot("/"))).toBeTrue();
-	});
+		it("should remove a leading current-directory prefix", ({ expect }) => {
+			expect.assertions(2);
 
-	it("should keep a drive root a parent segment climbs past", ({ expect }) => {
-		expect.assertions(3);
+			expect(root("./out")).toBe("out");
+			expect(root(".\\out")).toBe("out");
+		});
 
-		expect(root("D:/../../out")).toBe("D:/out");
-		expect(root("D:\\repo\\..\\..\\out")).toBe("D:/out");
-		expect(isAbsolutePath(toPosixRoot("D:/../../out"))).toBeTrue();
-	});
+		it.for(["out/./nested", "out//nested", "out\\.\\nested\\", "out/nested/../nested"])(
+			"should reduce the root spelled %s to one directory name",
+			(spelling, { expect }) => {
+				expect.assertions(1);
 
-	it("should keep the separator a drive root is made of", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(root("D:/")).toBe("D:/");
-		expect(isAbsolutePath(toPosixRoot("D:/"))).toBeTrue();
-	});
-
-	it("should keep a unc share root whole", ({ expect }) => {
-		expect.assertions(3);
-
-		expect(root("//server/share/out/")).toBe("//server/share/out");
-		expect(root("\\\\server\\share\\out\\..\\out")).toBe("//server/share/out");
-		expect(underRoot(toPosixRoot("//server/share"), "player.luau")).toBe(
-			"//server/share/player.luau",
+				expect(root(spelling)).toBe("out/nested");
+			},
 		);
+
+		it("should resolve a parent segment against the directory it climbs from", ({ expect }) => {
+			expect.assertions(3);
+
+			expect(root("out/../out")).toBe("out");
+			expect(root("out/nested/..")).toBe("out");
+			expect(root("D:/repo/./out/")).toBe("D:/repo/out");
+		});
+
+		it("should spell the current directory as a single dot", ({ expect }) => {
+			expect.assertions(3);
+
+			expect(root("")).toBe(".");
+			expect(root(".")).toBe(".");
+			expect(root("./")).toBe(".");
+		});
+
+		it("should keep the separator a file-system root is made of", ({ expect }) => {
+			expect.assertions(2);
+
+			expect(root("/")).toBe("/");
+			expect(isAbsolutePath(toPosixRoot("/"))).toBeTrue();
+		});
+
+		it("should keep a drive root a parent segment climbs past", ({ expect }) => {
+			expect.assertions(3);
+
+			expect(root("D:/../../out")).toBe("D:/out");
+			expect(root("D:\\repo\\..\\..\\out")).toBe("D:/out");
+			expect(isAbsolutePath(toPosixRoot("D:/../../out"))).toBeTrue();
+		});
+
+		it("should keep the separator a drive root is made of", ({ expect }) => {
+			expect.assertions(2);
+
+			expect(root("D:/")).toBe("D:/");
+			expect(isAbsolutePath(toPosixRoot("D:/"))).toBeTrue();
+		});
+
+		it("should keep a unc share root whole", ({ expect }) => {
+			expect.assertions(3);
+
+			expect(root("//server/share/out/")).toBe("//server/share/out");
+			expect(root("\\\\server\\share\\out\\..\\out")).toBe("//server/share/out");
+			expect(underRoot(toPosixRoot("//server/share"), "player.luau")).toBe(
+				"//server/share/player.luau",
+			);
+		});
+
+		it("should keep a root that climbs above its base", ({ expect }) => {
+			expect.assertions(2);
+
+			expect(root("../out")).toBe("../out");
+			expect(root("../../out/")).toBe("../../out");
+		});
 	});
 
-	it("should keep a root that climbs above its base", ({ expect }) => {
-		expect.assertions(2);
+	describe(underRoot, () => {
+		it("should join a relative name onto an ordinary root", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(root("../out")).toBe("../out");
-		expect(root("../../out/")).toBe("../../out");
-	});
-});
+			expect(underRoot(toPosixRoot("out"), "shared/player.luau")).toBe(
+				"out/shared/player.luau",
+			);
+		});
 
-describe(underRoot, () => {
-	it("should join a relative name onto an ordinary root", ({ expect }) => {
-		expect.assertions(1);
+		it("should name a file under the current directory by itself", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(underRoot(toPosixRoot("out"), "shared/player.luau")).toBe("out/shared/player.luau");
-	});
+			expect(underRoot(toPosixRoot("."), "shared/player.luau")).toBe("shared/player.luau");
+		});
 
-	it("should name a file under the current directory by itself", ({ expect }) => {
-		expect.assertions(1);
+		it("should write one separator under a file-system root", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(underRoot(toPosixRoot("."), "shared/player.luau")).toBe("shared/player.luau");
-	});
-
-	it("should write one separator under a file-system root", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(underRoot(toPosixRoot("/"), "shared/player.luau")).toBe("/shared/player.luau");
-	});
-});
-
-describe(relativeToRoot, () => {
-	it("should undo the join for every root spelling", ({ expect }) => {
-		expect.assertions(3);
-
-		expect(relativeToRoot(toPosixRoot("out"), "out/player.luau")).toBe("player.luau");
-		expect(relativeToRoot(toPosixRoot("."), "player.luau")).toBe("player.luau");
-		expect(relativeToRoot(toPosixRoot("/"), "/player.luau")).toBe("player.luau");
+			expect(underRoot(toPosixRoot("/"), "shared/player.luau")).toBe("/shared/player.luau");
+		});
 	});
 
-	it("should refuse an absolute key under the current directory", ({ expect }) => {
-		expect.assertions(2);
+	describe(relativeToRoot, () => {
+		it("should undo the join for every root spelling", ({ expect }) => {
+			expect.assertions(3);
 
-		expect(relativeToRoot(toPosixRoot("."), "/abs/player.luau")).toBeUndefined();
-		expect(relativeToRoot(toPosixRoot("."), "D:/abs/player.luau")).toBeUndefined();
+			expect(relativeToRoot(toPosixRoot("out"), "out/player.luau")).toBe("player.luau");
+			expect(relativeToRoot(toPosixRoot("."), "player.luau")).toBe("player.luau");
+			expect(relativeToRoot(toPosixRoot("/"), "/player.luau")).toBe("player.luau");
+		});
+
+		it("should refuse an absolute key under the current directory", ({ expect }) => {
+			expect.assertions(2);
+
+			expect(relativeToRoot(toPosixRoot("."), "/abs/player.luau")).toBeUndefined();
+			expect(relativeToRoot(toPosixRoot("."), "D:/abs/player.luau")).toBeUndefined();
+		});
+
+		it("should refuse a key outside the root", ({ expect }) => {
+			expect.assertions(2);
+
+			expect(relativeToRoot(toPosixRoot("out"), "out-tsc/player.luau")).toBeUndefined();
+			expect(relativeToRoot(toPosixRoot("out"), "out")).toBeUndefined();
+		});
 	});
 
-	it("should refuse a key outside the root", ({ expect }) => {
-		expect.assertions(2);
+	describe(isWithinRoot, () => {
+		it.for<[string, boolean]>([
+			["out", true],
+			["out/shared/a.luau", true],
+			["out-tsc", false],
+			["other/out", false],
+		])("should place %s inside out: %s", ([target, expected], { expect }) => {
+			expect.assertions(1);
 
-		expect(relativeToRoot(toPosixRoot("out"), "out-tsc/player.luau")).toBeUndefined();
-		expect(relativeToRoot(toPosixRoot("out"), "out")).toBeUndefined();
-	});
-});
-
-describe(isWithinRoot, () => {
-	it.for<[string, boolean]>([
-		["out", true],
-		["out/shared/a.luau", true],
-		["out-tsc", false],
-		["other/out", false],
-	])("should place %s inside out: %s", ([target, expected], { expect }) => {
-		expect.assertions(1);
-
-		expect(isWithinRoot(target, "out")).toBe(expected);
+			expect(isWithinRoot(target, "out")).toBe(expected);
+		});
 	});
 });

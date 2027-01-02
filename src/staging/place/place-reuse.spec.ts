@@ -71,303 +71,346 @@ async function keyForAsync(
 	});
 }
 
-describe(computePlaceInputsKeyAsync, () => {
-	it("should not re-read a mount whose stat stood still", async ({ expect }) => {
-		expect.assertions(2);
+describe("place-reuse", () => {
+	describe(computePlaceInputsKeyAsync, () => {
+		it("should not re-read a mount whose stat stood still", async ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem } = createMemoryFileSystem({ "/cache/assets/model.txt": "one" });
+			const { fileSystem } = createMemoryFileSystem({ "/cache/assets/model.txt": "one" });
 
-		ageFile(fileSystem, "/cache/assets/model.txt", 60);
-		const first = await keyForAsync(fileSystem);
+			ageFile(fileSystem, "/cache/assets/model.txt", 60);
+			const first = await keyForAsync(fileSystem);
 
-		const readFile = vi.spyOn(fileSystem.promises, "readFile");
+			const readFile = vi.spyOn(fileSystem.promises, "readFile");
 
-		await expect(keyForAsync(fileSystem)).resolves.toBe(first);
-		expect(readFile.mock.calls.map(([file]) => file)).not.toContain("/cache/assets/model.txt");
-	});
-
-	it("should report the same key when nothing changed", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = createMemoryFileSystem({ "/cache/assets/model.txt": "one" });
-
-		const first = await keyForAsync(fileSystem);
-
-		expect(first).toBeString();
-		await expect(keyForAsync(fileSystem)).resolves.toBe(first);
-	});
-
-	it("should report a different key when a walked input changes", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem({ "/cache/assets/model.txt": "one" });
-
-		const before = await keyForAsync(fileSystem);
-
-		volume.fromJSON({ "/cache/assets/model.txt": "two" });
-
-		await expect(keyForAsync(fileSystem)).resolves.not.toBe(before);
-	});
-
-	it("should report a different key when an instrumented source hash changes", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-
-		const before = await keyForAsync(fileSystem, {
-			manifests: [manifest({ files: { "src/a.luau": fromAny({ sourceHash: "aaa" }) } })],
+			await expect(keyForAsync(fileSystem)).resolves.toBe(first);
+			expect(readFile.mock.calls.map(([file]) => file)).not.toContain(
+				"/cache/assets/model.txt",
+			);
 		});
 
-		const after = await keyForAsync(fileSystem, {
-			manifests: [manifest({ files: { "src/a.luau": fromAny({ sourceHash: "bbb" }) } })],
+		it("should report the same key when nothing changed", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem } = createMemoryFileSystem({ "/cache/assets/model.txt": "one" });
+
+			const first = await keyForAsync(fileSystem);
+
+			expect(first).toBeString();
+			await expect(keyForAsync(fileSystem)).resolves.toBe(first);
 		});
 
-		expect(after).not.toBe(before);
-	});
+		it("should report a different key when a walked input changes", async ({ expect }) => {
+			expect.assertions(1);
 
-	it("should report a different key when a file's declared origin changes", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
+			const { fileSystem, volume } = createMemoryFileSystem({
+				"/cache/assets/model.txt": "one",
+			});
 
-		const { fileSystem } = createMemoryFileSystem();
-		const [undeclared, native, generated] = await Promise.all(
-			[undefined, { kind: "native" }, { kind: "generated", sourceHash: "1" }].map(
-				async (origin) => {
-					return keyForAsync(fileSystem, {
-						manifests: [
-							manifest({
-								files: { "src/a.luau": fromAny({ origin, sourceHash: "aaa" }) },
-							}),
-						],
-					});
-				},
-			),
-		);
+			const before = await keyForAsync(fileSystem);
 
-		expect(native).not.toBe(undeclared);
-		expect(generated).not.toBe(native);
-	});
+			volume.fromJSON({ "/cache/assets/model.txt": "two" });
 
-	it("should report a different key when a non-instrumented source hash changes", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-
-		const before = await keyForAsync(fileSystem, {
-			manifests: [
-				manifest({
-					nonInstrumentedFiles: { "src/a.json": fromAny({ sourceHash: "aaa" }) },
-				}),
-			],
+			await expect(keyForAsync(fileSystem)).resolves.not.toBe(before);
 		});
 
-		const after = await keyForAsync(fileSystem, {
-			manifests: [
-				manifest({
-					nonInstrumentedFiles: { "src/a.json": fromAny({ sourceHash: "bbb" }) },
-				}),
-			],
+		it("should report a different key when an instrumented source hash changes", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem();
+
+			const before = await keyForAsync(fileSystem, {
+				manifests: [manifest({ files: { "src/a.luau": fromAny({ sourceHash: "aaa" }) } })],
+			});
+
+			const after = await keyForAsync(fileSystem, {
+				manifests: [manifest({ files: { "src/a.luau": fromAny({ sourceHash: "bbb" }) } })],
+			});
+
+			expect(after).not.toBe(before);
 		});
 
-		expect(after).not.toBe(before);
-	});
+		it("should report a different key when a file's declared origin changes", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
 
-	it("should report a different key when the instrumenter version bumps", async ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem } = createMemoryFileSystem();
+			const [undeclared, native, generated] = await Promise.all(
+				[undefined, { kind: "native" }, { kind: "generated", sourceHash: "1" }].map(
+					async (origin) => {
+						return keyForAsync(fileSystem, {
+							manifests: [
+								manifest({
+									files: { "src/a.luau": fromAny({ origin, sourceHash: "aaa" }) },
+								}),
+							],
+						});
+					},
+				),
+			);
 
-		const { fileSystem } = createMemoryFileSystem();
-
-		const before = await keyForAsync(fileSystem, {
-			manifests: [manifest({ instrumenterVersion: 1 })],
+			expect(native).not.toBe(undeclared);
+			expect(generated).not.toBe(native);
 		});
 
-		await expect(
-			keyForAsync(fileSystem, { manifests: [manifest({ instrumenterVersion: 2 })] }),
-		).resolves.not.toBe(before);
-	});
+		it("should report a different key when a non-instrumented source hash changes", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-	it("should leave shadow roots out of the walk", async ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem } = createMemoryFileSystem();
 
-		const { fileSystem, volume } = createMemoryFileSystem({ "/cache/shadow/a.luau": "one" });
+			const before = await keyForAsync(fileSystem, {
+				manifests: [
+					manifest({
+						nonInstrumentedFiles: { "src/a.json": fromAny({ sourceHash: "aaa" }) },
+					}),
+				],
+			});
 
-		const shadowProject = project({ Shadow: "shadow" });
-		const before = await keyForAsync(fileSystem, {
-			projectJson: shadowProject,
-			shadowRoots: ["shadow"],
+			const after = await keyForAsync(fileSystem, {
+				manifests: [
+					manifest({
+						nonInstrumentedFiles: { "src/a.json": fromAny({ sourceHash: "bbb" }) },
+					}),
+				],
+			});
+
+			expect(after).not.toBe(before);
 		});
 
-		volume.fromJSON({ "/cache/shadow/a.luau": "two" });
+		it("should report a different key when the instrumenter version bumps", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		await expect(
-			keyForAsync(fileSystem, { projectJson: shadowProject, shadowRoots: ["shadow"] }),
-		).resolves.toBe(before);
-	});
+			const { fileSystem } = createMemoryFileSystem();
 
-	it("should key on the project text, not the file the project file names", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
+			const before = await keyForAsync(fileSystem, {
+				manifests: [manifest({ instrumenterVersion: 1 })],
+			});
 
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.fromJSON({ "/cache/assets/model.txt": "one" });
-
-		await expect(keyForAsync(fileSystem)).resolves.toBeString();
-	});
-
-	it("should report a different key when the staging pass version bumps", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.fromJSON({ "/cache/assets/model.txt": "one" });
-
-		const before = await keyForAsync(fileSystem, { stagingVersions: [1] });
-
-		await expect(keyForAsync(fileSystem, { stagingVersions: [2] })).resolves.not.toBe(before);
-	});
-
-	it("should report a different key for each Jest Patches state", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.fromJSON({ "/cache/assets/model.txt": "one" });
-
-		const off = await keyForAsync(fileSystem);
-		const on = await keyForAsync(fileSystem, { jestPatchesHash: "a" });
-
-		expect(on).not.toBe(off);
-		await expect(keyForAsync(fileSystem, { jestPatchesHash: "b" })).resolves.not.toBe(on);
-	});
-
-	it("should report a different key when two pass versions concatenate the same", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.fromJSON({ "/cache/assets/model.txt": "one" });
-
-		const before = await keyForAsync(fileSystem, { stagingVersions: [1, 2] });
-
-		await expect(keyForAsync(fileSystem, { stagingVersions: [12] })).resolves.not.toBe(before);
-	});
-
-	it("should report the same key when the manifests arrive in a different order", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-
-		const first = manifest({
-			files: { "src/a.luau": fromAny({ sourceHash: "aaa" }) },
-			shadowDir: "/cache/shadow-a",
+			await expect(
+				keyForAsync(fileSystem, { manifests: [manifest({ instrumenterVersion: 2 })] }),
+			).resolves.not.toBe(before);
 		});
 
-		const second = manifest({
-			files: { "src/b.luau": fromAny({ sourceHash: "bbb" }) },
-			shadowDir: "/cache/shadow-b",
+		it("should leave shadow roots out of the walk", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = createMemoryFileSystem({
+				"/cache/shadow/a.luau": "one",
+			});
+
+			const shadowProject = project({ Shadow: "shadow" });
+			const before = await keyForAsync(fileSystem, {
+				projectJson: shadowProject,
+				shadowRoots: ["shadow"],
+			});
+
+			volume.fromJSON({ "/cache/shadow/a.luau": "two" });
+
+			await expect(
+				keyForAsync(fileSystem, { projectJson: shadowProject, shadowRoots: ["shadow"] }),
+			).resolves.toBe(before);
 		});
 
-		await expect(keyForAsync(fileSystem, { manifests: [second, first] })).resolves.toBe(
-			await keyForAsync(fileSystem, { manifests: [first, second] }),
-		);
-	});
+		it("should key on the project text, not the file the project file names", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-	it("should report the same key for the same tree at two checkout paths", async ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem } = createMemoryFileSystem({
-			"/one/cache/assets/model.txt": "one",
-			"/two/cache/assets/model.txt": "one",
+			volume.fromJSON({ "/cache/assets/model.txt": "one" });
+
+			await expect(keyForAsync(fileSystem)).resolves.toBeString();
 		});
 
-		async function keyAtAsync(checkout: string) {
-			return computePlaceInputsKeyAsync({
-				digestCacheFile: path.posix.join(checkout, "cache/input-digests"),
+		it("should report a different key when the staging pass version bumps", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+
+			volume.fromJSON({ "/cache/assets/model.txt": "one" });
+
+			const before = await keyForAsync(fileSystem, { stagingVersions: [1] });
+
+			await expect(keyForAsync(fileSystem, { stagingVersions: [2] })).resolves.not.toBe(
+				before,
+			);
+		});
+
+		it("should report a different key for each Jest Patches state", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+
+			volume.fromJSON({ "/cache/assets/model.txt": "one" });
+
+			const off = await keyForAsync(fileSystem);
+			const on = await keyForAsync(fileSystem, { jestPatchesHash: "a" });
+
+			expect(on).not.toBe(off);
+			await expect(keyForAsync(fileSystem, { jestPatchesHash: "b" })).resolves.not.toBe(on);
+		});
+
+		it("should report a different key when two pass versions concatenate the same", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = createMemoryFileSystem();
+
+			volume.fromJSON({ "/cache/assets/model.txt": "one" });
+
+			const before = await keyForAsync(fileSystem, { stagingVersions: [1, 2] });
+
+			await expect(keyForAsync(fileSystem, { stagingVersions: [12] })).resolves.not.toBe(
+				before,
+			);
+		});
+
+		it("should report the same key when the manifests arrive in a different order", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem();
+
+			const first = manifest({
+				files: { "src/a.luau": fromAny({ sourceHash: "aaa" }) },
+				shadowDir: "/cache/shadow-a",
+			});
+
+			const second = manifest({
+				files: { "src/b.luau": fromAny({ sourceHash: "bbb" }) },
+				shadowDir: "/cache/shadow-b",
+			});
+
+			await expect(keyForAsync(fileSystem, { manifests: [second, first] })).resolves.toBe(
+				await keyForAsync(fileSystem, { manifests: [first, second] }),
+			);
+		});
+
+		it("should report the same key for the same tree at two checkout paths", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem({
+				"/one/cache/assets/model.txt": "one",
+				"/two/cache/assets/model.txt": "one",
+			});
+
+			async function keyAtAsync(checkout: string) {
+				return computePlaceInputsKeyAsync({
+					digestCacheFile: path.posix.join(checkout, "cache/input-digests"),
+					fileSystem,
+					jestPatchesHash: undefined,
+					manifests: [],
+					projectFile: path.posix.join(checkout, "cache/synthesized.project.json"),
+					projectJson: project({ Assets: "assets" }),
+					shadowRoots: [],
+					stagingVersions: [1],
+				});
+			}
+
+			await expect(keyAtAsync("/two")).resolves.toBe(await keyAtAsync("/one"));
+		});
+
+		it("should report undefined and warn when the project text cannot be parsed", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = createMemoryFileSystem();
+
+			const warn = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			await expect(
+				keyForAsync(fileSystem, { projectJson: "{ not json" }),
+			).resolves.toBeUndefined();
+
+			expect(warn.mock.calls.flat().join("")).toContain("could not hash rojo build inputs");
+		});
+
+		it("should reach the event loop while it fingerprints the build inputs", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem, projectFile, projectJson } = stageInputs();
+			let wasEventLoopReached = false;
+			setImmediate(() => {
+				wasEventLoopReached = true;
+			});
+			const key = await computePlaceInputsKeyAsync({
+				digestCacheFile: path.join(path.dirname(projectFile), "input-digests"),
 				fileSystem,
 				jestPatchesHash: undefined,
 				manifests: [],
-				projectFile: path.posix.join(checkout, "cache/synthesized.project.json"),
-				projectJson: project({ Assets: "assets" }),
+				projectFile,
+				projectJson,
 				shadowRoots: [],
-				stagingVersions: [1],
+				stagingVersions: [MANIFEST_VERSION],
 			});
-		}
 
-		await expect(keyAtAsync("/two")).resolves.toBe(await keyAtAsync("/one"));
-	});
-
-	it("should report undefined and warn when the project text cannot be parsed", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem } = createMemoryFileSystem();
-
-		const warn = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		await expect(
-			keyForAsync(fileSystem, { projectJson: "{ not json" }),
-		).resolves.toBeUndefined();
-
-		expect(warn.mock.calls.flat().join("")).toContain("could not hash rojo build inputs");
-	});
-});
-
-describe(readPlaceReuseRecord, () => {
-	it("should round-trip a written record", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.mkdirSync(ROOT, { recursive: true });
-
-		writePlaceReuseRecord({
-			cacheFile: "/cache/place.json",
-			fileSystem,
-			record: { inputsKey: "key", placeHash: "hash" },
-		});
-
-		expect(readPlaceReuseRecord("/cache/place.json", fileSystem)).toStrictEqual({
-			inputsKey: "key",
-			placeHash: "hash",
+			expect(key).toBeTypeOf("string");
+			expect(wasEventLoopReached).toBeTrue();
 		});
 	});
 
-	it("should report undefined when no record exists", async ({ expect }) => {
-		expect.assertions(1);
+	describe(readPlaceReuseRecord, () => {
+		it("should round-trip a written record", async ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		expect(readPlaceReuseRecord("/cache/missing.json", fileSystem)).toBeUndefined();
-	});
+			volume.mkdirSync(ROOT, { recursive: true });
 
-	it("should report undefined for malformed json", async ({ expect }) => {
-		expect.assertions(1);
+			writePlaceReuseRecord({
+				cacheFile: "/cache/place.json",
+				fileSystem,
+				record: { inputsKey: "key", placeHash: "hash" },
+			});
 
-		const { fileSystem } = createMemoryFileSystem({ "/cache/place.json": "{ truncated" });
-
-		expect(readPlaceReuseRecord("/cache/place.json", fileSystem)).toBeUndefined();
-	});
-
-	it("should report undefined when the record has the wrong shape", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem({
-			"/cache/place.json": JSON.stringify({ inputsKey: 7 }),
+			expect(readPlaceReuseRecord("/cache/place.json", fileSystem)).toStrictEqual({
+				inputsKey: "key",
+				placeHash: "hash",
+			});
 		});
 
-		expect(readPlaceReuseRecord("/cache/place.json", fileSystem)).toBeUndefined();
+		it("should report undefined when no record exists", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem();
+
+			expect(readPlaceReuseRecord("/cache/missing.json", fileSystem)).toBeUndefined();
+		});
+
+		it("should report undefined for malformed json", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem({ "/cache/place.json": "{ truncated" });
+
+			expect(readPlaceReuseRecord("/cache/place.json", fileSystem)).toBeUndefined();
+		});
+
+		it("should report undefined when the record has the wrong shape", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem({
+				"/cache/place.json": JSON.stringify({ inputsKey: 7 }),
+			});
+
+			expect(readPlaceReuseRecord("/cache/place.json", fileSystem)).toBeUndefined();
+		});
 	});
 });
 
@@ -391,28 +434,3 @@ function stageInputs() {
 	});
 	return { fileSystem, projectFile, projectJson };
 }
-
-describe(computePlaceInputsKeyAsync, () => {
-	it("should reach the event loop while it fingerprints the build inputs", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem, projectFile, projectJson } = stageInputs();
-		let wasEventLoopReached = false;
-		setImmediate(() => {
-			wasEventLoopReached = true;
-		});
-		const key = await computePlaceInputsKeyAsync({
-			digestCacheFile: path.join(path.dirname(projectFile), "input-digests"),
-			fileSystem,
-			jestPatchesHash: undefined,
-			manifests: [],
-			projectFile,
-			projectJson,
-			shadowRoots: [],
-			stagingVersions: [MANIFEST_VERSION],
-		});
-
-		expect(key).toBeTypeOf("string");
-		expect(wasEventLoopReached).toBeTrue();
-	});
-});

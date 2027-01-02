@@ -1,13 +1,13 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`complete formatter contracts > should render line padding, tabs, a caret, and language exactly 1`] = `
+exports[`snippet-render > complete formatter contracts > should render line padding, tabs, a caret, and language exactly 1`] = `
 " ❯ src/inventory.spec.ts:10:6  (TypeScript)
 	 9|     const count = 1;
 	10|      expect(count).toBe(2);
 	  |         ^"
 `;
 
-exports[`formatSourceSnippet > should render padding, tabs, syntax, language, and the caret exactly > colored 1`] = `
+exports[`snippet-render > formatSourceSnippet > should render padding, tabs, syntax, language, and the caret exactly > colored 1`] = `
 "<location> ❯ src/example.luau:10:6</location><dim>  (Luau)</dim>
 	<lineNumber> 9|</lineNumber> <hl src/example.luau>    local value = true</hl>
 	<lineNumber>10|</lineNumber> <hl src/example.luau>    return value</hl>
@@ -15,7 +15,7 @@ exports[`formatSourceSnippet > should render padding, tabs, syntax, language, an
 	<lineNumber>11|</lineNumber> <hl src/example.luau>end</hl>"
 `;
 
-exports[`formatSourceSnippet > should render padding, tabs, syntax, language, and the caret exactly > plain 1`] = `
+exports[`snippet-render > formatSourceSnippet > should render padding, tabs, syntax, language, and the caret exactly > plain 1`] = `
 " ❯ src/example.luau:10:6  (Luau)
 	 9|     local value = true
 	10|     return value

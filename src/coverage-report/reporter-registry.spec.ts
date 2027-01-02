@@ -26,34 +26,41 @@ const ALL_REPORTERS = Object.keys(REPORTER_NAMES).filter((name): name is Coverag
 	return name in REPORTER_NAMES;
 });
 
-describe(createReporter, () => {
-	it("should cover every reporter a config may name", ({ expect }) => {
-		expect.assertions(1);
+describe("reporter-registry", () => {
+	describe(createReporter, () => {
+		it("should cover every reporter a config may name", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(ALL_REPORTERS).toHaveLength(13);
+			expect(ALL_REPORTERS).toHaveLength(13);
+		});
+
+		it.for(ALL_REPORTERS)("should construct the %s reporter", (name, { expect }) => {
+			expect.assertions(1);
+
+			expect(createReporter(name, {})).toBeDefined();
+		});
 	});
 
-	it.for(ALL_REPORTERS)("should construct the %s reporter", (name, { expect }) => {
-		expect.assertions(1);
+	describe("report execution", () => {
+		it.for<[CoverageReporter, string]>([
+			["html", "."],
+			["html-spa", "."],
+			["lcov", "lcov-report"],
+		])("should write the %s report with its assets", ([name, subdirectory], { expect }) => {
+			expect.assertions(1);
 
-		expect(createReporter(name, {})).toBeDefined();
-	});
-});
+			const { createContext, directory, fileSystem } = createMemoryReportEnvironment();
 
-describe("report execution", () => {
-	it.for<[CoverageReporter, string]>([
-		["html", "."],
-		["html-spa", "."],
-		["lcov", "lcov-report"],
-	])("should write the %s report with its assets", ([name, subdirectory], { expect }) => {
-		expect.assertions(1);
+			createReporter(name, {}).execute(
+				createContext({
+					coverageMap: istanbulCoverage.createCoverageMap({}),
+					dir: directory,
+				}),
+			);
 
-		const { createContext, directory, fileSystem } = createMemoryReportEnvironment();
-
-		createReporter(name, {}).execute(
-			createContext({ coverageMap: istanbulCoverage.createCoverageMap({}), dir: directory }),
-		);
-
-		expect(fileSystem.existsSync(path.join(directory, subdirectory, "base.css"))).toBeTrue();
+			expect(
+				fileSystem.existsSync(path.join(directory, subdirectory, "base.css")),
+			).toBeTrue();
+		});
 	});
 });

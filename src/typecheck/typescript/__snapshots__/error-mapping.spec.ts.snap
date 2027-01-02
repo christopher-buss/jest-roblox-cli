@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`mapErrorsToTests > should attribute error outside test blocks to file-level failure 1`] = `
+exports[`error-mapping > mapErrorsToTests > should attribute error outside test blocks to file-level failure 1`] = `
 {
   "numFailedTests": 1,
   "numPassedTests": 1,
@@ -38,7 +38,7 @@ exports[`mapErrorsToTests > should attribute error outside test blocks to file-l
 }
 `;
 
-exports[`mapErrorsToTests > should fail the test containing the error 1`] = `
+exports[`error-mapping > mapErrorsToTests > should fail the test containing the error 1`] = `
 {
   "numFailedTests": 1,
   "numPassedTests": 0,
@@ -71,7 +71,7 @@ exports[`mapErrorsToTests > should fail the test containing the error 1`] = `
 }
 `;
 
-exports[`mapErrorsToTests > should handle mixed files with and without errors 1`] = `
+exports[`error-mapping > mapErrorsToTests > should handle mixed files with and without errors 1`] = `
 {
   "numFailedTests": 1,
   "numPassedTests": 1,
@@ -117,7 +117,7 @@ exports[`mapErrorsToTests > should handle mixed files with and without errors 1`
 }
 `;
 
-exports[`mapErrorsToTests > should suppress non-test source file errors when ignoreSourceErrors is true 1`] = `
+exports[`error-mapping > mapErrorsToTests > should suppress non-test source file errors when ignoreSourceErrors is true 1`] = `
 {
   "numFailedTests": 0,
   "numPassedTests": 1,
@@ -146,7 +146,7 @@ exports[`mapErrorsToTests > should suppress non-test source file errors when ign
 }
 `;
 
-exports[`mapErrorsToTests > should surface errors for non-test source files as source-level failures 1`] = `
+exports[`error-mapping > mapErrorsToTests > should surface errors for non-test source files as source-level failures 1`] = `
 {
   "numFailedTests": 1,
   "numPassedTests": 1,

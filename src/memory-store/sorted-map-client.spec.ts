@@ -114,259 +114,267 @@ function makeItem(overrides: Partial<SortedMapItem> & { id: string }): SortedMap
 	};
 }
 
-describe(StreamingResultClient, () => {
-	describe("readAll", () => {
-		it("should return an empty array when the map has no items", async ({ expect }) => {
-			expect.assertions(1);
+describe("sorted-map-client", () => {
+	describe(StreamingResultClient, () => {
+		describe("readAll", () => {
+			it("should return an empty array when the map has no items", async ({ expect }) => {
+				expect.assertions(1);
 
-			const stub = createSortedMapStub();
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-				storageFactory: () => stub.storage,
-			});
-
-			const results = await client.readAllAsync();
-
-			expect(results).toStrictEqual([]);
-		});
-
-		it("should request a maxPageSize of 100 when listing", async ({ expect }) => {
-			expect.assertions(1);
-
-			const stub = createSortedMapStub();
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-				storageFactory: () => stub.storage,
-			});
-
-			await client.readAllAsync();
-
-			expect(stub.listCalls[0]!.maxPageSize).toBe(100);
-		});
-
-		it("should decode each item's value into a StreamingResultEntry", async ({ expect }) => {
-			expect.assertions(1);
-
-			const decoded = makeEntry({
-				elapsedMs: 50,
-				numPassedTests: 4,
-				pkg: "a",
-				project: "p",
-			});
-			const stub = createSortedMapStub({
-				listPages: [
-					{
-						items: [makeItem({ id: "a::p", value: { ...decoded } })],
-						nextPageToken: undefined,
-					},
-				],
-			});
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-				storageFactory: () => stub.storage,
-			});
-
-			const results = await client.readAllAsync();
-
-			expect(results).toStrictEqual([{ id: "a::p", value: decoded }]);
-		});
-
-		it("should follow nextPageToken through every page", async ({ expect }) => {
-			expect.assertions(2);
-
-			const stub = createSortedMapStub({
-				listPages: [
-					{
-						items: [
-							makeItem({
-								id: "a::p",
-								value: { ...makeEntry({ pkg: "a", project: "p" }) },
-							}),
-						],
-						nextPageToken: "page-2",
-					},
-					{
-						items: [
-							makeItem({
-								id: "b::q",
-								value: { ...makeEntry({ pkg: "b", project: "q" }) },
-							}),
-						],
-						nextPageToken: undefined,
-					},
-				],
-			});
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-				storageFactory: () => stub.storage,
-			});
-
-			const results = await client.readAllAsync();
-
-			expect(results.map((entry) => entry.id)).toStrictEqual(["a::p", "b::q"]);
-			expect(stub.listCalls).toStrictEqual([
-				{ mapId: "m", maxPageSize: 100, universeId: CREDENTIALS.universeId },
-				{
+				const stub = createSortedMapStub();
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
 					mapId: "m",
-					maxPageSize: 100,
-					pageToken: "page-2",
-					universeId: CREDENTIALS.universeId,
-				},
-			]);
-		});
+					storageFactory: () => stub.storage,
+				});
 
-		it("should throw when sortedMaps.list returns a failure Result", async ({ expect }) => {
-			expect.assertions(1);
+				const results = await client.readAllAsync();
 
-			const cause = new OpenCloudError("auth failed");
-			const stub = createSortedMapStub({ listError: cause });
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-				storageFactory: () => stub.storage,
+				expect(results).toStrictEqual([]);
 			});
 
-			await expect(client.readAllAsync()).rejects.toThrow(
-				expect.objectContaining({
-					cause,
-					message: "Failed to read streaming results: auth failed",
-				}),
-			);
-		});
+			it("should request a maxPageSize of 100 when listing", async ({ expect }) => {
+				expect.assertions(1);
 
-		it("should throw when an item's value fails decoding", async ({ expect }) => {
-			expect.assertions(1);
+				const stub = createSortedMapStub();
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+					storageFactory: () => stub.storage,
+				});
 
-			const stub = createSortedMapStub({
-				listPages: [
+				await client.readAllAsync();
+
+				expect(stub.listCalls[0]!.maxPageSize).toBe(100);
+			});
+
+			it("should decode each item's value into a StreamingResultEntry", async ({
+				expect,
+			}) => {
+				expect.assertions(1);
+
+				const decoded = makeEntry({
+					elapsedMs: 50,
+					numPassedTests: 4,
+					pkg: "a",
+					project: "p",
+				});
+				const stub = createSortedMapStub({
+					listPages: [
+						{
+							items: [makeItem({ id: "a::p", value: { ...decoded } })],
+							nextPageToken: undefined,
+						},
+					],
+				});
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+					storageFactory: () => stub.storage,
+				});
+
+				const results = await client.readAllAsync();
+
+				expect(results).toStrictEqual([{ id: "a::p", value: decoded }]);
+			});
+
+			it("should follow nextPageToken through every page", async ({ expect }) => {
+				expect.assertions(2);
+
+				const stub = createSortedMapStub({
+					listPages: [
+						{
+							items: [
+								makeItem({
+									id: "a::p",
+									value: { ...makeEntry({ pkg: "a", project: "p" }) },
+								}),
+							],
+							nextPageToken: "page-2",
+						},
+						{
+							items: [
+								makeItem({
+									id: "b::q",
+									value: { ...makeEntry({ pkg: "b", project: "q" }) },
+								}),
+							],
+							nextPageToken: undefined,
+						},
+					],
+				});
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+					storageFactory: () => stub.storage,
+				});
+
+				const results = await client.readAllAsync();
+
+				expect(results.map((entry) => entry.id)).toStrictEqual(["a::p", "b::q"]);
+				expect(stub.listCalls).toStrictEqual([
+					{ mapId: "m", maxPageSize: 100, universeId: CREDENTIALS.universeId },
 					{
-						items: [makeItem({ id: "a::p", value: { pkg: "a" } })],
-						nextPageToken: undefined,
+						mapId: "m",
+						maxPageSize: 100,
+						pageToken: "page-2",
+						universeId: CREDENTIALS.universeId,
 					},
-				],
-			});
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-				storageFactory: () => stub.storage,
+				]);
 			});
 
-			await expect(client.readAllAsync()).rejects.toThrow("project must be a string");
+			it("should throw when sortedMaps.list returns a failure Result", async ({ expect }) => {
+				expect.assertions(1);
+
+				const cause = new OpenCloudError("auth failed");
+				const stub = createSortedMapStub({ listError: cause });
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+					storageFactory: () => stub.storage,
+				});
+
+				await expect(client.readAllAsync()).rejects.toThrow(
+					expect.objectContaining({
+						cause,
+						message: "Failed to read streaming results: auth failed",
+					}),
+				);
+			});
+
+			it("should throw when an item's value fails decoding", async ({ expect }) => {
+				expect.assertions(1);
+
+				const stub = createSortedMapStub({
+					listPages: [
+						{
+							items: [makeItem({ id: "a::p", value: { pkg: "a" } })],
+							nextPageToken: undefined,
+						},
+					],
+				});
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+					storageFactory: () => stub.storage,
+				});
+
+				await expect(client.readAllAsync()).rejects.toThrow("project must be a string");
+			});
+		});
+
+		describe("delete", () => {
+			it("should call sortedMaps.delete with the map id and item id", async ({ expect }) => {
+				expect.assertions(1);
+
+				const stub = createSortedMapStub();
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "results-uuid",
+					storageFactory: () => stub.storage,
+				});
+
+				await client.deleteAsync("a::p");
+
+				expect(stub.deletedRequests[0]).toStrictEqual({
+					itemId: "a::p",
+					mapId: "results-uuid",
+					universeId: "123",
+				});
+			});
+
+			it("should throw when sortedMaps.delete returns a failure Result", async ({
+				expect,
+			}) => {
+				expect.assertions(1);
+
+				const cause = new OpenCloudError("not found");
+				const stub = createSortedMapStub({ deleteError: cause });
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+					storageFactory: () => stub.storage,
+				});
+
+				await expect(client.deleteAsync("a::p")).rejects.toThrow(
+					expect.objectContaining({
+						cause,
+						message: "Failed to delete streaming result: not found",
+					}),
+				);
+			});
+		});
+
+		describe("default storage factory", () => {
+			it("should construct a real StorageClient when no factory is provided", ({
+				expect,
+			}) => {
+				expect.assertions(1);
+
+				const client = new StreamingResultClient({
+					credentials: CREDENTIALS,
+					mapId: "m",
+				});
+
+				expect(client).toBeInstanceOf(StreamingResultClient);
+			});
+
+			it("should construct a real StorageClient with a custom baseUrl when provided", ({
+				expect,
+			}) => {
+				expect.assertions(1);
+
+				const client = new StreamingResultClient({
+					baseUrl: "http://127.0.0.1:4010",
+					credentials: CREDENTIALS,
+					mapId: "m",
+				});
+
+				expect(client).toBeInstanceOf(StreamingResultClient);
+			});
 		});
 	});
 
-	describe("delete", () => {
-		it("should call sortedMaps.delete with the map id and item id", async ({ expect }) => {
-			expect.assertions(1);
-
-			const stub = createSortedMapStub();
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "results-uuid",
-				storageFactory: () => stub.storage,
+	describe("streaming result decoding", () => {
+		async function readOneAsync(value: SortedMapItem["value"]): Promise<unknown> {
+			const stub = createSortedMapStub({
+				listPages: [{ items: [makeItem({ id: "a::b", value })], nextPageToken: undefined }],
 			});
-
-			await client.deleteAsync("a::p");
-
-			expect(stub.deletedRequests[0]).toStrictEqual({
-				itemId: "a::p",
-				mapId: "results-uuid",
-				universeId: "123",
-			});
-		});
-
-		it("should throw when sortedMaps.delete returns a failure Result", async ({ expect }) => {
-			expect.assertions(1);
-
-			const cause = new OpenCloudError("not found");
-			const stub = createSortedMapStub({ deleteError: cause });
 			const client = new StreamingResultClient({
 				credentials: CREDENTIALS,
 				mapId: "m",
 				storageFactory: () => stub.storage,
 			});
+			return client.readAllAsync();
+		}
 
-			await expect(client.deleteAsync("a::p")).rejects.toThrow(
-				expect.objectContaining({
-					cause,
-					message: "Failed to delete streaming result: not found",
-				}),
+		it("should throw when wire payload is missing required fields", async ({ expect }) => {
+			expect.assertions(1);
+
+			await expect(readOneAsync({ elapsedMs: 0, pkg: "a", project: "b" })).rejects.toThrow(
+				"numFailedTests must be a number",
 			);
 		});
-	});
 
-	describe("default storage factory", () => {
-		it("should construct a real StorageClient when no factory is provided", ({ expect }) => {
+		it("should throw when wire payload field has wrong type", async ({ expect }) => {
 			expect.assertions(1);
 
-			const client = new StreamingResultClient({
-				credentials: CREDENTIALS,
-				mapId: "m",
-			});
-
-			expect(client).toBeInstanceOf(StreamingResultClient);
+			await expect(
+				readOneAsync({
+					elapsedMs: "fast",
+					numFailedTests: 0,
+					numPassedTests: 1,
+					numPendingTests: 0,
+					pkg: "a",
+					project: "b",
+					success: true,
+				}),
+			).rejects.toThrow("elapsedMs must be a number");
 		});
 
-		it("should construct a real StorageClient with a custom baseUrl when provided", ({
-			expect,
-		}) => {
+		it("should throw when wire payload is not an object", async ({ expect }) => {
 			expect.assertions(1);
 
-			const client = new StreamingResultClient({
-				baseUrl: "http://127.0.0.1:4010",
-				credentials: CREDENTIALS,
-				mapId: "m",
-			});
-
-			expect(client).toBeInstanceOf(StreamingResultClient);
+			await expect(readOneAsync("not-an-object")).rejects.toThrow("must be an object");
 		});
-	});
-});
-
-describe("streaming result decoding", () => {
-	async function readOneAsync(value: SortedMapItem["value"]): Promise<unknown> {
-		const stub = createSortedMapStub({
-			listPages: [{ items: [makeItem({ id: "a::b", value })], nextPageToken: undefined }],
-		});
-		const client = new StreamingResultClient({
-			credentials: CREDENTIALS,
-			mapId: "m",
-			storageFactory: () => stub.storage,
-		});
-		return client.readAllAsync();
-	}
-
-	it("should throw when wire payload is missing required fields", async ({ expect }) => {
-		expect.assertions(1);
-
-		await expect(readOneAsync({ elapsedMs: 0, pkg: "a", project: "b" })).rejects.toThrow(
-			"numFailedTests must be a number",
-		);
-	});
-
-	it("should throw when wire payload field has wrong type", async ({ expect }) => {
-		expect.assertions(1);
-
-		await expect(
-			readOneAsync({
-				elapsedMs: "fast",
-				numFailedTests: 0,
-				numPassedTests: 1,
-				numPendingTests: 0,
-				pkg: "a",
-				project: "b",
-				success: true,
-			}),
-		).rejects.toThrow("elapsedMs must be a number");
-	});
-
-	it("should throw when wire payload is not an object", async ({ expect }) => {
-		expect.assertions(1);
-
-		await expect(readOneAsync("not-an-object")).rejects.toThrow("must be an object");
 	});
 });

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`formatTestSummary > should render exact snapshot, file, test, bail, and timing semantics 1`] = `
+exports[`summary > formatTestSummary > should render exact snapshot, file, test, bail, and timing semantics 1`] = `
 "<dim>  Snapshot Write</dim>  <summaryFailed>2 failed</summaryFailed>
 <dim>  Snapshots</dim>  <summaryFailed>1 failed</summaryFailed> | <summaryPending>1 obsolete</summaryPending> | <summaryPassed>1 updated</summaryPassed> | <summaryPassed>1 written</summaryPassed> | <summaryPassed>2 passed</summaryPassed> <dim>(6)</dim>
 <dim> Test Files</dim>  <summaryFailed>2 failed</summaryFailed> | <summaryPassed>1 passed</summaryPassed> | <summaryPending>1 skipped</summaryPending> <dim>(4)</dim>

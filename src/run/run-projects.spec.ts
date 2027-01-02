@@ -323,2031 +323,2061 @@ const it = baseIt.extend(
 	warmUp(async () => executeWithDefaultConfigAsync(createPassingResult())),
 );
 
-describe("execute single-project helper", () => {
-	it("should return exit code 0 when all tests pass", async ({ expect }) => {
-		expect.assertions(2);
+describe("run-projects", () => {
+	describe("execute single-project helper", () => {
+		it("should return exit code 0 when all tests pass", async ({ expect }) => {
+			expect.assertions(2);
 
-		const result = await executeWithDefaultConfigAsync(createPassingResult());
+			const result = await executeWithDefaultConfigAsync(createPassingResult());
 
-		expect(result.exitCode).toBe(0);
-		expect(result.result.success).toBeTrue();
-	});
+			expect(result.exitCode).toBe(0);
+			expect(result.result.success).toBeTrue();
+		});
 
-	it("should handle test results without duration", async ({ expect }) => {
-		expect.assertions(1);
+		it("should handle test results without duration", async ({ expect }) => {
+			expect.assertions(1);
 
-		const resultWithoutDuration: JestResult = {
-			numFailedTests: 0,
-			numPassedTests: 1,
-			numPendingTests: 0,
-			numTotalTests: 1,
-			startTime: Date.now(),
-			success: true,
-			testResults: [
-				{
-					numFailingTests: 0,
-					numPassingTests: 1,
-					numPendingTests: 0,
-					testFilePath: "src/test.spec.ts",
-					testResults: [
-						{
-							ancestorTitles: ["Test"],
-							failureMessages: [],
-							fullName: "Test passes",
-							status: "passed",
-							title: "passes",
-						},
-					],
+			const resultWithoutDuration: JestResult = {
+				numFailedTests: 0,
+				numPassedTests: 1,
+				numPendingTests: 0,
+				numTotalTests: 1,
+				startTime: Date.now(),
+				success: true,
+				testResults: [
+					{
+						numFailingTests: 0,
+						numPassingTests: 1,
+						numPendingTests: 0,
+						testFilePath: "src/test.spec.ts",
+						testResults: [
+							{
+								ancestorTitles: ["Test"],
+								failureMessages: [],
+								fullName: "Test passes",
+								status: "passed",
+								title: "passes",
+							},
+						],
+					},
+				],
+			};
+
+			const result = await executeWithDefaultConfigAsync(resultWithoutDuration);
+
+			expect(result.exitCode).toBe(0);
+		});
+
+		it("should return exit code 1 when tests fail", async ({ expect }) => {
+			expect.assertions(2);
+
+			const result = await executeWithDefaultConfigAsync(createFailingResult());
+
+			expect(result.exitCode).toBe(1);
+			expect(result.result.success).toBeFalse();
+		});
+
+		it("should pass test name pattern to backend", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let capturedOptions: StudioDispatch | undefined;
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async (runOptions): Promise<BackendResult> => {
+					capturedOptions = runOptions;
+					return singleEntryResult({ result: createPassingResult() });
 				},
-			],
-		};
+			} satisfies Backend;
 
-		const result = await executeWithDefaultConfigAsync(resultWithoutDuration);
-
-		expect(result.exitCode).toBe(0);
-	});
-
-	it("should return exit code 1 when tests fail", async ({ expect }) => {
-		expect.assertions(2);
-
-		const result = await executeWithDefaultConfigAsync(createFailingResult());
-
-		expect(result.exitCode).toBe(1);
-		expect(result.result.success).toBeFalse();
-	});
-
-	it("should pass test name pattern to backend", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let capturedOptions: StudioDispatch | undefined;
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async (runOptions): Promise<BackendResult> => {
-				capturedOptions = runOptions;
-				return singleEntryResult({ result: createPassingResult() });
-			},
-		} satisfies Backend;
-
-		const config = {
-			...createResolvedConfig(),
-			testNamePattern: "should pass",
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		await executeSingleAsync(options);
-
-		expect(capturedOptions!.jobs[0].argv.testNamePattern).toBe("should pass");
-	});
-
-	it("should format output as human-readable by default", async ({ expect }) => {
-		expect.assertions(2);
-
-		const result = await executeWithDefaultConfigAsync(createPassingResult());
-
-		expect(result.output).toContain("✓");
-		expect(result.output).toContain("2 passed");
-	});
-
-	it("should format output as JSON when json formatter is enabled", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = createMockBackend(createPassingResult());
-		const config = { ...createResolvedConfig(), formatters: ["json"] } satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		const parsed = fromAny<JestResult, JSONValue>(JSON.parse(result.output));
-
-		expect(parsed.success).toBeTrue();
-		expect(parsed.numTotalTests).toBe(2);
-	});
-
-	it("should pass through gameOutput from backend", async ({ expect }) => {
-		expect.assertions(1);
-
-		const rawGameOutput = '[{"message":"hello","messageType":0,"timestamp":1000}]';
-		const { fileSystem } = memoryFileSystem();
-		const result = await executeSingleAsync({
-			backend: createMockBackend(createPassingResult(), rawGameOutput),
-			config: createResolvedConfig(),
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		});
-
-		expect(result.gameOutput).toBe(rawGameOutput);
-	});
-
-	it("should fall through to default formatter when agent and verbose are both set", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = createMockBackend(createMixedResult());
-		const config = {
-			...createResolvedConfig(),
-			formatters: ["agent"],
-			verbose: true,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.output).toContain("Duration");
-		expect(result.output).toContain("Test Files");
-	});
-
-	it("should resolve outputFile and gameOutput paths when configured", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = createMockBackend(createPassingResult());
-		const config = {
-			...createResolvedConfig(),
-			gameOutput: "./game-output.json",
-			outputFile: "./results.json",
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.exitCode).toBe(0);
-		expect(result.output).not.toBeEmpty();
-	});
-
-	it("should return empty output when silent", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = createMockBackend(createPassingResult());
-		const config = { ...createResolvedConfig(), silent: true } satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.output).toBe("");
-	});
-
-	it("should return timing in result", async ({ expect }) => {
-		expect.assertions(4);
-
-		const result = await executeWithDefaultConfigAsync(createPassingResult());
-
-		expect(result.timing.executionMs).toBe(100);
-		expect(result.timing.uploadMs).toBe(50);
-		expect(result.timing.totalMs).toBeGreaterThanOrEqual(0);
-		expect(result.timing.testsMs).toBeGreaterThanOrEqual(0);
-	});
-
-	it("should calculate total timing from the supplied start time", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		vi.spyOn(Date, "now").mockReturnValue(1_750);
-		const { results } = await runProjectsAsync({
-			backend: createMockBackend(createPassingResult()),
-			fileSystem,
-			projects: [
-				{
-					config: { ...createResolvedConfig(), sourceMap: false },
-					testFiles: ["src/test.spec.ts"],
-				},
-			],
-			runSettings: createResolvedConfig(),
-			startTime: 1_250,
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(results[0]!.timing.totalMs).toBe(500);
-	});
-
-	it("should profile each orchestration boundary by its stable name", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-		const backend = snapshotBackend({
-			"ReplicatedStorage/shared/__snapshots__/test.snap.luau": "snapshot content",
-		});
-
-		const profileNames: Array<string> = [];
-		const timing: TimingCollector = fromAny({
-			enabled: false,
-			flushTimingReport: () => {},
-			profile: (name: string, operation: () => unknown) => {
-				profileNames.push(name);
-				return operation();
-			},
-			profileAsync: async (name: string, operation: () => Promise<unknown>) => {
-				profileNames.push(name);
-				return operation();
-			},
-			record: () => {},
-		});
-
-		await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{
-					config: { ...createResolvedConfig(), sourceMap: true },
-					testFiles: ["src/test.spec.ts"],
-				},
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			timing,
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(profileNames).toStrictEqual(
-			expect.arrayContaining([
-				"buildJobs",
-				"backend.runTests",
-				"processResults",
-				"resolveTsconfigMappings",
-				"buildSourceMapper",
-				"writeSnapshots",
-			]),
-		);
-	});
-
-	it("should record uploadMs / executionMs spans under backend.runTests when timing is provided", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const timing = fakeTimingCollector();
-
-		const backend = createMockBackend(createPassingResult());
-		await runTimedAsync({ backend, fileSystem, timing });
-
-		timing.flushTimingReport();
-
-		expect(timing.record).toHaveBeenCalledWith("uploadMs", 50);
-		expect(timing.record).toHaveBeenCalledWith("executionMs", 100);
-	});
-
-	it("should skip uploadMs span when backend did not measure an upload", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const timing = fakeTimingCollector();
-
-		const studioBackend = fakeStudioBackend(() => {
-			return singleEntryResult({ result: createPassingResult() }, { executionMs: 100 });
-		});
-
-		await runProjectsAsync({
-			backend: studioBackend,
-			fileSystem,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			timing,
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		timing.flushTimingReport();
-
-		expect(timing.record).toHaveBeenCalledWith("executionMs", 100);
-		expect(phaseNamesOf(timing.record)).not.toContain("uploadMs");
-	});
-
-	it("should record luau phase timings nested under backend.runTests", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const timing = fakeTimingCollector();
-
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult({
-				luauTiming: { findJest: 0.1, jestRunCLI: 2.5 },
-				result: createPassingResult(),
-			});
-		});
-
-		await runTimedAsync({ backend, fileSystem, timing });
-
-		timing.flushTimingReport();
-
-		expect(timing.record).toHaveBeenCalledWith("luau.findJest", 100);
-		expect(timing.record).toHaveBeenCalledWith("luau.jestRunCLI", 2500);
-	});
-
-	it("should skip the raw luau total phase to avoid a second host total", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const timing = fakeTimingCollector();
-
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult({
-				luauTiming: { findJest: 0.1, total: 3 },
-				result: createPassingResult(),
-			});
-		});
-
-		await runTimedAsync({ backend, fileSystem, timing });
-
-		timing.flushTimingReport();
-
-		expect(timing.record).toHaveBeenCalledWith("luau.findJest", 100);
-		expect(phaseNamesOf(timing.record)).not.toContain("luau.total");
-	});
-
-	it("should accumulate luau phase timings across multiple projects", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const timing = fakeTimingCollector();
-
-		const backend = fakeStudioBackend(() => {
-			return multiEntryResult([
-				{ luauTiming: { findJest: 0.10025 }, result: createPassingResult() },
-				{ luauTiming: { findJest: 0.20035 }, result: createPassingResult() },
-			]);
-		});
-
-		await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] },
-				{ config: createResolvedConfig(), testFiles: ["src/b.spec.ts"] },
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			timing,
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		timing.flushTimingReport();
-
-		expect(
-			vi
-				.mocked(timing.record)
-				.mock.calls.filter(([name]) => name === "luau.findJest")
-				.map(([, ms]) => ms),
-		).toStrictEqual([0.10025 * 1000, 0.20035 * 1000]);
-	});
-
-	it("should skip luau timing extraction entirely when the collector is disabled", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const timing = { ...fakeTimingCollector(), enabled: false } satisfies TimingCollector;
-
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult({
-				luauTiming: { findJest: 0.1 },
-				result: createPassingResult(),
-			});
-		});
-
-		const { results } = await runTimedAsync({ backend, fileSystem, timing });
-
-		expect(results[0]!.exitCode).toBe(0);
-		expect(phaseNamesOf(timing.record).filter((name) => name.startsWith("luau."))).toBeEmpty();
-	});
-
-	it("should return coverageData when backend provides it", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const coverageData = playerCoverage();
-
-		const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
-		const config = {
-			...createResolvedConfig(),
-			collectCoverage: true,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.coverageData).toStrictEqual({
-			"shared/player.luau": { s: { "0": 3, "1": 0, "2": 1 } },
-		});
-	});
-
-	it("should pass through coverageData regardless of collectCoverage", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const coverageData = playerCoverage();
-
-		const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
-		const config = {
-			...createResolvedConfig(),
-			collectCoverage: false,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.coverageData).toStrictEqual({
-			"shared/player.luau": { s: { "0": 3, "1": 0, "2": 1 } },
-		});
-		expect(result.attribution).toBeUndefined();
-	});
-
-	it("should not create attribution without coverage or per-test deltas", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const result = await executeSingleAsync({
-			backend: createMockBackend(createPassingResult()),
-			config: { ...createResolvedConfig(), collectPerTestCoverage: true },
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		});
-
-		expect(result.attribution).toBeUndefined();
-	});
-
-	it("should harvest per-test attribution when the backend provides it", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const perTestCoverage: Array<PerTestCoverageEntry> = [
-			{
-				delta: { "out/m.luau": { s: [1, 2] } },
-				testCaseId: "math > adds",
-				testFilePath: "out/m.spec.luau",
-			},
-		];
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult({ perTestCoverage, result: createPassingResult() });
-		});
-		const options = {
-			backend,
-			config: { ...createResolvedConfig(), collectCoverage: true },
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.attribution!.tests).toStrictEqual([
-			{
-				testCaseId: "math > adds",
-				testFilePath: "out/m.spec.luau",
-				testFileSourceHash: "",
-				testId: "out/m.spec.luau::math > adds",
-			},
-		]);
-		expect(result.attribution!.coveringTestIds).toStrictEqual({
-			"out/m.luau": {
-				"1": ["out/m.spec.luau::math > adds"],
-				"2": ["out/m.spec.luau::math > adds"],
-			},
-		});
-	});
-
-	it("should derive the static set from the cumulative coverage and the deltas", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const perTestCoverage: Array<PerTestCoverageEntry> = [
-			{
-				delta: { "out/m.luau": { hits: [2], s: [1] } },
-				testCaseId: "math > adds",
-				testFilePath: "out/m.spec.luau",
-			},
-		];
-		const coverageData = {
-			"out/m.luau": { s: { "0": 1, "1": 2 } },
-		} satisfies RawCoverageData;
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult({
-				coverageData,
-				perTestCoverage,
-				result: createPassingResult(),
-			});
-		});
-		const options = {
-			backend,
-			config: { ...createResolvedConfig(), collectCoverage: true },
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.attribution!.staticStatementIds).toStrictEqual({ "out/m.luau": ["0"] });
-	});
-
-	it("should derive an all-static set when per-test collection ran but credited nothing", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const coverageData = {
-			"out/m.luau": { s: { "0": 1, "1": 1 } },
-		} satisfies RawCoverageData;
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult({ coverageData, result: createPassingResult() });
-		});
-		const options = {
-			backend,
-			config: {
+			const config = {
 				...createResolvedConfig(),
-				collectCoverage: true,
-				collectPerTestCoverage: true,
-			},
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
+				testNamePattern: "should pass",
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
 
-		const result = await executeSingleAsync(options);
+			await executeSingleAsync(options);
 
-		expect(result.attribution!.staticStatementIds).toStrictEqual({ "out/m.luau": ["0", "1"] });
-	});
+			expect(capturedOptions!.jobs[0].argv.testNamePattern).toBe("should pass");
+		});
 
-	it("should not factor coverage into exit code", async ({ expect }) => {
-		expect.assertions(1);
+		it("should format output as human-readable by default", async ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem } = memoryFileSystem();
+			const result = await executeWithDefaultConfigAsync(createPassingResult());
 
-		const coverageData = playerCoverage();
+			expect(result.output).toContain("✓");
+			expect(result.output).toContain("2 passed");
+		});
 
-		const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
-		const config = {
-			...createResolvedConfig(),
-			collectCoverage: true,
-			coverageThreshold: { statements: 80 },
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
+		it("should format output as JSON when json formatter is enabled", async ({ expect }) => {
+			expect.assertions(2);
 
-		const result = await executeSingleAsync(options);
+			const { fileSystem } = memoryFileSystem();
 
-		expect(result.exitCode).toBe(0);
-	});
+			const backend = createMockBackend(createPassingResult());
+			const config = {
+				...createResolvedConfig(),
+				formatters: ["json"],
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
 
-	it("should skip source mapper when sourceMap is false", async ({ expect }) => {
-		expect.assertions(1);
+			const result = await executeSingleAsync(options);
 
-		const { fileSystem } = memoryFileSystem();
+			const parsed = fromAny<JestResult, JSONValue>(JSON.parse(result.output));
 
-		const backend = createMockBackend(createPassingResult());
-		const config = { ...createResolvedConfig(), sourceMap: false } satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
+			expect(parsed.success).toBeTrue();
+			expect(parsed.numTotalTests).toBe(2);
+		});
 
-		const result = await executeSingleAsync(options);
+		it("should pass through gameOutput from backend", async ({ expect }) => {
+			expect.assertions(1);
 
-		expect(result.exitCode).toBe(0);
-	});
+			const rawGameOutput = '[{"message":"hello","messageType":0,"timestamp":1000}]';
+			const { fileSystem } = memoryFileSystem();
+			const result = await executeSingleAsync({
+				backend: createMockBackend(createPassingResult(), rawGameOutput),
+				config: createResolvedConfig(),
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			});
 
-	it("should use agent formatter when agent is in formatters", async ({ expect }) => {
-		expect.assertions(2);
+			expect(result.gameOutput).toBe(rawGameOutput);
+		});
 
-		const { fileSystem } = memoryFileSystem();
+		it("should fall through to default formatter when agent and verbose are both set", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
 
-		const backend = createMockBackend(createFailingResult());
-		const config = {
-			...createResolvedConfig(),
-			formatters: ["agent"],
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
+			const { fileSystem } = memoryFileSystem();
 
-		const result = await executeSingleAsync(options);
+			const backend = createMockBackend(createMixedResult());
+			const config = {
+				...createResolvedConfig(),
+				formatters: ["agent"],
+				verbose: true,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
 
-		expect(result.output).toContain("FAIL");
-		expect(result.output).not.toContain("Duration");
-	});
+			const result = await executeSingleAsync(options);
 
-	it("should respect maxFailures from agent formatter options tuple", async ({ expect }) => {
-		expect.assertions(1);
+			expect(result.output).toContain("Duration");
+			expect(result.output).toContain("Test Files");
+		});
 
-		const { fileSystem } = memoryFileSystem();
+		it("should resolve outputFile and gameOutput paths when configured", async ({ expect }) => {
+			expect.assertions(2);
 
-		const backend = createMockBackend(createFailingResult());
-		const config = {
-			...createResolvedConfig(),
-			formatters: [["agent", { maxFailures: 1 }]],
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
+			const { fileSystem } = memoryFileSystem();
 
-		const result = await executeSingleAsync(options);
+			const backend = createMockBackend(createPassingResult());
+			const config = {
+				...createResolvedConfig(),
+				gameOutput: "./game-output.json",
+				outputFile: "./results.json",
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
 
-		expect(result.output).toContain("FAIL");
-	});
+			const result = await executeSingleAsync(options);
 
-	it("should handle backend providing luau timing", async ({ expect }) => {
-		expect.assertions(1);
+			expect(result.exitCode).toBe(0);
+			expect(result.output).not.toBeEmpty();
+		});
 
-		const { fileSystem } = memoryFileSystem();
+		it("should return empty output when silent", async ({ expect }) => {
+			expect.assertions(1);
 
-		const backend = fakeStudioBackend(() => {
-			return singleEntryResult(
-				{
-					luauTiming: { requireJest: 1.5 },
-					result: createPassingResult(),
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = createMockBackend(createPassingResult());
+			const config = { ...createResolvedConfig(), silent: true } satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.output).toBe("");
+		});
+
+		it("should return timing in result", async ({ expect }) => {
+			expect.assertions(4);
+
+			const result = await executeWithDefaultConfigAsync(createPassingResult());
+
+			expect(result.timing.executionMs).toBe(100);
+			expect(result.timing.uploadMs).toBe(50);
+			expect(result.timing.totalMs).toBeGreaterThanOrEqual(0);
+			expect(result.timing.testsMs).toBeGreaterThanOrEqual(0);
+		});
+
+		it("should calculate total timing from the supplied start time", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			vi.spyOn(Date, "now").mockReturnValue(1_750);
+			const { results } = await runProjectsAsync({
+				backend: createMockBackend(createPassingResult()),
+				fileSystem,
+				projects: [
+					{
+						config: { ...createResolvedConfig(), sourceMap: false },
+						testFiles: ["src/test.spec.ts"],
+					},
+				],
+				runSettings: createResolvedConfig(),
+				startTime: 1_250,
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(results[0]!.timing.totalMs).toBe(500);
+		});
+
+		it("should profile each orchestration boundary by its stable name", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+			const backend = snapshotBackend({
+				"ReplicatedStorage/shared/__snapshots__/test.snap.luau": "snapshot content",
+			});
+
+			const profileNames: Array<string> = [];
+			const timing: TimingCollector = fromAny({
+				enabled: false,
+				flushTimingReport: () => {},
+				profile: (name: string, operation: () => unknown) => {
+					profileNames.push(name);
+					return operation();
 				},
-				{ executionMs: 100, uploadMs: 50 },
+				profileAsync: async (name: string, operation: () => Promise<unknown>) => {
+					profileNames.push(name);
+					return operation();
+				},
+				record: () => {},
+			});
+
+			await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{
+						config: { ...createResolvedConfig(), sourceMap: true },
+						testFiles: ["src/test.spec.ts"],
+					},
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				timing,
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(profileNames).toStrictEqual(
+				expect.arrayContaining([
+					"buildJobs",
+					"backend.runTests",
+					"processResults",
+					"resolveTsconfigMappings",
+					"buildSourceMapper",
+					"writeSnapshots",
+				]),
 			);
 		});
 
-		const options = {
-			backend,
-			config: createResolvedConfig(),
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
+		it("should record uploadMs / executionMs spans under backend.runTests when timing is provided", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
 
-		const result = await executeSingleAsync(options);
+			const { fileSystem } = memoryFileSystem();
 
-		expect(result.exitCode).toBe(0);
-	});
+			const timing = fakeTimingCollector();
 
-	it("should resolve DataModel testFilePaths to filesystem paths", async ({ expect }) => {
-		expect.assertions(2);
+			const backend = createMockBackend(createPassingResult());
+			await runTimedAsync({ backend, fileSystem, timing });
 
-		const { fileSystem, volume } = memoryFileSystem();
+			timing.flushTimingReport();
 
-		const temporaryDirectory = createTemporaryDirectory(volume, "executor-test-");
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test-game",
-				tree: {
-					$className: "DataModel",
-					ReplicatedStorage: {
-						$className: "ReplicatedStorage",
-						Client: { $path: "src/client" },
+			expect(timing.record).toHaveBeenCalledWith("uploadMs", 50);
+			expect(timing.record).toHaveBeenCalledWith("executionMs", 100);
+		});
+
+		it("should skip uploadMs span when backend did not measure an upload", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const timing = fakeTimingCollector();
+
+			const studioBackend = fakeStudioBackend(() => {
+				return singleEntryResult({ result: createPassingResult() }, { executionMs: 100 });
+			});
+
+			await runProjectsAsync({
+				backend: studioBackend,
+				fileSystem,
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				timing,
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			timing.flushTimingReport();
+
+			expect(timing.record).toHaveBeenCalledWith("executionMs", 100);
+			expect(phaseNamesOf(timing.record)).not.toContain("uploadMs");
+		});
+
+		it("should record luau phase timings nested under backend.runTests", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const timing = fakeTimingCollector();
+
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult({
+					luauTiming: { findJest: 0.1, jestRunCLI: 2.5 },
+					result: createPassingResult(),
+				});
+			});
+
+			await runTimedAsync({ backend, fileSystem, timing });
+
+			timing.flushTimingReport();
+
+			expect(timing.record).toHaveBeenCalledWith("luau.findJest", 100);
+			expect(timing.record).toHaveBeenCalledWith("luau.jestRunCLI", 2500);
+		});
+
+		it("should skip the raw luau total phase to avoid a second host total", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const timing = fakeTimingCollector();
+
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult({
+					luauTiming: { findJest: 0.1, total: 3 },
+					result: createPassingResult(),
+				});
+			});
+
+			await runTimedAsync({ backend, fileSystem, timing });
+
+			timing.flushTimingReport();
+
+			expect(timing.record).toHaveBeenCalledWith("luau.findJest", 100);
+			expect(phaseNamesOf(timing.record)).not.toContain("luau.total");
+		});
+
+		it("should accumulate luau phase timings across multiple projects", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const timing = fakeTimingCollector();
+
+			const backend = fakeStudioBackend(() => {
+				return multiEntryResult([
+					{ luauTiming: { findJest: 0.10025 }, result: createPassingResult() },
+					{ luauTiming: { findJest: 0.20035 }, result: createPassingResult() },
+				]);
+			});
+
+			await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] },
+					{ config: createResolvedConfig(), testFiles: ["src/b.spec.ts"] },
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				timing,
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			timing.flushTimingReport();
+
+			expect(
+				vi
+					.mocked(timing.record)
+					.mock.calls.filter(([name]) => name === "luau.findJest")
+					.map(([, ms]) => ms),
+			).toStrictEqual([0.10025 * 1000, 0.20035 * 1000]);
+		});
+
+		it("should skip luau timing extraction entirely when the collector is disabled", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const timing = { ...fakeTimingCollector(), enabled: false } satisfies TimingCollector;
+
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult({
+					luauTiming: { findJest: 0.1 },
+					result: createPassingResult(),
+				});
+			});
+
+			const { results } = await runTimedAsync({ backend, fileSystem, timing });
+
+			expect(results[0]!.exitCode).toBe(0);
+			expect(
+				phaseNamesOf(timing.record).filter((name) => name.startsWith("luau.")),
+			).toBeEmpty();
+		});
+
+		it("should return coverageData when backend provides it", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const coverageData = playerCoverage();
+
+			const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
+			const config = {
+				...createResolvedConfig(),
+				collectCoverage: true,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.coverageData).toStrictEqual({
+				"shared/player.luau": { s: { "0": 3, "1": 0, "2": 1 } },
+			});
+		});
+
+		it("should pass through coverageData regardless of collectCoverage", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const coverageData = playerCoverage();
+
+			const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
+			const config = {
+				...createResolvedConfig(),
+				collectCoverage: false,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.coverageData).toStrictEqual({
+				"shared/player.luau": { s: { "0": 3, "1": 0, "2": 1 } },
+			});
+			expect(result.attribution).toBeUndefined();
+		});
+
+		it("should not create attribution without coverage or per-test deltas", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const result = await executeSingleAsync({
+				backend: createMockBackend(createPassingResult()),
+				config: { ...createResolvedConfig(), collectPerTestCoverage: true },
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			});
+
+			expect(result.attribution).toBeUndefined();
+		});
+
+		it("should harvest per-test attribution when the backend provides it", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const perTestCoverage: Array<PerTestCoverageEntry> = [
+				{
+					delta: { "out/m.luau": { s: [1, 2] } },
+					testCaseId: "math > adds",
+					testFilePath: "out/m.spec.luau",
+				},
+			];
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult({ perTestCoverage, result: createPassingResult() });
+			});
+			const options = {
+				backend,
+				config: { ...createResolvedConfig(), collectCoverage: true },
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.attribution!.tests).toStrictEqual([
+				{
+					testCaseId: "math > adds",
+					testFilePath: "out/m.spec.luau",
+					testFileSourceHash: "",
+					testId: "out/m.spec.luau::math > adds",
+				},
+			]);
+			expect(result.attribution!.coveringTestIds).toStrictEqual({
+				"out/m.luau": {
+					"1": ["out/m.spec.luau::math > adds"],
+					"2": ["out/m.spec.luau::math > adds"],
+				},
+			});
+		});
+
+		it("should derive the static set from the cumulative coverage and the deltas", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const perTestCoverage: Array<PerTestCoverageEntry> = [
+				{
+					delta: { "out/m.luau": { hits: [2], s: [1] } },
+					testCaseId: "math > adds",
+					testFilePath: "out/m.spec.luau",
+				},
+			];
+			const coverageData = {
+				"out/m.luau": { s: { "0": 1, "1": 2 } },
+			} satisfies RawCoverageData;
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult({
+					coverageData,
+					perTestCoverage,
+					result: createPassingResult(),
+				});
+			});
+			const options = {
+				backend,
+				config: { ...createResolvedConfig(), collectCoverage: true },
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.attribution!.staticStatementIds).toStrictEqual({ "out/m.luau": ["0"] });
+		});
+
+		it("should derive an all-static set when per-test collection ran but credited nothing", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const coverageData = {
+				"out/m.luau": { s: { "0": 1, "1": 1 } },
+			} satisfies RawCoverageData;
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult({ coverageData, result: createPassingResult() });
+			});
+			const options = {
+				backend,
+				config: {
+					...createResolvedConfig(),
+					collectCoverage: true,
+					collectPerTestCoverage: true,
+				},
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.attribution!.staticStatementIds).toStrictEqual({
+				"out/m.luau": ["0", "1"],
+			});
+		});
+
+		it("should not factor coverage into exit code", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const coverageData = playerCoverage();
+
+			const backend = createMockBackendWithCoverage(createPassingResult(), coverageData);
+			const config = {
+				...createResolvedConfig(),
+				collectCoverage: true,
+				coverageThreshold: { statements: 80 },
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.exitCode).toBe(0);
+		});
+
+		it("should skip source mapper when sourceMap is false", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = createMockBackend(createPassingResult());
+			const config = { ...createResolvedConfig(), sourceMap: false } satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.exitCode).toBe(0);
+		});
+
+		it("should use agent formatter when agent is in formatters", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = createMockBackend(createFailingResult());
+			const config = {
+				...createResolvedConfig(),
+				formatters: ["agent"],
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.output).toContain("FAIL");
+			expect(result.output).not.toContain("Duration");
+		});
+
+		it("should respect maxFailures from agent formatter options tuple", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = createMockBackend(createFailingResult());
+			const config = {
+				...createResolvedConfig(),
+				formatters: [["agent", { maxFailures: 1 }]],
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.output).toContain("FAIL");
+		});
+
+		it("should handle backend providing luau timing", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = fakeStudioBackend(() => {
+				return singleEntryResult(
+					{
+						luauTiming: { requireJest: 1.5 },
+						result: createPassingResult(),
+					},
+					{ executionMs: 100, uploadMs: 50 },
+				);
+			});
+
+			const options = {
+				backend,
+				config: createResolvedConfig(),
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.exitCode).toBe(0);
+		});
+
+		it("should resolve DataModel testFilePaths to filesystem paths", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "executor-test-");
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test-game",
+					tree: {
+						$className: "DataModel",
+						ReplicatedStorage: {
+							$className: "ReplicatedStorage",
+							Client: { $path: "src/client" },
+						},
 					},
 				},
-			},
-		);
-
-		const dataModelPath = "ReplicatedStorage/Client/lib/test.spec";
-		const result: JestResult = {
-			...createPassingResult(),
-			testResults: [
-				{
-					numFailingTests: 0,
-					numPassingTests: 1,
-					numPendingTests: 0,
-					testFilePath: dataModelPath,
-					testResults: [
-						{
-							ancestorTitles: ["Test"],
-							duration: 10,
-							failureMessages: [],
-							fullName: "Test passes",
-							status: "passed",
-							title: "passes",
-						},
-					],
-				},
-			],
-		};
-
-		const backend = createMockBackend(result);
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-			sourceMap: true,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/client/lib/test.spec.luau"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const executeResult = await executeSingleAsync(options);
-
-		expect(executeResult.output).not.toContain(dataModelPath);
-		expect(executeResult.result.testResults[0]!.testFilePath).toContain(
-			"src/client/lib/test.spec",
-		);
-	});
-
-	it("should exit non-zero when rojo project missing causes snapshot writes to fail", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/shared/__snapshots__/test.snap.luau": "snapshot content",
-		});
-
-		const options = {
-			backend,
-			config: createResolvedConfig(),
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.exitCode).toBe(1);
-		expect(result.snapshotWriteFailures).toBe(1);
-	});
-
-	it("should write multiple snapshots and use plural message", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "src/shared" } },
-			},
-		);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
-			"ReplicatedStorage/__snapshots__/b.snap.luau": "snap b",
-		});
-
-		const result = await executeInRootAsync(backend, {
-			fileSystem,
-			rootDirectory: temporaryDirectory,
-		});
-
-		expect(result.exitCode).toBe(0);
-
-		const snapshotA = path.join(temporaryDirectory, "src/shared/__snapshots__/a.snap.luau");
-		const snapshotB = path.join(temporaryDirectory, "src/shared/__snapshots__/b.snap.luau");
-
-		expect(fileSystem.existsSync(snapshotA)).toBeTrue();
-		expect(fileSystem.existsSync(snapshotB)).toBeTrue();
-	});
-
-	it("should report partial success in stderr when some writes fail", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-partial-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "src/shared" } },
-			},
-		);
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
-			"UnknownService/__snapshots__/b.snap.luau": "snap b",
-		});
-
-		await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const output = writtenText(stderrSpy);
-
-		expect(output).toMatch(/Wrote 1 of 2 snapshot files/);
-	});
-
-	it("should suppress success message when config.silent is true", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-silent-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "src/shared" } },
-			},
-		);
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
-		});
-
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-			silent: true,
-		} satisfies ResolvedConfig;
-		await executeSingleAsync({
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		});
-
-		const output = writtenText(stderrSpy);
-
-		expect(output).not.toMatch(/Wrote \d+ snapshot/);
-	});
-
-	it("should find non-default rojo project file", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
-
-		const rojoProject = {
-			name: "test",
-			tree: { ReplicatedStorage: { $path: "out/shared" } },
-		};
-		fileSystem.writeFileSync(
-			path.join(temporaryDirectory, "custom.project.json"),
-			JSON.stringify(rojoProject),
-		);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
-		});
-
-		const result = await executeInRootAsync(backend, {
-			fileSystem,
-			rootDirectory: temporaryDirectory,
-		});
-
-		expect(result.exitCode).toBe(0);
-	});
-
-	it("should resolve relative config.rojoProject against rootDir, not CWD", async ({
-		expect,
-	}) => {
-		expect.assertions(3);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-root-dir-");
-		const workspaceRoot = "/fake-workspace-root";
-		volume.mkdirSync(workspaceRoot, { recursive: true });
-		const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(workspaceRoot);
-
-		const rojoProject = {
-			name: "test",
-			tree: { ReplicatedStorage: { $path: "src/shared" } },
-		};
-		fileSystem.writeFileSync(
-			path.join(temporaryDirectory, "test.project.json"),
-			JSON.stringify(rojoProject),
-		);
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap content",
-		});
-
-		const config = {
-			...createResolvedConfig(),
-			rojoProject: "test.project.json",
-			rootDir: temporaryDirectory,
-		} satisfies ResolvedConfig;
-		await executeSingleAsync({
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		});
-
-		const output = writtenText(stderrSpy);
-		cwdSpy.mockRestore();
-
-		expect(fileSystem.existsSync(path.join(workspaceRoot, "test.project.json"))).toBeFalse();
-		expect(output).not.toMatch(/Cannot write snapshots - no rojo project found/);
-
-		const snapshotPath = path.join(
-			temporaryDirectory,
-			"src/shared/__snapshots__/test.snap.luau",
-		);
-
-		expect(fileSystem.existsSync(snapshotPath)).toBeTrue();
-	});
-
-	it("should warn when snapshot path cannot be resolved", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "out/shared" } },
-			},
-		);
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"UnknownService/__snapshots__/test.snap.luau": "snap content",
-		});
-
-		await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		expect(stderrSpy).toHaveBeenCalledWith(
-			expect.stringContaining("Cannot resolve snapshot path"),
-		);
-	});
-
-	it("should warn when rojo project has invalid schema for snapshots", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
-
-		writeRojoProject({ fileSystem, rootDirectory: temporaryDirectory }, { invalid: "schema" });
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
-		});
-
-		await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		expect(stderrSpy).toHaveBeenCalledWith(expect.stringContaining("Invalid Rojo project"));
-	});
-
-	it("should warn distinctly when rojo project cannot be read", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-read-");
-
-		fileSystem.mkdirSync(path.join(temporaryDirectory, "default.project.json"));
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
-		});
-
-		await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const output = writtenText(stderrSpy);
-
-		expect(output).toContain("Cannot read rojo project");
-		expect(output).toContain("default.project.json");
-		expect(output).not.toContain("Failed to parse Rojo project");
-	});
-
-	it("should warn when resolveNestedProjects throws on a missing nested project", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-nested-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { $path: "nested.project.json" },
-			},
-		);
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
-		});
-
-		const result = await executeInRootAsync(backend, {
-			fileSystem,
-			rootDirectory: temporaryDirectory,
-		});
-
-		const output = writtenText(stderrSpy);
-
-		expect(output).toContain("nested.project.json");
-		expect(result.snapshotWriteFailures).toBe(1);
-	});
-
-	it("should warn with banner when rojo project JSON is invalid", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
-
-		fileSystem.writeFileSync(
-			path.join(temporaryDirectory, "default.project.json"),
-			"not valid json {{{",
-		);
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
-		});
-
-		await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const output = writtenText(stderrSpy);
-
-		expect(output).toContain("Snapshot Warning");
-		expect(output).toContain("Failed to parse Rojo project");
-		expect(output).toContain("default.project.json");
-	});
-
-	it("should warn generically when snapshot write throws non-SyntaxError", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "out/shared" } },
-			},
-		);
-
-		const snapshotsPath = path.join(temporaryDirectory, "out/shared/__snapshots__");
-		fileSystem.mkdirSync(path.join(temporaryDirectory, "out/shared"), { recursive: true });
-		fileSystem.writeFileSync(snapshotsPath, "blocker");
-
-		const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
-		});
-
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-		} satisfies ResolvedConfig;
-		const options: ExecuteOptions = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: [],
-			version: "0.0.0-test",
-		};
-
-		await executeSingleAsync(options);
-
-		const output = writtenText(stderrSpy);
-
-		expect(output).toMatch(
-			/Failed to write snapshot ReplicatedStorage\/__snapshots__\/test\.snap\.luau/,
-		);
-	});
-
-	it("should expose snapshot write failures in Snapshot Write line", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-write-fail-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "src/shared" } },
-			},
-		);
-
-		const backend = snapshotBackend({
-			"UnknownService/__snapshots__/a.snap.luau": "snap a",
-		});
-
-		const result = await executeInRootAsync(backend, {
-			fileSystem,
-			rootDirectory: temporaryDirectory,
-		});
-
-		expect(stripVTControlCharacters(result.output)).toMatch(/Snapshot Write\s+1 failed/);
-	});
-
-	it("should resolve tsconfig outDir for snapshot source rewriting", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-tsconfig-");
-
-		writeOutDirectoryProject(fileSystem, temporaryDirectory);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.spec.snap.luau": "-- snapshot",
-		});
-
-		await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const sourceSnapshot = path.join(
-			temporaryDirectory,
-			"src/__snapshots__/test.spec.snap.luau",
-		);
-
-		expect(fileSystem.existsSync(sourceSnapshot)).toBeTrue();
-	});
-
-	it("should dual-write snapshots to both source and out directories", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-dual-");
-
-		writeOutDirectoryProject(fileSystem, temporaryDirectory);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.spec.snap.luau": "-- snapshot",
-		});
-
-		await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const sourceSnapshot = path.join(
-			temporaryDirectory,
-			"src/__snapshots__/test.spec.snap.luau",
-		);
-		const outSnapshot = path.join(
-			temporaryDirectory,
-			"out-tsc/test/__snapshots__/test.spec.snap.luau",
-		);
-
-		expect(fileSystem.existsSync(sourceSnapshot)).toBeTrue();
-		expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
-	});
-
-	it("should dual-write snapshots correctly when tsconfig uses rootDirs (rootDir collapses to '.')", async ({
-		expect,
-	}) => {
-		expect.assertions(3);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-root-dirs-");
-
-		fileSystem.writeFileSync(
-			path.join(temporaryDirectory, "tsconfig.spec.json"),
-			JSON.stringify({
-				compilerOptions: { outDir: "out-test", rootDirs: ["src", "test"] },
-			}),
-		);
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: {
-					ReplicatedStorage: { "shared-tests": { $path: "out-test/src/shared" } },
-				},
-			},
-		);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/shared-tests/foo/__snapshots__/Bar.spec.snap.luau": "-- snapshot",
-		});
-
-		await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const sourceSnapshot = path.join(
-			temporaryDirectory,
-			"src/shared/foo/__snapshots__/Bar.spec.snap.luau",
-		);
-		const outSnapshot = path.join(
-			temporaryDirectory,
-			"out-test/src/shared/foo/__snapshots__/Bar.spec.snap.luau",
-		);
-		const corruptedSnapshot = path.join(
-			temporaryDirectory,
-			// cspell:disable-next-line
-			"out-testrc/shared/foo/__snapshots__/Bar.spec.snap.luau",
-		);
-
-		expect(fileSystem.existsSync(sourceSnapshot)).toBeTrue();
-		expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
-		expect(fileSystem.existsSync(corruptedSnapshot)).toBeFalse();
-	});
-
-	it("should fall back to rojo-resolved path when no tsconfig exists", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-no-tsconfig-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "out-tsc/test" } },
-			},
-		);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/__snapshots__/test.spec.snap.luau": "-- snapshot",
-		});
-
-		await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
-
-		const outSnapshot = path.join(
-			temporaryDirectory,
-			"out-tsc/test/__snapshots__/test.spec.snap.luau",
-		);
-		const sourceSnapshot = path.join(
-			temporaryDirectory,
-			"src/__snapshots__/test.spec.snap.luau",
-		);
-
-		expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
-		expect(fileSystem.existsSync(sourceSnapshot)).toBeFalse();
-	});
-
-	it("should build source mapper when rojo project exists", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-sm-");
-
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "out/shared" } },
-			},
-		);
-
-		const backend = createMockBackend(createFailingResult());
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-			sourceMap: true,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.exitCode).toBe(1);
-	});
-
-	it("should resolve test file paths through nested rojo projects", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-nested-rojo-");
-
-		writeNestedPackageProject(fileSystem, temporaryDirectory);
-
-		const result = createPassingResult();
-		result.testResults[0]!.testFilePath = "/ReplicatedStorage/uuid-generator/init.spec";
-		const backend = createMockBackend(result);
-
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-			sourceMap: true,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["packages/uuid-generator/src/init.spec.luau"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const executeResult = await executeSingleAsync(options);
-
-		expect(executeResult.result.testResults[0]!.testFilePath).toBe(
-			`${temporaryDirectory.replaceAll("\\", "/")}/packages/uuid-generator/src/init.spec.luau`,
-		);
-	});
-
-	it("should write snapshots through nested rojo projects", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-nested-snap-");
-
-		writeNestedPackageProject(fileSystem, temporaryDirectory);
-
-		const backend = snapshotBackend({
-			"ReplicatedStorage/uuid-generator/__snapshots__/init.spec.snap.luau": "-- snapshot",
-		});
-
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-		} satisfies ResolvedConfig;
-		await executeSingleAsync({
-			backend,
-			config,
-			fileSystem,
-			testFiles: [],
-			version: "0.0.0-test",
-		});
-
-		const snapshotPath = path.join(
-			temporaryDirectory,
-			"packages/uuid-generator/src/__snapshots__/init.spec.snap.luau",
-		);
-
-		expect(fileSystem.existsSync(snapshotPath)).toBeTrue();
-	});
-
-	it("should return undefined source mapper when rojo project has invalid schema", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-sm-");
-
-		writeRojoProject({ fileSystem, rootDirectory: temporaryDirectory }, { invalid: "schema" });
-
-		const backend = createMockBackend(createPassingResult());
-		const config = {
-			...createResolvedConfig(),
-			rootDir: temporaryDirectory,
-			sourceMap: true,
-		} satisfies ResolvedConfig;
-		const options = {
-			backend,
-			config,
-			fileSystem,
-			testFiles: ["src/test.spec.ts"],
-			version: "0.0.0-test",
-		} satisfies ExecuteOptions;
-
-		const result = await executeSingleAsync(options);
-
-		expect(result.exitCode).toBe(0);
-	});
-});
-
-describe(runProjectsAsync, () => {
-	it("should return one processed result for a single project", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = createMockBackend(createPassingResult());
-
-		const { backendTiming, results } = await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(results).toHaveLength(1);
-		expect(results[0]!.exitCode).toBe(0);
-		expect(backendTiming.executionMs).toBe(100);
-	});
-
-	it("should return one ExecuteResult per project in input order", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = fakeStudioBackend(() => {
-			return multiEntryResult([
-				{ result: createPassingResult() },
-				{ result: createFailingResult() },
-			]);
-		});
-
-		const { results } = await runTwoProjectsAsync(backend, fileSystem);
-
-		expect(results).toHaveLength(2);
-		expect(results[0]!.exitCode).toBe(0);
-		expect(results[1]!.exitCode).toBe(1);
-	});
-
-	it("should forward parallel to backend.runTests", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let captured: OpenCloudDispatch | undefined;
-		const backend = {
-			kind: "open-cloud",
-			runTestsAsync: async (runOptions) => {
-				captured = runOptions;
-				return singleEntryResult({ result: createPassingResult() });
-			},
-		} satisfies Backend;
-
-		await runProjectsAsync({
-			backend,
-			fileSystem,
-			parallel: 3,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(captured!.sharding).toStrictEqual({ kind: "static", parallel: 3 });
-	});
-
-	it("should forward the workspace sharding", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let captured: OpenCloudDispatch | undefined;
-		const backend = {
-			kind: "open-cloud",
-			runTestsAsync: async (runOptions) => {
-				captured = runOptions;
-				return singleEntryResult({ result: createPassingResult() });
-			},
-		} satisfies Backend;
-
-		const onPackageResult = vi.fn<StreamingHooks["onPackageResult"]>();
-
-		await runProjectsAsync({
-			backend,
-			fileSystem,
-			parallel: 2,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-			workspace: { onPackageResult },
-		});
-
-		expect(captured!.sharding).toStrictEqual({
-			bail: false,
-			kind: "work-stealing",
-			onPackageResult,
-			parallel: 2,
-		});
-	});
-
-	it("should forward --bail to the backend", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let captured: StudioDispatch | undefined;
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async (runOptions) => {
-				captured = runOptions;
-				return singleEntryResult({ result: createPassingResult() });
-			},
-		} satisfies Backend;
-
-		await runProjectsAsync({
-			backend,
-			bail: true,
-			fileSystem,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(captured!.bail).toBeTrue();
-	});
-
-	it("should post-process each result with its own project config", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = fakeStudioBackend(() => {
-			return multiEntryResult([
-				{ result: createPassingResult() },
-				{ result: createPassingResult() },
-			]);
-		});
-
-		const { results } = await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{
-					config: { ...createResolvedConfig(), silent: true },
-					displayName: "silent",
-					testFiles: ["src/a.spec.ts"],
-				},
-				{
-					config: createResolvedConfig(),
-					displayName: "loud",
-					testFiles: ["src/b.spec.ts"],
-				},
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(results[0]!.output).toBe("");
-		expect(results[1]!.output).not.toBe("");
-	});
-
-	it("should share backend timing across every project result", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = {
-			kind: "open-cloud",
-			runTestsAsync: async () => {
-				return multiEntryResult(
-					[{ result: createPassingResult() }, { result: createPassingResult() }],
-					{ executionMs: 250, uploadMs: 75 },
-				);
-			},
-		} satisfies Backend;
-
-		const { backendTiming, results } = await runTwoProjectsAsync(backend, fileSystem);
-
-		expect(backendTiming.executionMs).toBe(250);
-		expect(results[0]!.timing.executionMs).toBe(250);
-		expect(results[1]!.timing.executionMs).toBe(250);
-	});
-
-	it.for([
-		{
-			name: "a job is missing from a run that did not bail",
-			bailed: undefined,
-			jobIndices: [0],
-			message: "Backend returned no result for 1 job(s): beta",
-		},
-		{
-			name: "every job is missing from a run that did not bail",
-			bailed: undefined,
-			jobIndices: [],
-			message: "Backend returned no result for 2 job(s): alpha, beta",
-		},
-		{
-			name: "a result names a job past the end",
-			bailed: true,
-			jobIndices: [0, 2],
-			message: "Backend returned a result for job 2, but the run has 2 jobs",
-		},
-		{
-			name: "a result names a negative job",
-			bailed: true,
-			jobIndices: [-1],
-			message: "Backend returned a result for job -1, but the run has 2 jobs",
-		},
-		{
-			name: "two results name one job",
-			bailed: true,
-			jobIndices: [1, 1],
-			message: "Backend returned two results for job 1 (beta)",
-		},
-	])("should throw when $name", async ({ bailed, jobIndices, message }, { expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async () => {
-				return {
-					bailed,
-					rawResults: jobIndices.map((jobIndex) => {
-						return {
-							entry: {
-								jestOutput: buildJestOutputPayload({
-									result: createPassingResult(),
-								}),
+			);
+
+			const dataModelPath = "ReplicatedStorage/Client/lib/test.spec";
+			const result: JestResult = {
+				...createPassingResult(),
+				testResults: [
+					{
+						numFailingTests: 0,
+						numPassingTests: 1,
+						numPendingTests: 0,
+						testFilePath: dataModelPath,
+						testResults: [
+							{
+								ancestorTitles: ["Test"],
+								duration: 10,
+								failureMessages: [],
+								fullName: "Test passes",
+								status: "passed",
+								title: "passes",
 							},
-							jobIndex,
-						};
-					}),
-					timing: DEFAULT_TIMING,
-				};
-			},
-		} satisfies Backend;
-
-		const promise = runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{
-					config: createResolvedConfig(),
-					displayName: "alpha",
-					testFiles: ["src/a.spec.ts"],
-				},
-				{
-					config: createResolvedConfig(),
-					displayName: "beta",
-					testFiles: ["src/b.spec.ts"],
-				},
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		await expect(promise).rejects.toThrow(message);
-	});
-
-	it("should give results in job order whatever order the backend returned them", async ({
-		expect,
-	}) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async () => {
-				return {
-					rawResults: [1, 0].map((jobIndex) => {
-						return {
-							entry: {
-								jestOutput: buildJestOutputPayload({
-									result: createPassingResult(),
-								}),
-							},
-							jobIndex,
-						};
-					}),
-					timing: DEFAULT_TIMING,
-				};
-			},
-		} satisfies Backend;
-
-		const { results } = await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] },
-				{ config: createResolvedConfig(), testFiles: ["src/b.spec.ts"] },
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(results.map(({ jobIndex }) => jobIndex)).toStrictEqual([0, 1]);
-	});
-
-	it("should process only the jobs a bailing backend ran", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { fileSystem, volume } = memoryFileSystem();
-
-		const temporaryDirectory = createTemporaryDirectory(volume, "exec-bail-");
-		writeRojoProject(
-			{ fileSystem, rootDirectory: temporaryDirectory },
-			{
-				name: "test",
-				tree: { ReplicatedStorage: { $path: "src/shared" } },
-			},
-		);
-		const mappedConfig = { ...createResolvedConfig(), rootDir: temporaryDirectory };
-
-		const backend = {
-			kind: "open-cloud",
-			runTestsAsync: async () => {
-				const result = singleEntryResult({ result: createPassingResult() });
-				return {
-					...result,
-					bailed: true,
-					rawResults: result.rawResults.map((raw) => ({ ...raw, jobIndex: 2 })),
-				};
-			},
-		} satisfies Backend;
-
-		const { results } = await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] },
-				{ config: createResolvedConfig(), testFiles: ["src/b.spec.ts"] },
-				{ config: mappedConfig, testFiles: ["src/c.spec.ts"] },
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(results).toHaveLength(1);
-		expect(results[0]!.jobIndex).toBe(2);
-		expect(results[0]!.sourceMapper).toBeDefined();
-	});
-
-	it("should surface backend errors", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = memoryFileSystem();
-
-		const backend = {
-			kind: "open-cloud",
-			runTestsAsync: async () => {
-				throw new Error("backend exploded");
-			},
-		} satisfies Backend;
-
-		const promise = runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		await expect(promise).rejects.toThrow("backend exploded");
-	});
-
-	it("should preserve displayColor, displayName, and pkg on jobs sent to the backend", async ({
-		expect,
-	}) => {
-		expect.assertions(3);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let captured: StudioDispatch | undefined;
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async (runOptions) => {
-				captured = runOptions;
-				return singleEntryResult({ result: createPassingResult() });
-			},
-		} satisfies Backend;
-
-		await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{
-					config: createResolvedConfig(),
-					displayColor: "green",
-					displayName: "client",
-					pkg: "@example/client",
-					testFiles: ["src/a.spec.ts"],
-				},
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(captured!.jobs[0].displayColor).toBe("green");
-		expect(captured!.jobs[0].displayName).toBe("client");
-		expect(captured!.jobs[0].pkg).toBe("@example/client");
-	});
-
-	it("should normalize a missing display name to an empty runtime label", async ({ expect }) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let captured: StudioDispatch | undefined;
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async (runOptions) => {
-				captured = runOptions;
-				return singleEntryResult({ result: createPassingResult() });
-			},
-		} satisfies Backend;
-
-		const { results } = await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] }],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(captured!.jobs[0].displayName).toBe("");
-		expect(results[0]!.snapshotWriteFailures).toBeUndefined();
-	});
-
-	it("should apply per-project snapshotFormat defaults before backend dispatch", async ({
-		expect,
-	}) => {
-		expect.assertions(2);
-
-		const { fileSystem } = memoryFileSystem();
-
-		let captured: StudioDispatch | undefined;
-		const backend = {
-			kind: "studio",
-			runTestsAsync: async (runOptions) => {
-				captured = runOptions;
-				return multiEntryResult([
-					{ result: createPassingResult() },
-					{ result: createPassingResult() },
-				]);
-			},
-		} satisfies Backend;
-
-		await runProjectsAsync({
-			backend,
-			fileSystem,
-			projects: [
-				{
-					config: createResolvedConfig(),
-					displayName: "luau",
-					testFiles: ["src/a.spec.luau"],
-				},
-				{
-					config: createResolvedConfig(),
-					displayName: "ts",
-					testFiles: ["src/b.spec.ts"],
-				},
-			],
-			runSettings: createResolvedConfig(),
-			startTime: Date.now(),
-			tsconfigReader: readingVolume(fileSystem),
-			version: "0.0.0-test",
-		});
-
-		expect(captured!.jobs[0].argv.snapshotFormat!.printBasicPrototype).toBeTrue();
-		expect(captured!.jobs[1]!.argv.snapshotFormat!.printBasicPrototype).toBeFalse();
-	});
-
-	describe("per-entry parse failure recovery", () => {
-		const failureEnvelope = JSON.stringify({
-			err: "Exited with code: 1",
-			success: false,
-		});
-
-		function backendReturning(result: BackendResult): Backend {
-			return {
-				kind: "open-cloud",
-				runTestsAsync: async () => result,
+						],
+					},
+				],
 			};
-		}
 
-		it("should keep processing siblings and emit a failed ExecuteResult for the bad entry", async ({
+			const backend = createMockBackend(result);
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+				sourceMap: true,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/client/lib/test.spec.luau"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const executeResult = await executeSingleAsync(options);
+
+			expect(executeResult.output).not.toContain(dataModelPath);
+			expect(executeResult.result.testResults[0]!.testFilePath).toContain(
+				"src/client/lib/test.spec",
+			);
+		});
+
+		it("should exit non-zero when rojo project missing causes snapshot writes to fail", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/shared/__snapshots__/test.snap.luau": "snapshot content",
+			});
+
+			const options = {
+				backend,
+				config: createResolvedConfig(),
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.exitCode).toBe(1);
+			expect(result.snapshotWriteFailures).toBe(1);
+		});
+
+		it("should write multiple snapshots and use plural message", async ({ expect }) => {
+			expect.assertions(3);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "src/shared" } },
+				},
+			);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
+				"ReplicatedStorage/__snapshots__/b.snap.luau": "snap b",
+			});
+
+			const result = await executeInRootAsync(backend, {
+				fileSystem,
+				rootDirectory: temporaryDirectory,
+			});
+
+			expect(result.exitCode).toBe(0);
+
+			const snapshotA = path.join(temporaryDirectory, "src/shared/__snapshots__/a.snap.luau");
+			const snapshotB = path.join(temporaryDirectory, "src/shared/__snapshots__/b.snap.luau");
+
+			expect(fileSystem.existsSync(snapshotA)).toBeTrue();
+			expect(fileSystem.existsSync(snapshotB)).toBeTrue();
+		});
+
+		it("should report partial success in stderr when some writes fail", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-partial-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "src/shared" } },
+				},
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
+				"UnknownService/__snapshots__/b.snap.luau": "snap b",
+			});
+
+			await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const output = writtenText(stderrSpy);
+
+			expect(output).toMatch(/Wrote 1 of 2 snapshot files/);
+		});
+
+		it("should suppress success message when config.silent is true", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-silent-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "src/shared" } },
+				},
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/a.snap.luau": "snap a",
+			});
+
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+				silent: true,
+			} satisfies ResolvedConfig;
+			await executeSingleAsync({
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			});
+
+			const output = writtenText(stderrSpy);
+
+			expect(output).not.toMatch(/Wrote \d+ snapshot/);
+		});
+
+		it("should find non-default rojo project file", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
+
+			const rojoProject = {
+				name: "test",
+				tree: { ReplicatedStorage: { $path: "out/shared" } },
+			};
+			fileSystem.writeFileSync(
+				path.join(temporaryDirectory, "custom.project.json"),
+				JSON.stringify(rojoProject),
+			);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
+			});
+
+			const result = await executeInRootAsync(backend, {
+				fileSystem,
+				rootDirectory: temporaryDirectory,
+			});
+
+			expect(result.exitCode).toBe(0);
+		});
+
+		it("should resolve relative config.rojoProject against rootDir, not CWD", async ({
 			expect,
 		}) => {
 			expect.assertions(3);
 
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-root-dir-");
+			const workspaceRoot = "/fake-workspace-root";
+			volume.mkdirSync(workspaceRoot, { recursive: true });
+			const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(workspaceRoot);
+
+			const rojoProject = {
+				name: "test",
+				tree: { ReplicatedStorage: { $path: "src/shared" } },
+			};
+			fileSystem.writeFileSync(
+				path.join(temporaryDirectory, "test.project.json"),
+				JSON.stringify(rojoProject),
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap content",
+			});
+
+			const config = {
+				...createResolvedConfig(),
+				rojoProject: "test.project.json",
+				rootDir: temporaryDirectory,
+			} satisfies ResolvedConfig;
+			await executeSingleAsync({
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			});
+
+			const output = writtenText(stderrSpy);
+			cwdSpy.mockRestore();
+
+			expect(
+				fileSystem.existsSync(path.join(workspaceRoot, "test.project.json")),
+			).toBeFalse();
+			expect(output).not.toMatch(/Cannot write snapshots - no rojo project found/);
+
+			const snapshotPath = path.join(
+				temporaryDirectory,
+				"src/shared/__snapshots__/test.snap.luau",
+			);
+
+			expect(fileSystem.existsSync(snapshotPath)).toBeTrue();
+		});
+
+		it("should warn when snapshot path cannot be resolved", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "out/shared" } },
+				},
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"UnknownService/__snapshots__/test.snap.luau": "snap content",
+			});
+
+			await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			expect(stderrSpy).toHaveBeenCalledWith(
+				expect.stringContaining("Cannot resolve snapshot path"),
+			);
+		});
+
+		it("should warn when rojo project has invalid schema for snapshots", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{ invalid: "schema" },
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
+			});
+
+			await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			expect(stderrSpy).toHaveBeenCalledWith(expect.stringContaining("Invalid Rojo project"));
+		});
+
+		it("should warn distinctly when rojo project cannot be read", async ({ expect }) => {
+			expect.assertions(3);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-read-");
+
+			fileSystem.mkdirSync(path.join(temporaryDirectory, "default.project.json"));
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
+			});
+
+			await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const output = writtenText(stderrSpy);
+
+			expect(output).toContain("Cannot read rojo project");
+			expect(output).toContain("default.project.json");
+			expect(output).not.toContain("Failed to parse Rojo project");
+		});
+
+		it("should warn when resolveNestedProjects throws on a missing nested project", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-nested-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { $path: "nested.project.json" },
+				},
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
+			});
+
+			const result = await executeInRootAsync(backend, {
+				fileSystem,
+				rootDirectory: temporaryDirectory,
+			});
+
+			const output = writtenText(stderrSpy);
+
+			expect(output).toContain("nested.project.json");
+			expect(result.snapshotWriteFailures).toBe(1);
+		});
+
+		it("should warn with banner when rojo project JSON is invalid", async ({ expect }) => {
+			expect.assertions(3);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
+
+			fileSystem.writeFileSync(
+				path.join(temporaryDirectory, "default.project.json"),
+				"not valid json {{{",
+			);
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
+			});
+
+			await executeInRootAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const output = writtenText(stderrSpy);
+
+			expect(output).toContain("Snapshot Warning");
+			expect(output).toContain("Failed to parse Rojo project");
+			expect(output).toContain("default.project.json");
+		});
+
+		it("should warn generically when snapshot write throws non-SyntaxError", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "out/shared" } },
+				},
+			);
+
+			const snapshotsPath = path.join(temporaryDirectory, "out/shared/__snapshots__");
+			fileSystem.mkdirSync(path.join(temporaryDirectory, "out/shared"), { recursive: true });
+			fileSystem.writeFileSync(snapshotsPath, "blocker");
+
+			const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.snap.luau": "snap",
+			});
+
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+			} satisfies ResolvedConfig;
+			const options: ExecuteOptions = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: [],
+				version: "0.0.0-test",
+			};
+
+			await executeSingleAsync(options);
+
+			const output = writtenText(stderrSpy);
+
+			expect(output).toMatch(
+				/Failed to write snapshot ReplicatedStorage\/__snapshots__\/test\.snap\.luau/,
+			);
+		});
+
+		it("should expose snapshot write failures in Snapshot Write line", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-write-fail-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "src/shared" } },
+				},
+			);
+
+			const backend = snapshotBackend({
+				"UnknownService/__snapshots__/a.snap.luau": "snap a",
+			});
+
+			const result = await executeInRootAsync(backend, {
+				fileSystem,
+				rootDirectory: temporaryDirectory,
+			});
+
+			expect(stripVTControlCharacters(result.output)).toMatch(/Snapshot Write\s+1 failed/);
+		});
+
+		it("should resolve tsconfig outDir for snapshot source rewriting", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-tsconfig-");
+
+			writeOutDirectoryProject(fileSystem, temporaryDirectory);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.spec.snap.luau": "-- snapshot",
+			});
+
+			await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const sourceSnapshot = path.join(
+				temporaryDirectory,
+				"src/__snapshots__/test.spec.snap.luau",
+			);
+
+			expect(fileSystem.existsSync(sourceSnapshot)).toBeTrue();
+		});
+
+		it("should dual-write snapshots to both source and out directories", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-dual-");
+
+			writeOutDirectoryProject(fileSystem, temporaryDirectory);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.spec.snap.luau": "-- snapshot",
+			});
+
+			await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const sourceSnapshot = path.join(
+				temporaryDirectory,
+				"src/__snapshots__/test.spec.snap.luau",
+			);
+			const outSnapshot = path.join(
+				temporaryDirectory,
+				"out-tsc/test/__snapshots__/test.spec.snap.luau",
+			);
+
+			expect(fileSystem.existsSync(sourceSnapshot)).toBeTrue();
+			expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
+		});
+
+		it("should dual-write snapshots correctly when tsconfig uses rootDirs (rootDir collapses to '.')", async ({
+			expect,
+		}) => {
+			expect.assertions(3);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-root-dirs-");
+
+			fileSystem.writeFileSync(
+				path.join(temporaryDirectory, "tsconfig.spec.json"),
+				JSON.stringify({
+					compilerOptions: { outDir: "out-test", rootDirs: ["src", "test"] },
+				}),
+			);
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: {
+						ReplicatedStorage: { "shared-tests": { $path: "out-test/src/shared" } },
+					},
+				},
+			);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/shared-tests/foo/__snapshots__/Bar.spec.snap.luau":
+					"-- snapshot",
+			});
+
+			await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const sourceSnapshot = path.join(
+				temporaryDirectory,
+				"src/shared/foo/__snapshots__/Bar.spec.snap.luau",
+			);
+			const outSnapshot = path.join(
+				temporaryDirectory,
+				"out-test/src/shared/foo/__snapshots__/Bar.spec.snap.luau",
+			);
+			const corruptedSnapshot = path.join(
+				temporaryDirectory,
+				// cspell:disable-next-line
+				"out-testrc/shared/foo/__snapshots__/Bar.spec.snap.luau",
+			);
+
+			expect(fileSystem.existsSync(sourceSnapshot)).toBeTrue();
+			expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
+			expect(fileSystem.existsSync(corruptedSnapshot)).toBeFalse();
+		});
+
+		it("should fall back to rojo-resolved path when no tsconfig exists", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-snap-no-tsconfig-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "out-tsc/test" } },
+				},
+			);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/__snapshots__/test.spec.snap.luau": "-- snapshot",
+			});
+
+			await executeSilentAsync(backend, { fileSystem, rootDirectory: temporaryDirectory });
+
+			const outSnapshot = path.join(
+				temporaryDirectory,
+				"out-tsc/test/__snapshots__/test.spec.snap.luau",
+			);
+			const sourceSnapshot = path.join(
+				temporaryDirectory,
+				"src/__snapshots__/test.spec.snap.luau",
+			);
+
+			expect(fileSystem.existsSync(outSnapshot)).toBeTrue();
+			expect(fileSystem.existsSync(sourceSnapshot)).toBeFalse();
+		});
+
+		it("should build source mapper when rojo project exists", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-sm-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "out/shared" } },
+				},
+			);
+
+			const backend = createMockBackend(createFailingResult());
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+				sourceMap: true,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.exitCode).toBe(1);
+		});
+
+		it("should resolve test file paths through nested rojo projects", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-nested-rojo-");
+
+			writeNestedPackageProject(fileSystem, temporaryDirectory);
+
+			const result = createPassingResult();
+			result.testResults[0]!.testFilePath = "/ReplicatedStorage/uuid-generator/init.spec";
+			const backend = createMockBackend(result);
+
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+				sourceMap: true,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["packages/uuid-generator/src/init.spec.luau"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const executeResult = await executeSingleAsync(options);
+
+			expect(executeResult.result.testResults[0]!.testFilePath).toBe(
+				`${temporaryDirectory.replaceAll("\\", "/")}/packages/uuid-generator/src/init.spec.luau`,
+			);
+		});
+
+		it("should write snapshots through nested rojo projects", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-nested-snap-");
+
+			writeNestedPackageProject(fileSystem, temporaryDirectory);
+
+			const backend = snapshotBackend({
+				"ReplicatedStorage/uuid-generator/__snapshots__/init.spec.snap.luau": "-- snapshot",
+			});
+
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+			} satisfies ResolvedConfig;
+			await executeSingleAsync({
+				backend,
+				config,
+				fileSystem,
+				testFiles: [],
+				version: "0.0.0-test",
+			});
+
+			const snapshotPath = path.join(
+				temporaryDirectory,
+				"packages/uuid-generator/src/__snapshots__/init.spec.snap.luau",
+			);
+
+			expect(fileSystem.existsSync(snapshotPath)).toBeTrue();
+		});
+
+		it("should return undefined source mapper when rojo project has invalid schema", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-sm-");
+
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{ invalid: "schema" },
+			);
+
+			const backend = createMockBackend(createPassingResult());
+			const config = {
+				...createResolvedConfig(),
+				rootDir: temporaryDirectory,
+				sourceMap: true,
+			} satisfies ResolvedConfig;
+			const options = {
+				backend,
+				config,
+				fileSystem,
+				testFiles: ["src/test.spec.ts"],
+				version: "0.0.0-test",
+			} satisfies ExecuteOptions;
+
+			const result = await executeSingleAsync(options);
+
+			expect(result.exitCode).toBe(0);
+		});
+	});
+
+	describe(runProjectsAsync, () => {
+		it("should return one processed result for a single project", async ({ expect }) => {
+			expect.assertions(3);
+
 			const { fileSystem } = memoryFileSystem();
 
-			const passingPayload = buildJestOutputPayload({ result: createPassingResult() });
-			const backendResult = {
-				rawResults: [
-					{ entry: { jestOutput: passingPayload }, jobIndex: 0 },
-					{ entry: { jestOutput: failureEnvelope }, jobIndex: 1 },
-				],
-				timing: DEFAULT_TIMING,
-			} satisfies BackendResult;
+			const backend = createMockBackend(createPassingResult());
 
-			const { results } = await runProjectsAsync({
-				backend: backendReturning(backendResult),
+			const { backendTiming, results } = await runProjectsAsync({
+				backend,
 				fileSystem,
-				projects: twoProjects("ok", "boom"),
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
 				runSettings: createResolvedConfig(),
 				startTime: Date.now(),
 				tsconfigReader: readingVolume(fileSystem),
 				version: "0.0.0-test",
 			});
 
+			expect(results).toHaveLength(1);
+			expect(results[0]!.exitCode).toBe(0);
+			expect(backendTiming.executionMs).toBe(100);
+		});
+
+		it("should return one ExecuteResult per project in input order", async ({ expect }) => {
+			expect.assertions(3);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = fakeStudioBackend(() => {
+				return multiEntryResult([
+					{ result: createPassingResult() },
+					{ result: createFailingResult() },
+				]);
+			});
+
+			const { results } = await runTwoProjectsAsync(backend, fileSystem);
+
 			expect(results).toHaveLength(2);
 			expect(results[0]!.exitCode).toBe(0);
 			expect(results[1]!.exitCode).toBe(1);
+		});
+
+		it("should forward parallel to backend.runTests", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let captured: OpenCloudDispatch | undefined;
+			const backend = {
+				kind: "open-cloud",
+				runTestsAsync: async (runOptions) => {
+					captured = runOptions;
+					return singleEntryResult({ result: createPassingResult() });
+				},
+			} satisfies Backend;
+
+			await runProjectsAsync({
+				backend,
+				fileSystem,
+				parallel: 3,
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(captured!.sharding).toStrictEqual({ kind: "static", parallel: 3 });
+		});
+
+		it("should forward the workspace sharding", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let captured: OpenCloudDispatch | undefined;
+			const backend = {
+				kind: "open-cloud",
+				runTestsAsync: async (runOptions) => {
+					captured = runOptions;
+					return singleEntryResult({ result: createPassingResult() });
+				},
+			} satisfies Backend;
+
+			const onPackageResult = vi.fn<StreamingHooks["onPackageResult"]>();
+
+			await runProjectsAsync({
+				backend,
+				fileSystem,
+				parallel: 2,
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+				workspace: { onPackageResult },
+			});
+
+			expect(captured!.sharding).toStrictEqual({
+				bail: false,
+				kind: "work-stealing",
+				onPackageResult,
+				parallel: 2,
+			});
+		});
+
+		it("should forward --bail to the backend", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let captured: StudioDispatch | undefined;
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async (runOptions) => {
+					captured = runOptions;
+					return singleEntryResult({ result: createPassingResult() });
+				},
+			} satisfies Backend;
+
+			await runProjectsAsync({
+				backend,
+				bail: true,
+				fileSystem,
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(captured!.bail).toBeTrue();
+		});
+
+		it("should post-process each result with its own project config", async ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = fakeStudioBackend(() => {
+				return multiEntryResult([
+					{ result: createPassingResult() },
+					{ result: createPassingResult() },
+				]);
+			});
+
+			const { results } = await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{
+						config: { ...createResolvedConfig(), silent: true },
+						displayName: "silent",
+						testFiles: ["src/a.spec.ts"],
+					},
+					{
+						config: createResolvedConfig(),
+						displayName: "loud",
+						testFiles: ["src/b.spec.ts"],
+					},
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(results[0]!.output).toBe("");
+			expect(results[1]!.output).not.toBe("");
+		});
+
+		it("should share backend timing across every project result", async ({ expect }) => {
+			expect.assertions(3);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = {
+				kind: "open-cloud",
+				runTestsAsync: async () => {
+					return multiEntryResult(
+						[{ result: createPassingResult() }, { result: createPassingResult() }],
+						{ executionMs: 250, uploadMs: 75 },
+					);
+				},
+			} satisfies Backend;
+
+			const { backendTiming, results } = await runTwoProjectsAsync(backend, fileSystem);
+
+			expect(backendTiming.executionMs).toBe(250);
+			expect(results[0]!.timing.executionMs).toBe(250);
+			expect(results[1]!.timing.executionMs).toBe(250);
+		});
+
+		it.for([
+			{
+				name: "a job is missing from a run that did not bail",
+				bailed: undefined,
+				jobIndices: [0],
+				message: "Backend returned no result for 1 job(s): beta",
+			},
+			{
+				name: "every job is missing from a run that did not bail",
+				bailed: undefined,
+				jobIndices: [],
+				message: "Backend returned no result for 2 job(s): alpha, beta",
+			},
+			{
+				name: "a result names a job past the end",
+				bailed: true,
+				jobIndices: [0, 2],
+				message: "Backend returned a result for job 2, but the run has 2 jobs",
+			},
+			{
+				name: "a result names a negative job",
+				bailed: true,
+				jobIndices: [-1],
+				message: "Backend returned a result for job -1, but the run has 2 jobs",
+			},
+			{
+				name: "two results name one job",
+				bailed: true,
+				jobIndices: [1, 1],
+				message: "Backend returned two results for job 1 (beta)",
+			},
+		])("should throw when $name", async ({ bailed, jobIndices, message }, { expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async () => {
+					return {
+						bailed,
+						rawResults: jobIndices.map((jobIndex) => {
+							return {
+								entry: {
+									jestOutput: buildJestOutputPayload({
+										result: createPassingResult(),
+									}),
+								},
+								jobIndex,
+							};
+						}),
+						timing: DEFAULT_TIMING,
+					};
+				},
+			} satisfies Backend;
+
+			const promise = runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{
+						config: createResolvedConfig(),
+						displayName: "alpha",
+						testFiles: ["src/a.spec.ts"],
+					},
+					{
+						config: createResolvedConfig(),
+						displayName: "beta",
+						testFiles: ["src/b.spec.ts"],
+					},
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			await expect(promise).rejects.toThrow(message);
+		});
+
+		it("should give results in job order whatever order the backend returned them", async ({
+			expect,
+		}) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async () => {
+					return {
+						rawResults: [1, 0].map((jobIndex) => {
+							return {
+								entry: {
+									jestOutput: buildJestOutputPayload({
+										result: createPassingResult(),
+									}),
+								},
+								jobIndex,
+							};
+						}),
+						timing: DEFAULT_TIMING,
+					};
+				},
+			} satisfies Backend;
+
+			const { results } = await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] },
+					{ config: createResolvedConfig(), testFiles: ["src/b.spec.ts"] },
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(results.map(({ jobIndex }) => jobIndex)).toStrictEqual([0, 1]);
+		});
+
+		it("should process only the jobs a bailing backend ran", async ({ expect }) => {
+			expect.assertions(3);
+
+			const { fileSystem, volume } = memoryFileSystem();
+
+			const temporaryDirectory = createTemporaryDirectory(volume, "exec-bail-");
+			writeRojoProject(
+				{ fileSystem, rootDirectory: temporaryDirectory },
+				{
+					name: "test",
+					tree: { ReplicatedStorage: { $path: "src/shared" } },
+				},
+			);
+			const mappedConfig = { ...createResolvedConfig(), rootDir: temporaryDirectory };
+
+			const backend = {
+				kind: "open-cloud",
+				runTestsAsync: async () => {
+					const result = singleEntryResult({ result: createPassingResult() });
+					return {
+						...result,
+						bailed: true,
+						rawResults: result.rawResults.map((raw) => ({ ...raw, jobIndex: 2 })),
+					};
+				},
+			} satisfies Backend;
+
+			const { results } = await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] },
+					{ config: createResolvedConfig(), testFiles: ["src/b.spec.ts"] },
+					{ config: mappedConfig, testFiles: ["src/c.spec.ts"] },
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(results).toHaveLength(1);
+			expect(results[0]!.jobIndex).toBe(2);
+			expect(results[0]!.sourceMapper).toBeDefined();
+		});
+
+		it("should surface backend errors", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = memoryFileSystem();
+
+			const backend = {
+				kind: "open-cloud",
+				runTestsAsync: async () => {
+					throw new Error("backend exploded");
+				},
+			} satisfies Backend;
+
+			const promise = runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/test.spec.ts"] }],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			await expect(promise).rejects.toThrow("backend exploded");
+		});
+
+		it("should preserve displayColor, displayName, and pkg on jobs sent to the backend", async ({
+			expect,
+		}) => {
+			expect.assertions(3);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let captured: StudioDispatch | undefined;
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async (runOptions) => {
+					captured = runOptions;
+					return singleEntryResult({ result: createPassingResult() });
+				},
+			} satisfies Backend;
+
+			await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{
+						config: createResolvedConfig(),
+						displayColor: "green",
+						displayName: "client",
+						pkg: "@example/client",
+						testFiles: ["src/a.spec.ts"],
+					},
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(captured!.jobs[0].displayColor).toBe("green");
+			expect(captured!.jobs[0].displayName).toBe("client");
+			expect(captured!.jobs[0].pkg).toBe("@example/client");
+		});
+
+		it("should normalize a missing display name to an empty runtime label", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let captured: StudioDispatch | undefined;
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async (runOptions) => {
+					captured = runOptions;
+					return singleEntryResult({ result: createPassingResult() });
+				},
+			} satisfies Backend;
+
+			const { results } = await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [{ config: createResolvedConfig(), testFiles: ["src/a.spec.ts"] }],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(captured!.jobs[0].displayName).toBe("");
+			expect(results[0]!.snapshotWriteFailures).toBeUndefined();
+		});
+
+		it("should apply per-project snapshotFormat defaults before backend dispatch", async ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const { fileSystem } = memoryFileSystem();
+
+			let captured: StudioDispatch | undefined;
+			const backend = {
+				kind: "studio",
+				runTestsAsync: async (runOptions) => {
+					captured = runOptions;
+					return multiEntryResult([
+						{ result: createPassingResult() },
+						{ result: createPassingResult() },
+					]);
+				},
+			} satisfies Backend;
+
+			await runProjectsAsync({
+				backend,
+				fileSystem,
+				projects: [
+					{
+						config: createResolvedConfig(),
+						displayName: "luau",
+						testFiles: ["src/a.spec.luau"],
+					},
+					{
+						config: createResolvedConfig(),
+						displayName: "ts",
+						testFiles: ["src/b.spec.ts"],
+					},
+				],
+				runSettings: createResolvedConfig(),
+				startTime: Date.now(),
+				tsconfigReader: readingVolume(fileSystem),
+				version: "0.0.0-test",
+			});
+
+			expect(captured!.jobs[0].argv.snapshotFormat!.printBasicPrototype).toBeTrue();
+			expect(captured!.jobs[1]!.argv.snapshotFormat!.printBasicPrototype).toBeFalse();
+		});
+
+		describe("per-entry parse failure recovery", () => {
+			const failureEnvelope = JSON.stringify({
+				err: "Exited with code: 1",
+				success: false,
+			});
+
+			function backendReturning(result: BackendResult): Backend {
+				return {
+					kind: "open-cloud",
+					runTestsAsync: async () => result,
+				};
+			}
+
+			it("should keep processing siblings and emit a failed ExecuteResult for the bad entry", async ({
+				expect,
+			}) => {
+				expect.assertions(3);
+
+				const { fileSystem } = memoryFileSystem();
+
+				const passingPayload = buildJestOutputPayload({ result: createPassingResult() });
+				const backendResult = {
+					rawResults: [
+						{ entry: { jestOutput: passingPayload }, jobIndex: 0 },
+						{ entry: { jestOutput: failureEnvelope }, jobIndex: 1 },
+					],
+					timing: DEFAULT_TIMING,
+				} satisfies BackendResult;
+
+				const { results } = await runProjectsAsync({
+					backend: backendReturning(backendResult),
+					fileSystem,
+					projects: twoProjects("ok", "boom"),
+					runSettings: createResolvedConfig(),
+					startTime: Date.now(),
+					tsconfigReader: readingVolume(fileSystem),
+					version: "0.0.0-test",
+				});
+
+				expect(results).toHaveLength(2);
+				expect(results[0]!.exitCode).toBe(0);
+				expect(results[1]!.exitCode).toBe(1);
+			});
 		});
 	});
 });

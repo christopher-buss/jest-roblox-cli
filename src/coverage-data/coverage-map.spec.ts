@@ -26,163 +26,169 @@ function expectOk(result: ReadCoverageMapResult): CoverageMap {
 	return result.map;
 }
 
-describe(writeCoverageMap, () => {
-	it("should round-trip statement-only map through readCoverageMap", ({ expect }) => {
-		expect.assertions(2);
+describe("coverage-map", () => {
+	describe(writeCoverageMap, () => {
+		it("should round-trip statement-only map through readCoverageMap", ({ expect }) => {
+			expect.assertions(2);
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const map = exampleCoverageMap();
+			const map = exampleCoverageMap();
 
-		writeCoverageMap({ filePath: "/coverage/out/init.cov-map.json", fileSystem, map });
+			writeCoverageMap({ filePath: "/coverage/out/init.cov-map.json", fileSystem, map });
 
-		expect(
-			expectOk(readCoverageMap("/coverage/out/init.cov-map.json", fileSystem)),
-		).toStrictEqual(map);
-		expect(volume.readFileSync("/coverage/out/init.cov-map.json", "utf8")).toStartWith(
-			'{\n\t"statementMap"',
-		);
-	});
+			expect(
+				expectOk(readCoverageMap("/coverage/out/init.cov-map.json", fileSystem)),
+			).toStrictEqual(map);
+			expect(volume.readFileSync("/coverage/out/init.cov-map.json", "utf8")).toStartWith(
+				'{\n\t"statementMap"',
+			);
+		});
 
-	it("should round-trip a map with functionMap and branchMap", ({ expect }) => {
-		expect.assertions(1);
+		it("should round-trip a map with functionMap and branchMap", ({ expect }) => {
+			expect.assertions(1);
 
-		const { fileSystem } = createMemoryFileSystem();
+			const { fileSystem } = createMemoryFileSystem();
 
-		const map = {
-			branchMap: {
-				"1": {
-					locations: [
-						{
-							end: { column: asciiColumn(6), line: 5 },
-							start: { column: asciiColumn(1), line: 4 },
-						},
-						{
-							end: { column: asciiColumn(6), line: 8 },
-							start: { column: asciiColumn(1), line: 7 },
-						},
-					],
-					type: "if",
-				},
-			},
-			functionMap: {
-				"1": {
-					name: "doThing",
-					location: {
-						end: { column: asciiColumn(4), line: 3 },
-						start: { column: asciiColumn(1), line: 2 },
+			const map = {
+				branchMap: {
+					"1": {
+						locations: [
+							{
+								end: { column: asciiColumn(6), line: 5 },
+								start: { column: asciiColumn(1), line: 4 },
+							},
+							{
+								end: { column: asciiColumn(6), line: 8 },
+								start: { column: asciiColumn(1), line: 7 },
+							},
+						],
+						type: "if",
 					},
 				},
-			},
-			statementMap: {
-				"1": {
-					end: { column: asciiColumn(12), line: 1 },
-					start: { column: asciiColumn(1), line: 1 },
+				functionMap: {
+					"1": {
+						name: "doThing",
+						location: {
+							end: { column: asciiColumn(4), line: 3 },
+							start: { column: asciiColumn(1), line: 2 },
+						},
+					},
 				},
-			},
-		} satisfies CoverageMap;
+				statementMap: {
+					"1": {
+						end: { column: asciiColumn(12), line: 1 },
+						start: { column: asciiColumn(1), line: 1 },
+					},
+				},
+			} satisfies CoverageMap;
 
-		writeCoverageMap({ filePath: "/coverage/out/x.cov-map.json", fileSystem, map });
+			writeCoverageMap({ filePath: "/coverage/out/x.cov-map.json", fileSystem, map });
 
-		expect(expectOk(readCoverageMap("/coverage/out/x.cov-map.json", fileSystem))).toStrictEqual(
-			map,
-		);
-	});
-
-	it("should create parent directories before writing", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		writeCoverageMap({
-			filePath: "/deep/nested/out/x.cov-map.json",
-			fileSystem,
-			map: exampleCoverageMap(),
+			expect(
+				expectOk(readCoverageMap("/coverage/out/x.cov-map.json", fileSystem)),
+			).toStrictEqual(map);
 		});
 
-		expect(volume.existsSync("/deep/nested/out/x.cov-map.json")).toBeTrue();
-	});
+		it("should create parent directories before writing", ({ expect }) => {
+			expect.assertions(1);
 
-	it("should not scan the directory for strays", ({ expect }) => {
-		expect.assertions(2);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem, volume } = createMemoryFileSystem({
-			"/coverage/out/init.cov-map.json.tmp.4242.a1b2c3d4": "abandoned",
+			writeCoverageMap({
+				filePath: "/deep/nested/out/x.cov-map.json",
+				fileSystem,
+				map: exampleCoverageMap(),
+			});
+
+			expect(volume.existsSync("/deep/nested/out/x.cov-map.json")).toBeTrue();
 		});
 
-		vi.spyOn(process, "kill").mockImplementation(() => {
-			throw Object.assign(new Error("ESRCH: no such process"), { code: "ESRCH" });
+		it("should not scan the directory for strays", ({ expect }) => {
+			expect.assertions(2);
+
+			const { fileSystem, volume } = createMemoryFileSystem({
+				"/coverage/out/init.cov-map.json.tmp.4242.a1b2c3d4": "abandoned",
+			});
+
+			vi.spyOn(process, "kill").mockImplementation(() => {
+				throw Object.assign(new Error("ESRCH: no such process"), { code: "ESRCH" });
+			});
+			const readSpy = vi.spyOn(fileSystem, "readdirSync");
+
+			writeCoverageMap({
+				filePath: "/coverage/out/init.cov-map.json",
+				fileSystem,
+				map: exampleCoverageMap(),
+			});
+
+			expect(readSpy).not.toHaveBeenCalled();
+			expect(
+				volume.existsSync("/coverage/out/init.cov-map.json.tmp.4242.a1b2c3d4"),
+			).toBeTrue();
 		});
-		const readSpy = vi.spyOn(fileSystem, "readdirSync");
+	});
 
-		writeCoverageMap({
-			filePath: "/coverage/out/init.cov-map.json",
-			fileSystem,
-			map: exampleCoverageMap(),
+	describe(readCoverageMap, () => {
+		it("should return missing when file is absent", ({ expect }) => {
+			expect.assertions(1);
+
+			const { fileSystem } = createMemoryFileSystem();
+
+			expect(readCoverageMap("/nonexistent.cov-map.json", fileSystem).kind).toBe("missing");
 		});
 
-		expect(readSpy).not.toHaveBeenCalled();
-		expect(volume.existsSync("/coverage/out/init.cov-map.json.tmp.4242.a1b2c3d4")).toBeTrue();
-	});
-});
+		it("should return invalid when file contains malformed JSON", ({ expect }) => {
+			expect.assertions(1);
 
-describe(readCoverageMap, () => {
-	it("should return missing when file is absent", ({ expect }) => {
-		expect.assertions(1);
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		const { fileSystem } = createMemoryFileSystem();
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		expect(readCoverageMap("/nonexistent.cov-map.json", fileSystem).kind).toBe("missing");
-	});
+			volume.writeFileSync("/coverage/x.cov-map.json", "not json");
 
-	it("should return invalid when file contains malformed JSON", ({ expect }) => {
-		expect.assertions(1);
+			expect(readCoverageMap("/coverage/x.cov-map.json", fileSystem).kind).toBe("invalid");
+		});
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+		it("should return invalid when statementMap is missing", ({ expect }) => {
+			expect.assertions(1);
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		volume.writeFileSync("/coverage/x.cov-map.json", "not json");
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		expect(readCoverageMap("/coverage/x.cov-map.json", fileSystem).kind).toBe("invalid");
-	});
+			volume.writeFileSync("/coverage/x.cov-map.json", "{}");
 
-	it("should return invalid when statementMap is missing", ({ expect }) => {
-		expect.assertions(1);
+			expect(readCoverageMap("/coverage/x.cov-map.json", fileSystem).kind).toBe("invalid");
+		});
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+		it("should return invalid when nested span shape is wrong", ({ expect }) => {
+			expect.assertions(1);
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		volume.writeFileSync("/coverage/x.cov-map.json", "{}");
+			volume.mkdirSync("/coverage", { recursive: true });
 
-		expect(readCoverageMap("/coverage/x.cov-map.json", fileSystem).kind).toBe("invalid");
-	});
+			volume.writeFileSync(
+				"/coverage/x.cov-map.json",
+				JSON.stringify({ statementMap: { "1": { end: "oops", start: "oops" } } }),
+			);
 
-	it("should return invalid when nested span shape is wrong", ({ expect }) => {
-		expect.assertions(1);
+			expect(readCoverageMap("/coverage/x.cov-map.json", fileSystem).kind).toBe("invalid");
+		});
 
-		const { fileSystem, volume } = createMemoryFileSystem();
+		it("should propagate non-ENOENT IO errors rather than misreport as missing", ({
+			expect,
+		}) => {
+			expect.assertions(1);
 
-		volume.mkdirSync("/coverage", { recursive: true });
+			const { fileSystem, volume } = createMemoryFileSystem();
 
-		volume.writeFileSync(
-			"/coverage/x.cov-map.json",
-			JSON.stringify({ statementMap: { "1": { end: "oops", start: "oops" } } }),
-		);
+			volume.mkdirSync("/coverage/dir.cov-map.json", { recursive: true });
 
-		expect(readCoverageMap("/coverage/x.cov-map.json", fileSystem).kind).toBe("invalid");
-	});
-
-	it("should propagate non-ENOENT IO errors rather than misreport as missing", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem, volume } = createMemoryFileSystem();
-
-		volume.mkdirSync("/coverage/dir.cov-map.json", { recursive: true });
-
-		expect(() => readCoverageMap("/coverage/dir.cov-map.json", fileSystem)).toThrow(
-			/EISDIR|illegal/i,
-		);
+			expect(() => readCoverageMap("/coverage/dir.cov-map.json", fileSystem)).toThrow(
+				/EISDIR|illegal/i,
+			);
+		});
 	});
 });

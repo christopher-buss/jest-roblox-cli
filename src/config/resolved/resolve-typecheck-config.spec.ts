@@ -49,24 +49,26 @@ const cases: Array<[TypecheckLayers, ResolvedTypecheckConfig]> = [
 	[{ root: { spawnTimeout: 3000 } }, { enabled: false, only: false, spawnTimeout: 3000 }],
 ];
 
-describe(resolveTypecheckConfig, () => {
-	it.for(cases)("should merge layers (case %#)", ([layers, expected], { expect }) => {
-		expect.assertions(1);
+describe("resolve-typecheck-config", () => {
+	describe(resolveTypecheckConfig, () => {
+		it.for(cases)("should merge layers (case %#)", ([layers, expected], { expect }) => {
+			expect.assertions(1);
 
-		expect(resolveTypecheckConfig(layers)).toStrictEqual(expected);
+			expect(resolveTypecheckConfig(layers)).toStrictEqual(expected);
+		});
 	});
-});
 
-describe(toTypecheckCliOptions, () => {
-	it("should map each typecheck flag onto its config field", ({ expect }) => {
-		expect.assertions(1);
+	describe(toTypecheckCliOptions, () => {
+		it("should map each typecheck flag onto its config field", ({ expect }) => {
+			expect.assertions(1);
 
-		expect(
-			toTypecheckCliOptions({
-				typecheck: true,
-				typecheckOnly: false,
-				typecheckTsconfig: "tsconfig.spec.json",
-			}),
-		).toStrictEqual({ enabled: true, only: false, tsconfig: "tsconfig.spec.json" });
+			expect(
+				toTypecheckCliOptions({
+					typecheck: true,
+					typecheckOnly: false,
+					typecheckTsconfig: "tsconfig.spec.json",
+				}),
+			).toStrictEqual({ enabled: true, only: false, tsconfig: "tsconfig.spec.json" });
+		});
 	});
 });

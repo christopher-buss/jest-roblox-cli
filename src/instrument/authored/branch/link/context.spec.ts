@@ -48,116 +48,118 @@ function identity(candidate: Candidate): Candidate {
 	return candidate;
 }
 
-describe(take, () => {
-	it("should pick from where the last pick of the owner stopped", ({ expect }) => {
-		expect.assertions(3);
+describe("context", () => {
+	describe(take, () => {
+		it("should pick from where the last pick of the owner stopped", ({ expect }) => {
+			expect.assertions(3);
 
-		const context = linkContextOf({
-			streams: new Map([[OWNER, streamOf("if a then end\nif b then end\n")]]),
+			const context = linkContextOf({
+				streams: new Map([[OWNER, streamOf("if a then end\nif b then end\n")]]),
+			});
+
+			expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(1);
+			expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(2);
+			expect(take(context, { owner: OWNER, pick: identity })).toBeUndefined();
 		});
 
-		expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(1);
-		expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(2);
-		expect(take(context, { owner: OWNER, pick: identity })).toBeUndefined();
+		it("should pick nothing for an owner with no decisions", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(
+				take(linkContextOf({}), { owner: OWNER, pick: (candidate) => candidate }),
+			).toBeUndefined();
+		});
 	});
 
-	it("should pick nothing for an owner with no decisions", ({ expect }) => {
-		expect.assertions(1);
+	describe(claim, () => {
+		it("should keep take from a claimed candidate and claim nothing without a match", ({
+			expect,
+		}) => {
+			expect.assertions(2);
 
-		expect(
-			take(linkContextOf({}), { owner: OWNER, pick: (candidate) => candidate }),
-		).toBeUndefined();
+			const context = linkContextOf({
+				streams: new Map([[OWNER, streamOf("if a then end\nif b then end\n")]]),
+			});
+
+			claim(context, { owner: OWNER, pick: (candidate) => lineOf(candidate) === 1 });
+			claim(context, { owner: OWNER, pick: () => false });
+
+			expect(context.claimed.size).toBe(1);
+			expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(2);
+		});
 	});
-});
 
-describe(claim, () => {
-	it("should keep take from a claimed candidate and claim nothing without a match", ({
-		expect,
-	}) => {
-		expect.assertions(2);
+	describe(takeIf, () => {
+		it("should take the last if of the block the next decision sits in", ({ expect }) => {
+			expect.assertions(3);
 
-		const context = linkContextOf({
-			streams: new Map([[OWNER, streamOf("if a then end\nif b then end\n")]]),
+			const stream = streamOf("if a then end\nif b then end\ndo end\n");
+			const context = linkContextOf({ streams: new Map([[OWNER, stream]]) });
+
+			expect(takeIf(context, OWNER)!.location.beginLine).toBe(2);
+			expect(takeIf(context, OWNER)).toBeUndefined();
+			expect(takeIf(linkContextOf({}), OWNER)).toBeUndefined();
 		});
 
-		claim(context, { owner: OWNER, pick: (candidate) => lineOf(candidate) === 1 });
-		claim(context, { owner: OWNER, pick: () => false });
+		it("should take no if before the cursor, past another decision or in another block", ({
+			expect,
+		}) => {
+			expect.assertions(3);
 
-		expect(context.claimed.size).toBe(1);
-		expect(lineOf(take(context, { owner: OWNER, pick: identity }))).toBe(2);
-	});
-});
+			const block = parseLuau("if a then end\ndo\n\tif b then end\nend\n");
+			const [outer] = statIfs(placedIn(block, OWNER), []);
+			const [inner] = statIfs(placedIn(nestedBlockOf(block), OWNER), []);
+			const chain = fromPartial<Candidate>({ kind: "chain", placed: outer!.placed });
+			const pastCursor = streamContext([outer!, chain]);
+			pastCursor.cursors.set(OWNER, 1);
 
-describe(takeIf, () => {
-	it("should take the last if of the block the next decision sits in", ({ expect }) => {
-		expect.assertions(3);
+			expect(takeIf(pastCursor, OWNER)).toBeUndefined();
+			expect(takeIf(streamContext([outer!, chain]), OWNER)).toBe(ifIn(block, 0));
+			expect(takeIf(streamContext([outer!, inner!]), OWNER)).toBe(ifIn(block, 0));
+		});
 
-		const stream = streamOf("if a then end\nif b then end\ndo end\n");
-		const context = linkContextOf({ streams: new Map([[OWNER, stream]]) });
+		it("should look past a claimed or taken candidate for the block of the next if", ({
+			expect,
+		}) => {
+			expect.assertions(2);
 
-		expect(takeIf(context, OWNER)!.location.beginLine).toBe(2);
-		expect(takeIf(context, OWNER)).toBeUndefined();
-		expect(takeIf(linkContextOf({}), OWNER)).toBeUndefined();
-	});
+			const block = parseLuau("do\n\tif b then end\nend\nif a then end\n");
+			const [inner] = statIfs(placedIn(nestedBlockOf(block), OWNER), []);
+			const [outer] = statIfs(placedIn(block, OWNER), []);
+			const claimed = streamContext([inner!, outer!]);
+			claimed.claimed.add(inner!);
+			const taken = streamContext([inner!, outer!]);
+			taken.cursors.set(OWNER, 1);
 
-	it("should take no if before the cursor, past another decision or in another block", ({
-		expect,
-	}) => {
-		expect.assertions(3);
-
-		const block = parseLuau("if a then end\ndo\n\tif b then end\nend\n");
-		const [outer] = statIfs(placedIn(block, OWNER), []);
-		const [inner] = statIfs(placedIn(nestedBlockOf(block), OWNER), []);
-		const chain = fromPartial<Candidate>({ kind: "chain", placed: outer!.placed });
-		const pastCursor = streamContext([outer!, chain]);
-		pastCursor.cursors.set(OWNER, 1);
-
-		expect(takeIf(pastCursor, OWNER)).toBeUndefined();
-		expect(takeIf(streamContext([outer!, chain]), OWNER)).toBe(ifIn(block, 0));
-		expect(takeIf(streamContext([outer!, inner!]), OWNER)).toBe(ifIn(block, 0));
+			expect(takeIf(claimed, OWNER)).toBe(ifIn(block, 1));
+			expect(takeIf(taken, OWNER)).toBe(ifIn(block, 1));
+		});
 	});
 
-	it("should look past a claimed or taken candidate for the block of the next if", ({
-		expect,
-	}) => {
-		expect.assertions(2);
+	describe(firstEntry, () => {
+		it("should give the entry recorded inside an operand, else the fallback", ({ expect }) => {
+			expect.assertions(4);
 
-		const block = parseLuau("do\n\tif b then end\nend\nif a then end\n");
-		const [inner] = statIfs(placedIn(nestedBlockOf(block), OWNER), []);
-		const [outer] = statIfs(placedIn(block, OWNER), []);
-		const claimed = streamContext([inner!, outer!]);
-		claimed.claimed.add(inner!);
-		const taken = streamContext([inner!, outer!]);
-		taken.cursors.set(OWNER, 1);
+			const [inner, other] = valuesOf("x = a\ny = b\n");
+			const context = linkContextOf({});
+			context.entries.push({ entry: inner, node: rangeOf(4, 6) });
 
-		expect(takeIf(claimed, OWNER)).toBe(ifIn(block, 1));
-		expect(takeIf(taken, OWNER)).toBe(ifIn(block, 1));
+			expect(firstEntry(context, { fallback: other, operand: rangeOf(2, 8) })).toBe(inner);
+			expect(firstEntry(context, { fallback: other, operand: rangeOf(4, 6) })).toBe(inner);
+			expect(firstEntry(context, { fallback: other, operand: rangeOf(3, 5) })).toBe(other);
+			expect(firstEntry(context, { fallback: other, operand: rangeOf(7, 9) })).toBe(other);
+		});
 	});
-});
 
-describe(firstEntry, () => {
-	it("should give the entry recorded inside an operand, else the fallback", ({ expect }) => {
-		expect.assertions(4);
+	describe(report, () => {
+		it("should keep each issue in order", ({ expect }) => {
+			expect.assertions(1);
 
-		const [inner, other] = valuesOf("x = a\ny = b\n");
-		const context = linkContextOf({});
-		context.entries.push({ entry: inner, node: rangeOf(4, 6) });
+			const context = linkContextOf({});
+			report(context, { construct: "IfStatement", reason: "first", start: 0 });
+			report(context, { construct: "IfStatement", reason: "second", start: 1 });
 
-		expect(firstEntry(context, { fallback: other, operand: rangeOf(2, 8) })).toBe(inner);
-		expect(firstEntry(context, { fallback: other, operand: rangeOf(4, 6) })).toBe(inner);
-		expect(firstEntry(context, { fallback: other, operand: rangeOf(3, 5) })).toBe(other);
-		expect(firstEntry(context, { fallback: other, operand: rangeOf(7, 9) })).toBe(other);
-	});
-});
-
-describe(report, () => {
-	it("should keep each issue in order", ({ expect }) => {
-		expect.assertions(1);
-
-		const context = linkContextOf({});
-		report(context, { construct: "IfStatement", reason: "first", start: 0 });
-		report(context, { construct: "IfStatement", reason: "second", start: 1 });
-
-		expect(context.issues.map(({ reason }) => reason)).toStrictEqual(["first", "second"]);
+			expect(context.issues.map(({ reason }) => reason)).toStrictEqual(["first", "second"]);
+		});
 	});
 });

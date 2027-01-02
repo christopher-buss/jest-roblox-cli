@@ -53,48 +53,54 @@ function beforeFirstDot(cell: string): string {
 	return dot === -1 ? cell : cell.slice(0, dot);
 }
 
-describe("configuration reference tables", () => {
-	it("should list every root config key", ({ expect }) => {
-		expect.assertions(1);
+describe("configuration-reference", () => {
+	describe("configuration reference tables", () => {
+		it("should list every root config key", ({ expect }) => {
+			expect.assertions(1);
 
-		const listed = firstCells(section("## Root Fields")).map(beforeFirstDot);
+			const listed = firstCells(section("## Root Fields")).map(beforeFirstDot);
 
-		expect(documented(listed)).toStrictEqual(
-			documented(OPTION_ROWS.filter((row) => row.location === "root").map(({ key }) => key)),
-		);
+			expect(documented(listed)).toStrictEqual(
+				documented(
+					OPTION_ROWS.filter((row) => row.location === "root").map(({ key }) => key),
+				),
+			);
+		});
+
+		it("should list every test config key", ({ expect }) => {
+			expect.assertions(1);
+
+			const listed = [
+				...firstCells(section("## Test Fields")),
+				...firstCells(section("## Coverage Fields")),
+			];
+
+			expect(documented(listed)).toStrictEqual(
+				documented(
+					OPTION_ROWS.filter(({ location }) => {
+						return ["project", "test-global", "test-shared"].includes(location);
+					}).map(({ key }) => key),
+				),
+			);
+		});
+
+		it("should mark exactly the keys that join the default list", ({ expect }) => {
+			expect.assertions(1);
+
+			expect(rowsMarkedJoining(REFERENCE).toSorted()).toStrictEqual(
+				BASE_JOINING_KEYS.toSorted(),
+			);
+		});
 	});
 
-	it("should list every test config key", ({ expect }) => {
-		expect.assertions(1);
+	describe("config type docs", () => {
+		it("should tell each key that joins the default list so", ({ expect }) => {
+			expect.assertions(2);
 
-		const listed = [
-			...firstCells(section("## Test Fields")),
-			...firstCells(section("## Coverage Fields")),
-		];
-
-		expect(documented(listed)).toStrictEqual(
-			documented(
-				OPTION_ROWS.filter(({ location }) => {
-					return ["project", "test-global", "test-shared"].includes(location);
-				}).map(({ key }) => key),
-			),
-		);
-	});
-
-	it("should mark exactly the keys that join the default list", ({ expect }) => {
-		expect.assertions(1);
-
-		expect(rowsMarkedJoining(REFERENCE).toSorted()).toStrictEqual(BASE_JOINING_KEYS.toSorted());
-	});
-});
-
-describe("config type docs", () => {
-	it("should tell each key that joins the default list so", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(BASE_JOINING_KEYS).not.toHaveLength(0);
-		expect(keysDocumentedAsJoining(CONFIG_TYPES).toSorted()).toStrictEqual(
-			BASE_JOINING_KEYS.toSorted(),
-		);
+			expect(BASE_JOINING_KEYS).not.toHaveLength(0);
+			expect(keysDocumentedAsJoining(CONFIG_TYPES).toSorted()).toStrictEqual(
+				BASE_JOINING_KEYS.toSorted(),
+			);
+		});
 	});
 });

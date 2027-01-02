@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`OpenCloudBackend > work-stealing > should aggregate entries from all task envelopes by the job each names 1`] = `
+exports[`cloud > OpenCloudBackend > work-stealing > should aggregate entries from all task envelopes by the job each names 1`] = `
 [
   {
     "entry": {
