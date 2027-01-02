@@ -75,8 +75,6 @@ function stubCredentials(): void {
 	vi.stubEnv("ROBLOX_PLACE_ID", "456");
 }
 
-const LOCAL_KINDS = ["r-engine"] as const;
-
 function oneJobRequest(config: ResolvedConfig): never {
 	return fromAny({
 		jobs: [{ config, displayName: "project", testFiles: ["test.spec.ts"] }],
@@ -337,51 +335,50 @@ describe(openBackend, () => {
 		);
 	});
 
-	it.for(LOCAL_KINDS)(
-		"should load the %s backend at its first dispatch and delegate the run to it",
-		async (kind, { expect }) => {
-			expect.assertions(5);
+	it("should load the r-engine backend at its first dispatch and delegate the run to it", async ({
+		expect,
+	}) => {
+		expect.assertions(5);
 
-			const config = makeConfig({ backend: kind });
-			const childProcess = fromAny<ChildProcessRunner, unknown>({});
-			const countPhysicalCores = vi.fn<NonNullable<OpenBackendRequest["countPhysicalCores"]>>(
-				() => 6,
-			);
-			const { fileSystem } = createMemoryFileSystem();
-			const result = fromAny<Awaited<ReturnType<Backend["runTestsAsync"]>>, unknown>({
-				kind: "result",
-			});
-			const runTestsAsync = vi.fn<Backend["runTestsAsync"]>(async () => result);
-			const loadLocalBackendAsync = vi.fn<
-				(settings: unknown, dependencies: LocalBackendDependencies) => Promise<Backend>
-			>(async (_settings, dependencies) => {
-				dependencies.countPhysicalCores();
-				return fromAny<Backend, unknown>({ kind, runTestsAsync });
-			});
-			const backend = openBackend({
-				childProcess,
-				cli: makeCli(),
-				config,
-				countPhysicalCores,
-				fileSystem,
-				loadLocalBackendAsync: fromAny<LocalBackendLoader, unknown>(loadLocalBackendAsync),
-				platform: "linux",
-				workspace: false,
-			});
+		const config = makeConfig({ backend: "r-engine" });
+		const childProcess = fromAny<ChildProcessRunner, unknown>({});
+		const countPhysicalCores = vi.fn<NonNullable<OpenBackendRequest["countPhysicalCores"]>>(
+			() => 6,
+		);
+		const { fileSystem } = createMemoryFileSystem();
+		const result = fromAny<Awaited<ReturnType<Backend["runTestsAsync"]>>, unknown>({
+			kind: "result",
+		});
+		const runTestsAsync = vi.fn<Backend["runTestsAsync"]>(async () => result);
+		const loadLocalBackendAsync = vi.fn<
+			(settings: unknown, dependencies: LocalBackendDependencies) => Promise<Backend>
+		>(async (_settings, dependencies) => {
+			dependencies.countPhysicalCores();
+			return fromAny<Backend, unknown>({ kind: "r-engine", runTestsAsync });
+		});
+		const backend = openBackend({
+			childProcess,
+			cli: makeCli(),
+			config,
+			countPhysicalCores,
+			fileSystem,
+			loadLocalBackendAsync: fromAny<LocalBackendLoader, unknown>(loadLocalBackendAsync),
+			platform: "linux",
+			workspace: false,
+		});
 
-			expect(loadLocalBackendAsync).not.toHaveBeenCalled();
+		expect(loadLocalBackendAsync).not.toHaveBeenCalled();
 
-			const request = oneJobRequest(config);
+		const request = oneJobRequest(config);
 
-			await expect(backend.runTestsAsync(request)).resolves.toBe(result);
-			expect(loadLocalBackendAsync).toHaveBeenCalledExactlyOnceWith(
-				expect.objectContaining({ kind }),
-				expect.objectContaining({ childProcess, fileSystem }),
-			);
-			expect(countPhysicalCores).toHaveBeenCalledExactlyOnceWith({ platform: "linux" });
-			expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith(request);
-		},
-	);
+		await expect(backend.runTestsAsync(request)).resolves.toBe(result);
+		expect(loadLocalBackendAsync).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ kind: "r-engine" }),
+			expect.objectContaining({ childProcess, fileSystem }),
+		);
+		expect(countPhysicalCores).toHaveBeenCalledExactlyOnceWith({ platform: "linux" });
+		expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith(request);
+	});
 
 	it("should reject the run when the local backend fails to load", async ({ expect }) => {
 		expect.assertions(1);

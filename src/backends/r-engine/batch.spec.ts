@@ -198,7 +198,6 @@ describe(readBatchResults, () => {
 
 		expect(read(stdout)[0]!.timing).toStrictEqual({
 			fileIntervals: [{ endMs: 10250, startMs: 10000 }],
-			kind: "file-group",
 		});
 	});
 

@@ -52,7 +52,6 @@ rojo build default.project.json -o game.rbxl
 The `node` command writes `node_modules/@rbxts-js.project.json`, which mounts
 the installed Jest packages. The tests write their own copy.
 
-
 [sloptor](https://github.com/howmanyslop/sloptor) compiles the sources; any
 roblox-ts compiler that writes `.luau.map` source maps works. Commit `out/`,
 `include/`, and [`game.rbxl`](game.rbxl); `.gitignore` drops the compiler metadata. Run

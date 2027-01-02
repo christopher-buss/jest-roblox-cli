@@ -293,7 +293,7 @@ function readJobResult(
 		entry: decoded.entry,
 		gaps,
 		...(hostTime === undefined ? {} : { hostTime }),
-		...(fileIntervals === undefined ? {} : { timing: { fileIntervals, kind: "file-group" } }),
+		...(fileIntervals === undefined ? {} : { timing: { fileIntervals } }),
 	};
 }
 

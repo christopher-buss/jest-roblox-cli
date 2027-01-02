@@ -5,8 +5,7 @@ import process from "node:process";
 import { describe, it, vi } from "vitest";
 
 import type { FileSystem } from "../file-system/file-system.ts";
-import type { GapRecord } from "../gaps/gaps.ts";
-import { readHostTimings, recordHostTimings } from "./host-timing.ts";
+import { type HostTimeRecord, readHostTimings, recordHostTimings } from "./host-timing.ts";
 
 const ROOT = path.resolve("/repo");
 const CACHE_DIRECTORY = path.join(ROOT, ".jest-roblox");
@@ -14,15 +13,12 @@ const CACHE = { cacheKey: "test", rootDirectory: ROOT };
 const CACHE_PATH = path.join(CACHE_DIRECTORY, "test-host-timings.json");
 
 interface FileRun {
-	failed?: boolean;
-	failureMessage?: string;
 	hostMs?: number;
 }
 
-function fileResult(testFilePath: string, { failed = false, failureMessage }: FileRun) {
+function fileResult(testFilePath: string) {
 	return {
-		failureMessage,
-		numFailingTests: failed ? 1 : 0,
+		numFailingTests: 0,
 		numPassingTests: 1,
 		numPendingTests: 0,
 		testFilePath,
@@ -32,7 +28,7 @@ function fileResult(testFilePath: string, { failed = false, failureMessage }: Fi
 
 function projectRun(files: Record<string, FileRun>): {
 	entry: { jestOutput: string };
-	gaps: GapRecord;
+	hostTime: HostTimeRecord;
 } {
 	return {
 		entry: {
@@ -43,14 +39,13 @@ function projectRun(files: Record<string, FileRun>): {
 				numTotalTests: 0,
 				startTime: 0,
 				success: false,
-				testResults: Object.entries(files).map(([file, run]) => fileResult(file, run)),
+				testResults: Object.keys(files).map(fileResult),
 			}),
 		},
-		gaps: {
+		hostTime: {
 			attributed: Object.entries(files).flatMap(([file, { hostMs }]) => {
 				return hostMs === undefined ? [] : [{ file, gaps: {}, hostMs }];
 			}),
-			unattributed: {},
 		},
 	};
 }
@@ -59,7 +54,6 @@ function record(fileSystem: FileSystem, ran: Record<string, Record<string, FileR
 	recordHostTimings({
 		...CACHE,
 		fileSystem,
-		includeMissingSamples: true,
 		jobs: Object.keys(ran).map((displayName) => ({ displayName })),
 		raws: Object.values(ran).map(projectRun),
 	});
@@ -83,7 +77,7 @@ describe(readHostTimings, () => {
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({});
 	});
 
-	it("should skip entries that do not hold a duration and a failure", ({ expect }) => {
+	it("should skip entries that do not hold a duration", ({ expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem, volume } = createMemoryFileSystem();
@@ -91,8 +85,8 @@ describe(readHostTimings, () => {
 			[CACHE_PATH]: JSON.stringify({
 				projects: {
 					client: {
-						"ReplicatedStorage/a.spec": { durationMs: 12, failed: false },
-						"ReplicatedStorage/b.spec": { durationMs: "slow", failed: false },
+						"ReplicatedStorage/a.spec": { durationMs: 12 },
+						"ReplicatedStorage/b.spec": { durationMs: "slow" },
 					},
 				},
 				version: 1,
@@ -100,31 +94,29 @@ describe(readHostTimings, () => {
 		});
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
-			client: { "ReplicatedStorage/a.spec": { durationMs: 12, failed: false } },
+			client: { "ReplicatedStorage/a.spec": { durationMs: 12 } },
 		});
 	});
 });
 
 describe(recordHostTimings, () => {
-	it("should store each file's host time and whether it failed, by project", ({ expect }) => {
+	it("should store each measured file's host time, by project", ({ expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
 		record(fileSystem, {
 			client: { "C/no-time.spec": {} },
 			server: {
-				"S/broken.spec": { failureMessage: "Cannot require" },
-				"S/fail.spec": { failed: true, hostMs: 8 },
+				"S/fast.spec": { hostMs: 8 },
 				"S/pass.spec": { hostMs: 40 },
 			},
 		});
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
-			client: { "C/no-time.spec": { durationMs: 0, failed: false } },
+			client: {},
 			server: {
-				"S/broken.spec": { durationMs: 0, failed: true },
-				"S/fail.spec": { durationMs: 8, failed: true },
-				"S/pass.spec": { durationMs: 40, failed: false },
+				"S/fast.spec": { durationMs: 8 },
+				"S/pass.spec": { durationMs: 40 },
 			},
 		});
 	});
@@ -137,16 +129,15 @@ describe(recordHostTimings, () => {
 		const otherCache = { ...CACHE, cacheKey: "other", fileSystem };
 		recordHostTimings({
 			...otherCache,
-			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }],
 			raws: [projectRun({ "S/a.spec": { hostMs: 15 } })],
 		});
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
-			server: { "S/a.spec": { durationMs: 40, failed: false } },
+			server: { "S/a.spec": { durationMs: 40 } },
 		});
 		expect(readHostTimings(otherCache)).toStrictEqual({
-			server: { "S/a.spec": { durationMs: 15, failed: false } },
+			server: { "S/a.spec": { durationMs: 15 } },
 		});
 	});
 
@@ -155,7 +146,7 @@ describe(recordHostTimings, () => {
 
 		const { fileSystem } = createMemoryFileSystem();
 		const run = projectRun({ "S/a.spec": { hostMs: 40 } });
-		run.gaps.attributed.push({
+		run.hostTime.attributed.push({
 			file: "S/a.spec",
 			gaps: {},
 			hostMs: 15,
@@ -165,30 +156,12 @@ describe(recordHostTimings, () => {
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
-			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }],
 			raws: [run],
 		});
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
-			server: { "S/a.spec": { durationMs: 40, failed: false } },
-		});
-	});
-
-	it("should store a file of a project with no gap record at 0 ms", ({ expect }) => {
-		expect.assertions(1);
-
-		const { fileSystem } = createMemoryFileSystem();
-		recordHostTimings({
-			...CACHE,
-			fileSystem,
-			includeMissingSamples: true,
-			jobs: [{ displayName: "server" }],
-			raws: [{ entry: projectRun({ "S/a.spec": { failed: true } }).entry }],
-		});
-
-		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
-			server: { "S/a.spec": { durationMs: 0, failed: true } },
+			server: { "S/a.spec": { durationMs: 40 } },
 		});
 	});
 
@@ -197,7 +170,7 @@ describe(recordHostTimings, () => {
 
 		const { fileSystem } = createMemoryFileSystem();
 		record(fileSystem, { server: { "prior.spec": { hostMs: 40 } } });
-		const { entry, gaps } = projectRun({
+		const timed = projectRun({
 			"new.spec": {},
 			"prior.spec": {},
 			"timed.spec": { hostMs: 0 },
@@ -205,16 +178,15 @@ describe(recordHostTimings, () => {
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
-			includeMissingSamples: false,
 			jobs: [{ displayName: "client" }, { displayName: "server" }],
-			raws: [projectRun({ "no-clock.spec": {} }), { entry, hostTime: gaps }],
+			raws: [projectRun({ "no-clock.spec": {} }), timed],
 		});
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
 			client: {},
 			server: {
-				"prior.spec": { durationMs: 40, failed: false },
-				"timed.spec": { durationMs: 0, failed: false },
+				"prior.spec": { durationMs: 40 },
+				"timed.spec": { durationMs: 0 },
 			},
 		});
 	});
@@ -228,7 +200,6 @@ describe(recordHostTimings, () => {
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
-			includeMissingSamples: false,
 			jobs: [{ displayName: "server" }],
 			raws: [projectRun({ "no-clock.spec": {} })],
 		});
@@ -236,19 +207,24 @@ describe(recordHostTimings, () => {
 		expect(fileSystem.existsSync(CACHE_PATH)).toBe(false);
 	});
 
-	it("should store nothing for a project with no Jest result or no reply", ({ expect }) => {
+	it("should store nothing for a project with no Jest result", ({ expect }) => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
 		recordHostTimings({
 			...CACHE,
 			fileSystem,
-			includeMissingSamples: true,
 			jobs: [{ displayName: "server" }, { displayName: "client" }],
-			raws: [{ entry: { jestOutput: "The host never ran project 0" } }, undefined],
+			raws: [
+				{ entry: { jestOutput: "The run crashed" } },
+				projectRun({ "a.spec": { hostMs: 5 } }),
+			],
 		});
 
-		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({ server: {} });
+		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
+			client: { "a.spec": { durationMs: 5 } },
+			server: {},
+		});
 	});
 
 	it("should keep the entries of files the run did not run", ({ expect }) => {
@@ -257,16 +233,16 @@ describe(recordHostTimings, () => {
 		const { fileSystem } = createMemoryFileSystem();
 		record(fileSystem, {
 			client: { "a.spec": { hostMs: 10 } },
-			server: { "s.spec": { failed: true, hostMs: 5 } },
+			server: { "s.spec": { hostMs: 5 } },
 		});
-		record(fileSystem, { client: { "b.spec": { failed: true, hostMs: 30 } } });
+		record(fileSystem, { client: { "b.spec": { hostMs: 30 } } });
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
 			client: {
-				"a.spec": { durationMs: 10, failed: false },
-				"b.spec": { durationMs: 30, failed: true },
+				"a.spec": { durationMs: 10 },
+				"b.spec": { durationMs: 30 },
 			},
-			server: { "s.spec": { durationMs: 5, failed: true } },
+			server: { "s.spec": { durationMs: 5 } },
 		});
 	});
 
@@ -274,11 +250,11 @@ describe(recordHostTimings, () => {
 		expect.assertions(1);
 
 		const { fileSystem } = createMemoryFileSystem();
-		record(fileSystem, { client: { "a.spec": { failed: true, hostMs: 10 } } });
+		record(fileSystem, { client: { "a.spec": { hostMs: 10 } } });
 		record(fileSystem, { client: { "a.spec": { hostMs: 7 } } });
 
 		expect(readHostTimings({ ...CACHE, fileSystem })).toStrictEqual({
-			client: { "a.spec": { durationMs: 7, failed: false } },
+			client: { "a.spec": { durationMs: 7 } },
 		});
 	});
 
@@ -295,7 +271,7 @@ describe(recordHostTimings, () => {
 		record(fileSystem, { client: { "a.spec": { hostMs: 10 } } });
 
 		expect(JSON.parse(volume.readFileSync(CACHE_PATH, "utf8"))).toStrictEqual({
-			projects: { client: { "a.spec": { durationMs: 10, failed: false } } },
+			projects: { client: { "a.spec": { durationMs: 10 } } },
 			version: 1,
 		});
 		expect(volume.readFileSync(otherWriter, "utf8")).toBe('{"projects":{"client":');

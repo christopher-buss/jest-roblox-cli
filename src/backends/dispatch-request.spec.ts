@@ -145,29 +145,26 @@ describe(dispatchAsync, () => {
 		});
 	});
 
-	it.for<[Backend["kind"]]>([["r-engine"]])(
-		"should hand %s only the jobs, progress and run settings",
-		async ([kind], { expect }) => {
-			expect.assertions(1);
+	it("should hand r-engine only the jobs, progress and run settings", async ({ expect }) => {
+		expect.assertions(1);
 
-			const { backend, runTestsAsync } = capture(kind);
-			const jobs = [job("alpha")];
+		const { backend, runTestsAsync } = capture("r-engine");
+		const jobs = [job("alpha")];
 
-			await dispatchAsync(backend, {
-				bail: true,
-				jobs,
-				parallel: 2,
-				runSettings: SETTINGS,
-				vmParallel: 2,
-			});
+		await dispatchAsync(backend, {
+			bail: true,
+			jobs,
+			parallel: 2,
+			runSettings: SETTINGS,
+			vmParallel: 2,
+		});
 
-			expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith({
-				jobs,
-				progress: undefined,
-				runSettings: SETTINGS,
-			});
-		},
-	);
+		expect(runTestsAsync).toHaveBeenCalledExactlyOnceWith({
+			jobs,
+			progress: undefined,
+			runSettings: SETTINGS,
+		});
+	});
 
 	it("should hand studio-mcp the jobs, run settings and place count", async ({ expect }) => {
 		expect.assertions(1);

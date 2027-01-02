@@ -7,7 +7,7 @@ import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-r
 import type { GapRecord } from "./gaps.ts";
 import { applyFailureGaps, applyGapRecord, listBlocked } from "./gaps.ts";
 
-const FILE = "ServerScriptService/PkgLute/gap.spec";
+const FILE = "ServerScriptService/PkgREngine/gap.spec";
 
 function testCase(fullName: string, status: TestCaseResult["status"] = "passed"): TestCaseResult {
 	return fromPartial<TestCaseResult>({ failureMessages: [], fullName, status });
@@ -123,7 +123,7 @@ describe(applyGapRecord, () => {
 	it("should give a raise outside every test file to every file", ({ expect }) => {
 		expect.assertions(1);
 
-		const other = "ServerScriptService/PkgLute/other.spec";
+		const other = "ServerScriptService/PkgREngine/other.spec";
 		const jest = result(file([testCase("a")]), file([testCase("b")], other));
 		applyGapRecord(
 			jest,
@@ -147,7 +147,7 @@ describe(applyGapRecord, () => {
 	}) => {
 		expect.assertions(2);
 
-		const other = "ServerScriptService/PkgLute/other.spec";
+		const other = "ServerScriptService/PkgREngine/other.spec";
 		const jest = result(file([testCase("a")]), file([testCase("b", "failed")], other));
 		applyGapRecord(jest, gapRecord([], { "BasePart.GetTouchingParts": 1 }));
 
@@ -177,7 +177,7 @@ describe(applyGapRecord, () => {
 	it("should refuse a file with no record when the run attributed other files", ({ expect }) => {
 		expect.assertions(1);
 
-		const other = "ServerScriptService/PkgLute/other.spec";
+		const other = "ServerScriptService/PkgREngine/other.spec";
 		const jest = result(file([testCase("a")]), file([testCase("b")], other));
 
 		expect(() => {
@@ -263,7 +263,7 @@ describe(applyGapRecord, () => {
 	it("should leave a file of skipped tests and a file with no tests clean", ({ expect }) => {
 		expect.assertions(2);
 
-		const other = "ServerScriptService/PkgLute/empty.spec";
+		const other = "ServerScriptService/PkgREngine/empty.spec";
 		const jest = result(file([testCase("skipped", "pending")]), file([], other));
 		applyGapRecord(jest, gapRecord([{ file: other, gaps: {} }]));
 

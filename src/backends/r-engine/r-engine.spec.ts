@@ -213,12 +213,12 @@ describe(RengineBackend, () => {
 				"/p/.jest-roblox/r-engine-host-timings.json": JSON.stringify({
 					projects: {
 						"project-0": {
-							"project-0/0": { durationMs: 20, failed: true },
-							"project-0/1": { durationMs: 100, failed: false },
-							"project-0/2": { durationMs: 40, failed: false },
-							"project-0/3": { durationMs: 50, failed: false },
-							"project-0/5": { durationMs: 5, failed: false },
-							"project-0/8": { durationMs: 0, failed: false },
+							"project-0/0": { durationMs: 20 },
+							"project-0/1": { durationMs: 100 },
+							"project-0/2": { durationMs: 40 },
+							"project-0/3": { durationMs: 50 },
+							"project-0/5": { durationMs: 5 },
+							"project-0/8": { durationMs: 0 },
 						},
 					},
 					version: 1,
@@ -249,12 +249,12 @@ describe(RengineBackend, () => {
 				"/p/.jest-roblox/r-engine-host-timings.json": JSON.stringify({
 					projects: {
 						"project-0": {
-							"project-0/0": { durationMs: 0, failed: false },
-							"project-0/1": { durationMs: 60, failed: false },
-							"project-0/2": { durationMs: 100, failed: false },
-							"project-0/3": { durationMs: 0, failed: false },
-							"project-0/4": { durationMs: 40, failed: false },
-							"project-0/5": { durationMs: 0, failed: false },
+							"project-0/0": { durationMs: 0 },
+							"project-0/1": { durationMs: 60 },
+							"project-0/2": { durationMs: 100 },
+							"project-0/3": { durationMs: 0 },
+							"project-0/4": { durationMs: 40 },
+							"project-0/5": { durationMs: 0 },
 						},
 					},
 					version: 1,
@@ -415,10 +415,10 @@ describe(RengineBackend, () => {
 				"/p/.jest-roblox/r-engine-host-timings.json": JSON.stringify({
 					projects: {
 						"@scope/a:server": {
-							"server/0": { durationMs: 100, failed: false },
-							"server/1": { durationMs: 0, failed: false },
-							"server/2": { durationMs: 90, failed: false },
-							"server/3": { durationMs: 0, failed: false },
+							"server/0": { durationMs: 100 },
+							"server/1": { durationMs: 0 },
+							"server/2": { durationMs: 90 },
+							"server/3": { durationMs: 0 },
 						},
 					},
 					version: 1,
@@ -503,7 +503,7 @@ describe(RengineBackend, () => {
 				),
 			),
 		).toStrictEqual({
-			projects: { "@scope/a:server": { "server/0": { durationMs: 25, failed: false } } },
+			projects: { "@scope/a:server": { "server/0": { durationMs: 25 } } },
 			version: 1,
 		});
 	});

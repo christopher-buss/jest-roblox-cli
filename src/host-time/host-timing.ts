@@ -1,4 +1,5 @@
 import { type } from "arktype";
+import assert from "node:assert/strict";
 import * as path from "node:path";
 
 import { atomicWrite } from "../file-system/atomic-write.ts";
@@ -15,14 +16,12 @@ export type HostTimeRecord = Pick<GapRecord, "attributed">;
 
 interface FileTiming {
 	durationMs: number;
-	failed: boolean;
 }
 
 type ProjectTimings = Record<string, FileTiming>;
 
 interface RanProject {
 	entry: { jestOutput: string };
-	gaps?: GapRecord | undefined;
 	hostTime?: HostTimeRecord | undefined;
 }
 
@@ -37,7 +36,6 @@ const CACHE_VERSION = 1;
 const fileTimingSchema = type({
 	"+": "delete",
 	"durationMs": "number >= 0",
-	"failed": "boolean",
 });
 
 const cacheFileSchema = type({
@@ -72,20 +70,15 @@ export function readHostTimings(cache: HostTimingCache): HostTimings {
 }
 
 export function recordHostTimings({
-	includeMissingSamples,
 	jobs,
 	raws,
 	...cache
 }: HostTimingCache & {
-	readonly includeMissingSamples: boolean;
 	readonly jobs: ReadonlyArray<{ displayName: string }>;
-	readonly raws: ReadonlyArray<RanProject | undefined>;
+	readonly raws: ReadonlyArray<RanProject>;
 }): void {
-	const ran = timingsOfRun({ includeMissingSamples, jobs, raws });
-	if (
-		!includeMissingSamples &&
-		Object.values(ran).every((files) => Object.keys(files).length === 0)
-	) {
+	const ran = timingsOfRun({ jobs, raws });
+	if (Object.values(ran).every((files) => Object.keys(files).length === 0)) {
 		return;
 	}
 
@@ -109,14 +102,7 @@ function cachePath({ cacheKey, rootDirectory }: HostTimingCache): string {
 	return path.join(rootDirectory, WORK_DIRECTORY, `${cacheKey}-host-timings.json`);
 }
 
-function isFailedFile(file: TestFileResult): boolean {
-	return file.numFailingTests > 0 || (file.failureMessage ?? "") !== "";
-}
-
-function fileTimingsOf(
-	{ entry, gaps, hostTime }: RanProject,
-	includeMissingSamples: boolean,
-): ProjectTimings {
+function fileTimingsOf({ entry, hostTime }: RanProject): ProjectTimings {
 	let files: ReadonlyArray<TestFileResult>;
 	try {
 		files = parseJestOutput(entry.jestOutput).result.testResults;
@@ -125,7 +111,7 @@ function fileTimingsOf(
 	}
 
 	const hostMs = new Map<string, number>();
-	const attributed = hostTime?.attributed ?? gaps?.attributed ?? [];
+	const attributed = hostTime?.attributed ?? [];
 	for (const attribution of attributed) {
 		if (attribution.position === undefined && attribution.hostMs !== undefined) {
 			hostMs.set(attribution.file, attribution.hostMs);
@@ -135,11 +121,8 @@ function fileTimingsOf(
 	const timings: ProjectTimings = {};
 	for (const file of files) {
 		const durationMs = hostMs.get(file.testFilePath);
-		if (durationMs !== undefined || includeMissingSamples) {
-			timings[file.testFilePath] = {
-				durationMs: durationMs ?? 0,
-				failed: isFailedFile(file),
-			};
+		if (durationMs !== undefined) {
+			timings[file.testFilePath] = { durationMs };
 		}
 	}
 
@@ -147,23 +130,18 @@ function fileTimingsOf(
 }
 
 function timingsOfRun({
-	includeMissingSamples,
 	jobs,
 	raws,
 }: {
-	includeMissingSamples: boolean;
 	jobs: ReadonlyArray<{ displayName: string }>;
-	raws: ReadonlyArray<RanProject | undefined>;
+	raws: ReadonlyArray<RanProject>;
 }): HostTimings {
 	const ran = new Map<string, ProjectTimings>();
 	for (const [index, job] of jobs.entries()) {
 		const raw = raws[index];
-		if (raw === undefined) {
-			continue;
-		}
-
+		assert(raw !== undefined, "each job has a result");
 		const files = ran.getOrInsert(job.displayName, {});
-		Object.assign(files, fileTimingsOf(raw, includeMissingSamples));
+		Object.assign(files, fileTimingsOf(raw));
 	}
 
 	return Object.fromEntries(ran);

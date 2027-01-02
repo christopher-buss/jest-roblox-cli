@@ -33,5 +33,5 @@ gives `42` for `%i` and a value with no leading number gives `nan`. `%o` and
 ## Removal
 
 Drop this change when a jest-roblox release includes the upstream PR. Before
-dropping it, confirm that the `lute` e2e records the fixture test
+dropping it, confirm that the `r-engine` e2e records the fixture test
 `shared example signs -1 as negative`.

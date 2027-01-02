@@ -24,7 +24,7 @@ export default defineConfig({
 	return loadConfig({ cwd: sandbox });
 }
 
-describe("config / r-engine File Workers", () => {
+describe("config / r-engine workers", () => {
 	it("should leave workers unset when the config does not name it", async ({ expect }) => {
 		expect.assertions(1);
 

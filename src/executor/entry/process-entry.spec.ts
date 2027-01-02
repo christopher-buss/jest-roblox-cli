@@ -82,13 +82,12 @@ describe(processOrRecoverEntry, () => {
 		const file = "src/test.spec.ts";
 		const result = processEntry({
 			entry: { jestOutput: JSON.stringify({ ...createPassingResult(), runner: {} }) },
-			gaps: {
+			hostTime: {
 				attributed: [
 					{ file, gaps: {}, hostMs: 9 },
 					{ file, gaps: {}, hostMs: 4, position: 1, test: "Test passes" },
 					{ file, gaps: {}, hostMs: 5, position: 2, test: "Test also passes" },
 				],
-				unattributed: {},
 			},
 		});
 		const fileResult = result.result.testResults[0]!;
@@ -98,21 +97,6 @@ describe(processOrRecoverEntry, () => {
 			fileResult.testResults.map((test) => test.hostMs),
 		]).toStrictEqual([9, [4, 5]]);
 		expect(result.timing.testsMs).toBe(15);
-	});
-
-	it("should retain file samples from a pool", ({ expect }) => {
-		expect.assertions(1);
-
-		const workItems = [
-			{ filesMs: 14, setupMs: 4.5, testsMs: 3 },
-			{ filesMs: 15, setupMs: 2, testsMs: 2 },
-		];
-		const result = processEntry({
-			entry: { jestOutput: JSON.stringify(createPassingResult()) },
-			timing: { items: workItems, kind: "work-items" },
-		});
-
-		expect(result.timing.items).toStrictEqual(workItems);
 	});
 
 	it("should keep file intervals together with their File Group's duration samples", ({
@@ -129,7 +113,7 @@ describe(processOrRecoverEntry, () => {
 				}),
 			},
 			hostTime: { attributed: [{ file: "src/test.spec.ts", gaps: {}, hostMs: 20 }] },
-			timing: { fileIntervals: [{ endMs: 30, startMs: 10 }], kind: "file-group" },
+			timing: { fileIntervals: [{ endMs: 30, startMs: 10 }] },
 		});
 
 		expect(result.timing.items).toStrictEqual([

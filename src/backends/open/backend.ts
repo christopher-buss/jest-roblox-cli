@@ -39,7 +39,7 @@ export interface OpenBackendRequest {
 	/** Reports whether Studio is installed, for the `auto` backend. */
 	readonly isStudioInstalled?: StudioInstalledCheck;
 	/**
-	 * Builds the lute or r-engine backend on its first dispatch. Defaults to
+	 * Builds the r-engine backend on its first dispatch. Defaults to
 	 * {@link importLocalBackendAsync}.
 	 */
 	readonly loadLocalBackendAsync?: LocalBackendLoader;

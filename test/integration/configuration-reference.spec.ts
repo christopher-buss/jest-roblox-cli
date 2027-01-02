@@ -29,7 +29,6 @@ function firstCells(markdown: string): Array<string> {
 
 function documented(names: Iterable<string>): Array<string> {
 	const unique = new Set(names);
-
 	return [...unique].toSorted();
 }
 

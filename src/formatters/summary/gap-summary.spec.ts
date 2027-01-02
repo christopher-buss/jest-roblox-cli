@@ -42,13 +42,13 @@ describe(formatGapSummary, () => {
 				file({
 					testResults: [
 						testCase(
-							"lute gap touches a part",
+							"r-engine gap touches a part",
 							Object.fromEntries([
 								["Workspace.Gravity", 2],
 								["BasePart.GetTouchingParts", 1],
 							]),
 						),
-						testCase("lute gap runs clean"),
+						testCase("r-engine gap runs clean"),
 					],
 				}),
 			),
@@ -58,7 +58,7 @@ describe(formatGapSummary, () => {
 		expect(summary).toBe(
 			[
 				"Blocked (1):",
-				"  src/gap.spec.ts > lute gap touches a part",
+				"  src/gap.spec.ts > r-engine gap touches a part",
 				"    BasePart.GetTouchingParts  1 raise",
 				"    Workspace.Gravity  2 raises",
 			].join("\n"),

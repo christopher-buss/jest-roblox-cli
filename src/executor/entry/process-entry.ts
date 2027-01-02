@@ -76,9 +76,8 @@ export function processOrRecoverEntry({
 			applyGapRecord(projectResult.result, raw.gaps);
 		}
 
-		const hostTime = raw.hostTime ?? raw.gaps;
-		if (hostTime !== undefined) {
-			applyHostTime(projectResult.result, hostTime);
+		if (raw.hostTime !== undefined) {
+			applyHostTime(projectResult.result, raw.hostTime);
 		}
 
 		projectResult.blockedNotice = raw.blockedNotice;
@@ -177,15 +176,15 @@ function buildResultTiming(
 	const testsMs = calculateTestsMs(result.testResults);
 	const { timing } = raw;
 	const items =
-		timing?.kind === "file-group"
-			? [
+		timing === undefined
+			? undefined
+			: [
 					measureWorkItem(result.testResults, {
 						fileIntervals: timing.fileIntervals,
 						setupMs,
 						testsMs,
 					}),
-				]
-			: timing?.items;
+				];
 	return {
 		...backendTiming,
 		setupMs,

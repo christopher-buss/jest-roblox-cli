@@ -6,7 +6,7 @@ import type { GapRecord } from "../gaps/gaps.ts";
 import type { JestResult, TestCaseResult, TestFileResult } from "../types/jest-result-types.ts";
 import { applyHostTime } from "./apply.ts";
 
-const FILE = "ServerScriptService/PkgLute/time.spec";
+const FILE = "ServerScriptService/PkgREngine/time.spec";
 
 function testCase(fullName: string, status: TestCaseResult["status"] = "passed"): TestCaseResult {
 	return fromPartial<TestCaseResult>({ duration: 0, fullName, status });
@@ -26,7 +26,7 @@ describe(applyHostTime, () => {
 
 		const jest = result(
 			file([testCase("first"), testCase("skipped", "skipped"), testCase("third")]),
-			file([testCase("unseen")], "ServerScriptService/PkgLute/other.spec"),
+			file([testCase("unseen")], "ServerScriptService/PkgREngine/other.spec"),
 		);
 		const record = {
 			attributed: [
@@ -66,7 +66,7 @@ describe(applyHostTime, () => {
 		const record = {
 			attributed: [
 				{ file: FILE, gaps: {}, hostMs: 3, position: 2, test: "missing" },
-				{ file: "ServerScriptService/PkgLute/gone.spec", gaps: {}, hostMs: 5 },
+				{ file: "ServerScriptService/PkgREngine/gone.spec", gaps: {}, hostMs: 5 },
 			],
 			unattributed: {},
 		} satisfies GapRecord;

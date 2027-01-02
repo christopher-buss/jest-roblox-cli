@@ -134,7 +134,7 @@ function recordGroupTimings({
 	raws: ReadonlyArray<RawBackendEntry>;
 }): void {
 	const keyed = jobs.map((job) => ({ displayName: hostTimingKey(job) }));
-	recordHostTimings({ ...cache, includeMissingSamples: false, jobs: keyed, raws });
+	recordHostTimings({ ...cache, jobs: keyed, raws });
 }
 
 function narrowGroup(
