@@ -18,7 +18,6 @@ import type {
 	CstLocalDeclaration,
 	CstTableItem,
 	CstTypeArguments,
-	Punctuated,
 } from "./nodes/expression-types.ts";
 import { CST_SLOTS, punctuatedSlots } from "./nodes/slots.ts";
 import type {
@@ -28,16 +27,27 @@ import type {
 	CstRoot,
 	CstStat,
 } from "./nodes/statement-types.ts";
+import type {
+	BuiltValue,
+	CstValue,
+	CstWalker,
+	OwnWalker,
+	TokenBounds,
+} from "./nodes/walk-types.ts";
 import type { Token } from "./token/token.ts";
+import { findEdge } from "./token/token.ts";
+import type { Built } from "./write.ts";
+import { ownTree } from "./write.ts";
 
 export type * from "./nodes/cst-types.ts";
 export type * from "./nodes/expression-types.ts";
 export type * from "./nodes/statement-types.ts";
+export type { BuiltValue, CstValue, CstWalker, TokenBounds } from "./nodes/walk-types.ts";
 export { wouldJoin } from "./token/join.ts";
-export type { Token, Trivia } from "./token/token.ts";
+export type { Token, TokenAttribution, TokenTrivia, Trivia } from "./token/token.ts";
 export { isToken } from "./token/token.ts";
-export type { Built, BuiltBrand, Grafted, Writable } from "./write.ts";
-export { graft, writable } from "./write.ts";
+export type { Built, BuiltBrand, Grafted, LinkedCopy, Writable } from "./write.ts";
+export { cloneLinkedTree, cloneTree, graft, writable } from "./write.ts";
 
 /**
  * Every node kind the serializer emits.
@@ -139,40 +149,11 @@ export type CstNode =
 	| CstTypePack
 	| CstTypeTableItem;
 
-/**
- * What a walk enters: a tree or subtree, a token, a list slot and its
- * punctuated entries, or `undefined` for an absent optional slot.
- */
-export type CstValue = CstNode | Punctuated<CstNode> | ReadonlyArray<CstValue> | Token | undefined;
-
 const kindSet: ReadonlySet<string> = new Set(CST_NODE_KINDS);
 
 const slotsByKind: ReadonlyMap<string, ReadonlyArray<string>> = new Map(
 	CST_NODE_KINDS.map((kind): [string, ReadonlyArray<string>] => [kind, CST_SLOTS[kind]]),
 );
-
-/** The first and last token under a node. */
-export interface TokenBounds {
-	/** The earliest token in lexical order. */
-	first: Token;
-	/** The latest token in lexical order. */
-	last: Token;
-}
-
-/** Hooks for a traversal in lexical slot order. */
-export interface CstWalker {
-	/** Called after the children of each node `onNode` did not claim. */
-	onExit?: (node: CstNode) => void;
-	/**
-	 * Called on each node before its children; return `true` to claim the
-	 * node and skip them.
-	 */
-	onNode?: (node: CstNode) => boolean | undefined;
-	/** Called for each token reached in lexical order. */
-	onToken?: (token: Token) => void;
-	/** Whether to leave one of a node's slots closed. */
-	skipSlot?: (node: CstNode, slot: string) => boolean;
-}
 
 /**
  * Whether a value is a plain object whose slots can be walked: a node, a
@@ -241,37 +222,11 @@ export function slotsOf(node: CstNode): ReadonlyArray<string> {
  * @param value - The tree, subtree, or slot to walk.
  * @param walker - The hooks to call.
  */
-export function walkCst(value: CstValue, { onExit, onNode, onToken, skipSlot }: CstWalker): void {
-	function walk(child: CstValue, parent: CstNodeKind | undefined): void {
-		if (child === undefined) {
-			return;
-		}
-
-		if (Array.isArray(child)) {
-			for (const element of child) {
-				walk(element, parent);
-			}
-		} else if (!("type" in child)) {
-			if ("text" in child) {
-				onToken?.(child);
-				return;
-			}
-
-			for (const slot of punctuatedSlots(parent)) {
-				walk(child[slot], parent);
-			}
-		} else if (onNode?.(child) !== true) {
-			for (const slot of slotsOf(child)) {
-				if (skipSlot?.(child, slot) !== true) {
-					walk(readSlot(child, slot), child.type);
-				}
-			}
-
-			onExit?.(child);
-		}
-	}
-
-	walk(value, undefined);
+export function walkCst(value: BuiltValue, walker: OwnWalker): void;
+/** The walk of a finished tree, which gives its hooks no write access. */
+export function walkCst(value: CstValue, walker: CstWalker): void;
+export function walkCst(value: CstValue, walker: OwnWalker): void {
+	walkTree(value, walker);
 }
 
 /**
@@ -324,8 +279,11 @@ export function someCstNode(value: CstValue, predicate: (node: CstNode) => boole
  * @param value - The tree, subtree, or slot to walk.
  * @param visit - Called on each token.
  */
-export function forEachToken(value: CstValue, visit: (token: Token) => void): void {
-	walkCst(value, { onToken: visit });
+export function forEachToken(value: BuiltValue, visit: (token: Built<Token>) => void): void;
+/** The walk of a finished tree, which gives `visit` no write access. */
+export function forEachToken(value: CstValue, visit: (token: Token) => void): void;
+export function forEachToken(value: CstValue, visit: (token: Built<Token>) => void): void {
+	walkTree(value, { onToken: visit });
 }
 
 /**
@@ -335,6 +293,9 @@ export function forEachToken(value: CstValue, visit: (token: Token) => void): vo
  * @param node - The subtree whose outermost tokens are read.
  * @returns Its outermost tokens.
  */
+export function tokenBounds(node: Built<CstNode>): TokenBounds<Built<Token>> | undefined;
+/** The outermost tokens of a finished node, which the caller may not write. */
+export function tokenBounds(node: CstNode): TokenBounds | undefined;
 export function tokenBounds(node: CstNode): TokenBounds | undefined {
 	const first = edgeToken(node, { isLast: false });
 	if (first === undefined) {
@@ -353,8 +314,11 @@ export function tokenBounds(node: CstNode): TokenBounds | undefined {
  * @param value - The tree, subtree, or slot to walk.
  * @param visit - Called on each node.
  */
-export function forEachCstNode(value: CstValue, visit: (node: CstNode) => void): void {
-	walkCst(value, {
+export function forEachCstNode(value: BuiltValue, visit: (node: Built<CstNode>) => void): void;
+/** The walk of a finished tree, which gives `visit` no write access. */
+export function forEachCstNode(value: CstValue, visit: (node: CstNode) => void): void;
+export function forEachCstNode(value: CstValue, visit: (node: Built<CstNode>) => void): void {
+	walkTree(value, {
 		onNode: (node) => {
 			visit(node);
 		},
@@ -379,19 +343,37 @@ function isSlotValue(value: unknown): value is CstValue {
 				Array.isArray(value.trailing);
 }
 
-function findEdge<Value>(
-	values: ReadonlyArray<Value>,
-	{ edgeOf, isLast }: { edgeOf: (value: Value) => Token | undefined; isLast: boolean },
-): Token | undefined {
-	const ordered = isLast ? values.toReversed() : values;
-	for (const value of ordered) {
-		const token = edgeOf(value);
-		if (token !== undefined) {
-			return token;
+function walkTree(value: CstValue, { onExit, onNode, onToken, skipSlot }: OwnWalker): void {
+	function walk(child: CstValue, parent: CstNodeKind | undefined): void {
+		if (child === undefined) {
+			return;
+		}
+
+		if (Array.isArray(child)) {
+			for (const element of child) {
+				walk(element, parent);
+			}
+		} else if (!("type" in child)) {
+			if ("text" in child) {
+				onToken?.(ownTree(child));
+				return;
+			}
+
+			for (const slot of punctuatedSlots(parent)) {
+				walk(child[slot], parent);
+			}
+		} else if (onNode?.(ownTree(child)) !== true) {
+			for (const slot of slotsOf(child)) {
+				if (skipSlot?.(ownTree(child), slot) !== true) {
+					walk(readSlot(child, slot), child.type);
+				}
+			}
+
+			onExit?.(ownTree(child));
 		}
 	}
 
-	return undefined;
+	walk(value, undefined);
 }
 
 function edgeToken(node: CstNode, { isLast }: { isLast: boolean }): Token | undefined {

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, expectTypeOf, it } from "vitest";
 
 import type { LuauSpan } from "../ast-types.ts";
+import { indexCst } from "./cst-index.ts";
 import type {
 	Built,
 	CstCall,
@@ -12,20 +13,25 @@ import type {
 	CstNodeKind,
 	CstNumber,
 	CstStat,
-	CstValue,
 	Token,
 	Writable,
 } from "./cst.ts";
-import { forEachToken, graft, walkCst, wouldJoin, writable } from "./cst.ts";
+import {
+	cloneTree,
+	forEachCstNode,
+	forEachToken,
+	graft,
+	tokenBounds,
+	walkCst,
+	wouldJoin,
+	writable,
+} from "./cst.ts";
 
 describe("CST interface", () => {
 	it("should retain exhaustive kinds and optional token origins", () => {
 		expectTypeOf<CstNode["type"]>().toEqualTypeOf<CstNodeKind>();
 		expectTypeOf<Extract<CstExpr, { type: "Number" }>>().toEqualTypeOf<CstNumber>();
 		expectTypeOf<Token["origin"]>().toEqualTypeOf<LuauSpan | undefined>();
-		expectTypeOf(forEachToken).toEqualTypeOf<
-			(value: CstValue, visit: (token: Token) => void) => void
-		>();
 		expectTypeOf(walkCst).returns.toEqualTypeOf<void>();
 		expectTypeOf(wouldJoin).toEqualTypeOf<(previous: string, next: string) => boolean>();
 	});
@@ -71,6 +77,38 @@ describe("CST interface", () => {
 		assert(statement!.type === "Local");
 
 		expectTypeOf(statement.variables[0]!.node.name).toEqualTypeOf<Built<Token>>();
+	});
+
+	it("should give write access in a walk of a built tree only", () => {
+		const call = fromPartial<CstCall>({});
+		const built = cloneTree(call);
+
+		forEachToken(call, (token) => {
+			expectTypeOf(token).toEqualTypeOf<Token>();
+		});
+		forEachToken(built, (token) => {
+			expectTypeOf(token).toEqualTypeOf<Built<Token>>();
+		});
+		forEachCstNode(call, (node) => {
+			expectTypeOf(node).toEqualTypeOf<CstNode>();
+		});
+		forEachCstNode(built, (node) => {
+			expectTypeOf(node).toEqualTypeOf<Built<CstNode>>();
+		});
+
+		expectTypeOf(tokenBounds(call)!.first).toEqualTypeOf<Token>();
+		expectTypeOf(tokenBounds(built)!.first).toEqualTypeOf<Built<Token>>();
+		expectTypeOf(indexCst(call).tokens).toEqualTypeOf<ReadonlyArray<Token>>();
+		expectTypeOf(indexCst(built).tokens).toEqualTypeOf<ReadonlyArray<Built<Token>>>();
+
+		// @ts-expect-error -- a visitor that writes needs a built tree
+		forEachToken(call, (token: Built<Token>) => {
+			token.text = "x";
+		});
+		// @ts-expect-error -- a graft makes the tree hold a finished child
+		forEachToken(graft(built, { callee: call }), (token: Built<Token>) => {
+			token.text = "x";
+		});
 	});
 
 	it("should graft a finished child and give no write access to it", () => {

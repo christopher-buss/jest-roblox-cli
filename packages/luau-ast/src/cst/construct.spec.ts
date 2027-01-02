@@ -1,5 +1,6 @@
 import { describe, it } from "vitest";
 
+import { owned } from "#test/helpers/unit/cst";
 import type { LuauSpan } from "../ast-types.ts";
 import type { CstParseOptions } from "../parser.ts";
 import { constructExpression, constructStatements } from "./construct.ts";
@@ -25,7 +26,7 @@ function makeSnippet() {
 	const requests: Array<CstParseOptions> = [];
 	function parse(request: CstParseOptions): CstParseResult {
 		requests.push(request);
-		return { ok: true, root };
+		return { ok: true, root: owned<CstRoot>(root) };
 	}
 
 	return { expression, keyword, parse, requests, root, token };

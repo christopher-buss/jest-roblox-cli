@@ -46,10 +46,18 @@ export type {
 	Utf16Span,
 } from "./ast-types.ts";
 
-export type { CstIndex, CstIndexWalker, CstNodeOfKind, TokenRange } from "./cst/cst-index.ts";
+export type {
+	BuiltIndex,
+	CstIndex,
+	CstIndexWalker,
+	CstNodeOfKind,
+	TokenRange,
+} from "./cst/cst-index.ts";
 export { indexCst } from "./cst/cst-index.ts";
 export type * from "./cst/cst.ts";
 export {
+	cloneLinkedTree,
+	cloneTree,
 	CST_NODE_KINDS,
 	forEachCstNode,
 	forEachToken,
@@ -73,13 +81,7 @@ export type {
 } from "./cst/edit.ts";
 export { createCstEdits, renameBinding, renameBindings } from "./cst/edit.ts";
 export type { CstFailure, CstParseResult, CstSuccess } from "./cst/materialize.ts";
-export type {
-	CstPosition,
-	CstSourcemapSegment,
-	PrintedCst,
-	PrintOptions,
-	TokenTrivia,
-} from "./cst/print.ts";
+export type { CstPosition, CstSourcemapSegment, PrintedCst, PrintOptions } from "./cst/print.ts";
 export { printCst, printCstMapped } from "./cst/print.ts";
 export { builtTokenBounds, forEachBuiltNode } from "./cst/tree-edits/built-walk.ts";
 export type { NextTree } from "./cst/tree-edits/next-tree.ts";

@@ -14,10 +14,10 @@ import type {
 	CstRoot,
 	CstStat,
 	Token,
+	TokenTrivia,
 	Trivia,
 } from "./cst.ts";
 import type { CstEdits, Replacement } from "./edit.ts";
-import type { TokenTrivia } from "./print.ts";
 import { printCst, printCstMapped } from "./print.ts";
 
 function editFor(target: CstNode, replacement: Replacement): CstEdits {
@@ -60,7 +60,7 @@ function terminatedCall() {
 	const first = root.body.body[0]!;
 	assert(first.type === "ExprStat" && first.expr.type === "Call");
 	const close = first.expr.close!;
-	owned(first).semicolon = owned({ leading: [], text: ";", trailing: close.trailing });
+	first.semicolon = owned<Token>({ leading: [], text: ";", trailing: close.trailing });
 	owned(close).trailing = [];
 	return root;
 }
@@ -322,6 +322,25 @@ describe("print", () => {
 				});
 			},
 		);
+
+		it("should map a token with the given attribution in place of its own", ({ expect }) => {
+			expect.assertions(1);
+
+			const { source } = sourceIndex();
+			const root = cstTree("return 1\n");
+			const { origin } = root.eof;
+			const printed = printCstMapped(root, {
+				attribution: () => ({ generatedBy: "rule", origin }),
+				source,
+			});
+
+			expect(
+				printed.segments.map(({ generatedBy, original }) => [generatedBy, original.line]),
+			).toStrictEqual([
+				["rule", origin!.beginLine],
+				["rule", origin!.beginLine],
+			]);
+		});
 
 		it("should print the given trivia in place of the token's own", ({ expect }) => {
 			expect.assertions(2);

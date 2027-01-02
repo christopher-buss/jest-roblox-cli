@@ -14,6 +14,8 @@ import type {
 import { isCstNode, isToken, tokenBounds, walkCst } from "./cst.ts";
 import type { CstEdits, Removal, Replacement } from "./edit.ts";
 import { INTERPOLATION_OPEN, wouldJoin } from "./token/join.ts";
+import type { TokenAttribution, TokenTrivia } from "./token/token.ts";
+import { isNewlineWhitespace } from "./token/token.ts";
 
 /**
  * A position in printed or original text: 1-based line, 0-based UTF-16
@@ -44,11 +46,10 @@ export interface PrintedCst {
 	segments: Array<CstSourcemapSegment>;
 }
 
-/** The trivia printed around a token in place of its own. */
-export type TokenTrivia = Pick<Token, "leading" | "trailing">;
-
 /** Replacement and source-index settings for one print pass. */
 export interface PrintOptions {
+	/** Names the origin and the Rule of a token in place of its own. */
+	attribution?: (token: Token) => TokenAttribution;
 	/** Replacements to print in place of nodes. */
 	edits?: CstEdits | undefined;
 	/** The indexed source the tree was parsed from; needed for segments. */
@@ -249,7 +250,8 @@ function emitToken(printer: Printer, token: Token): void {
 	const text = startCode(printer, tokenText);
 	// Stryker disable next-line ConditionalExpression: addSegment checks the source too, so the check only saves an object for each token
 	if (printer.source !== undefined) {
-		addSegment(printer, { caller: token.generatedBy, origin: token.origin, text });
+		const { generatedBy, origin } = printer.attribution?.(token) ?? token;
+		addSegment(printer, { caller: generatedBy, origin, text });
 	}
 
 	printer.writer.write(text);
@@ -314,10 +316,6 @@ function walk(printer: Printer, value: CstValue): void {
 			emitToken(printer, token);
 		},
 	});
-}
-
-function isNewlineWhitespace(trivia: Trivia): boolean {
-	return trivia.kind === "whitespace" && trivia.text.includes("\n");
 }
 
 function printRemoval(

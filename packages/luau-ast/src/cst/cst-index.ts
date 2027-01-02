@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { CstNode, CstNodeKind, CstWalker, TokenBounds } from "./cst.ts";
+import type { Built, CstNode, CstNodeKind, CstWalker, TokenBounds } from "./cst.ts";
 import { walkCst } from "./cst.ts";
 import type { Token } from "./token/token.ts";
 
@@ -52,6 +52,14 @@ export interface CstIndex {
 	walk(node: CstNode, walker: CstIndexWalker): void;
 }
 
+/** The index of a tree that code builds. */
+export interface BuiltIndex extends CstIndex {
+	/** In pre-order, the root first. */
+	readonly nodes: ReadonlyArray<Built<CstNode>>;
+	/** In lexical order. */
+	readonly tokens: ReadonlyArray<Built<Token>>;
+}
+
 interface IndexArrays {
 	readonly firstTokens: Array<number>;
 	readonly nodes: Array<CstNode>;
@@ -74,6 +82,9 @@ interface IndexState extends IndexArrays {
  * @param root - The tree or a subtree.
  * @returns Its index.
  */
+export function indexCst(root: Built<CstNode>): BuiltIndex;
+/** The index of a finished tree, which gives no write access. */
+export function indexCst(root: CstNode): CstIndex;
 export function indexCst(root: CstNode): CstIndex {
 	const state: IndexState = {
 		...readTree(root),

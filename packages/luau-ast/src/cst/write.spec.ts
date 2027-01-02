@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import type { CstGroup, CstNumber } from "./nodes/expression-types.ts";
 import type { Token } from "./token/token.ts";
-import { graft, ownTree, writable } from "./write.ts";
+import { cloneLinkedTree, cloneTree, graft, ownTree, writable } from "./write.ts";
 
 const LOCATION = { beginColumn: 1, beginLine: 1, endColumn: 2, endLine: 1 };
 
@@ -54,6 +54,32 @@ describe(graft, () => {
 		expect<CstGroup>(grafted).toBe(group);
 		expect(grafted.expr).toBe(child);
 		expect(grafted.open).toBe(open);
+	});
+});
+
+describe(cloneTree, () => {
+	it("should give a copy, so a write does not reach the tree", ({ expect }) => {
+		expect.assertions(2);
+
+		const finished = numberNode("1");
+		const copy = cloneTree(finished);
+		copy.token.text = "2";
+
+		expect(finished.token.text).toBe("1");
+		expect<CstNumber>(copy).toStrictEqual({ ...finished, token: token("2") });
+	});
+});
+
+describe(cloneLinkedTree, () => {
+	it("should give the nodes of the copy in the linked values", ({ expect }) => {
+		expect.assertions(3);
+
+		const finished = numberNode("1");
+		const { linked, tree } = cloneLinkedTree(finished, new Set([finished]));
+
+		expect<CstNumber>(tree).not.toBe(finished);
+		expect(linked).toStrictEqual(new Set<CstNumber>([tree]));
+		expect(linked.has(tree)).toBe(true);
 	});
 });
 

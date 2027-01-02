@@ -4,16 +4,16 @@ import { assert, describe, it, vi } from "vitest";
 
 import { numberNode } from "#test/helpers/unit/cst";
 import { cstTree } from "#test/helpers/unit/trees";
-import type { CstNode, Token } from "./cst.ts";
+import type { CstNode, Token, TokenBounds } from "./cst.ts";
 import {
 	forEachCstNode,
 	forEachToken,
+	graft,
 	isCstNode,
 	isRecord,
 	someCstNode,
 	tokenBounds,
 	walkCst,
-	writable,
 } from "./cst.ts";
 
 function numberWithToken(token: Token): CstNode {
@@ -182,7 +182,10 @@ describe("cst", () => {
 
 			expect(nodes).toStrictEqual(["Root", "Block", "Return", "Number"]);
 			expect(tokens.map(({ text }) => text)).toStrictEqual(["return", "1", ""]);
-			expect(tokenBounds(root)).toStrictEqual({ first: tokens[0]!, last: tokens[2]! });
+			expect<TokenBounds | undefined>(tokenBounds(root)).toStrictEqual({
+				first: tokens[0]!,
+				last: tokens[2]!,
+			});
 			expect(
 				tokenBounds({ body: [], location: root.location, type: "Block" }),
 			).toBeUndefined();
@@ -214,9 +217,9 @@ describe("cst", () => {
 			assert(union.type === "TypeAlias" && union.value.type === "TypeUnion", "a union alias");
 			const { items } = union.value;
 			const separator = { leading: [], text: "|", trailing: [] };
-			writable(items[0]!).separator = separator;
+			graft(items[0]!, { separator });
 
-			expect(tokenBounds(union.value)!.first).toBe(separator);
+			expect<Token>(tokenBounds(union.value)!.first).toBe(separator);
 			expect(tokenBounds(union.value)!.last.text).toBe("B");
 		});
 

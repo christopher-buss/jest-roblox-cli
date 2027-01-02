@@ -23,7 +23,7 @@ export interface CstSuccess {
 	/** Whether lossless parsing and materialization succeeded. */
 	ok: true;
 	/** The normalized root node of the parsed source. */
-	root: CstRoot;
+	root: Built<CstRoot>;
 }
 
 /** The lossless tree or errors returned by CST parsing. */
@@ -74,7 +74,7 @@ export function materializeCst(options: MaterializeOptions): CstParseResult {
 		return { errors: [defect], ok: false };
 	}
 
-	return { ok: true, root };
+	return { ok: true, root: ownTree<CstRoot>(root) };
 }
 
 function isPosition(value: JSONValue): value is Position {

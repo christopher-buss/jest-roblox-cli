@@ -32,6 +32,17 @@ export interface Token {
 	readonly trailing: ReadonlyArray<Trivia>;
 }
 
+/** The trivia printed around a token in place of its own. */
+export type TokenTrivia = Pick<Token, "leading" | "trailing">;
+
+/** What the segment of a printed token says about it. */
+export interface TokenAttribution {
+	/** The Rule that made the token. */
+	readonly generatedBy?: string | undefined;
+	/** The place of the token in the source. */
+	readonly origin?: LuauSpan | undefined;
+}
+
 export function createToken(text: string, origin: LuauSpan): Built<Token> {
 	return ownTree<Token>({ leading: [], origin, text, trailing: [] });
 }
@@ -54,4 +65,23 @@ export function isToken(value: unknown): value is Token {
 		"trailing" in value &&
 		Array.isArray(value.trailing)
 	);
+}
+
+export function isNewlineWhitespace(trivia: Trivia): boolean {
+	return trivia.kind === "whitespace" && trivia.text.includes("\n");
+}
+
+export function findEdge<Value>(
+	values: ReadonlyArray<Value>,
+	{ edgeOf, isLast }: { edgeOf: (value: Value) => Token | undefined; isLast: boolean },
+): Token | undefined {
+	const ordered = isLast ? values.toReversed() : values;
+	for (const value of ordered) {
+		const token = edgeOf(value);
+		if (token !== undefined) {
+			return token;
+		}
+	}
+
+	return undefined;
 }

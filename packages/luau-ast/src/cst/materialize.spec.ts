@@ -3,7 +3,7 @@ import { assert, describe, it } from "vitest";
 import rawCst from "#test/fixtures/trees/raw-cst.json" with { type: "json" };
 import { cstTree, rawTree } from "#test/helpers/unit/trees";
 import { materializeCst } from "./materialize.ts";
-import type { Trivia } from "./token/token.ts";
+import type { Token, Trivia } from "./token/token.ts";
 
 function emptyTreePayload(location: JSONValue = [0, 0, 0, 0]): string {
 	return JSON.stringify({ body: { body: [], location, type: "Block" }, location, type: "Root" });
@@ -118,7 +118,7 @@ describe("materialize", () => {
 				const result = materializeCst({ json: emptyTreePayload(), source });
 				assert(result.ok);
 
-				expect(result.root.eof).toStrictEqual({
+				expect<Token>(result.root.eof).toStrictEqual({
 					leading: trivia,
 					origin: {
 						beginColumn: source.slice(source.lastIndexOf("\n") + 1).length + 1,
