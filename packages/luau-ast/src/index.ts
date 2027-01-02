@@ -77,15 +77,15 @@ export type {
 	ReplaceOptions,
 	Replacement,
 	TextReplacement,
-	TokenTextOptions,
+	TokenEditOptions,
+	WrapOptions,
 } from "./cst/edit.ts";
 export { createCstEdits, renameBinding, renameBindings } from "./cst/edit.ts";
 export type { CstFailure, CstParseResult, CstSuccess } from "./cst/materialize.ts";
 export type { CstPosition, CstSourcemapSegment, PrintedCst, PrintOptions } from "./cst/print.ts";
 export { printCst, printCstMapped } from "./cst/print.ts";
-export { builtTokenBounds, forEachBuiltNode } from "./cst/tree-edits/built-walk.ts";
 export type { NextTree } from "./cst/tree-edits/next-tree.ts";
-export type { TokenSlots, TreeEdits } from "./cst/tree-edits/tree-edits.ts";
+export type { TreeEdits } from "./cst/tree-edits/tree-edits.ts";
 export { createTreeEdits } from "./cst/tree-edits/tree-edits.ts";
 
 export type {

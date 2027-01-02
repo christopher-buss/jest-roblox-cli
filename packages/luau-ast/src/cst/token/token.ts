@@ -32,6 +32,9 @@ export interface Token {
 	readonly trailing: ReadonlyArray<Trivia>;
 }
 
+/** The text and the trivia of a token that an edit changes. */
+export type TokenSlots = Partial<Pick<Token, "leading" | "text" | "trailing">>;
+
 /** The trivia printed around a token in place of its own. */
 export type TokenTrivia = Pick<Token, "leading" | "trailing">;
 

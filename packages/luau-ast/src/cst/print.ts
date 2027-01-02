@@ -13,7 +13,8 @@ import type {
 } from "./cst.ts";
 import { isCstNode, isToken, tokenBounds, walkCst } from "./cst.ts";
 import type { CstEdits, Removal, Replacement } from "./edit.ts";
-import { INTERPOLATION_OPEN, wouldJoin } from "./token/join.ts";
+import { INTERPOLATION_OPEN } from "./token/join.ts";
+import { createPrintWriter, type PrintWriter } from "./token/print-writer.ts";
 import type { TokenAttribution, TokenTrivia } from "./token/token.ts";
 import { isNewlineWhitespace } from "./token/token.ts";
 
@@ -58,21 +59,6 @@ export interface PrintOptions {
 	trivia?: ReadonlyMap<Token, TokenTrivia> | undefined;
 }
 
-interface Output {
-	append: (text: string) => void;
-	code: () => string;
-	position: () => CstPosition;
-}
-
-interface Writer {
-	code: () => string;
-	follow: (text: string | undefined) => void;
-	position: () => CstPosition;
-	separate: (next: string) => void;
-	space: (text: string) => void;
-	write: (text: string) => void;
-}
-
 interface StatementPrint {
 	preceded: boolean;
 	started: boolean;
@@ -82,7 +68,7 @@ interface Printer extends PrintOptions {
 	lastCode: string | undefined;
 	segments: Array<CstSourcemapSegment>;
 	statement: StatementPrint | undefined;
-	writer: Writer;
+	writer: PrintWriter;
 }
 
 interface Replaced {
@@ -124,68 +110,13 @@ export function printCstMapped(
 	return print(root, options);
 }
 
-function createOutput(): Output {
-	let code = "";
-	let line = 1;
-	let column = 0;
-
-	return {
-		append: (text) => {
-			code += text;
-			let lastNewline = -1;
-			for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) {
-				line += 1;
-				lastNewline = at;
-			}
-
-			column = lastNewline === -1 ? column + text.length : text.length - lastNewline - 1;
-		},
-		code: () => code,
-		position: () => ({ column, line }),
-	};
-}
-
-function createWriter(): Writer {
-	const { append, code, position } = createOutput();
-	let previous: string | undefined;
-
-	function space(text: string): void {
-		append(text);
-		previous = text === "" ? previous : undefined;
-	}
-
-	function separate(next: string): void {
-		if (previous === undefined || next === "") {
-			return;
-		}
-
-		append(wouldJoin(previous, next) ? " " : "");
-		previous = undefined;
-	}
-
-	return {
-		code,
-		follow: (text) => {
-			previous = text;
-		},
-		position,
-		separate,
-		space,
-		write: (text) => {
-			separate(text);
-			append(text);
-			previous = text === "" ? previous : text;
-		},
-	};
-}
-
 function print(root: CstNode, options: PrintOptions): PrintedCst {
 	const printer = {
 		...options,
 		lastCode: undefined,
 		segments: [],
 		statement: undefined,
-		writer: createWriter(),
+		writer: createPrintWriter(),
 	} satisfies Printer;
 	walk(printer, root);
 	return { code: printer.writer.code(), segments: printer.segments };
@@ -202,8 +133,11 @@ function writeTrivia(printer: Printer, items: ReadonlyArray<Trivia>): void {
 	}
 }
 
-function triviaOf({ trivia }: Printer, token: Token): TokenTrivia {
-	return trivia?.get(token) ?? token;
+function triviaOf({ edits, trivia }: Printer, token: Token): TokenTrivia {
+	const printed = trivia?.get(token) ?? token;
+	const slots = edits?.tokenSlotsFor(token);
+	// Stryker disable next-line ConditionalExpression: the check only saves an object for each token
+	return slots === undefined ? printed : { ...printed, ...slots };
 }
 
 function startCode(printer: Printer, text: string): string {
@@ -245,8 +179,9 @@ function addSegment(
 }
 
 function emitToken(printer: Printer, token: Token): void {
-	writeTrivia(printer, triviaOf(printer, token).leading);
-	const tokenText = printer.edits?.tokenTextFor(token) ?? token.text;
+	const { leading, trailing } = triviaOf(printer, token);
+	writeTrivia(printer, leading);
+	const tokenText = printer.edits?.tokenSlotsFor(token)?.text ?? token.text;
 	const text = startCode(printer, tokenText);
 	// Stryker disable next-line ConditionalExpression: addSegment checks the source too, so the check only saves an object for each token
 	if (printer.source !== undefined) {
@@ -260,7 +195,7 @@ function emitToken(printer: Printer, token: Token): void {
 		printer.lastCode = lastCode;
 	}
 
-	writeTrivia(printer, triviaOf(printer, token).trailing);
+	writeTrivia(printer, trailing);
 }
 
 function printBlock(printer: Printer, block: CstBlock): void {
@@ -371,6 +306,11 @@ function printTextReplacement(
 }
 
 function printReplacement(printer: Printer, { replacement, target }: Replaced): void {
+	if (isCstNode(replacement) && printer.edits?.hasOwnTrivia(target) === true) {
+		walk(printer, replacement);
+		return;
+	}
+
 	const bounds = tokenBounds(target);
 	assert(bounds !== undefined, "a replaced node has no tokens");
 	const { first, last } = bounds;

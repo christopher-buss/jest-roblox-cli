@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 
-import type { CstNode, Token } from "../cst.ts";
+import type { CstNode, Token, TokenSlots } from "../cst.ts";
 import { buildNextTree, type NextTree } from "./next-tree.ts";
-
-/** The text and the trivia of a token that an edit changes. */
-export type TokenSlots = Partial<Pick<Token, "leading" | "text" | "trailing">>;
 
 /**
  * The edits of one tree that nothing prints before the next step reads it. The

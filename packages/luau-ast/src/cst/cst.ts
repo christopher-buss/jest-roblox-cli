@@ -44,7 +44,7 @@ export type * from "./nodes/expression-types.ts";
 export type * from "./nodes/statement-types.ts";
 export type { BuiltValue, CstValue, CstWalker, TokenBounds } from "./nodes/walk-types.ts";
 export { wouldJoin } from "./token/join.ts";
-export type { Token, TokenAttribution, TokenTrivia, Trivia } from "./token/token.ts";
+export type { Token, TokenAttribution, TokenSlots, TokenTrivia, Trivia } from "./token/token.ts";
 export { isToken } from "./token/token.ts";
 export type { Built, BuiltBrand, Grafted, LinkedCopy, Writable } from "./write.ts";
 export { cloneLinkedTree, cloneTree, graft, writable } from "./write.ts";

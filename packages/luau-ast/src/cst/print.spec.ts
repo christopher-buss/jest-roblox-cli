@@ -14,6 +14,7 @@ import type {
 	CstRoot,
 	CstStat,
 	Token,
+	TokenSlots,
 	TokenTrivia,
 	Trivia,
 } from "./cst.ts";
@@ -23,8 +24,20 @@ import { printCst, printCstMapped } from "./print.ts";
 function editFor(target: CstNode, replacement: Replacement): CstEdits {
 	return fromPartial<CstEdits>({
 		callerFor: () => {},
+		hasOwnTrivia: () => false,
 		replacementFor: (node: CstNode) => (node === target ? replacement : undefined),
-		tokenTextFor: () => {},
+		tokenSlotsFor: () => {},
+	});
+}
+
+function ownEditFor(target: CstNode, replacement: CstNode): CstEdits {
+	return { ...editFor(target, replacement), hasOwnTrivia: (node) => node === target };
+}
+
+function slotsFor(target: Token, slots: TokenSlots): CstEdits {
+	return fromPartial<CstEdits>({
+		replacementFor: () => {},
+		tokenSlotsFor: (token: Token) => (token === target ? slots : undefined),
 	});
 }
 
@@ -42,8 +55,9 @@ function sourceIndex() {
 function renamedIndex(field: CstIndexName, replacement?: Replacement): CstEdits {
 	return fromPartial<CstEdits>({
 		callerFor: () => {},
+		hasOwnTrivia: () => false,
 		replacementFor: (node: CstNode) => (node === field ? replacement : undefined),
-		tokenTextFor: (token: Token) => (token === field.index ? "count" : undefined),
+		tokenSlotsFor: (token: Token) => (token === field.index ? { text: "count" } : undefined),
 	});
 }
 
@@ -68,8 +82,9 @@ function terminatedCall() {
 function editsFor(replacements: ReadonlyMap<CstNode, Replacement>): CstEdits {
 	return fromPartial<CstEdits>({
 		callerFor: () => {},
+		hasOwnTrivia: () => false,
 		replacementFor: (node: CstNode) => replacements.get(node),
-		tokenTextFor: () => {},
+		tokenSlotsFor: () => {},
 	});
 }
 
@@ -434,6 +449,56 @@ describe("print", () => {
 				printCstMapped(root, { edits: editFor(statement, { text: "replacement" }), source })
 					.segments,
 			).toStrictEqual([]);
+		});
+	});
+
+	describe("own trivia of a replacement", () => {
+		it("should print the trivia of the replacement and not that of the target", ({
+			expect,
+		}) => {
+			expect.assertions(2);
+
+			const root = cstTree("local a = 1 -- one\n\tlocal b = 2\nreturn a\n");
+			const [first, second] = root.body.body;
+			const dropped = ownEditFor(first!, blockOf());
+			const moved = ownEditFor(first!, blockOf(second!));
+
+			expect(printCst(root, dropped)).toBe("\tlocal b = 2\nreturn a\n");
+			expect(printCst(root, moved)).toBe("\tlocal b = 2\n\tlocal b = 2\nreturn a\n");
+		});
+	});
+
+	describe("token trivia", () => {
+		it("should print the registered trivia around a token", ({ expect }) => {
+			expect.assertions(1);
+
+			const root = cstTree("return value\n");
+			const statement = root.body.body[0]!;
+			assert(statement.type === "Return");
+			const slots = {
+				leading: [blockComment("--[[a]]")],
+				trailing: [blockComment("--[[b]]")],
+			};
+
+			expect(printCst(root, slotsFor(statement.keyword, slots))).toBe(
+				"--[[a]]return--[[b]]value\n",
+			);
+		});
+
+		it("should print the registered trivia of a replaced node", ({ expect }) => {
+			expect.assertions(1);
+
+			const root = cstTree("local x = 1 -- keep\nlocal y = 2\n");
+			const target = root.body.body[0]!;
+			assert(target.type === "Local");
+			const value = target.values[0]!.node;
+			assert(value.type === "Number");
+			const edits = {
+				...editFor(target, { text: "g()" }),
+				tokenSlotsFor: slotsFor(value.token, { trailing: [] }).tokenSlotsFor,
+			};
+
+			expect(printCst(root, edits)).toBe("g()local y = 2\n");
 		});
 	});
 

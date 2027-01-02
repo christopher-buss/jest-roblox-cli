@@ -1,7 +1,14 @@
 import { describe, it } from "vitest";
 
 import { numberNode, owned } from "#test/helpers/unit/cst";
-import type { CstBlock, CstLocal, CstLocalDeclaration, CstLocalRef } from "./cst.ts";
+import type {
+	CstBlock,
+	CstLocal,
+	CstLocalDeclaration,
+	CstLocalRef,
+	CstNode,
+	Trivia,
+} from "./cst.ts";
 import { createCstEdits, renameBinding, renameBindings } from "./edit.ts";
 
 function makeBindings() {
@@ -57,11 +64,118 @@ describe("edit", () => {
 
 			const target = numberNode().token;
 			const edits = createCstEdits();
-			edits.replaceTokenText({ caller: "first", target, text: "2" });
+			edits.replaceToken({ caller: "first", slots: { text: "2" }, target });
 
 			expect(() => {
-				edits.replaceTokenText({ caller: "second", target, text: "3" });
+				edits.replaceToken({ caller: "second", slots: { text: "3" }, target });
 			}).toThrow('second cannot replace the text of token "1": first already replaced it');
+		});
+	});
+
+	describe("token edits", () => {
+		it("should join the slots of two edits and let a later trivia win", ({ expect }) => {
+			expect.assertions(1);
+
+			const target = numberNode().token;
+			const space = { kind: "whitespace", text: " " } satisfies Trivia;
+			const edits = createCstEdits();
+			edits.replaceToken({ caller: "first", slots: { leading: [], trailing: [] }, target });
+			edits.replaceToken({ caller: "second", slots: { text: "2" }, target });
+			edits.replaceToken({ caller: "third", slots: { trailing: [space] }, target });
+
+			expect(edits.tokenSlotsFor(target)).toStrictEqual({
+				leading: [],
+				text: "2",
+				trailing: [space],
+			});
+		});
+
+		it("should keep the caller of a text after an edit of the trivia", ({ expect }) => {
+			expect.assertions(1);
+
+			const target = numberNode().token;
+			const edits = createCstEdits();
+			edits.replaceToken({ caller: "first", slots: { text: "2" }, target });
+			edits.replaceToken({ caller: "second", slots: { leading: [] }, target });
+
+			expect(() => {
+				edits.replaceToken({ caller: "third", slots: { text: "3" }, target });
+			}).toThrow('third cannot replace the text of token "1": first already replaced it');
+		});
+	});
+
+	describe("wrapped nodes", () => {
+		it("should give the edit of the target to the inner node", ({ expect }) => {
+			expect.assertions(4);
+
+			const target = numberNode();
+			const edits = createCstEdits();
+			edits.replace({ caller: "first", replacement: { text: "2" }, target });
+			let held: CstNode | undefined;
+			edits.wrap({
+				around: (inner) => {
+					held = inner;
+					return { body: [], location: inner.location, type: "Block" };
+				},
+				caller: "second",
+				target,
+			});
+
+			expect(held).toStrictEqual(target);
+			expect(edits.replacementFor(held!)).toStrictEqual({ text: "2" });
+			expect(edits.callerFor(held!)).toBe("first");
+			expect(edits.callerFor(target)).toBe("second");
+		});
+
+		it("should leave the inner node without an edit when the target has none", ({ expect }) => {
+			expect.assertions(1);
+
+			const edits = createCstEdits();
+			let held: CstNode | undefined;
+			edits.wrap({
+				around: (inner) => {
+					held = inner;
+					return inner;
+				},
+				caller: "wrap",
+				target: numberNode(),
+			});
+
+			expect(edits.callerFor(held!)).toBeUndefined();
+		});
+	});
+
+	describe("replacement origins", () => {
+		it("should give no origin when the target has no token", ({ expect }) => {
+			expect.assertions(1);
+
+			const replacement = numberNode();
+			const { location } = replacement;
+			const target = { body: [], location, type: "Block" } satisfies CstNode;
+			createCstEdits().replace({ caller: "rule", replacement, target });
+
+			expect(replacement.token).toStrictEqual({
+				...numberNode().token,
+				generatedBy: "rule",
+			});
+		});
+	});
+
+	describe("own trivia", () => {
+		it("should take no origin and no caller from the target", ({ expect }) => {
+			expect.assertions(3);
+
+			const target = numberNode();
+			owned(target.token).origin = target.location;
+			const replacement = numberNode();
+			const edits = createCstEdits();
+
+			expect(edits.hasOwnTrivia(target)).toBeFalse();
+
+			edits.replace({ caller: "own", replacement, target, trivia: "own" });
+
+			expect(edits.hasOwnTrivia(target)).toBeTrue();
+			expect(replacement.token).toStrictEqual(numberNode().token);
 		});
 	});
 
@@ -99,12 +213,45 @@ describe("edit", () => {
 			const twin = numberNode().token;
 			const edits = createCstEdits();
 
-			expect(edits.tokenTextFor(target)).toBeUndefined();
+			expect(edits.tokenSlotsFor(target)).toBeUndefined();
 
-			edits.replaceTokenText({ caller: "rename", target, text: "2" });
+			edits.replaceToken({ caller: "rename", slots: { text: "2" }, target });
 
-			expect(edits.tokenTextFor(target)).toBe("2");
-			expect(edits.tokenTextFor(twin)).toBeUndefined();
+			expect(edits.tokenSlotsFor(target)).toStrictEqual({ text: "2" });
+			expect(edits.tokenSlotsFor(twin)).toBeUndefined();
+		});
+
+		it.for([
+			["leading", { leading: [] }, { leading: [] }],
+			["text", { text: "2" }, { text: "3" }],
+			["trailing", { trailing: [] }, { trailing: [] }],
+		] as const)(
+			"should reject a write of an edited %s in the token",
+			([slot, slots, written], { expect }) => {
+				expect.assertions(2);
+
+				const target = numberNode().token;
+				const edits = createCstEdits();
+				edits.replaceToken({ caller: "edit", slots, target });
+				Object.assign(target, written);
+				const message = `the ${slot} of token "1" was written in place after an edit replaced it`;
+
+				expect(() => edits.tokenSlotsFor(target)).toThrow(message);
+				expect(() => {
+					edits.replaceToken({ caller: "edit", slots, target });
+				}).toThrow(message);
+			},
+		);
+
+		it("should accept a write of a slot that no edit changed", ({ expect }) => {
+			expect.assertions(1);
+
+			const target = numberNode().token;
+			const edits = createCstEdits();
+			edits.replaceToken({ caller: "edit", slots: { leading: [] }, target });
+			owned(target).text = "3";
+
+			expect(edits.tokenSlotsFor(target)).toStrictEqual({ leading: [] });
 		});
 
 		it("should retain replacements and callers by node identity", ({ expect }) => {
