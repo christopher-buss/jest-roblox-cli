@@ -266,8 +266,8 @@ importers:
         specifier: 1.0.24
         version: 1.0.24
       '@isentinel/eslint-config':
-        specifier: 9.5.0
-        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.7.0
+        version: 9.7.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/luau-ast':
         specifier: workspace:*
         version: link:packages/luau-ast
@@ -423,8 +423,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.5.0
-        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.7.0
+        version: 9.7.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -490,8 +490,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.5.0
-        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.7.0
+        version: 9.7.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -566,8 +566,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.5.0
-        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.7.0
+        version: 9.7.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -636,8 +636,8 @@ importers:
         specifier: workspace:*
         version: link:../vitest-utils
       '@isentinel/eslint-config':
-        specifier: 9.5.0
-        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.7.0
+        version: 9.7.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -703,8 +703,8 @@ importers:
         specifier: 0.4.0
         version: 0.4.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@isentinel/eslint-config':
-        specifier: 9.5.0
-        version: 9.5.0(61b78eb85be9324d282aeeeea033c072)
+        specifier: 9.7.0
+        version: 9.7.0(61b78eb85be9324d282aeeeea033c072)
       '@isentinel/tsconfig':
         specifier: 3.0.0
         version: 3.0.0(typescript@6.0.3)
@@ -1763,8 +1763,8 @@ packages:
     resolution: {integrity: sha512-8nYXcBi5vyLdDC+xPAf5hYxIc3wKwcmIe/6l3gkI5KqMLZYfwDcp+AYlE1PWJ4J0a+V+VhWbMk3erk2UPZajtw==}
     engines: {node: '>=20.18.0'}
 
-  '@isentinel/eslint-config@9.5.0':
-    resolution: {integrity: sha512-Tx+cNGZvJdOgZVq5o2rj1SSClSvuoS9Upu9AWZ2WeoeFM753IwNc5t1OpHlLr/yo4+mKgWYYT3KxT8WFhZa2iQ==}
+  '@isentinel/eslint-config@9.7.0':
+    resolution: {integrity: sha512-pwTMYJ0ZikCc9aFXTW24x3wJV4xyLukdq+dtaSJzd8UL5TN+arpx9IQm5qM7UtBa2gsHzceyr2LA1cG0WQzk4A==}
     engines: {node: '>=26.0.0'}
     hasBin: true
     peerDependencies:
@@ -4463,6 +4463,11 @@ packages:
       eslint:
         optional: true
 
+  eslint-plugin-pnpm@1.10.0:
+    resolution: {integrity: sha512-jCcbQG6Vxf7gygxOoiZIU8f/g1x7NqLsZLQK+a0NMVZLZxt2TjrFcjMiz54WvqBMLYqlXfD1O6s2qOPmzubpwg==}
+    peerDependencies:
+      eslint: ^9.0.0 || ^10.0.0
+
   eslint-plugin-pnpm@1.9.1:
     resolution: {integrity: sha512-8++1Egww2cqc9Wylmt7P+xXNMQVCosAZ4m4W4Gc0V5lGea8HFByHTRvUI+ZvvpO8fLXGg2O4MQc90EhuI3mMdQ==}
     peerDependencies:
@@ -5573,6 +5578,9 @@ packages:
   pluralize@8.0.0:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
     engines: {node: '>=4'}
+
+  pnpm-workspace-yaml@1.10.0:
+    resolution: {integrity: sha512-KOSo3D6TI6C/6us7+8lE/4KB6h9mmymPklv0QcM/qfuIR/DTKu3qYXZXRVwiboPWlwJjfONKm6QSAg9T/NExWQ==}
 
   pnpm-workspace-yaml@1.9.1:
     resolution: {integrity: sha512-Xj/T2X6DNAWbtk/9UQ0/TJRswltiHZevmcMjqoL7WrpJi67lu3qaslU4+I+zJ8wtwqmuvAE0KkB8rbv2ZdogBg==}
@@ -7431,7 +7439,7 @@ snapshots:
 
   '@isentinel/dict-roblox@1.0.26': {}
 
-  '@isentinel/eslint-config@9.5.0(61b78eb85be9324d282aeeeea033c072)':
+  '@isentinel/eslint-config@9.7.0(61b78eb85be9324d282aeeeea033c072)':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@clack/prompts': 1.9.0
@@ -7465,7 +7473,7 @@ snapshots:
       eslint-plugin-oxfmt: 0.35.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(oxfmt@0.81.0)
       eslint-plugin-package-json: 1.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-perfectionist: 5.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(tsrs@7.1.0)(typescript@6.0.3)
-      eslint-plugin-pnpm: 1.9.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
+      eslint-plugin-pnpm: 1.10.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-promise: 7.3.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-roblox-ts: 1.5.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(tsrs@7.1.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(tsrs@7.1.0)(typescript@6.0.3)
       eslint-plugin-sentinel: 0.1.3(@typescript-eslint/utils@8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(tsrs@7.1.0)(tsrs@7.1.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(typescript@6.0.3)
@@ -9854,6 +9862,21 @@ snapshots:
       - tsrs
       - typescript
 
+  eslint-plugin-pnpm@1.10.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
+    dependencies:
+      empathic: 2.1.0
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      eslint-json-compat-utils: 0.2.3(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(jsonc-eslint-parser@3.3.2)
+      jsonc-eslint-parser: 3.3.2
+      pathe: 2.0.3
+      picomatch: 4.0.7
+      pnpm-workspace-yaml: 1.10.0
+      tinyglobby: 0.2.17
+      yaml: 2.9.1
+      yaml-eslint-parser: 2.1.0
+    transitivePeerDependencies:
+      - '@eslint/json'
+
   eslint-plugin-pnpm@1.9.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
       empathic: 2.1.0
@@ -11327,6 +11350,10 @@ snapshots:
       pathe: 2.0.3
 
   pluralize@8.0.0: {}
+
+  pnpm-workspace-yaml@1.10.0:
+    dependencies:
+      yaml: 2.9.1
 
   pnpm-workspace-yaml@1.9.1:
     dependencies:
