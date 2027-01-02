@@ -1,0 +1,235 @@
+import process from "node:process";
+
+import type { WorkspaceConfig } from "../config/config-types.ts";
+import { isDefaultHumanFormatter } from "../config/formatters/formatter-selection.ts";
+import type { CliOptions, WorkspaceRunOptions } from "../config/resolved/resolved-config.ts";
+import { buildWorkspaceRunOptions } from "../config/workspace/workspace-run-options.ts";
+import type { FileSystem } from "../file-system/file-system.ts";
+import type { RunProgress } from "../progress/run-progress.ts";
+import { isFilteredRun } from "../results/filtered-run.ts";
+import type { RunResult } from "../results/run-result-types.ts";
+import type { FinishedRun, RunLayout, RunRefusal, RunUnits } from "../run/pipeline/pipeline.ts";
+import type { RunSeams } from "../run/seams.ts";
+import { createStyles } from "../terminal/palette.ts";
+import type { TimingCollector } from "../timing/orchestration-collector.ts";
+import type { StreamingAggregatorOnEntry } from "./dispatch/streaming-aggregator.ts";
+import { formatStreamingProgressLine } from "./dispatch/streaming-progress.ts";
+import { loadPackageConfigsAsync, type WorkspacePackage } from "./packages/loader.ts";
+import { resolvePackages } from "./packages/packages.ts";
+import type { PackageInfo } from "./packages/resolver.ts";
+import { buildWorkspaceResult, EMPTY_RESULT } from "./result.ts";
+import type { StagedWorkspacePlace } from "./stages/place-staging.ts";
+import {
+	createWorkspaceRunStages,
+	type DispatchedWorkspace,
+	type WorkspaceRunStages,
+	type WorkspaceSelection,
+} from "./stages/run-stages.ts";
+import type { WorkspaceTypecheckPass } from "./stages/typecheck-pass.ts";
+import { validateBasicWorkspaceFlags } from "./validation.ts";
+
+export interface WorkspaceLayoutInput {
+	cli: CliOptions;
+	createRunStages?: typeof createWorkspaceRunStages;
+	fileSystem: FileSystem;
+	progress: RunProgress;
+	seams: RunSeams;
+	timing: TimingCollector;
+	workspace?: undefined | WorkspaceConfig;
+}
+
+export interface WorkspaceLayoutTypes {
+	dispatched: DispatchedWorkspace;
+	selection: WorkspaceLayoutSelection;
+	staged: StagedWorkspacePlace;
+	typecheck: WorkspaceTypecheckPass;
+	units: WorkspaceUnits;
+}
+
+interface WorkspaceLayoutSelection extends WorkspaceSelection {
+	stages: WorkspaceRunStages;
+}
+
+interface WorkspaceUnits extends RunUnits {
+	runOptions: WorkspaceRunOptions;
+	stages: WorkspaceRunStages;
+	workspaceRoot: string;
+}
+
+export function createWorkspaceLayout(
+	input: WorkspaceLayoutInput,
+): RunLayout<WorkspaceLayoutTypes> {
+	const { cli, fileSystem, seams } = input;
+
+	return {
+		buildResult: (run) => buildResult(input, run),
+		dispatchAsync: async (stage) => stage.selection.stages.dispatchAsync(stage),
+		noRuntime: (selection) => selection.stages.noRuntime(selection),
+		openBackend: ({ runOptions }) => {
+			const { childProcess, openBackend, platform } = seams;
+			return openBackend({
+				childProcess,
+				cli,
+				config: runOptions,
+				fileSystem,
+				platform,
+				workspace: true,
+			});
+		},
+		resolveUnitsAsync: async () => resolveUnitsAsync(input),
+		selectTests: async ({ stages }) => {
+			const selection = await stages.selectTestsAsync();
+			return "refused" in selection ? selection : { ...selection, stages };
+		},
+		stageAsync: async ({ selection }) => selection.stages.stageAsync(selection),
+		typecheckAsync: async (selection) => selection.stages.typecheckAsync(selection),
+	};
+}
+
+function bail(validationExitCode: 2, validationMessage: string): RunRefusal {
+	return { refused: { ...EMPTY_RESULT, validationExitCode, validationMessage } };
+}
+
+function resolveStreamingProgressSink({
+	progress,
+	runOptions,
+}: {
+	progress: RunProgress;
+	runOptions: WorkspaceRunOptions;
+}): StreamingAggregatorOnEntry | undefined {
+	if (
+		!isDefaultHumanFormatter({
+			formatters: runOptions.formatters,
+			silent: runOptions.silent,
+			verbose: runOptions.verbose,
+		})
+	) {
+		return undefined;
+	}
+
+	return (entry) => {
+		const line = formatStreamingProgressLine(entry, createStyles(runOptions.color));
+		progress.interleave(() => {
+			process.stdout.write(`${line}\n`);
+		});
+	};
+}
+
+function createStages(
+	{
+		cli,
+		createRunStages = createWorkspaceRunStages,
+		fileSystem,
+		progress,
+		seams,
+		timing,
+	}: WorkspaceLayoutInput,
+	{
+		packages,
+		runOptions,
+		workspaceRoot,
+	}: {
+		packages: Array<WorkspacePackage>;
+		runOptions: WorkspaceRunOptions;
+		workspaceRoot: string;
+	},
+): WorkspaceRunStages {
+	return createRunStages({
+		childProcess: seams.childProcess,
+		cli,
+		createSetupResolver: seams.createSetupResolver,
+		cwd: process.cwd(),
+		fileSystem,
+		onStreamingResult: resolveStreamingProgressSink({ progress, runOptions }),
+		packages,
+		prepareCoverage: seams.prepareWorkspaceCoverage,
+		progress,
+		runOptions,
+		runProjects: seams.runProjects,
+		runTypecheck: seams.runTypecheck,
+		timing,
+		tsconfigReader: seams.tsconfigReader,
+		workspaceRoot,
+	});
+}
+
+async function loadUnitsAsync(
+	input: WorkspaceLayoutInput,
+	{ packageInfos, workspaceRoot }: { packageInfos: Array<PackageInfo>; workspaceRoot: string },
+): Promise<WorkspaceUnits> {
+	const { cli, fileSystem, seams, timing } = input;
+	const packages = await loadPackageConfigsAsync({
+		childProcess: seams.childProcess,
+		fileSystem,
+		loadPackageConfig: seams.loadPackageConfig,
+		packageInfos,
+		timing,
+	});
+	const runOptions = buildWorkspaceRunOptions({
+		cli,
+		perPackageConfigs: packages.map(({ config, info }) => {
+			return { name: info.name, config: config.declared };
+		}),
+		platform: seams.platform,
+		workspaceRoot,
+	});
+
+	return {
+		header: {
+			color: runOptions.color,
+			formatters: runOptions.formatters,
+			rootDir: workspaceRoot,
+			silent: runOptions.silent,
+			verbose: runOptions.verbose,
+		},
+		runOptions,
+		stages: createStages(input, { packages, runOptions, workspaceRoot }),
+		workspaceRoot,
+	};
+}
+
+async function resolveUnitsAsync(
+	input: WorkspaceLayoutInput,
+): Promise<RunRefusal | WorkspaceUnits> {
+	const { cli, fileSystem, seams, workspace } = input;
+	const basicValidation = validateBasicWorkspaceFlags(cli);
+	if (!basicValidation.ok) {
+		return bail(basicValidation.exitCode, basicValidation.message);
+	}
+
+	const resolved = resolvePackages({
+		cli,
+		dependencies: { childProcess: seams.childProcess, fileSystem, platform: seams.platform },
+		workspace,
+	});
+	if (resolved.kind === "error") {
+		return bail(2, resolved.message);
+	}
+
+	if (resolved.kind === "none-affected") {
+		process.stdout.write("No affected packages; nothing to test.\n");
+		return { refused: EMPTY_RESULT };
+	}
+
+	return loadUnitsAsync(input, resolved);
+}
+
+function buildResult(
+	{ cli, seams }: WorkspaceLayoutInput,
+	run: FinishedRun<WorkspaceLayoutTypes>,
+): RunResult {
+	const { runOptions, stages, workspaceRoot } = run.units;
+	const output = stages.collectOutput(run);
+	const result = buildWorkspaceResult({
+		changedFiles: run.selection.selection.changedFiles,
+		mapCoverage: seams.mapCoverage,
+		output,
+		runOptions,
+		workspaceRoot,
+	});
+	return {
+		...result,
+		affected: run.selection.selection.affected,
+		filteredRun: isFilteredRun(cli),
+	};
+}

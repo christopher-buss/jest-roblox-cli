@@ -1,0 +1,54 @@
+import type { HttpClient, OpenCloudError } from "@bedrock-rbx/ocale";
+import { ApiError } from "@bedrock-rbx/ocale";
+
+import type { OpenCloudConnection } from "./open-cloud/client-options.ts";
+import { requestOpenCloudAsync } from "./open-cloud/fetch.ts";
+
+/** Transport and topic for a message delivered to running tasks. */
+export interface PublishMessageOptions extends OpenCloudConnection {
+	/** Payload delivered verbatim as the subscriber's `message.Data`. */
+	readonly message: string;
+	/** Topic the in-engine `MessagingService:SubscribeAsync` listens on. */
+	readonly topic: string;
+}
+
+const PUBLISH_SCOPE = "universe-messaging-service:publish";
+
+/**
+ * Publish one message to a universe topic: the push channel into a running
+ * Open Cloud Luau Execution task, which can subscribe to it with
+ * `MessagingService:SubscribeAsync` (measured: a task reaches a published
+ * message in ~1s, and the engine call is not sandboxed away). The SDK has no
+ * messaging operation, so this goes through the raw {@link HttpClient} seam the
+ * same way `flushMemoryStoreAsync` does.
+ *
+ * Throws on any failure. Open Cloud guarantees no delivery, so a caller may
+ * well shrug one off, but that is the caller's call to make. A refused key has
+ * to be able to reach a human, and swallowing it here would make a missing
+ * scope indistinguishable from a delivered message.
+ * @param options - Universe, topic, message and authorized transport.
+ * @rejects When the publish request fails or the server refuses it.
+ */
+export async function publishMessageAsync(options: PublishMessageOptions): Promise<void> {
+	const result = await requestOpenCloudAsync(options, {
+		body: { message: options.message, topic: options.topic },
+		method: "POST",
+		url: `/cloud/v2/universes/${options.universeId}:publishMessage`,
+	});
+	if (!result.success) {
+		throw new Error(
+			`Failed to publish to topic ${options.topic} on universe ${options.universeId}: ` +
+				`${result.err.message}${describeScopeHint(result.err)}`,
+		);
+	}
+}
+
+function describeScopeHint(err: OpenCloudError): string {
+	if (!(err instanceof ApiError)) {
+		return "";
+	}
+
+	return err.statusCode === 401 || err.statusCode === 403
+		? `; the API key needs the ${PUBLISH_SCOPE} permission`
+		: "";
+}

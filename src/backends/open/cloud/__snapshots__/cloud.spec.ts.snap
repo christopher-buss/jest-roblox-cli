@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cloud > OpenCloudBackend > work-stealing > should aggregate entries from all task envelopes by the job each names 1`] = `
+[
+  {
+    "entry": {
+      "jestOutput": "{"numFailedTests":0,"numPassedTests":1,"numPendingTests":0,"numTotalTests":1,"startTime":0,"success":true,"testResults":[]}",
+      "pkg": "alpha",
+    },
+    "fallbackGameOutput": "[]",
+    "jobIndex": 0,
+  },
+  {
+    "entry": {
+      "jestOutput": "{"numFailedTests":0,"numPassedTests":1,"numPendingTests":0,"numTotalTests":1,"startTime":0,"success":true,"testResults":[]}",
+      "pkg": "gamma",
+    },
+    "fallbackGameOutput": "[]",
+    "jobIndex": 2,
+  },
+  {
+    "entry": {
+      "jestOutput": "{"numFailedTests":0,"numPassedTests":1,"numPendingTests":0,"numTotalTests":1,"startTime":0,"success":true,"testResults":[]}",
+      "pkg": "beta",
+    },
+    "fallbackGameOutput": "[]",
+    "jobIndex": 1,
+  },
+  {
+    "entry": {
+      "jestOutput": "{"numFailedTests":0,"numPassedTests":1,"numPendingTests":0,"numTotalTests":1,"startTime":0,"success":true,"testResults":[]}",
+      "pkg": "delta",
+    },
+    "fallbackGameOutput": "[]",
+    "jobIndex": 3,
+  },
+]
+`;

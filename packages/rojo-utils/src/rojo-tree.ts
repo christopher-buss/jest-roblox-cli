@@ -1,0 +1,254 @@
+import { type } from "arktype";
+import { dirname, join, relative } from "node:path";
+
+import type { FileSystem } from "./file-system-types.ts";
+import { treeSchema } from "./project-schema.ts";
+import { isAbsoluteMount, resolveMountPath, resolveNativeMountPath } from "./tree/mount-paths.ts";
+import type { RojoTreeNode } from "./tree/tree-node.ts";
+import { isOptionalPath, isRojoTreeNode } from "./tree/tree-node.ts";
+
+const nestedProjectSchema = type({ tree: treeSchema });
+
+/** Expanded mounts and the project files needed for cache invalidation. */
+export interface ResolvedNestedProjectSources {
+	/** Every nested project consumed, deduplicated in encounter order. */
+	projectFiles: Array<string>;
+	/** Root instance metadata and child instances. */
+	tree: RojoTreeNode;
+}
+
+interface ResolveContext {
+	fileSystem: FileSystem;
+	sources: Set<string>;
+	visited: Set<string>;
+}
+
+interface OptionalMount {
+	optional: string;
+}
+
+/**
+ * Like {@link resolveNestedProjects}, but also reports the absolute path of
+ * every nested project file inlined during resolution. Change-detection
+ * callers hash these so an edit to a nested `*.project.json` invalidates the
+ * build.
+ * @param options - Tree and directory the root project is written against.
+ * @param fileSystem - Host for all reads and directory discovery.
+ * @returns A copied tree and every project file consumed during expansion.
+ */
+export function resolveNestedProjectSources(
+	{
+		rootDirectory,
+		tree,
+	}: {
+		/** The directory the root project is written against. */
+		rootDirectory: string;
+		/** The root project tree. */
+		tree: RojoTreeNode;
+	},
+	fileSystem: FileSystem,
+): ResolvedNestedProjectSources {
+	const context = {
+		fileSystem,
+		sources: new Set<string>(),
+		visited: new Set<string>(),
+	} satisfies ResolveContext;
+	const resolved = resolveTree({
+		context,
+		currentDirectory: rootDirectory,
+		node: tree,
+		originalRoot: rootDirectory,
+	});
+	return { projectFiles: [...context.sources], tree: resolved };
+}
+
+/**
+ * Expands project mounts without mutating the input tree.
+ * @param options - Tree and directory the root project is written against.
+ * @param fileSystem - Host for all reads and directory discovery.
+ * @returns A copied tree with nested project mounts expanded against the root directory.
+ */
+export function resolveNestedProjects(
+	{
+		rootDirectory,
+		tree,
+	}: {
+		/** The directory the root project is written against. */
+		rootDirectory: string;
+		/** The root project tree. */
+		tree: RojoTreeNode;
+	},
+	fileSystem: FileSystem,
+): RojoTreeNode {
+	return resolveNestedProjectSources({ rootDirectory, tree }, fileSystem).tree;
+}
+
+function nestedProjectPath({
+	currentDirectory,
+	fileSystem,
+	value,
+}: {
+	currentDirectory: string;
+	fileSystem: FileSystem;
+	value: string;
+}): string | undefined {
+	const mountPath = resolveNativeMountPath(currentDirectory, value);
+	if (value.endsWith(".project.json")) {
+		return mountPath;
+	}
+
+	const directoryDefault = join(mountPath, "default.project.json");
+	return fileSystem.existsSync(directoryDefault) ? directoryDefault : undefined;
+}
+
+function parseNestedTree(content: string): RojoTreeNode {
+	const result = nestedProjectSchema(JSON.parse(content));
+	if (result instanceof type.errors) {
+		throw new Error(result.summary);
+	}
+
+	return result.tree;
+}
+
+function inlineNestedProject({
+	context,
+	currentDirectory,
+	originalRoot,
+	projectPath,
+}: {
+	context: ResolveContext;
+	currentDirectory: string;
+	originalRoot: string;
+	projectPath: string;
+}): RojoTreeNode {
+	const chain = new Set([...context.visited, projectPath]);
+	context.sources.add(projectPath);
+
+	let content: string;
+	try {
+		content = context.fileSystem.readFileSync(projectPath, "utf-8");
+	} catch (err) {
+		const relativePath = relative(currentDirectory, projectPath);
+		throw new Error(`Could not read nested Rojo project: ${relativePath}`, { cause: err });
+	}
+
+	let tree: RojoTreeNode;
+	try {
+		tree = parseNestedTree(content);
+	} catch (err) {
+		const relativePath = relative(currentDirectory, projectPath);
+		throw new Error(`Failed to parse nested Rojo project: ${relativePath}`, { cause: err });
+	}
+
+	return resolveTree({
+		context: {
+			fileSystem: context.fileSystem,
+			sources: context.sources,
+			visited: chain,
+		},
+		currentDirectory: dirname(projectPath),
+		node: tree,
+		originalRoot,
+	});
+}
+
+function resolveRootRelativePath({
+	currentDirectory,
+	originalRoot,
+	value,
+}: {
+	currentDirectory: string;
+	originalRoot: string;
+	value: string;
+}): string {
+	const mountPath = resolveMountPath(currentDirectory, value);
+	if (isAbsoluteMount(value)) {
+		return mountPath;
+	}
+
+	return relative(originalRoot, mountPath).replaceAll("\\", "/");
+}
+
+function resolveOptionalPath({
+	currentDirectory,
+	originalRoot,
+	value,
+}: {
+	currentDirectory: string;
+	originalRoot: string;
+	value: OptionalMount;
+}): OptionalMount {
+	return {
+		optional: resolveRootRelativePath({
+			currentDirectory,
+			originalRoot,
+			value: value.optional,
+		}),
+	};
+}
+
+function resolveTree({
+	context,
+	currentDirectory,
+	node,
+	originalRoot,
+}: {
+	context: ResolveContext;
+	currentDirectory: string;
+	node: RojoTreeNode;
+	originalRoot: string;
+}): RojoTreeNode {
+	const resolved: RojoTreeNode = {};
+
+	for (const [key, value] of Object.entries(node)) {
+		if (key === "$path" && typeof value === "string") {
+			Object.assign(
+				resolved,
+				resolveStringMount({
+					context,
+					currentDirectory,
+					originalRoot,
+					value,
+				}),
+			);
+			continue;
+		}
+
+		if (key === "$path" && isOptionalPath(value)) {
+			resolved[key] = resolveOptionalPath({ currentDirectory, originalRoot, value });
+		} else if (key.startsWith("$") || !isRojoTreeNode(value)) {
+			resolved[key] = value;
+		} else {
+			resolved[key] = resolveTree({ context, currentDirectory, node: value, originalRoot });
+		}
+	}
+
+	return resolved;
+}
+
+function resolveStringMount({
+	context,
+	currentDirectory,
+	originalRoot,
+	value,
+}: {
+	context: ResolveContext;
+	currentDirectory: string;
+	originalRoot: string;
+	value: string;
+}): RojoTreeNode {
+	const projectPath = nestedProjectPath({
+		currentDirectory,
+		fileSystem: context.fileSystem,
+		value,
+	});
+	if (projectPath === undefined) {
+		return { $path: resolveRootRelativePath({ currentDirectory, originalRoot, value }) };
+	}
+
+	if (context.visited.has(projectPath)) {
+		throw new Error(`Circular project reference: ${value}`);
+	}
+
+	return inlineNestedProject({ context, currentDirectory, originalRoot, projectPath });
+}

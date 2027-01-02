@@ -1,0 +1,1 @@
+{"version":3,"file":"existing.spec.luau","sources":["../../../src/r-engine/snapshots/existing.spec.ts"],"sourcesContent":["import { expect, it } from \"@rbxts/jest-globals\";\n\nit(\"matches its stored snapshot\", () =\u003e {\n\texpect(\"stored value\").toMatchSnapshot();\n});\n"],"mappings":";;AAAA;AAAA;AAAA;AAEA,GAAG,+BAA+B;AACjC,QAAO;AACR"}

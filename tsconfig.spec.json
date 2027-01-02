@@ -1,0 +1,41 @@
+{
+	"extends": "@isentinel/tsconfig/typescript",
+	"compilerOptions": {
+		"composite": true,
+		"lib": ["es2025", "dom", "webworker"],
+		"libReplacement": true,
+		"paths": {
+			"jest-extended": ["./types/jest-extended.d.ts"]
+		},
+		"types": [],
+		"emitDeclarationOnly": true,
+		"noEmit": false,
+		"outDir": "./out-tsc/vitest",
+		"isolatedDeclarations": false
+	},
+	"references": [
+		{
+			"path": "./tsconfig.lib.json"
+		}
+	],
+	"files": [
+		"test/fixtures/coverage-collected.json",
+		"test/fixtures/model-classes/rojo-compressed.json"
+	],
+	"include": [
+		"scripts/**/*.ts",
+		"src/**/*.d.ts",
+		"src/**/*.spec.js",
+		"src/**/*.spec.jsx",
+		"src/**/*.spec.ts",
+		"src/**/*.spec.tsx",
+		"src/**/*.spec-d.ts",
+		"test/**/*.*",
+		"types/**/*.d.ts",
+		"loaders/**/*.d.mts",
+		"loaders/*.spec.ts",
+		"loaders/*.spec-d.ts",
+		"bin/*.ts"
+	],
+	"exclude": ["${configDir}/node_modules", "**/fixtures/"]
+}

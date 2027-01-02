@@ -1,0 +1,99 @@
+{
+	"name": "@isentinel/roblox-runner",
+	"version": "0.1.0",
+	"private": true,
+	"description": "OCALE transport for Roblox remote execution",
+	"keywords": [
+		"roblox",
+		"open-cloud",
+		"ocale",
+		"runner"
+	],
+	"license": "MIT",
+	"author": "Christopher Buss <christopher.buss@pm.me> (https://github.com/christopher-buss)",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#src/*": "./src/*",
+		"#test/*": "./test/*"
+	},
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./package.json": "./package.json",
+		"./testing/unit": {
+			"source": "./test/helpers/unit/index.ts",
+			"default": "./test/helpers/unit/index.ts"
+		}
+	},
+	"types": "./src/index.ts",
+	"files": [
+		"dist",
+		"src",
+		"test/helpers"
+	],
+	"scripts": {
+		"boundaries": "cd ../.. && dependency-cruiser --config packages/roblox-runner/dependency-cruiser.config.ts --output-type err -- packages/roblox-runner/src packages/roblox-runner/test",
+		"build": "tsdown",
+		"cpd": "pnpm cpd-production && pnpm cpd-spec",
+		"cpd-production": "jscpd --config .jscpd.json --no-tips",
+		"cpd-spec": "jscpd --config .jscpd.spec.json --no-tips",
+		"e2e": "vitest run --project e2e --coverage.enabled=false",
+		"integration": "vitest run --project integration --project contract --coverage.enabled=false",
+		"knip": "pnpm knip-production && cd ../.. && knip --config packages/roblox-runner/knip.json --workspace packages/roblox-runner",
+		"knip-production": "cd ../.. && knip --production --config packages/roblox-runner/knip.json --workspace packages/roblox-runner",
+		"lint": "oxlint && eslint --cache",
+		"mutation": "stryker run stryker.config.ts",
+		"test": "vitest run --project unit --project type --coverage",
+		"test-type": "vitest run --project type",
+		"test-unit": "vitest run --project unit --coverage.enabled=false",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"@bedrock-rbx/ocale": "0.5.5",
+		"arktype": "3.0.11"
+	},
+	"devDependencies": {
+		"@ark/aot": "3.0.11",
+		"@interfere/landmines": "0.4.0",
+		"@isentinel/dev-vitest-utils": "workspace:*",
+		"@isentinel/eslint-config": "9.7.0",
+		"@isentinel/tsconfig": "3.0.0",
+		"@stryker-mutator/core": "10.2.0",
+		"@stryker-mutator/typescript-checker": "10.2.0",
+		"@stryker-mutator/vitest-runner": "10.2.0",
+		"@total-typescript/shoehorn": "0.1.2",
+		"@types/node": "26.6.6",
+		"@vitest/coverage-v8": "5.1.2",
+		"@vitest/eslint-plugin": "1.6.27",
+		"eslint": "10.17.0",
+		"eslint-plugin-jest-extended": "3.0.1",
+		"eslint-plugin-n": "18.5.0",
+		"eslint-plugin-pnpm": "1.9.1",
+		"jscpd": "5.4.4",
+		"knip": "6.29.0",
+		"tsdown": "0.23.13",
+		"type-fest": "5.7.0",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": ">=26.0.0"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.21.0"
+		}
+	},
+	"publishConfig": {
+		"types": "./dist/index.d.mts",
+		"exports": {
+			".": "./dist/index.mjs",
+			"./package.json": "./package.json",
+			"./testing/unit": "./test/helpers/unit/index.ts"
+		}
+	}
+}

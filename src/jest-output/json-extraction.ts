@@ -1,0 +1,63 @@
+export function findJestJsonCandidate(output: string): string | undefined {
+	const trimmed = output.trim();
+	if (trimmed.startsWith("{") && isValidJson(trimmed)) {
+		return trimmed;
+	}
+
+	return extractJsonFromOutput(output);
+}
+
+function isValidJson(text: string): boolean {
+	try {
+		JSON.parse(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+function countBraces(line: string): number {
+	let count = 0;
+	for (const character of line) {
+		if (character === "{") {
+			count++;
+		} else if (character === "}") {
+			count--;
+		}
+	}
+
+	return count;
+}
+
+function extractJsonFromOutput(output: string): string | undefined {
+	const lines = output.split("\n");
+	let braceCount = 0;
+	let jsonLines: Array<string> | undefined;
+
+	for (const line of lines) {
+		if (jsonLines === undefined) {
+			if (!line.trimStart().startsWith("{")) {
+				continue;
+			}
+
+			braceCount = 0;
+			jsonLines = [];
+		}
+
+		jsonLines.push(line);
+		braceCount += countBraces(line);
+
+		if (braceCount > 0) {
+			continue;
+		}
+
+		const candidate = jsonLines.join("\n").trim();
+		if (isValidJson(candidate)) {
+			return candidate;
+		}
+
+		jsonLines = undefined;
+	}
+
+	return undefined;
+}

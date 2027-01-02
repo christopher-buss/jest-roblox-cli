@@ -1,0 +1,101 @@
+diff --git a/src/makeIntervalImpl.lua b/src/makeIntervalImpl.lua
+index 23b8bc20afba98c6eb117616a29270a9bb5b3a7b..29ac9970582b9c258be918cd5ce27248b3952ac5 100644
+--- a/src/makeIntervalImpl.lua
++++ b/src/makeIntervalImpl.lua
+@@ -1,4 +1,5 @@
+ local Status = newproxy(false)
++local Thread = newproxy(false)
+ 
+ type TaskStatus = number
+ export type Interval = { [typeof(Status)]: TaskStatus }
+@@ -6,6 +7,8 @@ export type Interval = { [typeof(Status)]: TaskStatus }
+ local SCHEDULED = 1
+ local CANCELLED = 3
+ 
++local cancelThread = task.cancel
++
+ return function(delayImpl)
+ 	local function setInterval(callback, intervalTime: number, ...): Interval
+ 		local args = { ... }
+@@ -22,12 +25,18 @@ return function(delayImpl)
+ 		local intervalTimeMs = intervalTime / 1000
+ 		local delay_
+ 		delay_ = function()
+-			delayImpl(intervalTimeMs, function()
++			local thread = delayImpl(intervalTimeMs, function()
++				task[Thread] = nil
+ 				if task[Status] == SCHEDULED then
+ 					callback(unpack(args))
+-					delay_()
++					if task[Status] == SCHEDULED then
++						delay_()
++					end
+ 				end
+ 			end)
++			if type(thread) == "thread" and task[Status] == SCHEDULED then
++				task[Thread] = thread
++			end
+ 		end
+ 
+ 		delay_()
+@@ -42,6 +51,11 @@ return function(delayImpl)
+ 
+ 		if task[Status] == SCHEDULED then
+ 			task[Status] = CANCELLED
++			local thread = task[Thread]
++			if thread ~= nil then
++				task[Thread] = nil
++				cancelThread(thread)
++			end
+ 		end
+ 	end
+ 
+diff --git a/src/makeTimerImpl.lua b/src/makeTimerImpl.lua
+index 45a0b3250570f5fda7297ed4a54388b4d5a8db5a..84c8ae13f6d87a0788ddd7d5f954300f15478746 100644
+--- a/src/makeTimerImpl.lua
++++ b/src/makeTimerImpl.lua
+@@ -1,4 +1,5 @@
+ local Status = newproxy(false)
++local Thread = newproxy(false)
+ 
+ type TaskStatus = number
+ export type Timeout = { [typeof(Status)]: TaskStatus }
+@@ -7,6 +8,8 @@ local SCHEDULED = 1
+ local DONE = 2
+ local CANCELLED = 3
+ 
++local cancelThread = task.cancel
++
+ return function(delayImpl)
+ 	local function setTimeout(callback, delayTime: number?, ...): Timeout
+ 		local args = { ... }
+@@ -21,12 +24,16 @@ return function(delayImpl)
+ 
+ 		-- To mimic the JS interface, we're expecting delayTime to be in ms
+ 		local delayTimeMs = delayTime :: number / 1000
+-		delayImpl(delayTimeMs, function()
++		local thread = delayImpl(delayTimeMs, function()
++			task[Thread] = nil
+ 			if task[Status] == SCHEDULED then
+ 				callback(unpack(args))
+ 				task[Status] = DONE
+ 			end
+ 		end)
++		if type(thread) == "thread" and task[Status] == SCHEDULED then
++			task[Thread] = thread
++		end
+ 
+ 		return task
+ 	end
+@@ -37,6 +44,11 @@ return function(delayImpl)
+ 		end
+ 		if task[Status] == SCHEDULED then
+ 			task[Status] = CANCELLED
++			local thread = task[Thread]
++			if thread ~= nil then
++				task[Thread] = nil
++				cancelThread(thread)
++			end
+ 		end
+ 	end
+ 

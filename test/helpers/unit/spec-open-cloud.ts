@@ -1,0 +1,71 @@
+import type { ScriptResult } from "@isentinel/roblox-runner";
+
+import process from "node:process";
+import { onTestFinished, vi } from "vitest";
+
+export interface StderrCapture {
+	restore: () => void;
+	writes: Array<string>;
+}
+
+export interface EnvelopeEntry {
+	elapsedMs?: number;
+	gameOutput?: string;
+	jestOutput: string;
+	jobIndex?: number;
+	pkg?: string;
+	project?: string;
+}
+
+export function captureStderr(): StderrCapture {
+	const writes: Array<string> = [];
+	const spy = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+		writes.push(String(chunk));
+		return true;
+	});
+
+	return {
+		restore: () => {
+			spy.mockRestore();
+		},
+		writes,
+	};
+}
+
+export function captureStderrForTest(): Array<string> {
+	const { restore, writes } = captureStderr();
+	onTestFinished(restore);
+	return writes;
+}
+
+export function envelope(
+	entries: Array<EnvelopeEntry>,
+	options: { bailed?: boolean; deferred?: boolean } = {},
+): string {
+	return JSON.stringify({
+		...options,
+		entries: entries.map((entry, jobIndex) => ({ jobIndex, ...entry })),
+	});
+}
+
+export function scriptResult(jestOutput: string, gameOutput = "[]"): ScriptResult {
+	return { durationMs: 5, outputs: [jestOutput, gameOutput] };
+}
+
+const PACKAGE_JOB_INDEX: Readonly<Record<string, number>> = {
+	alpha: 0,
+	beta: 1,
+	delta: 3,
+	epsilon: 4,
+	gamma: 2,
+	zeta: 5,
+};
+
+export function packageJobIndex(packageName: string): number {
+	const jobIndex = PACKAGE_JOB_INDEX[packageName];
+	if (jobIndex === undefined) {
+		throw new Error(`No job index for fixture package ${packageName}`);
+	}
+
+	return jobIndex;
+}

@@ -1,0 +1,195 @@
+{
+	"name": "@isentinel/jest-roblox",
+	"version": "0.5.2",
+	"description": "Jest-compatible CLI for running roblox-ts tests via Roblox Open Cloud",
+	"keywords": [
+		"jest",
+		"roblox",
+		"rbxts",
+		"testing",
+		"cli"
+	],
+	"homepage": "https://github.com/christopher-buss/jest-roblox-cli#readme",
+	"bugs": {
+		"email": "christopher.buss@pm.me"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/christopher-buss/jest-roblox-cli.git"
+	},
+	"license": "MIT",
+	"author": "Christopher Buss <christopher.buss@pm.me> (https://github.com/christopher-buss)",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#src/*": "./src/*",
+		"#test/*": "./test/*"
+	},
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./api": {
+			"source": "./src/api.ts",
+			"default": "./src/api.ts"
+		},
+		"./cli": {
+			"source": "./src/cli.ts",
+			"default": "./src/cli.ts"
+		},
+		"./config": "./src/config.ts",
+		"./loader": "./loaders/luau-raw.mjs",
+		"./package.json": "./package.json"
+	},
+	"types": "./src/index.ts",
+	"bin": {
+		"jest-roblox": "./bin/jest-roblox.js"
+	},
+	"files": [
+		"bin",
+		"dist",
+		"lib",
+		"loaders",
+		"patches/@rbxts-js",
+		"skills",
+		"!bin/*.ts",
+		"!dist/sea",
+		"!dist/**/*.map",
+		"!dist/**/*.tsbuildinfo",
+		"!loaders/*.spec*.ts"
+	],
+	"scripts": {
+		"bench": "vitest bench --project \"unit (bench)\"",
+		"boundaries": "dependency-cruiser --config dependency-cruiser.config.ts --output-type err --exclude \"^(?:dist|test/e2e/fixtures)/|/[.]tmp/\" -- src scripts loaders bin test && pnpm -r run boundaries",
+		"build": "pnpm build:packages && pnpm build:bundle && tsdown && pnpm build:plugin",
+		"build:bundle": "weld",
+		"build:packages": "pnpm -r --filter !@isentinel/jest-roblox run build",
+		"build:plugin": "node scripts/stamp-plugin-version.run.ts && rojo build plugin/plugin.project.json -o plugin/JestRobloxRunner.rbxm",
+		"cpd": "pnpm cpd-production && pnpm cpd-spec && pnpm -r run cpd",
+		"cpd-production": "jscpd --config .jscpd.json --no-tips",
+		"cpd-spec": "jscpd --config .jscpd.spec.json --no-tips",
+		"integration": "pnpm build:bundle && vitest run --project integration",
+		"knip": "pnpm knip-production && knip && pnpm -r run knip",
+		"knip-production": "knip --production",
+		"lint": "oxlint && eslint --cache",
+		"lint:ci": "oxlint --deny-warnings && eslint --cache --cache-strategy content --max-warnings 0",
+		"mutation": "pnpm build:bundle && stryker run",
+		"prepack": "pnpm build",
+		"prepublishOnly": "pnpm build",
+		"test": "nr typecheck && vitest run --project unit --project type --coverage && vitest run --project \"!unit\" --project \"!type\" --project \"!e2e-studio-mcp\" --coverage.enabled=false",
+		"test-luau": "vitest run --project luau",
+		"test-packages": "pnpm -r run test && pnpm -r run integration && pnpm -r run e2e",
+		"test-type": "vitest run --project type",
+		"test-unit": "pnpm build:bundle && vitest run --project unit --coverage.enabled=false",
+		"typecheck": "tsc --build --emitDeclarationOnly && pnpm -r run typecheck",
+		"watch": "tsdown --watch"
+	},
+	"dependencies": {
+		"@bedrock-rbx/ocale": "0.5.5",
+		"@jridgewell/trace-mapping": "0.3.31",
+		"arktype": "3.0.11",
+		"c12": "4.0.0-rc.5",
+		"confbox": "0.2.4",
+		"get-tsconfig": "4.14.8",
+		"highlight.js": "11.11.1",
+		"istanbul-lib-coverage": "3.2.2",
+		"istanbul-lib-report": "3.0.1",
+		"istanbul-reports": "3.2.0",
+		"oxc-parser": "0.146.0",
+		"picomatch": "4.0.7",
+		"resolve-pkg-maps": "1.0.0",
+		"std-env": "4.1.0",
+		"tinyrainbow": "3.1.1",
+		"ws": "8.23.4"
+	},
+	"devDependencies": {
+		"@cspell/parser-typescript": "1.3.1",
+		"@interfere/landmines": "0.4.0",
+		"@isentinel/config-loader": "workspace:*",
+		"@isentinel/dev-vitest-utils": "workspace:*",
+		"@isentinel/dict-rbxts": "1.0.33",
+		"@isentinel/dict-roblox": "1.0.24",
+		"@isentinel/eslint-config": "9.7.0",
+		"@isentinel/luau-ast": "workspace:*",
+		"@isentinel/roblox-runner": "workspace:*",
+		"@isentinel/rojo-utils": "workspace:*",
+		"@isentinel/tsconfig": "3.0.0",
+		"@isentinel/weld": "0.3.0",
+		"@oxc-project/types": "0.146.0",
+		"@rbxts/jest": "3.21.0-ts.1",
+		"@rbxts/types": "latest",
+		"@stryker-mutator/api": "10.2.0",
+		"@stryker-mutator/core": "10.2.0",
+		"@stryker-mutator/instrumenter": "10.2.0",
+		"@stryker-mutator/typescript-checker": "10.2.0",
+		"@stryker-mutator/vitest-runner": "10.2.0",
+		"@total-typescript/shoehorn": "0.1.2",
+		"@tsdown/exe": "0.23.13",
+		"@types/istanbul-lib-coverage": "2.0.6",
+		"@types/istanbul-lib-report": "3.0.3",
+		"@types/istanbul-reports": "3.0.4",
+		"@types/node": "26.6.6",
+		"@types/picomatch": "4.0.3",
+		"@types/ws": "8.18.2",
+		"@typescript/native": "npm:tsrs@7.1.0",
+		"@vitest/coverage-v8": "5.1.2",
+		"@vitest/eslint-plugin": "1.6.27",
+		"better-typescript-lib": "2.12.0",
+		"dependency-cruiser": "18.4.0",
+		"eslint": "10.17.0",
+		"eslint-plugin-jest-extended": "3.0.1",
+		"eslint-plugin-n": "18.5.0",
+		"eslint-plugin-pnpm": "1.9.1",
+		"eslint-plugin-project-structure": "3.14.7",
+		"fast-check": "5.0.1",
+		"jscpd": "5.4.4",
+		"knip": "6.29.0",
+		"oxlint": "1.96.0",
+		"oxlint-tsgolint": "7.0.2009",
+		"publint": "0.3.24",
+		"remeda": "2.52.0",
+		"tsdown": "0.23.13",
+		"tsrs": "7.1.0",
+		"type-fest": "5.7.0",
+		"typescript": "6.0.3",
+		"typescript-minimum": "npm:typescript@5.6.3",
+		"undici-types": "8.9.0",
+		"vitest": "5.1.2"
+	},
+	"peerDependencies": {
+		"@typescript/native": ">=7.0.0",
+		"tsrs": ">=0.25.0-0 || >=7.1.0-0",
+		"typescript": ">=5.6.0"
+	},
+	"peerDependenciesMeta": {
+		"@typescript/native": {
+			"optional": true
+		},
+		"tsrs": {
+			"optional": true
+		},
+		"typescript": {
+			"optional": true
+		}
+	},
+	"engines": {
+		"node": ">=26.0.0"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.21.0"
+		}
+	},
+	"publishConfig": {
+		"exports": {
+			".": "./dist/index.mjs",
+			"./api": "./dist/api.mjs",
+			"./cli": "./dist/cli.mjs",
+			"./loader": "./loaders/luau-raw.mjs",
+			"./package.json": "./package.json"
+		},
+		"types": "./dist/index.d.mts"
+	}
+}

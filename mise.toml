@@ -1,0 +1,31 @@
+[env]
+_.file = { path = ".env" }
+_.path = ['{{config_root}}/node_modules/.bin', '{{cwd}}/node_modules/.bin']
+
+[tools]
+"github:Anime-Vanguards/r-engine" = "0.42.0"
+"github:jacktabscode/drillbit" = "0.2.0"
+"github:johnnymorganz/stylua" = "2.6.0"
+"github:luau-lang/lute" = "1.0.1-nightly.20261213"
+"github:rojo-rbx/rojo" = "7.7.0"
+"npm:@antfu/ni" = "30.6.0"
+node = "26.14.0"
+pnpm = "12.21.0"
+watchexec = "2.8.0"
+
+[tasks.drillbit]
+run = ["pnpm build:plugin", "drillbit"]
+# `plugin/JestRobloxRunner.rbxm` and `plugin/src/version.luau` are build outputs;
+# watching them would re-trigger this task on its own output.
+sources = [
+  "drillbit.toml",
+  "luau/**/*.luau",
+  "package.json",
+  "plugin/host/**/*.luau",
+  "plugin/plugin.project.json",
+  "plugin/src/init.server.luau",
+  "plugin/src/test-in-run-mode.server.luau",
+]
+
+[tasks.watch-drillbit]
+run = "mise watch drillbit"

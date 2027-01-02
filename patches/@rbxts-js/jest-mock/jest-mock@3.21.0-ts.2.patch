@@ -1,0 +1,50 @@
+diff --git a/src/init.lua b/src/init.lua
+index 715af0872f3d79279d235b8802d338543e1e4280..beb9f0741e3d3b098c1abee88a5d47304ef6e27d 100644
+--- a/src/init.lua
++++ b/src/init.lua
+@@ -5,6 +5,7 @@ local Packages = CurrentModule.Parent
+ local LuauPolyfill = require(Packages.LuauPolyfill)
+ local Error = LuauPolyfill.Error
+ local Set = LuauPolyfill.Set
++local Promise = require(Packages.Promise)
+ local Symbol = require(Packages.Symbol)
+ 
+ local JestMockGenv = require(Packages.JestMockGenv)
+@@ -255,6 +256,18 @@ function ModuleMockerClass:_makeComponent(metadata: any, restore)
+ 			end)
+ 		end
+ 
++		f.mockResolvedValueOnce = function(value)
++			return f.mockImplementationOnce(function()
++				return Promise.resolve(value)
++			end)
++		end
++
++		f.mockRejectedValueOnce = function(value)
++			return f.mockImplementationOnce(function()
++				return Promise.reject(value)
++			end)
++		end
++
+ 		f.mockReturnValue = function(value)
+ 			-- next function call will return specified return value or this one
+ 			return f.mockImplementation(function()
+@@ -262,6 +275,18 @@ function ModuleMockerClass:_makeComponent(metadata: any, restore)
+ 			end)
+ 		end
+ 
++		f.mockResolvedValue = function(value)
++			return f.mockImplementation(function()
++				return Promise.resolve(value)
++			end)
++		end
++
++		f.mockRejectedValue = function(value)
++			return f.mockImplementation(function()
++				return Promise.reject(value)
++			end)
++		end
++
+ 		f.mockReturnThis = function()
+ 			return f.mockImplementation(function(this)
+ 				return f

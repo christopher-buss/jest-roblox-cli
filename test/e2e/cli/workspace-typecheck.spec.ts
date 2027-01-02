@@ -1,0 +1,103 @@
+import * as path from "node:path";
+import { describe, it } from "vitest";
+
+import {
+	createFixtureSandbox,
+	readMergedTestFilePaths,
+	runCliAsync,
+} from "#test/helpers/e2e/helpers.ts";
+
+const WORKSPACE_FIXTURE = path.resolve(__dirname, "../fixtures/workspace");
+
+describe("workspace --typecheckOnly e2e", () => {
+	it("should run a package's type tests and exit 0 when they pass", async ({ expect }) => {
+		expect.assertions(2);
+
+		const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE);
+		const outputFile = path.join(sandbox, "typed-result.json");
+
+		const result = await runCliAsync(
+			["--workspace", "--packages=@e2e/typed", "--typecheckOnly", "--outputFile", outputFile],
+			{ cwd: sandbox },
+		);
+
+		expect(result.exitCode).toBe(0);
+
+		const paths = readMergedTestFilePaths(outputFile);
+		const hasTypedResult = paths.some((filePath) => filePath.includes("@e2e/typed/"));
+
+		expect(hasTypedResult).toBeTrue();
+	});
+
+	it("should group type tests per package and name the failing one with its TS code", async ({
+		expect,
+	}) => {
+		expect.assertions(5);
+
+		const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE);
+		const outputFile = path.join(sandbox, "grouped-result.json");
+
+		const result = await runCliAsync(
+			[
+				"--workspace",
+				"--packages=@e2e/typed,@e2e/typed-broken",
+				"--typecheckOnly",
+				"--outputFile",
+				outputFile,
+			],
+			{ cwd: sandbox },
+		);
+
+		const output = result.stdout + result.stderr;
+
+		expect(result.exitCode).toBe(1);
+		expect(output).toContain("should reject a string assigned to number");
+		expect(output).toMatch(/TS\d+/);
+
+		const paths = readMergedTestFilePaths(outputFile);
+
+		expect(paths.some((filePath) => filePath.includes("@e2e/typed/"))).toBeTrue();
+		expect(paths.some((filePath) => filePath.includes("@e2e/typed-broken/"))).toBeTrue();
+	});
+
+	it("should stamp each luau package's type tests with its identity and fail on the broken one", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE);
+		const outputFile = path.join(sandbox, "luau-result.json");
+
+		const result = await runCliAsync(
+			[
+				"--workspace",
+				"--packages=@e2e/luau-typed,@e2e/luau-typed-broken",
+				"--typecheckOnly",
+				"--outputFile",
+				outputFile,
+			],
+			{ cwd: sandbox },
+		);
+
+		expect(result.exitCode).toBe(1);
+		expect(result.stdout + result.stderr).toContain("rejects a string field");
+
+		const paths = readMergedTestFilePaths(outputFile);
+
+		expect(paths.some((filePath) => filePath.includes("@e2e/luau-typed/"))).toBeTrue();
+		expect(paths.some((filePath) => filePath.includes("@e2e/luau-typed-broken/"))).toBeTrue();
+	});
+
+	it("should exit 0 when a luau package's type tests pass", async ({ expect }) => {
+		expect.assertions(1);
+
+		const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE);
+
+		const result = await runCliAsync(
+			["--workspace", "--packages=@e2e/luau-typed", "--typecheckOnly"],
+			{ cwd: sandbox },
+		);
+
+		expect(result.exitCode).toBe(0);
+	});
+});

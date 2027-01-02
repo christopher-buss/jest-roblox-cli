@@ -1,0 +1,29 @@
+{
+	"extends": "@isentinel/tsconfig/typescript",
+	"compilerOptions": {
+		"composite": true,
+		"tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
+		"lib": ["es2025", "esnext"],
+		"libReplacement": true,
+		"allowJs": false,
+		"emitDeclarationOnly": true,
+		"noEmit": false,
+		"outDir": "out"
+	},
+	"references": [
+		{
+			"path": "packages/config-loader/tsconfig.lib.json"
+		},
+		{
+			"path": "packages/luau-ast/tsconfig.lib.json"
+		},
+		{
+			"path": "packages/rojo-utils/tsconfig.lib.json"
+		},
+		{
+			"path": "packages/roblox-runner/tsconfig.lib.json"
+		}
+	],
+	"include": ["src/**/*.ts", "types/**/*.d.ts", "package.json"],
+	"exclude": ["vitest.config.ts", "src/**/*.spec.ts", "src/**/*.spec.tsx", "src/**/*.spec.jsx"]
+}

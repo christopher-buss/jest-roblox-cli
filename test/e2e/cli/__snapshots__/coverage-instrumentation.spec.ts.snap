@@ -1,0 +1,160 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`coverage instrumentation through the CLI > should count logical operands and conditional arms that start and throw 1`] = `
+[
+  [
+    {
+      "end": {
+        "column": 30,
+        "line": 24,
+      },
+      "start": {
+        "column": 8,
+        "line": 24,
+      },
+    },
+    {
+      "end": {
+        "column": 52,
+        "line": 24,
+      },
+      "start": {
+        "column": 35,
+        "line": 24,
+      },
+    },
+  ],
+  [
+    {
+      "end": {
+        "column": 29,
+        "line": 28,
+      },
+      "start": {
+        "column": 8,
+        "line": 28,
+      },
+    },
+    {
+      "end": {
+        "column": 49,
+        "line": 28,
+      },
+      "start": {
+        "column": 33,
+        "line": 28,
+      },
+    },
+  ],
+  [
+    {
+      "end": {
+        "column": 33,
+        "line": 32,
+      },
+      "start": {
+        "column": 21,
+        "line": 32,
+      },
+    },
+    {
+      "end": {
+        "column": 56,
+        "line": 32,
+      },
+      "start": {
+        "column": 39,
+        "line": 32,
+      },
+    },
+  ],
+  [
+    {
+      "end": {
+        "column": 39,
+        "line": 36,
+      },
+      "start": {
+        "column": 8,
+        "line": 36,
+      },
+    },
+    {
+      "end": {
+        "column": 55,
+        "line": 36,
+      },
+      "start": {
+        "column": 43,
+        "line": 36,
+      },
+    },
+  ],
+  [
+    {
+      "end": {
+        "column": 21,
+        "line": 36,
+      },
+      "start": {
+        "column": 9,
+        "line": 36,
+      },
+    },
+    {
+      "end": {
+        "column": 38,
+        "line": 36,
+      },
+      "start": {
+        "column": 26,
+        "line": 36,
+      },
+    },
+  ],
+  [
+    {
+      "end": {
+        "column": 12,
+        "line": 40,
+      },
+      "start": {
+        "column": 8,
+        "line": 40,
+      },
+    },
+    {
+      "end": {
+        "column": 22,
+        "line": 40,
+      },
+      "start": {
+        "column": 16,
+        "line": 40,
+      },
+    },
+  ],
+  [
+    {
+      "end": {
+        "column": 30,
+        "line": 44,
+      },
+      "start": {
+        "column": 8,
+        "line": 44,
+      },
+    },
+    {
+      "end": {
+        "column": 50,
+        "line": 44,
+      },
+      "start": {
+        "column": 35,
+        "line": 44,
+      },
+    },
+  ],
+]
+`;

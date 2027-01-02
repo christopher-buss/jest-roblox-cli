@@ -1,0 +1,65 @@
+{
+	"ignore": [
+		"coverage/**",
+		"**/out/**",
+		"**/jest*.config.{ts,mjs}",
+		"packages/**",
+		"test/fixtures/**",
+		"test/e2e/fixtures/**"
+	],
+	"ignoreIssues": {
+		"*.shared.ts": ["exports", "types", "files"],
+		"*.shared.config.ts": ["exports", "types"],
+		"types/*.d.ts": ["exports"]
+	},
+	"workspaces": {
+		".": {
+			"ignoreDependencies": [
+				"eslint-plugin-pnpm",
+				"oxlint-plugin-oxlint-comments",
+				"@rbxts/types",
+				"@cspell/parser-typescript",
+				"undici-types",
+				"better-typescript-lib",
+				"@isentinel/dict-rbxts",
+				"@isentinel/dict-roblox",
+				"tsrs",
+				"@typescript/native"
+			],
+			"ignoreUnresolved": ["^file:///.*/stryker[.]shared[.]config[.]ts$"],
+			"entry": [
+				"loaders/*.mjs!",
+				"loaders/*.d.mts",
+				"src/**/*.d.ts",
+				"dependency-cruiser.config.ts",
+				"bin/sea-entry.ts!",
+				"scripts/*.run.ts!",
+				"scripts/sea-executable.ts!",
+				"test/fixtures/sea.config.mjs",
+				"test/bench/*.bench.ts",
+				"test/fixtures/typecheck/globals.d.ts",
+				"test/fixtures/typecheck-source/*.ts",
+				"weld.config.ts"
+			],
+			"project": [
+				"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+				"!test/**!",
+				"!*.shared.ts!",
+				"!*.shared.config.ts!",
+				"!src/**/__fixtures__/**!",
+				"!coverage/**!",
+				"!reports/**!",
+				"!dist/**!",
+				"!out/**!",
+				"!out-tsc/**!"
+			],
+			"stryker": {
+				"config": ["stryker.config.ts"]
+			},
+			"vitest": {
+				"config": ["vitest{,.stryker}.config.ts"]
+			},
+			"ignoreBinaries": ["lute", "mise", "nr", "pwsh", "rojo", "strip", "view"]
+		}
+	}
+}

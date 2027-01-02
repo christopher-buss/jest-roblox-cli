@@ -1,0 +1,72 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formatter > complete formatter contracts > should render complete pass, skip, failure, and exec-error reports exactly 1`] = `
+[
+  "
+ ✓ src/utils.spec.ts (3 tests - 30ms)
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  22:13:20
+   Duration  250ms (upload 50ms, environment 50ms, tests 100ms, cli 50ms)",
+  "
+ ✓ src/codes.spec.ts (5 tests - 50ms)
+ ↓ src/utils.spec.ts (4 tests)
+ ↓ src/player.spec.ts (3 tests)
+
+ Test Files  1 passed | 2 skipped (3)
+      Tests  5 passed | 7 skipped (12)
+   Start at  22:13:20
+   Duration  250ms (upload 50ms, environment 50ms, tests 100ms, cli 50ms)",
+  "
+ ❯ src/player.spec.ts (3 tests | 2 failed)
+   ❯ Player (3 tests | 2 failed) 18ms
+     ✓ should spawn 10ms
+     × should have health 5ms
+     × should be alive 3ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+  
+   FAIL  src/player.spec.ts > Player > should have health
+  expect(received).toBe(expected)
+  
+  - Expected
+  + Received
+  
+  - 100
+  + 0
+  
+  ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+  
+   FAIL  src/player.spec.ts > Player > should be alive
+  expect(received).toBe(expected)
+  
+  - Expected
+  + Received
+  
+  - true
+  + false
+  
+  ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  22:13:20
+   Duration  250ms (upload 50ms, environment 50ms, tests 100ms, cli 50ms)",
+  "
+ ✗ shared/react/features/windows/__tests__/unit-menu-app.test
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+   FAIL  shared/react/features/windows/__tests__/unit-menu-app.test
+  Test suite failed to run
+
+  Require-by-string is not enabled for use inside Jest at this time.
+
+  ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests   (0)
+   Start at  22:13:20
+   Duration  250ms (upload 50ms, environment 50ms, tests 100ms, cli 50ms)",
+]
+`;

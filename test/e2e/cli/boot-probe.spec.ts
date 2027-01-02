@@ -1,0 +1,149 @@
+import { appendFileSync } from "node:fs";
+import path from "node:path";
+import { describe, it } from "vitest";
+
+import {
+	isTaskCreatePost,
+	startFakeOpenCloudServerAsync,
+} from "#test/helpers/e2e/fake-open-cloud/fake-open-cloud.ts";
+import {
+	buildMixedOutput,
+	buildPassingPayload,
+	createOpenCloudEnvironment,
+	createRbxtsFixtureSandbox,
+	patchSandboxConfig,
+	runCliAsync,
+} from "#test/helpers/e2e/helpers.ts";
+
+const RBXTS_FIXTURE = path.resolve(__dirname, "../fixtures/rbxts-project");
+
+const STALL_BUDGET_MS = 500;
+
+const PASSING_TASK = { jestOutput: buildMixedOutput(buildPassingPayload()) };
+
+function writeStallBudget(sandbox: string): void {
+	patchSandboxConfig(sandbox, `bootProbeTimeout: ${String(STALL_BUDGET_MS)},`);
+}
+
+describe("the boot probe gate", () => {
+	it("should stop as boot unverified before any Jest task when both probes stall", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+		writeStallBudget(sandbox);
+		const server = await startFakeOpenCloudServerAsync([PASSING_TASK], {
+			bootProbes: ["stall", "stall"],
+		});
+
+		const result = await runCliAsync([], {
+			cwd: sandbox,
+			env: createOpenCloudEnvironment(server.baseUrl),
+		});
+
+		expect(result.exitCode).toBe(2);
+		expect(result.stderr).toContain("boot unverified");
+		expect(server.calls.filter(isTaskCreatePost)).toHaveLength(2);
+		expect(server.requests).toHaveLength(0);
+	});
+
+	it("should run the tests once a second probe completes", async ({ expect }) => {
+		expect.assertions(3);
+
+		const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+		writeStallBudget(sandbox);
+		const server = await startFakeOpenCloudServerAsync([PASSING_TASK], {
+			bootProbes: ["stall", "complete"],
+		});
+
+		const result = await runCliAsync([], {
+			cwd: sandbox,
+			env: createOpenCloudEnvironment(server.baseUrl),
+		});
+
+		expect(result.exitCode, `stderr: ${result.stderr}`).toBe(0);
+		expect(server.calls.filter(isTaskCreatePost)).toHaveLength(3);
+		expect(server.requests).toHaveLength(1);
+	});
+
+	describe("proof reuse across runs", () => {
+		it("should reuse a proven version without uploading or probing again", async ({
+			expect,
+		}) => {
+			expect.assertions(4);
+
+			const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+			const server = await startFakeOpenCloudServerAsync([PASSING_TASK, PASSING_TASK]);
+			const environment = createOpenCloudEnvironment(server.baseUrl);
+
+			await runCliAsync([], { cwd: sandbox, env: environment });
+			const second = await runCliAsync([], { cwd: sandbox, env: environment });
+
+			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
+			expect(server.uploadCount).toBe(1);
+			expect(server.calls.filter(isTaskCreatePost)).toHaveLength(3);
+			expect(server.requests).toHaveLength(2);
+		});
+
+		it("should probe again when the place bytes change", async ({ expect }) => {
+			expect.assertions(3);
+
+			const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+			const server = await startFakeOpenCloudServerAsync([PASSING_TASK, PASSING_TASK]);
+			const environment = createOpenCloudEnvironment(server.baseUrl);
+
+			await runCliAsync([], { cwd: sandbox, env: environment });
+			appendFileSync(path.join(sandbox, "out", "example.luau"), "\n-- changed\n");
+			const second = await runCliAsync([], { cwd: sandbox, env: environment });
+
+			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
+			expect(server.uploadCount).toBe(2);
+			expect(server.calls.filter(isTaskCreatePost)).toHaveLength(4);
+		});
+
+		it("should probe again when the target place changes", async ({ expect }) => {
+			expect.assertions(3);
+
+			const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+			const server = await startFakeOpenCloudServerAsync([PASSING_TASK, PASSING_TASK]);
+			const environment = createOpenCloudEnvironment(server.baseUrl);
+
+			await runCliAsync([], { cwd: sandbox, env: environment });
+			const second = await runCliAsync([], {
+				cwd: sandbox,
+				env: { ...environment, ROBLOX_PLACE_ID: "789" },
+			});
+
+			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
+			expect(server.uploadCount).toBe(2);
+			expect(server.calls.filter(isTaskCreatePost).map((call) => call.url)).toStrictEqual([
+				expect.stringContaining("/places/456/versions/1/"),
+				expect.stringContaining("/places/456/versions/1/"),
+				expect.stringContaining("/places/789/versions/2/"),
+				expect.stringContaining("/places/789/versions/2/"),
+			]);
+		});
+
+		it("should probe again after a run that left its version unverified", async ({
+			expect,
+		}) => {
+			expect.assertions(4);
+
+			const sandbox = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+			writeStallBudget(sandbox);
+			const server = await startFakeOpenCloudServerAsync([PASSING_TASK], {
+				bootProbes: ["stall", "stall", "complete"],
+			});
+			const environment = createOpenCloudEnvironment(server.baseUrl);
+
+			const first = await runCliAsync([], { cwd: sandbox, env: environment });
+			const second = await runCliAsync([], { cwd: sandbox, env: environment });
+
+			expect(first.exitCode).toBe(2);
+			expect(second.exitCode, `stderr: ${second.stderr}`).toBe(0);
+			expect(server.uploadCount).toBe(2);
+			expect(server.calls.filter(isTaskCreatePost)).toHaveLength(4);
+		});
+	});
+});

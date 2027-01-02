@@ -1,0 +1,85 @@
+import path from "node:path";
+
+import { createConfig } from "../../dependency-cruiser.shared.ts";
+
+const SOURCE = "packages/luau-ast/src";
+
+export default createConfig({
+	fileSystemSeam: "packages/luau-ast/src/lute/spawner.ts",
+	projectRoot: "packages/luau-ast",
+	rules: [
+		{
+			name: "pure-tree-modules-do-not-load-runtime-adapters",
+			from: {
+				path: `^${SOURCE}/(?:cst/|spans/|(?:visit|string-literal)[.]ts$)`,
+			},
+			severity: "error",
+			to: {
+				dependencyTypesNot: ["type-only"],
+				path: `^${SOURCE}/(?:wasm/|(?:parser|compiler|lute/spawner)[.]ts$)`,
+			},
+		},
+		{
+			name: "wasm-backends-do-not-import-language-apis",
+			from: {
+				path: `^${SOURCE}/wasm/`,
+				pathNot: "[.]spec(?:-d)?[.]ts$",
+			},
+			severity: "error",
+			to: {
+				path: `^${SOURCE}/`,
+				pathNot: `^${SOURCE}/wasm/(?:host|(?:parser|compiler)-embedded)[.]ts$`,
+			},
+		},
+		...(["parser", "compiler"] as const).map((kind) => {
+			return {
+				name: `only-${kind}-backend-loads-embedded-${kind}`,
+				from: {
+					path: `^${SOURCE}/`,
+					pathNot: `^${SOURCE}/wasm/${kind}-runtime[.]ts$`,
+				},
+				severity: "error" as const,
+				to: {
+					path: `^${SOURCE}/wasm/${kind}-embedded[.]ts$`,
+				},
+			};
+		}),
+		{
+			name: "parser-does-not-load-compiler",
+			from: {
+				path: `^${SOURCE}/(?:wasm/)?parser(?:-runtime)?[.]ts$`,
+			},
+			severity: "error",
+			to: {
+				dependencyTypesNot: ["type-only"],
+				path: `^${SOURCE}/(?:wasm/)?compiler(?:-runtime)?[.]ts$`,
+			},
+		},
+		{
+			name: "compiler-does-not-load-parser",
+			from: {
+				path: `^${SOURCE}/(?:wasm/)?compiler(?:-runtime)?[.]ts$`,
+			},
+			severity: "error",
+			to: {
+				dependencyTypesNot: ["type-only"],
+				path: `^${SOURCE}/(?:wasm/)?parser(?:-runtime)?[.]ts$`,
+			},
+		},
+		{
+			name: "only-lute-spawner-starts-processes",
+			from: {
+				path: `^${SOURCE}/`,
+				pathNot: `^${SOURCE}/lute/spawner[.]ts$`,
+			},
+			severity: "error",
+			to: {
+				dependencyTypes: ["core"],
+				path: "^(?:node:)?child_process$",
+			},
+		},
+	],
+	sourceRoots: ["packages/luau-ast/src"],
+	testRoot: "packages/luau-ast/test",
+	tsConfig: path.join(import.meta.dirname, "tsconfig.json"),
+});

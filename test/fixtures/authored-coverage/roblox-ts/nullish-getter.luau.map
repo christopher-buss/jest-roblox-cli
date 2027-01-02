@@ -1,0 +1,1 @@
+{"version":3,"file":"nullish-getter.luau","names":[],"sources":["..\\src\\nullish-getter.ts"],"sourcesContent":["export function nullishAssign(holder: { [key: string]: unknown }, key: string, right: () => unknown) {\n\tholder[key] ??= right();\n}\n"],"mappings":";AAAA;AACC;;AAAuB;AACxB","ignoreList":[]}

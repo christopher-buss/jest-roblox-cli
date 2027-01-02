@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"downlevelIteration": true,
+		"ignoreDeprecations": "6.0",
+		"outDir": "out",
+		"rootDir": "src"
+	}
+}

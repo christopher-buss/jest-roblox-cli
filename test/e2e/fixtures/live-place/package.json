@@ -1,0 +1,15 @@
+{
+	"name": "@isentinel/jest-roblox-fixture-live-place",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Fixture place file for live OCALE e2e tests in jest-roblox-cli. Pre-built; rebuilds are manual (see README).",
+	"type": "module",
+	"devDependencies": {
+		"@isentinel/jest-roblox": "workspace:*",
+		"@isentinel/tsconfig": "3.0.0",
+		"@rbxts/compiler-types": "npm:@rbxts/sloptor-types@3.1.0",
+		"@rbxts/jest": "3.21.0-ts.1",
+		"@rbxts/jest-globals": "3.21.0-ts.1",
+		"@rbxts/types": "latest"
+	}
+}

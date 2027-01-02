@@ -1,0 +1,87 @@
+packages:
+  - packages/*
+  - test/e2e/fixtures/live-place
+
+overrides:
+  "@typescript-eslint/eslint-plugin": 8.79.0
+  "@typescript-eslint/parser": 8.79.0
+  "@typescript-eslint/scope-manager": 8.79.0
+  "@typescript-eslint/type-utils": 8.79.0
+  "@typescript-eslint/types": 8.79.0
+  "@typescript-eslint/typescript-estree": 8.79.0
+  "@typescript-eslint/utils": 8.79.0
+  # weld's dts-bundle-generator needs the TypeScript JS API, which 7 lacks.
+  dts-bundle-generator>typescript: 6.0.3
+  # tinyexec 1.5.0 breaks pnpm .cmd shims on Windows: https://github.com/tinylibs/tinyexec/pull/204
+  tinyexec: 1.3.1
+
+patchedDependencies:
+  "@jsonjoy.com/fs-core@4.80.1": patches/@jsonjoy.com/fs-core/fs-core@4.80.1.patch
+  "@jsonjoy.com/fs-fsa-to-node@4.80.1": >-
+    patches/@jsonjoy.com/fs-fsa-to-node/fs-fsa-to-node@4.80.1.patch
+  "@jsonjoy.com/fs-node@4.80.1": patches/@jsonjoy.com/fs-node/fs-node@4.80.1.patch
+  "@jsonjoy.com/fs-node-utils@4.80.1": patches/@jsonjoy.com/fs-node-utils/fs-node-utils@4.80.1.patch
+  "@stryker-mutator/core@10.2.0": patches/@stryker-mutator/core/core@10.2.0.patch
+  "@stryker-mutator/typescript-checker@10.2.0": >-
+    patches/@stryker-mutator/typescript-checker/typescript-checker@10.2.0.patch
+  "@stryker-mutator/vitest-runner@10.2.0": >-
+    patches/@stryker-mutator/vitest-runner/vitest-runner@10.2.0.patch
+  memfs@4.80.1: patches/memfs/memfs@4.80.1.patch
+
+packageExtensions:
+  "@stryker-mutator/core@10.2.0":
+    dependencies:
+      "@types/json-schema": ^7
+      arktype: 3.0.2
+    peerDependencies:
+      "@stryker-mutator/typescript-checker": "*"
+      "@stryker-mutator/vitest-runner": "*"
+    peerDependenciesMeta:
+      "@stryker-mutator/typescript-checker":
+        optional: true
+      "@stryker-mutator/vitest-runner":
+        optional: true
+  memfs:
+    dependencies:
+      "@jsonjoy.com/fs-fsa-to-node": ^4
+
+minimumReleaseAgeExclude:
+  - "@bedrock-rbx/ocale"
+  - "@isentinel/eslint-config"
+  - "@rbxts/jest@3.21.0-ts.1"
+  - "@rbxts/jest-globals@3.21.0-ts.1"
+  - "@rbxts/jest-matcher-utils@3.21.0-ts.1"
+  - "@rbxts/pretty-format@3.21.0-ts.1"
+  - "@rbxts/sloptor-types@3.1.0"
+  - "@rbxts-js/*"
+  - "@tsrs/darwin-arm64@7.1.0"
+  - "@tsrs/darwin-x64@7.1.0"
+  - "@tsrs/linux-arm64-gnu@7.1.0"
+  - "@tsrs/linux-arm64-musl@7.1.0"
+  - "@tsrs/linux-x64-gnu@7.1.0"
+  - "@tsrs/linux-x64-musl@7.1.0"
+  - "@tsrs/win32-arm64@7.1.0"
+  - "@tsrs/win32-x64@7.1.0"
+  - "@typescript-eslint/eslint-plugin@8.79.0"
+  - "@typescript-eslint/parser@8.79.0"
+  - "@typescript-eslint/project-service@8.79.0"
+  - "@typescript-eslint/scope-manager@8.79.0"
+  - "@typescript-eslint/tsconfig-utils@8.79.0"
+  - "@typescript-eslint/type-utils@8.79.0"
+  - "@typescript-eslint/types@8.79.0"
+  - "@typescript-eslint/typescript-estree@8.79.0"
+  - "@typescript-eslint/utils@8.79.0"
+  - "@typescript-eslint/visitor-keys@8.79.0"
+  - arktype@3.0.2
+  - eslint-plugin-flawless
+  - eslint-plugin-roblox-ts@1.5.0
+  - tsrs@7.1.0
+  - "@isentinel/weld@0.3.0"
+
+publicHoistPattern:
+  - "*@rbxts*"
+  - "@typescript/*"
+
+allowBuilds:
+  koffi: false
+  oxc-resolver: true

@@ -1,0 +1,81 @@
+{
+	"name": "@isentinel/rojo-utils",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Rojo tree walking, nested project resolution, and DataModel path mapping",
+	"keywords": [
+		"roblox",
+		"rojo",
+		"datamodel",
+		"tree"
+	],
+	"license": "MIT",
+	"author": "Christopher Buss <christopher.buss@pm.me> (https://github.com/christopher-buss)",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#src/*": "./src/*",
+		"#test/*": "./test/*.ts"
+	},
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./package.json": "./package.json"
+	},
+	"types": "./src/index.ts",
+	"files": [
+		"dist",
+		"src"
+	],
+	"scripts": {
+		"boundaries": "cd ../.. && dependency-cruiser --config packages/rojo-utils/dependency-cruiser.config.ts --output-type err -- packages/rojo-utils/src packages/rojo-utils/test",
+		"build": "tsdown",
+		"cpd": "pnpm cpd-production && pnpm cpd-spec",
+		"cpd-production": "jscpd --config .jscpd.json --no-tips",
+		"cpd-spec": "jscpd --config .jscpd.spec.json --no-tips",
+		"integration": "vitest run --project integration --coverage.enabled=false",
+		"knip": "pnpm knip-production && cd ../.. && knip --config packages/rojo-utils/knip.json --workspace packages/rojo-utils",
+		"knip-production": "cd ../.. && knip --production --config packages/rojo-utils/knip.json --workspace packages/rojo-utils",
+		"lint": "oxlint && eslint --cache",
+		"mutation": "stryker run stryker.config.ts",
+		"test": "vitest run --project unit --project type --coverage",
+		"test-type": "vitest run --project type",
+		"test-unit": "vitest run --project unit --coverage.enabled=false",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"arktype": "3.0.11"
+	},
+	"devDependencies": {
+		"@interfere/landmines": "0.4.0",
+		"@isentinel/dev-vitest-utils": "workspace:*",
+		"@isentinel/eslint-config": "9.7.0",
+		"@isentinel/tsconfig": "3.0.0",
+		"@stryker-mutator/core": "10.2.0",
+		"@stryker-mutator/typescript-checker": "10.2.0",
+		"@stryker-mutator/vitest-runner": "10.2.0",
+		"@total-typescript/shoehorn": "0.1.2",
+		"@types/node": "26.6.6",
+		"@vitest/coverage-v8": "5.1.2",
+		"@vitest/eslint-plugin": "1.6.27",
+		"eslint": "10.17.0",
+		"eslint-plugin-jest-extended": "3.0.1",
+		"eslint-plugin-n": "18.5.0",
+		"eslint-plugin-pnpm": "1.9.1",
+		"knip": "6.29.0",
+		"tsdown": "0.23.13",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": ">=26.0.0"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.21.0"
+		}
+	}
+}

@@ -1,0 +1,109 @@
+{
+	"name": "@isentinel/luau-ast",
+	"version": "0.1.0",
+	"private": true,
+	"description": "In-process Luau parser and compiler utilities",
+	"keywords": [
+		"roblox",
+		"luau",
+		"ast",
+		"lute"
+	],
+	"license": "MIT",
+	"author": "Christopher Buss <christopher.buss@pm.me> (https://github.com/christopher-buss)",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#src/*": "./src/*",
+		"#test/*": "./test/*.ts",
+		"#test/fixtures/*": "./test/fixtures/*"
+	},
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./ast": {
+			"source": "./src/ast-types.ts",
+			"default": "./src/ast-types.ts"
+		},
+		"./compiler": {
+			"source": "./src/compiler.ts",
+			"default": "./src/compiler.ts"
+		},
+		"./cst": {
+			"source": "./src/cst/cst.ts",
+			"default": "./src/cst/cst.ts"
+		},
+		"./lute": {
+			"source": "./src/lute/binary.ts",
+			"default": "./src/lute/binary.ts"
+		},
+		"./package.json": "./package.json",
+		"./parser": {
+			"source": "./src/parser.ts",
+			"default": "./src/parser.ts"
+		},
+		"./visit": {
+			"source": "./src/visit.ts",
+			"default": "./src/visit.ts"
+		}
+	},
+	"types": "./src/index.ts",
+	"files": [
+		"dist",
+		"src"
+	],
+	"scripts": {
+		"boundaries": "cd ../.. && dependency-cruiser --config packages/luau-ast/dependency-cruiser.config.ts --output-type err -- packages/luau-ast/src packages/luau-ast/test",
+		"build": "tsdown",
+		"cpd": "pnpm cpd-production && pnpm cpd-spec",
+		"cpd-production": "jscpd --config .jscpd.json --no-tips",
+		"cpd-spec": "jscpd --config .jscpd.spec.json --no-tips",
+		"e2e": "vitest run --project e2e --coverage.enabled=false",
+		"integration": "vitest run --project integration --coverage.enabled=false",
+		"knip": "pnpm knip-production && cd ../.. && knip --config packages/luau-ast/knip.json --workspace packages/luau-ast",
+		"knip-production": "cd ../.. && knip --production --config packages/luau-ast/knip.json --workspace packages/luau-ast",
+		"lint": "oxlint && eslint --cache",
+		"mutation": "stryker run stryker.config.ts",
+		"test": "vitest run --project unit --project type --coverage",
+		"test-type": "vitest run --project type",
+		"test-unit": "vitest run --project unit --coverage.enabled=false",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"arktype": "3.0.11"
+	},
+	"devDependencies": {
+		"@interfere/landmines": "0.4.0",
+		"@isentinel/dev-vitest-utils": "workspace:*",
+		"@isentinel/eslint-config": "9.7.0",
+		"@isentinel/tsconfig": "3.0.0",
+		"@stryker-mutator/core": "10.2.0",
+		"@stryker-mutator/typescript-checker": "10.2.0",
+		"@stryker-mutator/vitest-runner": "10.2.0",
+		"@total-typescript/shoehorn": "0.1.2",
+		"@types/node": "26.6.6",
+		"@vitest/coverage-v8": "5.1.2",
+		"@vitest/eslint-plugin": "1.6.27",
+		"eslint": "10.17.0",
+		"eslint-plugin-jest-extended": "3.0.1",
+		"eslint-plugin-n": "18.5.0",
+		"eslint-plugin-pnpm": "1.9.1",
+		"fast-check": "5.0.1",
+		"jscpd": "5.4.4",
+		"knip": "6.29.0",
+		"tsdown": "0.23.13",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": ">=26.0.0"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.21.0"
+		}
+	}
+}

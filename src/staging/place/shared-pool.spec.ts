@@ -1,0 +1,340 @@
+import type { RojoTreeNode } from "@isentinel/rojo-utils";
+
+import * as crypto from "node:crypto";
+import * as path from "node:path";
+import { assert, describe, it } from "vitest";
+
+import { posixPath } from "#test/helpers/posix-path.ts";
+import {
+	poolKeyOf,
+	seed,
+	staged,
+	stagedProject,
+	stagedProjectSchema,
+} from "#test/helpers/unit/staged-project.ts";
+import type { FileSystem } from "../../file-system/file-system.ts";
+import { poolSharedMounts } from "./shared-pool.ts";
+
+const PROJECT_DIR = path.resolve("/repo/cache");
+const INCLUDE = path.resolve("/repo/include");
+const SHADOW = path.resolve("/repo/cache/coverage");
+
+function run(fileSystem: FileSystem, projectJson: string): string {
+	return poolSharedMounts({ fileSystem, projectDirectory: PROJECT_DIR, projectJson });
+}
+
+function pooledProject(
+	fileSystem: FileSystem,
+	projectJson: string,
+): typeof stagedProjectSchema.infer {
+	return stagedProjectSchema.assert(JSON.parse(run(fileSystem, projectJson)));
+}
+
+function digestOf(absolutePath: string): string {
+	return crypto
+		.createHash("sha256")
+		.update(posixPath(path.relative(PROJECT_DIR, absolutePath)))
+		.digest("hex")
+		.slice(0, 16);
+}
+
+function folderMount(mountPath: string): RojoTreeNode {
+	return { $className: "Folder", $path: mountPath };
+}
+
+function coveredPackage(name: string): RojoTreeNode {
+	return {
+		$className: "Folder",
+		Include: folderMount(INCLUDE),
+		Out: folderMount(path.join(SHADOW, name, "out")),
+	};
+}
+
+function twoPackagesStaging(node: RojoTreeNode, key = "Include"): string {
+	return stagedProject({
+		a: { [key]: structuredClone(node), $className: "Folder" },
+		b: { [key]: structuredClone(node), $className: "Folder" },
+	});
+}
+
+describe(poolSharedMounts, () => {
+	it("should hoist a directory two packages mount into one pooled entry", ({ expect }) => {
+		expect.assertions(4);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+
+		const project = pooledProject(
+			fileSystem,
+			twoPackagesStaging(folderMount(INCLUDE), "ReplicatedStorage"),
+		);
+		const key = digestOf(INCLUDE);
+
+		expect(staged(project, "__shared", key)!.$path).toBe(posixPath(INCLUDE));
+		expect(poolKeyOf(staged(project, "a", "ReplicatedStorage"))).toBe(key);
+		expect(poolKeyOf(staged(project, "b", "ReplicatedStorage"))).toBe(key);
+		expect(staged(project, "a", "ReplicatedStorage")!.$path).toBeUndefined();
+	});
+
+	it("should keep a marker's own children beside the pool key", ({ expect }) => {
+		expect.assertions(3);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+
+		const project = pooledProject(
+			fileSystem,
+			twoPackagesStaging(
+				{ $path: INCLUDE, node_modules: { $className: "Folder" } },
+				"rbxts_include",
+			),
+		);
+		const marker = staged(project, "a", "rbxts_include");
+
+		expect(poolKeyOf(marker)).toBe(digestOf(INCLUDE));
+		expect(marker!.$path).toBeUndefined();
+		expect(staged(project, "a", "rbxts_include", "node_modules")).toStrictEqual({
+			$className: "Folder",
+		});
+	});
+
+	it("should traverse an ordinary instance name ending in a dollar sign", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+		const project = pooledProject(
+			fileSystem,
+			twoPackagesStaging({ $className: "Folder", Cash$: folderMount(INCLUDE) }),
+		);
+
+		expect(poolKeyOf(staged(project, "a", "Include", "Cash$"))).toBe(digestOf(INCLUDE));
+	});
+
+	it("should declare a class on both halves of what it writes", ({ expect }) => {
+		expect.assertions(2);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+
+		const project = pooledProject(fileSystem, twoPackagesStaging(folderMount(INCLUDE)));
+
+		expect(staged(project, "__shared")!.$className).toBe("Folder");
+		expect(staged(project, "a", "Include")!.$className).toBe("Folder");
+	});
+
+	it.for([
+		["carries a declared class onto the entry", folderMount(INCLUDE), "Folder"],
+		["leaves an entry for an undeclared one classless", { $path: INCLUDE }, undefined],
+	] as const)("should %s", ([, node, expected], { expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+
+		const project = pooledProject(fileSystem, twoPackagesStaging(node));
+
+		expect(staged(project, "__shared", digestOf(INCLUDE))!.$className).toBe(expected);
+	});
+
+	it("should preserve Folder when only one duplicate mount declares it", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+		const project = pooledProject(
+			fileSystem,
+			stagedProject({
+				a: { $className: "Folder", Include: folderMount(INCLUDE) },
+				b: { $className: "Folder", Include: { $path: INCLUDE } },
+			}),
+		);
+		const entry = staged(project, "__shared", digestOf(INCLUDE));
+		assert(entry !== undefined);
+
+		expect(entry.$className).toBe("Folder");
+	});
+
+	it("should pool a mount that declares no class of its own", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+
+		const project = pooledProject(fileSystem, twoPackagesStaging({ $path: INCLUDE }));
+
+		expect(poolKeyOf(staged(project, "a", "Include"))).toBe(digestOf(INCLUDE));
+	});
+
+	it("should pool nothing when a package already holds the pool's name", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+		const projectJson = stagedProject({
+			__shared: { $className: "Folder", Include: folderMount(INCLUDE) },
+			a: { $className: "Folder", Include: folderMount(INCLUDE) },
+			b: { $className: "Folder", Include: folderMount(INCLUDE) },
+		});
+
+		expect(run(fileSystem, projectJson)).toBe(projectJson);
+	});
+
+	it("should leave a mount only one package references alone", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+		const projectJson = stagedProject({
+			a: {
+				$className: "Folder",
+				ReplicatedStorage: { $className: "Folder", $path: INCLUDE },
+			},
+			b: { $className: "Folder" },
+		});
+
+		expect(run(fileSystem, projectJson)).toBe(projectJson);
+	});
+
+	it.for([
+		["a non-object project", "null"],
+		["a project with no tree", '{"name":"p"}'],
+		["a project whose ServerStorage is not a node", '{"tree":{"ServerStorage":7}}'],
+		["a project with no stage", '{"tree":{"ServerStorage":{}}}'],
+	] as const)("should leave %s untouched", ([, projectJson], { expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed();
+
+		expect(run(fileSystem, projectJson)).toBe(projectJson);
+	});
+
+	it("should leave each package's own coverage shadow out of the pool", ({ expect }) => {
+		expect.assertions(3);
+
+		const { fileSystem } = seed({
+			[path.join(INCLUDE, "runtime.luau")]: "",
+			[path.join(SHADOW, "a/out/main.luau")]: "",
+			[path.join(SHADOW, "b/out/main.luau")]: "",
+		});
+		const project = pooledProject(
+			fileSystem,
+			stagedProject({
+				a: coveredPackage("a"),
+				b: coveredPackage("b"),
+			}),
+		);
+
+		expect(poolKeyOf(staged(project, "a", "Include"))).toBe(digestOf(INCLUDE));
+		expect(staged(project, "a", "Out")!.$path).toBe(path.join(SHADOW, "a/out"));
+		expect(staged(project, "b", "Out")!.$path).toBe(path.join(SHADOW, "b/out"));
+	});
+
+	it.for([
+		["a mount declaring a class of its own", { $className: "Configuration", $path: INCLUDE }],
+		["a mount carrying properties of its own", { $path: INCLUDE, $properties: { Name: "x" } }],
+	] as const)("should leave %s alone", ([, node], { expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({ [path.join(INCLUDE, "runtime.luau")]: "" });
+		const projectJson = twoPackagesStaging(node);
+
+		expect(run(fileSystem, projectJson)).toBe(projectJson);
+	});
+
+	it.for([
+		["a ModuleScript", "include/init.luau"],
+		["whatever an init.meta.json names", "include/init.meta.json"],
+	] as const)("should pool a directory rojo mounts as %s", ([, seeded], { expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed({
+			[path.join(INCLUDE, "runtime.luau")]: "",
+			[path.join(path.resolve("/repo"), seeded)]: "",
+		});
+
+		const project = pooledProject(fileSystem, twoPackagesStaging({ $path: INCLUDE }));
+
+		expect(poolKeyOf(staged(project, "a", "Include"))).toBe(digestOf(INCLUDE));
+	});
+
+	it("should leave a mount that is not on disk alone", ({ expect }) => {
+		expect.assertions(1);
+
+		const { fileSystem } = seed();
+		const projectJson = twoPackagesStaging(folderMount(path.resolve("/repo/missing")));
+
+		expect(run(fileSystem, projectJson)).toBe(projectJson);
+	});
+
+	it.for([
+		["jest.config.luau", "return {}"],
+		["assets.rbxm", "<roblox!"],
+	] as const)(
+		"should pool the single file %s two packages mount",
+		([fileName, contents], { expect }) => {
+			expect.assertions(2);
+
+			const stub = path.join(path.resolve("/repo"), fileName);
+			const { fileSystem } = seed({ [stub]: contents });
+
+			const project = pooledProject(
+				fileSystem,
+				twoPackagesStaging({ $path: stub }, "Config"),
+			);
+
+			expect(poolKeyOf(staged(project, "a", "Config"))).toBe(digestOf(stub));
+			expect(staged(project, "__shared", digestOf(stub))!.$path).toBe(posixPath(stub));
+		},
+	);
+
+	it.for(["README.md", "init.meta.json"] as const)(
+		"should leave the single file %s alone",
+		(fileName, { expect }) => {
+			expect.assertions(1);
+
+			const file = path.join(path.resolve("/repo"), fileName);
+			const { fileSystem } = seed({ [file]: "{}" });
+			const projectJson = twoPackagesStaging({ $path: file }, "Loose");
+
+			expect(run(fileSystem, projectJson)).toBe(projectJson);
+		},
+	);
+
+	it("should give every pooled path an entry of its own", ({ expect }) => {
+		expect.assertions(2);
+
+		const assets = path.resolve("/repo/assets");
+		const { fileSystem } = seed({
+			[path.join(assets, "map.luau")]: "",
+			[path.join(INCLUDE, "runtime.luau")]: "",
+		});
+		const both = {
+			$className: "Folder",
+			Assets: folderMount(assets),
+			Include: folderMount(INCLUDE),
+		} satisfies RojoTreeNode;
+
+		const project = pooledProject(
+			fileSystem,
+			stagedProject({
+				a: structuredClone(both),
+				b: structuredClone(both),
+			}),
+		);
+
+		expect(staged(project, "__shared", digestOf(INCLUDE))!.$path).toBe(posixPath(INCLUDE));
+		expect(staged(project, "__shared", digestOf(assets))!.$path).toBe(posixPath(assets));
+	});
+
+	it("should key a mount on its path relative to the project directory", ({ expect }) => {
+		expect.assertions(1);
+
+		const elsewhere = path.resolve("/elsewhere");
+		const { fileSystem } = seed({
+			[path.join(elsewhere, "include/runtime.luau")]: "",
+			[path.join(INCLUDE, "runtime.luau")]: "",
+		});
+		const here = pooledProject(fileSystem, twoPackagesStaging(folderMount(INCLUDE)));
+		const there = poolSharedMounts({
+			fileSystem,
+			projectDirectory: path.join(elsewhere, "cache"),
+			projectJson: twoPackagesStaging(folderMount(path.join(elsewhere, "include"))),
+		});
+
+		expect(poolKeyOf(staged(here, "a", "Include"))).toBe(
+			poolKeyOf(staged(stagedProjectSchema.assert(JSON.parse(there)), "a", "Include")),
+		);
+	});
+});

@@ -1,0 +1,106 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`StudioCliBackend > should write a bootstrap that drives ExecuteRunModeAsync over a result socket 1`] = `
+"local HttpService = game:GetService("HttpService")
+local ServerStorage = game:GetService("ServerStorage")
+local StudioTestService = game:GetService("StudioTestService")
+local payload = HttpService:JSONDecode([=[{"pluginKey":"1.2.3-abcdef01","protocolVersion":13,"test":true,"configs":[{"config":{"backend":"studio-cli","bootProbeTimeout":90000,"collectCoverage":false,"color":true,"coverageCache":true,"coverageCopyIgnorePatterns":["**/*.d.ts","**/*.d.ts.map","**/*.luau.map"],"coverageDirectory":"coverage","coveragePathIgnorePatterns":["**/*.spec.lua","**/*.spec.luau","**/*.test.lua","**/*.test.luau","**/node_modules/**","**/rbxts_include/**"],"coverageReporters":["text","lcov"],"forceRerunTriggers":["bun.lock","bun.lockb","npm-shrinkwrap.json","package-lock.json","pesde.lock","pnpm-lock.yaml","wally.lock","yarn.lock"],"jestPatches":false,"passWithNoTests":false,"placeFile":"./game.rbxl","port":3001,"projectTimeout":60000,"rootDir":"/repo","showLuau":true,"silent":false,"sourceMap":true,"testMatch":["**/*.spec.ts","**/*.spec.tsx","**/*.test.ts","**/*.test.tsx","**/*.spec-d.ts","**/*.test-d.ts","**/*.spec-d.luau","**/*.test-d.luau","**/*.spec.lua","**/*.spec.luau","**/*.test.lua","**/*.test.luau"],"testPathIgnorePatterns":["/node_modules/","/dist/","/out/"],"timeout":300000,"uploadCache":true,"verbose":false,"rojoProject":"default.project.json","testNamePattern":"alpha-pattern","runnerJobIndex":0},"runtimeStubMounts":[]}]}]=])
+local URL = "ws://localhost:<port>"
+local REQUEST_ID = [=[<request-id>]=]
+local sideChannelSet, sideChannelError = pcall(function()
+	ServerStorage:SetAttribute("JestRobloxRunSideChannel", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))
+end)
+if not sideChannelSet then
+	print("studio-cli: failed to set the run side channel: " .. tostring(sideChannelError))
+end
+local socket = nil
+local socketOpen = false
+local socketClosed = false
+local outbox = {}
+local function connect(label)
+	local openStart = os.clock()
+	local opened, client
+	while true do
+		opened, client = pcall(function()
+			return HttpService:CreateWebStreamClient(Enum.WebStreamClientType.WebSocket, { Url = URL })
+		end)
+		if opened or os.clock() - openStart >= 10 then
+			break
+		end
+		task.wait(0.25)
+	end
+	if not opened then
+		print("studio-cli: failed to open " .. label .. " socket: " .. tostring(client))
+		return false
+	end
+	socket = client
+	socketOpen = false
+	socketClosed = false
+	outbox = {}
+	client.Opened:Once(function()
+		if socket ~= client then
+			return
+		end
+		socketOpen = true
+		for _, encoded in outbox do
+			client:Send(encoded)
+		end
+		outbox = {}
+	end)
+	client.Error:Once(function(_statusCode, errorMessage)
+		print("studio-cli: " .. label .. " socket error: " .. tostring(errorMessage))
+		if socket == client then
+			socketClosed = true
+		end
+	end)
+	client.Closed:Once(function()
+		if socket == client then
+			socketClosed = true
+		end
+	end)
+	return true
+end
+local function send(encoded)
+	if socketOpen then
+		socket:Send(encoded)
+	else
+		table.insert(outbox, encoded)
+	end
+end
+if connect("start") then
+	send(HttpService:JSONEncode({ type = "started", requestId = REQUEST_ID }))
+end
+local ok, result = pcall(function()
+	return StudioTestService:ExecuteRunModeAsync(payload)
+end)
+local message
+local keepAlive = false
+if not ok then
+	message = { type = "results", requestId = REQUEST_ID, gameOutput = "[]", jestOutput = HttpService:JSONEncode({ err = tostring(result), success = false }) }
+elseif result == nil then
+	-- Remove this keep-alive branch once Roblox fixes
+	-- https://devforum.roblox.com/t/executerunmodeasync-returns-nil-when-called-from-task-runscript-before-the-place-reaches-placeidle/4921336
+	message = { type = "nilReturn", requestId = REQUEST_ID }
+	keepAlive = true
+elseif typeof(result) ~= "table" or result.jestOutput == nil then
+	message = { type = "results", requestId = REQUEST_ID, gameOutput = "[]", jestOutput = [=[{"err":"studio-cli: the jest plugin produced no result. Install or update the jest-roblox Studio plugin.","success":false}]=] }
+else
+	message = { type = "results", requestId = REQUEST_ID, protocolVersion = result.protocolVersion, pluginVersion = result.pluginVersion, gameOutput = result.gameOutput or "[]", jestOutput = result.jestOutput }
+end
+if not socketOpen or socketClosed then
+	if socket ~= nil then
+		pcall(function()
+			socket:Close()
+		end)
+	end
+	if not connect("result") then
+		return
+	end
+end
+send(HttpService:JSONEncode(message))
+local start = os.clock()
+while not socketClosed and (keepAlive or os.clock() - start < 30) do
+	task.wait(0.05)
+end
+"
+`;

@@ -1,0 +1,1 @@
+{"version":3,"file":"new.spec.luau","sources":["../../../src/r-engine/snapshots/new.spec.ts"],"sourcesContent":["import { expect, it } from \"@rbxts/jest-globals\";\n\nit(\"creates a snapshot\", () =\u003e {\n\texpect(\"new value\").toMatchSnapshot();\n});\n"],"mappings":";;AAAA;AAAA;AAAA;AAEA,GAAG,sBAAsB;AACxB,QAAO;AACR"}

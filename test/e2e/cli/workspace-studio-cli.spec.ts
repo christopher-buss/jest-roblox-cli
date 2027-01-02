@@ -1,0 +1,39 @@
+import * as path from "node:path";
+import { describe, it } from "vitest";
+
+import { createFixtureSandbox, runCliAsync } from "#test/helpers/e2e/helpers.ts";
+import { writeRbxtsJsProject } from "#test/helpers/e2e/rbxts-js-project.ts";
+import { hostStudioEnvironment, isStudioOnHost } from "#test/helpers/e2e/workspace-studio-host.ts";
+
+const WORKSPACE_FIXTURE_PATH = path.resolve(__dirname, "../fixtures/workspace-studio");
+const IS_STUDIO_ON_HOST = isStudioOnHost();
+
+describe("workspace studio-cli smoke", () => {
+	it.runIf(IS_STUDIO_ON_HOST)(
+		"should run every workspace package in one Studio process under backend studio-cli",
+		async ({ expect, task }) => {
+			expect.assertions(3);
+
+			const sandbox = createFixtureSandbox(WORKSPACE_FIXTURE_PATH);
+			for (const name of ["foo", "bar"]) {
+				writeRbxtsJsProject(path.join(sandbox, "packages", name));
+			}
+
+			const result = await runCliAsync(
+				[
+					"--workspace",
+					"--packages=@e2e/studio-foo,@e2e/studio-bar",
+					"--backend",
+					"studio-cli",
+					"--timeout",
+					task.timeout.toString(),
+				],
+				{ cwd: sandbox, env: hostStudioEnvironment(), timeoutMs: task.timeout },
+			);
+
+			expect(result.exitCode, `stderr: ${result.stderr}\nstdout: ${result.stdout}`).toBe(0);
+			expect(result.stdout).toContain("@e2e/studio-foo");
+			expect(result.stdout).toContain("@e2e/studio-bar");
+		},
+	);
+});

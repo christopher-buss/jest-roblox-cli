@@ -1,0 +1,47 @@
+import path from "node:path";
+import { describe, it } from "vitest";
+
+import { instrumentFixtureAsync, reportCoverageAsync } from "#test/helpers/e2e/coverage-run.ts";
+import { buildSyntheticCoverage } from "#test/helpers/e2e/coverage-spec-synthetic.ts";
+import { createRbxtsFixtureSandbox } from "#test/helpers/e2e/helpers.ts";
+
+const RBXTS_FIXTURE = path.resolve(__dirname, "../../fixtures/rbxts-project");
+
+function normalizePath(filePath: string): string {
+	return filePath.replaceAll("\\", "/");
+}
+
+function isMappedReportKey(key: string): boolean {
+	return key.endsWith(".ts") || key.endsWith("jest.config.luau");
+}
+
+describe("coverage pipeline (mapper -> istanbul json reporter)", () => {
+	it("should write coverage-final.json keyed by ts paths with sane statement/fn maps", async ({
+		expect,
+	}) => {
+		expect.assertions(4);
+
+		const fixtureRoot = createRbxtsFixtureSandbox(RBXTS_FIXTURE);
+		const manifest = await instrumentFixtureAsync(fixtureRoot);
+		const coverageData = buildSyntheticCoverage(manifest.files);
+
+		const report = await reportCoverageAsync({
+			coverageData,
+			manifest,
+			rootDirectory: fixtureRoot,
+		});
+
+		const exampleEntry = Object.values(report).find((entry) => {
+			return normalizePath(entry.path).endsWith("/src/example.ts");
+		});
+
+		expect(exampleEntry).toBeDefined();
+		expect(Object.keys(report).every(isMappedReportKey)).toBeTrue();
+		expect(
+			Object.values(exampleEntry!.statementMap).every(
+				(statement) => statement.start.line >= 1,
+			),
+		).toBeTrue();
+		expect(Object.values(exampleEntry!.fnMap).map((entry) => entry.name)).toContain("greet");
+	});
+});

@@ -1,0 +1,245 @@
+diff --git a/src/init.lua b/src/init.lua
+index aa881a967496d34cb8899e844daf0bb73b6bdd25..b300bd0b924253081bcbd293c3443b6e1deedf89 100644
+--- a/src/init.lua
++++ b/src/init.lua
+@@ -153,18 +153,46 @@ local function expect_(_self, actual: any, ...)
+ 
+ 	local err = JestAssertionError.new()
+ 
+-	for name, matcher in pairs(allMatchers) do
++	-- ROBLOX deviation START: build each matcher on first access, not all of them on every expect() call
++	local function buildOnAccess(namespace: { [string]: any }, build: (name: string, matcher: RawMatcherFn) -> any)
++		setmetatable(namespace, {
++			__index = function(self, name)
++				local matcher = allMatchers[name]
++				if matcher == nil then
++					return nil
++				end
++				local built = build(name, matcher)
++				rawset(self, name, built)
++				return built
++			end,
++		})
++	end
++
++	local function promiseMatcherFor(name: string, matcher: RawMatcherFn): RawMatcherFn
+ 		local ref = getPromiseMatcher(name, matcher)
+-		local promiseMatcher = Boolean.toJSBoolean(ref) and ref or matcher
+-		expectation[name] = makeThrowingMatcher(matcher, false, "", actual)
+-		expectation.never[name] = makeThrowingMatcher(matcher, true, "", actual)
+-
+-		expectation.resolves[name] = makeResolveMatcher(name, promiseMatcher, false, actual, err)
+-		expectation.resolves.never[name] = makeResolveMatcher(name, promiseMatcher, true, actual, err)
+-		expectation.rejects[name] = makeRejectMatcher(name, promiseMatcher, false, actual, err)
+-		expectation.rejects.never[name] = makeRejectMatcher(name, promiseMatcher, true, actual, err)
++		return Boolean.toJSBoolean(ref) and ref or matcher
+ 	end
+ 
++	buildOnAccess(expectation, function(_name, matcher)
++		return makeThrowingMatcher(matcher, false, "", actual)
++	end)
++	buildOnAccess(expectation.never, function(_name, matcher)
++		return makeThrowingMatcher(matcher, true, "", actual)
++	end)
++	buildOnAccess(expectation.resolves, function(name, matcher)
++		return makeResolveMatcher(name, promiseMatcherFor(name, matcher), false, actual, err)
++	end)
++	buildOnAccess(expectation.resolves.never, function(name, matcher)
++		return makeResolveMatcher(name, promiseMatcherFor(name, matcher), true, actual, err)
++	end)
++	buildOnAccess(expectation.rejects, function(name, matcher)
++		return makeRejectMatcher(name, promiseMatcherFor(name, matcher), false, actual, err)
++	end)
++	buildOnAccess(expectation.rejects.never, function(name, matcher)
++		return makeRejectMatcher(name, promiseMatcherFor(name, matcher), true, actual, err)
++	end)
++	-- ROBLOX deviation END
++
+ 	return expectation
+ end
+ 
+diff --git a/src/jestMatchersObject.lua b/src/jestMatchersObject.lua
+index a0247a8403ffcd71d099cf4a655d059c9a2da1de..60efd1d8380f72f107280c7cc47324c5d5b0fc76 100644
+--- a/src/jestMatchersObject.lua
++++ b/src/jestMatchersObject.lua
+@@ -27,7 +27,7 @@ local jestMatchersObject_extracted = require(CurrentModule.jestMatchersObject_ex
+ -- Global matchers object holds the list of available matchers and
+ -- the state, that can hold matcher specific values that change over time.
+ -- ROBLOX deviation: extracted JEST_MATCHERS_OBJECT to jestMatchersObject_extracted to avoid circular dependency
+-local JEST_MATCHERS_OBJECT = jestMatchersObject_extracted.JEST_MATCHERS_OBJECT
++local matchersObject = jestMatchersObject_extracted.matchersObject
+ 
+ -- Notes a built-in/internal Jest matcher.
+ -- Jest may override the stack trace of Errors thrown by internal matchers.
+@@ -37,20 +37,6 @@ local INTERNAL_MATCHER_FLAG = Symbol.for_("$$jest-internal-matcher")
+ local TypeError = Error
+ -- ROBLOX deviation END
+ 
+-if not _G[JEST_MATCHERS_OBJECT] then
+-	local defaultState = {
+-		assertionCalls = 0,
+-		expectedAssertionsNumber = nil, -- doesn't have significance in Lua but kept for translation
+-		isExpectingAssertions = false,
+-		suppressedErrors = {},
+-	}
+-
+-	_G[JEST_MATCHERS_OBJECT] = {
+-		matchers = {},
+-		state = defaultState,
+-	}
+-end
+-
+ -- ROBLOX deviation: extracted getState to jestMatchersObject_extracted to avoid circular dependency
+ local getState = jestMatchersObject_extracted.getState
+ 
+@@ -60,7 +46,7 @@ local getState = jestMatchersObject_extracted.getState
+ 	export const setState = <State extends MatcherState = MatcherState>(
+ ]]
+ local function setState<State>(state: Partial<State>): ()
+-	Object.assign(_G[JEST_MATCHERS_OBJECT].state, state)
++	Object.assign(matchersObject.state, state)
+ end
+ 
+ --[[
+@@ -71,7 +57,7 @@ end
+ 	>(): MatchersObject<State> => (global as any)[JEST_MATCHERS_OBJECT].matchers;
+ ]]
+ local function getMatchers(): MatchersObject
+-	return _G[JEST_MATCHERS_OBJECT].matchers
++	return matchersObject.matchers
+ end
+ 
+ -- ROBLOX deviation: matchers does not have MatchersObject type annotation and expect
+@@ -150,7 +136,7 @@ local function setMatchers(matchers: MatchersObject, isInternal: boolean, expect
+ 		end
+ 	end
+ 
+-	Object.assign(_G[JEST_MATCHERS_OBJECT].matchers, matchers)
++	Object.assign(matchersObject.matchers, matchers)
+ end
+ 
+ return {
+diff --git a/src/jestMatchersObject_extracted.lua b/src/jestMatchersObject_extracted.lua
+index f72e24e40926a0da5b442a6b7d2cafb4ad8939dc..7b141e302fb1c95516591a49c9aecd3748632f77 100644
+--- a/src/jestMatchersObject_extracted.lua
++++ b/src/jestMatchersObject_extracted.lua
+@@ -9,16 +9,20 @@
+ --  */
+ 
+ local CurrentModule = script.Parent
+-local Packages = CurrentModule.Parent
+-
+-local Symbol = require(Packages.Symbol)
+ 
+ local Types = require(CurrentModule.types)
+ type MatcherState = Types.MatcherState
+ 
+ -- Global matchers object holds the list of available matchers and
+ -- the state, that can hold matcher specific values that change over time.
+-local JEST_MATCHERS_OBJECT = Symbol.for_("$$jest-matchers-object")
++local matchersObject: any = {
++	matchers = {},
++	state = {
++		assertionCalls = 0,
++		isExpectingAssertions = false,
++		suppressedErrors = {},
++	},
++}
+ 
+ --[[
+ 	ROBLOX TODO: add default generic param when possible
+@@ -26,10 +30,10 @@ local JEST_MATCHERS_OBJECT = Symbol.for_("$$jest-matchers-object")
+ 	export const getState = <State extends MatcherState = MatcherState>(): State =>
+ ]]
+ local function getState<State>(): State
+-	return _G[JEST_MATCHERS_OBJECT].state
++	return matchersObject.state
+ end
+ 
+ return {
+-	JEST_MATCHERS_OBJECT = JEST_MATCHERS_OBJECT,
++	matchersObject = matchersObject,
+ 	getState = getState,
+ }
+diff --git a/src/matchers.lua b/src/matchers.lua
+index ecde8aaa2813df23168b649dcc6c08d2476ee315..762fc2e638ca91a05ebd7d5ef144e91d3efa27c3 100644
+--- a/src/matchers.lua
++++ b/src/matchers.lua
+@@ -784,10 +784,19 @@ local function toHaveLength(
+ 		promise = self.promise,
+ 	}
+ 
+-	-- ROBLOX deviation: only strings and array-like tables have a well defined built in length in Lua
+-	-- we also allow for objects that have a length property
+-	local hasLengthProperty = typeof(received) == "table" and typeof(received.length) == "number"
+-	if not Array.isArray(received) and typeof(received) ~= "string" and not hasLengthProperty then
++	-- ROBLOX deviation: Lua values have no length property, so strings and tables use the length operator
++	-- we also allow for tables that have a length property whose value is a number
++	local receivedLength
++	if typeof(received) == "table" then
++		receivedLength = received.length
++		if typeof(receivedLength) ~= "number" then
++			receivedLength = #received
++		end
++	elseif typeof(received) == "string" then
++		receivedLength = #received
++	end
++
++	if typeof(receivedLength) ~= "number" then
+ 		error(
+ 			Error(
+ 				matcherErrorMessage(
+@@ -804,15 +813,7 @@ local function toHaveLength(
+ 
+ 	ensureExpectedIsNonNegativeInteger(expected, matcherName, options)
+ 
+-	local pass
+-	local receivedLength
+-	if received.length ~= nil then
+-		receivedLength = received.length
+-		pass = receivedLength == expected
+-	else
+-		receivedLength = #received
+-		pass = receivedLength == expected
+-	end
++	local pass = receivedLength == expected
+ 
+ 	local message = function()
+ 		local labelExpected = "Expected length"
+diff --git a/src/utils.lua b/src/utils.lua
+index e58bd706ba4eaa6e7a2a149620fb8d2d3a7049e0..c1b97b5aa8847b42b3a85a57d24a3ba6a150ff0a 100644
+--- a/src/utils.lua
++++ b/src/utils.lua
+@@ -124,20 +124,24 @@ local function typeEquality(a: any, b: any): boolean | nil
+ 		return false
+ 	end
+ 
+-	if not getmetatable(a) and not getmetatable(b) then
++	-- ROBLOX deviation: Luau has no constructor, and getmetatable returns a lock string for Roblox primitives and datatypes
++	if typeof(a) ~= "table" then
+ 		return nil
+ 	end
+ 
+-	if
+-		getmetatable(a)
+-		and getmetatable(b)
+-		and getmetatable(a).__index
+-		and getmetatable(b).__index
+-		and getmetatable(a).__index == getmetatable(b).__index
+-	then
++	local metaA = getmetatable(a)
++	local metaB = getmetatable(b)
++	if rawequal(metaA, metaB) then
+ 		return nil
+ 	end
+ 
++	if typeof(metaA) == "table" and typeof(metaB) == "table" then
++		local indexA = rawget(metaA, "__index")
++		if indexA ~= nil and rawequal(indexA, rawget(metaB, "__index")) then
++			return nil
++		end
++	end
++
+ 	return false
+ end
+ 

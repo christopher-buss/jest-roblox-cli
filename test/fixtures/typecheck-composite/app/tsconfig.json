@@ -1,0 +1,9 @@
+{
+	"compilerOptions": {
+		"composite": true,
+		"strict": true,
+		"types": []
+	},
+	"references": [{ "path": "../lib" }],
+	"include": ["*.ts"]
+}

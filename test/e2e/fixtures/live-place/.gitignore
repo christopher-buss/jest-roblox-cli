@@ -1,0 +1,11 @@
+# Compiled output is committed; see README.md. The root .gitignore hides every
+# out/ and include/, so these two lines take them back.
+!out/
+!include/
+
+out/**/*.d.ts
+out/*.json
+out/*.tsbuildinfo
+
+# rbxl lock file from `rojo serve`.
+game.rbxl.lock

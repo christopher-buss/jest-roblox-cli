@@ -1,0 +1,44 @@
+/* oxlint-disable vitest/expect-expect, vitest/prefer-expect-assertions -- the host test measures rather than asserts. */
+/* eslint-disable flawless/prefer-ending-with-an-expect -- the host test measures rather than asserts. */
+import { describe, it } from "vitest";
+
+import { mergeRawCoverage } from "#src/coverage-data/raw/merge-raw-coverage.ts";
+import type { RawCoverageData } from "#src/coverage-data/raw/raw-coverage.ts";
+
+const ENTRIES_PER_FILE = 40;
+
+function rawCoverage(fileCount: number): RawCoverageData {
+	const data: RawCoverageData = {};
+	for (let fileIndex = 0; fileIndex < fileCount; fileIndex++) {
+		const statements: Record<string, number> = {};
+		const functions: Record<string, number> = {};
+		const branches: Record<string, Array<number>> = {};
+		for (let entryIndex = 0; entryIndex < ENTRIES_PER_FILE; entryIndex++) {
+			const key = String(entryIndex);
+			statements[key] = entryIndex % 3;
+			functions[key] = entryIndex % 2;
+			branches[key] = [entryIndex % 2, (entryIndex + 1) % 2];
+		}
+
+		data[`src/file-${String(fileIndex)}.luau`] = { b: branches, f: functions, s: statements };
+	}
+
+	return data;
+}
+
+const FILE_COUNTS = [50, 200, 800];
+
+describe(mergeRawCoverage, () => {
+	it("should benchmark the additive merge", async ({ bench }) => {
+		await bench.compare(
+			// eslint-disable-next-line vitest/valid-title -- takes bench handles
+			...FILE_COUNTS.map((count) => {
+				const target = rawCoverage(count);
+				const source = rawCoverage(count);
+				return bench(`${String(count)} files`, () => {
+					mergeRawCoverage(target, source);
+				});
+			}),
+		);
+	});
+});

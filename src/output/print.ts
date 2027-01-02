@@ -1,0 +1,139 @@
+import process from "node:process";
+
+import {
+	selectTerminalFormatter,
+	usesAgentFormatter,
+} from "../config/formatters/formatter-selection.ts";
+import type { ExecuteResult } from "../executor/executor-types.ts";
+import { formatAgentMultiProject } from "../formatters/agent/agent.ts";
+import { toFormatOptions } from "../formatters/format-options.ts";
+import { formatMultiProjectResult, formatTypecheckReport } from "../formatters/formatter.ts";
+import { formatJson } from "../formatters/json.ts";
+import type { AffectedSummary, FormatterProjectEntry } from "../formatters/shared.ts";
+import type {
+	OutputSettings,
+	PreDispatchTiming,
+	ProjectResult,
+} from "../results/run-result-types.ts";
+import { createStyles, type Styles } from "../terminal/palette.ts";
+import type { BailSummary } from "../types/bail-summary-types.ts";
+import type { JestResult } from "../types/jest-result-types.ts";
+import { VERSION } from "../version.ts";
+import { addPreDispatchTiming } from "./run-timing.ts";
+
+export interface RunPrintContext extends PreDispatchTiming {
+	affected?: AffectedSummary | undefined;
+	bail?: BailSummary | undefined;
+	projectResults: Array<ProjectResult>;
+	runtime: ExecuteResult | undefined;
+	settings: OutputSettings;
+	typecheckResult?: JestResult | undefined;
+}
+
+interface RuntimePrintContext extends RunPrintContext {
+	runtime: ExecuteResult;
+}
+
+export function printRunResults(context: RunPrintContext): void {
+	const { runtime, settings, typecheckResult } = context;
+	if (settings.silent) {
+		return;
+	}
+
+	if (runtime === undefined) {
+		if (typecheckResult !== undefined) {
+			process.stdout.write(
+				formatTypecheckReport(typecheckResult, {
+					styles: typecheckReportStyles(settings),
+				}),
+			);
+		}
+
+		return;
+	}
+
+	// oxlint-disable-next-line no-console -- CLI result output belongs on stdout.
+	console.log(formatRuntimeOutput({ ...context, runtime }));
+
+	if (typecheckResult !== undefined && !usesDefaultFormatter(settings)) {
+		writeTypecheckReport({ settings, typecheckResult });
+	}
+}
+
+function typecheckReportStyles(settings: OutputSettings): Styles {
+	return createStyles(settings.color && !usesAgentFormatter(settings));
+}
+
+function writeTypecheckReport({
+	settings,
+	typecheckResult,
+}: {
+	settings: OutputSettings;
+	typecheckResult: JestResult;
+}): void {
+	process.stderr.write(
+		formatTypecheckReport(typecheckResult, {
+			includeSummaryRows: !usesAgentFormatter(settings),
+			styles: typecheckReportStyles(settings),
+		}),
+	);
+}
+
+function usesDefaultFormatter(settings: OutputSettings): boolean {
+	return selectTerminalFormatter(settings).name === "default";
+}
+
+function toProjectEntries(projectResults: Array<ProjectResult>): Array<FormatterProjectEntry> {
+	return projectResults.map((entry) => {
+		return {
+			displayColor: entry.displayColor,
+			displayName: entry.displayName,
+			gameOutput: entry.result.gameOutput,
+			result: entry.result.result,
+			rootDir: entry.rootDir,
+		};
+	});
+}
+
+function formatDefaultOutput(context: RuntimePrintContext): string {
+	const { projectResults, runtime, settings, typecheckResult } = context;
+	return formatMultiProjectResult({
+		options: {
+			...toFormatOptions(settings, VERSION),
+			affected: context.affected,
+			bail: context.bail,
+			snapshotWriteFailures: runtime.snapshotWriteFailures,
+			sourceMapper: runtime.sourceMapper,
+			typeErrors: typecheckResult?.numFailedTests,
+		},
+		projects: toProjectEntries(projectResults),
+		timing: addPreDispatchTiming(runtime.timing, context),
+	});
+}
+
+function formatRuntimeOutput(context: RuntimePrintContext): string {
+	const { projectResults, runtime, settings, typecheckResult } = context;
+
+	const formatter = selectTerminalFormatter(settings);
+	if (formatter.name === "agent") {
+		return formatAgentMultiProject(toProjectEntries(projectResults), {
+			affected: context.affected,
+			bail: context.bail,
+			gameOutput: settings.gameOutput,
+			maxFailures: formatter.maxFailures,
+			outputFile: settings.outputFile,
+			rootDir: settings.rootDir,
+			sourceMapper: runtime.sourceMapper,
+			typeErrorCount: typecheckResult?.numFailedTests,
+		});
+	}
+
+	if (formatter.name === "json") {
+		return formatJson(runtime.result, {
+			rootDir: settings.rootDir,
+			timing: addPreDispatchTiming(runtime.timing, context),
+		});
+	}
+
+	return formatDefaultOutput(context);
+}

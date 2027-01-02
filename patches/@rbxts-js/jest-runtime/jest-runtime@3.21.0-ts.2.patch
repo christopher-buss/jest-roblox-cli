@@ -1,0 +1,25 @@
+diff --git a/src/init.lua b/src/init.lua
+index 5d8748157c8cb4d9d612d219618f244e3eb191b3..02cbe6a98e3d5efb9a30d0e97023f3c7fbcc9838 100644
+--- a/src/init.lua
++++ b/src/init.lua
+@@ -1141,7 +1141,7 @@ function Runtime_private:requireModule<T>(
+ 	-- local moduleRegistry
+ 	local moduleRegistry: ModuleRegistry
+ 	-- ROBLOX deviation END
+-	if isInternal then
++	if isInternal or modulePath.Name == "jestMatchersObject_extracted" then
+ 		moduleRegistry = self._internalModuleRegistry
+ 		-- ROBLOX deviation START: simplify
+ 		-- elseif Boolean.toJSBoolean(self._isolatedModuleRegistry) then
+@@ -1685,6 +1685,11 @@ function Runtime_private:teardown(): ()
+ 	for _, cleanup in ipairs(self._cleanupFns) do
+ 		cleanup()
+ 	end
++	if self._loadedModuleFns then
++		for _, loadedModule in self._loadedModuleFns do
++			setfenv(loadedModule[1], loadedModule[2])
++		end
++	end
+ 	-- ROBLOX deviation END
+ 	self.isTornDown = true
+ end

@@ -1,0 +1,68 @@
+import { type } from "arktype";
+import { Buffer } from "node:buffer";
+import { assert, describe, it } from "vitest";
+
+import { buildIstanbulHtmlAssetsModule, ISTANBUL_HTML_ASSETS_ID } from "./istanbul-html-assets.mjs";
+
+const builtAssetsSchema = type({
+	"html": type({ "name": "string", "base64?": "string", "text?": "string" }).array(),
+	"html-spa": type({ "name": "string", "base64?": "string", "text?": "string" }).array(),
+});
+
+type BuiltAssets = typeof builtAssetsSchema.infer;
+
+function buildAssets(): BuiltAssets {
+	const source = buildIstanbulHtmlAssetsModule();
+	const literal = source.replace(/^export default /, "").replace(/;\n?$/, "");
+	return builtAssetsSchema.assert(JSON.parse(literal));
+}
+
+function findAsset(assets: BuiltAssets, name: string): BuiltAssets["html"][number] {
+	const asset = assets.html.find((entry) => entry.name === name);
+	assert(asset !== undefined, `html carries no ${name}`);
+	return asset;
+}
+
+function decodeAsset(asset: BuiltAssets["html"][number]): Buffer {
+	assert(asset.base64 !== undefined, `${asset.name} carries no bytes`);
+	return Buffer.from(asset.base64, "base64");
+}
+
+describe("istanbul html assets module", () => {
+	it("should be named for the specifier the source imports", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(ISTANBUL_HTML_ASSETS_ID).toBe("virtual:istanbul-html-assets");
+	});
+
+	it("should carry the html reporter's own assets and its vendor directory", ({ expect }) => {
+		expect.assertions(2);
+
+		const assets = buildAssets();
+		const names = assets.html.map((asset) => asset.name);
+
+		expect(names).toContain("base.css");
+		expect(names).toContain("prettify.js");
+	});
+
+	it("should carry text as text and bytes as base64", ({ expect }) => {
+		expect.assertions(2);
+
+		const assets = buildAssets();
+
+		expect(findAsset(assets, "base.css").text).toContain("body");
+
+		const favicon = decodeAsset(findAsset(assets, "favicon.png"));
+
+		expect(favicon.subarray(0, 4).toHex()).toBe("89504e47");
+	});
+
+	it("should carry the html-spa bundle", ({ expect }) => {
+		expect.assertions(1);
+
+		const assets = buildAssets();
+		const names = assets["html-spa"].map((asset) => asset.name);
+
+		expect(names).toContain("bundle.js");
+	});
+});

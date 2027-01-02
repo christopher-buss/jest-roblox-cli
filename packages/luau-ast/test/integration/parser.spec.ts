@@ -1,0 +1,191 @@
+import { loadLuauParser } from "@isentinel/luau-ast";
+
+import { assert, describe, it } from "vitest";
+
+describe("parse", () => {
+	it("should parse a large string alongside an infinite number", ({ expect }) => {
+		expect.assertions(1);
+
+		const value = "x".repeat(10_000_000);
+		const result = loadLuauParser().parse(`return "${value}", 1e999`);
+		assert(result.ok);
+		const statement = result.root.body[0];
+		assert(statement!.type === "AstStatReturn");
+
+		expect(statement.list).toStrictEqual([
+			expect.objectContaining({ type: "AstExprConstantString", value }),
+			expect.objectContaining({ type: "AstExprConstantNumber", value: Infinity }),
+		]);
+	});
+
+	it("should parse a local declaration into an AstStatBlock root", ({ expect }) => {
+		expect.assertions(2);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("local x = 1");
+
+		assert(result.ok);
+
+		expect(result.root.type).toBe("AstStatBlock");
+
+		const [statement] = result.root.body;
+		assert(statement!.type === "AstStatLocal");
+
+		expect(statement.vars[0]!.name).toBe("x");
+	});
+
+	it("should carry the `if local` binding on the statement and the expression", ({ expect }) => {
+		expect.assertions(2);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse(
+			"if local found = f() then end\nreturn if const id = g() then id else nil",
+		);
+
+		assert(result.ok);
+
+		const [statement, returned] = result.root.body;
+		assert(statement!.type === "AstStatIf" && returned!.type === "AstStatReturn");
+		const [expression] = returned.list;
+		assert(expression!.type === "AstExprIfElse");
+
+		expect(statement.conditionLocal!.name).toBe("found");
+		expect(expression.conditionLocal!.isConst).toBeTrue();
+	});
+
+	it("should carry the `while local` binding on the statement", ({ expect }) => {
+		expect.assertions(2);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("while const item = f() do end");
+
+		assert(result.ok);
+
+		const [statement] = result.root.body;
+		assert(statement!.type === "AstStatWhile");
+
+		expect(statement.conditionLocal!.name).toBe("item");
+		expect(statement.conditionLocal!.isConst).toBeTrue();
+	});
+
+	it("should decode every location into a 1-based exclusive-end span", ({ expect }) => {
+		expect.assertions(1);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("local x = 1");
+
+		assert(result.ok);
+
+		expect(result.root.body[0]!.location).toStrictEqual({
+			beginColumn: 1,
+			beginLine: 1,
+			endColumn: 12,
+			endLine: 1,
+		});
+	});
+
+	it("should decode nested location fields such as indexLocation", ({ expect }) => {
+		expect.assertions(1);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("return t.field");
+
+		assert(result.ok);
+		const [statement] = result.root.body;
+		assert(statement!.type === "AstStatReturn");
+		const [expression] = statement.list;
+		assert(expression!.type === "AstExprIndexName");
+
+		expect(expression.indexLocation).toStrictEqual({
+			beginColumn: 10,
+			beginLine: 1,
+			endColumn: 15,
+			endLine: 1,
+		});
+	});
+
+	it("should decode comment spans", ({ expect }) => {
+		expect.assertions(1);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("-- note\nlocal x = 1");
+
+		assert(result.ok);
+
+		expect(result.comments).toStrictEqual([
+			{
+				location: { beginColumn: 1, beginLine: 1, endColumn: 8, endLine: 1 },
+				type: "Comment",
+			},
+		]);
+	});
+
+	it("should decode overflowing literals to signed infinities", ({ expect }) => {
+		expect.assertions(1);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("return 1e999, -1e999");
+
+		assert(result.ok);
+		const [statement] = result.root.body;
+		assert(statement!.type === "AstStatReturn");
+
+		expect(statement.list).toMatchObject([
+			{ type: "AstExprConstantNumber", value: Infinity },
+			{
+				expr: { type: "AstExprConstantNumber", value: Infinity },
+				op: "Minus",
+				type: "AstExprUnary",
+			},
+		]);
+	});
+
+	it("should parse explicit type instantiations", ({ expect }) => {
+		expect.assertions(1);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("f<<T>>()");
+
+		assert(result.ok);
+
+		expect(result.root.body).toHaveLength(1);
+	});
+
+	it("should survive a parse whose output outgrows the initial wasm heap", ({ expect }) => {
+		expect.assertions(1);
+
+		const parser = loadLuauParser();
+
+		const lines = Array.from(
+			{ length: 60_000 },
+			(_unused, index) => `local variable${index} = ${index} + ${index}`,
+		);
+
+		const result = parser.parse(lines.join("\n"));
+
+		assert(result.ok);
+
+		expect(result.root.body).toHaveLength(60_000);
+	});
+
+	it("should report each parse error as a message", ({ expect }) => {
+		expect.assertions(2);
+
+		const parser = loadLuauParser();
+
+		const result = parser.parse("local = =");
+
+		assert(!result.ok);
+
+		expect(result.errors.length).toBeGreaterThan(0);
+		expect(result.errors[0]).toContain("Expected identifier");
+	});
+});

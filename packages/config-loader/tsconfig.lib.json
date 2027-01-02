@@ -1,0 +1,20 @@
+{
+	"extends": "@isentinel/tsconfig/typescript",
+	"compilerOptions": {
+		"composite": true,
+		"tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
+		"lib": ["es2025", "esnext"],
+		"libReplacement": true,
+		"allowJs": false,
+		"emitDeclarationOnly": true,
+		"noEmit": false,
+		"outDir": "out"
+	},
+	"references": [
+		{
+			"path": "../luau-ast/tsconfig.lib.json"
+		}
+	],
+	"include": ["src/**/*.ts", "../../types/index.d.ts", "package.json"],
+	"exclude": ["vitest.config.ts", "src/**/*.spec.ts", "src/**/*.spec-d.ts"]
+}
