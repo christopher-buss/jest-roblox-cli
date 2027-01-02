@@ -381,79 +381,6 @@ describe(renderLuauConfigTypes, () => {
 		);
 	});
 
-	it("should write a comment above the line it names and above its doc line", ({ expect }) => {
-		expect.assertions(1);
-
-		const backend = type("'lute' | 'ocale'");
-		const schema = type({
-			"+": "reject",
-			"host?": "string",
-			"test?": { "+": "reject", "root?": "string" },
-		});
-
-		expect(
-			renderLuauConfigTypes(schema, {
-				comments: new Map([
-					["Backend", ['mirror-cut-next-line: "lute" |']],
-					["Config.host", ["mirror-strip-next-line"]],
-					["Config.test.root", ["mirror-strip-next-line"]],
-				]),
-				...OPTIONS,
-				types: [["Backend", backend]],
-			}),
-		).toContain(
-			[
-				"--[=[",
-				'\t-- mirror-cut-next-line: "lute" |',
-				'\t@type Backend "lute" | "ocale"',
-				"\t@within ToolConfig",
-				"",
-				"\tAbout Backend.",
-				"]=]",
-				'-- mirror-cut-next-line: "lute" |',
-				'export type Backend = "lute" | "ocale"',
-				"",
-				"--[=[",
-				"\t@interface Config",
-				"\t@within ToolConfig",
-				"\t.extends (string | { string })? -- About Config.extends.",
-				"\t-- mirror-strip-next-line",
-				"\t.host string? -- About Config.host.",
-				"\t.test { root: string?, [string]: never }? -- About Config.test.",
-				"",
-				"\tAbout Config.",
-				"]=]",
-				"export type Config = {",
-				"\textends: (string | { string })?,",
-				"\t-- mirror-strip-next-line",
-				"\thost: string?,",
-				"\ttest: {",
-				"\t\t-- mirror-strip-next-line",
-				"\t\troot: string?,",
-			].join("\n"),
-		);
-	});
-
-	it("should write each comment line of a list above its line", ({ expect }) => {
-		expect.assertions(1);
-
-		const backend = type("'lute' | 'ocale' | 'rex'");
-
-		expect(
-			renderLuauConfigTypes(type({ "+": "reject" }), {
-				comments: new Map([["Backend", ['mirror-cut-next-line: "lute" |', "second line"]]]),
-				...OPTIONS,
-				types: [["Backend", backend]],
-			}),
-		).toContain(
-			[
-				'-- mirror-cut-next-line: "lute" |',
-				"-- second line",
-				'export type Backend = "lute" | "ocale" | "rex"',
-			].join("\n"),
-		);
-	});
-
 	it("should write a description's paragraphs as lines and a field's doc on one line", ({
 		expect,
 	}) => {
@@ -507,24 +434,6 @@ describe(renderLuauConfigTypes, () => {
 				docs: new Map([["Config.extends", "A base config."]]),
 			});
 		}).toThrow("The Luau config member Config has no doc text");
-	});
-
-	it("should refuse a comment that names no line", ({ expect }) => {
-		expect.assertions(1);
-
-		const schema = type({ "+": "reject", "root?": "string" });
-
-		expect(() => {
-			renderLuauConfigTypes(schema, {
-				comments: new Map([
-					["Config.gone", ["note"]],
-					["Config.lost", ["note"]],
-				]),
-				...OPTIONS,
-			});
-		}).toThrow(
-			"No line of the Luau config types matches the comment at Config.gone, Config.lost",
-		);
 	});
 
 	it("should refuse a named type that a Luau config cannot hold", ({ expect }) => {

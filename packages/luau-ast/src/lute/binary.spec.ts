@@ -24,33 +24,19 @@ describe("binary", () => {
 		const environment = { LUTE_PATH: "/shared", WIDGET_LUTE: "/tool" };
 
 		it.for([
-			[
-				"the configured path",
-				{ key: "widgetLute", path: "/configured" },
-				environment,
-				"/configured",
-			],
-			["the tool's variable", { key: "widgetLute", path: undefined }, environment, "/tool"],
-			[
-				"LUTE_PATH after empty values",
-				{ key: "widgetLute", path: "" },
-				{ ...environment, WIDGET_LUTE: "" },
-				"/shared",
-			],
-			["lute on PATH", { key: "widgetLute", path: undefined }, { LUTE_PATH: "" }, "lute"],
-		] as const)("should take %s", ([, configured, variables, expected], { expect }) => {
+			["the tool's variable", environment, "/tool"],
+			["LUTE_PATH after an unset variable", { LUTE_PATH: "/shared" }, "/shared"],
+			["LUTE_PATH after an empty value", { ...environment, WIDGET_LUTE: "" }, "/shared"],
+			["lute on PATH", { LUTE_PATH: "" }, "lute"],
+		] as const)("should take %s", ([, variables, expected], { expect }) => {
 			expect.assertions(1);
 
-			expect(
-				findLute({ configured, environment: variables, variable: "WIDGET_LUTE" }).path,
-			).toBe(expected);
+			expect(findLute({ environment: variables, variable: "WIDGET_LUTE" }).path).toBe(
+				expected,
+			);
 		});
 
 		it.for([
-			[
-				{ configured: { key: "widgetLute", path: "/x" }, variable: "WIDGET_LUTE" },
-				"widgetLute",
-			],
 			[{ variable: "WIDGET_LUTE" }, "WIDGET_LUTE"],
 			[{}, "LUTE_PATH"],
 		] as const)("should name what the user can set for %o", ([search, setting], { expect }) => {

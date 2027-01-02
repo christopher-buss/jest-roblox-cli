@@ -8,7 +8,7 @@ const DOCS = new Map([
 	["Config.test", "Test settings."],
 ]);
 
-const RECORD_TYPE = "{\n\t-- mirror-strip-next-line\n\thost: string?,\n\t[string]: never,\n}";
+const RECORD_TYPE = "{\n\thost: string?,\n\t[string]: never,\n}";
 
 describe("moonwave", () => {
 	describe(renderMoonwaveBlock, () => {
@@ -39,7 +39,6 @@ describe("moonwave", () => {
 			expect(
 				renderMoonwaveType({
 					name: "Target",
-					comments: ["-- mirror-cut-next-line: x |"],
 					describe: () => "A target.",
 					fields: [],
 					type: `string | ${RECORD_TYPE}`,
@@ -47,7 +46,6 @@ describe("moonwave", () => {
 				}),
 			).toStrictEqual([
 				"--[=[",
-				"\t-- mirror-cut-next-line: x |",
 				"\t@type Target string | { host: string?, [string]: never }",
 				"\t@within ToolConfig",
 				"",
@@ -62,18 +60,15 @@ describe("moonwave", () => {
 			expect(
 				renderMoonwaveType({
 					name: "Config",
-					comments: [],
 					describe: (path) => DOCS.get(path)!,
 					fields: [
 						{
 							key: "host",
-							comments: ["-- mirror-strip-next-line"],
 							path: "Config.host",
 							type: "string?",
 						},
 						{
 							key: "test",
-							comments: [],
 							path: "Config.test",
 							type: `${RECORD_TYPE}?`,
 						},
@@ -85,7 +80,6 @@ describe("moonwave", () => {
 				"--[=[",
 				"\t@interface Config",
 				"\t@within ToolConfig",
-				"\t-- mirror-strip-next-line",
 				"\t.host string? -- The host modules.",
 				"\t.test { host: string?, [string]: never }? -- Test settings.",
 				"",

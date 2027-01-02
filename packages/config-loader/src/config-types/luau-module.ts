@@ -28,13 +28,6 @@ export interface LuauDocumentationClass {
 
 /** How {@link renderLuauConfigTypes} writes a tool's Luau type module. */
 export interface LuauTypesOptions {
-	/**
-	 * The comment lines above a line of the module and above its line in the
-	 * Moonwave docs, keyed by a type name or a `Type.key` path
-	 * (`Config.test.root` for a key of an unnamed table). A key that matches
-	 * no line throws.
-	 */
-	readonly comments?: ReadonlyMap<string, ReadonlyArray<string>>;
 	/** The Moonwave class the module's docs sit within. */
 	readonly docClass: LuauDocumentationClass;
 	/**
@@ -54,11 +47,9 @@ export interface LuauTypesOptions {
 }
 
 interface Context {
-	readonly comments: ReadonlyMap<string, ReadonlyArray<string>>;
 	readonly docClass: string;
 	readonly docs: Pick<ReadonlyMap<string, string>, "get">;
 	readonly named: ReadonlyMap<string, string>;
-	readonly used: Set<string>;
 }
 
 interface At {
@@ -106,23 +97,20 @@ const KEY_ORDER = new Intl.Collator("en");
  * a function of the merged list below it.
  *
  * @param schema - The schema of one config file's settings.
- * @param options - The module's names, comments, docs and header.
+ * @param options - The module's names, docs and header.
  * @returns The module source.
  */
 export function renderLuauConfigTypes(schema: TypeSchema, options: LuauTypesOptions): string {
 	const types = options.types ?? [];
 	const context = {
-		comments: options.comments ?? new Map(),
 		docClass: options.docClass.name,
 		docs: options.docs,
 		named: new Map(types.map(([name, type]) => [key(type.internal.json), name])),
-		used: new Set<string>(),
 	} satisfies Context;
 	const aliases = [
 		...types.map(([name, type]) => renderAlias(type.internal.json, { name, context })),
 		renderAlias(withExtends(schema.internal.json), { name: ROOT, context }),
 	];
-	refuseUnusedComments(context);
 
 	return [
 		"--!strict",
@@ -133,18 +121,6 @@ export function renderLuauConfigTypes(schema: TypeSchema, options: LuauTypesOpti
 		"",
 		...renderDefineConfig(options.list === true, context.docClass),
 	].join("\n");
-}
-
-function refuseUnusedComments({ comments, used }: Context): void {
-	const unusedPaths = comments
-		.keys()
-		.filter((path) => !used.has(path))
-		.toArray();
-	if (unusedPaths.length > 0) {
-		throw new Error(
-			`No line of the Luau config types matches the comment at ${unusedPaths.join(", ")}`,
-		);
-	}
 }
 
 function renderDefineConfig(takesList: boolean, within: string): Array<string> {
@@ -174,16 +150,6 @@ function withExtends(node: JSONValue): JSONValue {
 	return { ...node, optional: [...list(node["optional"]), EXTENDS] };
 }
 
-function commentFor(context: Context, path: string): Array<string> {
-	const lines = context.comments.get(path);
-	if (lines === undefined) {
-		return [];
-	}
-
-	context.used.add(path);
-	return lines.map((line) => `-- ${line}`);
-}
-
 function documentationFor(context: Context, path: string): string {
 	const text = context.docs.get(path);
 	if (text === undefined) {
@@ -207,13 +173,11 @@ function renderAlias(
 	return [
 		...renderMoonwaveType({
 			name,
-			comments: commentFor(context, name),
 			describe: (path) => documentationFor(context, path),
 			fields,
 			type,
 			within: context.docClass,
 		}),
-		...commentFor(context, name),
 		`export type ${name} = ${type}`,
 	].join("\n");
 }
@@ -355,15 +319,11 @@ function renderProperties(node: JSONObject, at: At): Array<string> | undefined {
 		}
 
 		const value = property.optional ? optionalOf(withMerger(type)) : withMerger(type);
-		const comments = commentFor(at.context, path);
 		if (at.top === true) {
-			at.fields.push({ key: property.key, comments, path, type: value });
+			at.fields.push({ key: property.key, path, type: value });
 		}
 
-		lines.push(
-			...comments.map((comment) => `${inner}${comment}`),
-			`${inner}${renderKey(property.key)}: ${value},`,
-		);
+		lines.push(`${inner}${renderKey(property.key)}: ${value},`);
 	}
 
 	return lines;

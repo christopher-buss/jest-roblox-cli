@@ -1,13 +1,11 @@
 export interface MoonwaveField {
 	readonly key: string;
-	readonly comments: ReadonlyArray<string>;
 	readonly path: string;
 	readonly type: string;
 }
 
 export interface MoonwaveType {
 	readonly name: string;
-	readonly comments: ReadonlyArray<string>;
 	readonly describe: (path: string) => string;
 	readonly fields: ReadonlyArray<MoonwaveField>;
 	readonly type: string;
@@ -39,7 +37,6 @@ export function renderMoonwaveBlock(
 
 export function renderMoonwaveType({
 	name,
-	comments,
 	describe,
 	fields,
 	type,
@@ -48,19 +45,15 @@ export function renderMoonwaveType({
 	const withinTag = `@within ${within}`;
 	if (fields.length === 0) {
 		return renderMoonwaveBlock(
-			[...comments, `@type ${name} ${oneLineType(type)}`, withinTag],
+			[`@type ${name} ${oneLineType(type)}`, withinTag],
 			describe(name),
 		);
 	}
 
-	const fieldLines = fields.flatMap((field) => {
-		const line = `.${field.key} ${oneLineType(field.type)} -- ${oneLine(describe(field.path))}`;
-		return [...field.comments, line];
+	const fieldLines = fields.map(({ key, path, type: fieldType }) => {
+		return `.${key} ${oneLineType(fieldType)} -- ${oneLine(describe(path))}`;
 	});
-	return renderMoonwaveBlock(
-		[...comments, `@interface ${name}`, withinTag, ...fieldLines],
-		describe(name),
-	);
+	return renderMoonwaveBlock([`@interface ${name}`, withinTag, ...fieldLines], describe(name));
 }
 
 export function renderDefineConfigBlock({
@@ -85,9 +78,5 @@ function oneLine(text: string): string {
 }
 
 function oneLineType(type: string): string {
-	const code = type
-		.split("\n")
-		.filter((line) => !line.trimStart().startsWith("-- "))
-		.join("\n");
-	return oneLine(code).replaceAll(", }", " }");
+	return oneLine(type).replaceAll(", }", " }");
 }

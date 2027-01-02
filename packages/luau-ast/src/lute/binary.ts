@@ -6,18 +6,8 @@ const SUPPORTED_MAJOR = 1;
 const VERSION_PATTERN = /^v?(\d+)\.\d+\.\d+(?:-[\w.]+)?$/;
 const VERSION_TIMEOUT = 30_000;
 
-/** A config key that can hold the path of lute. */
-export interface ConfiguredLute {
-	/** The key, as the user writes it. */
-	readonly key: string;
-	/** The value of the key, if any. */
-	readonly path: string | undefined;
-}
-
 /** Where a tool looks for lute. */
 export interface LuteSearch {
-	/** The tool's config key for the path, and its value. */
-	readonly configured?: ConfiguredLute;
 	/** The variables of the process. */
 	readonly environment: Readonly<Record<string, string | undefined>>;
 	/** The tool's own variable, which it reads before `LUTE_PATH`. */
@@ -74,18 +64,18 @@ export interface VersionRun {
 }
 
 /**
- * Finds lute: the configured path, then the tool's variable, then `LUTE_PATH`,
- * then `lute` on `PATH`. An empty value counts as not set.
+ * Finds lute: the tool's variable, then `LUTE_PATH`, then `lute` on `PATH`. An
+ * empty value counts as not set.
  *
  * @param search - Where the tool looks.
  * @returns The executable, which can be absent or of another version.
  */
-export function findLute({ configured, environment, variable }: LuteSearch): LuteBinary {
-	const setting = configured?.key ?? variable ?? SHARED_VARIABLE;
+export function findLute({ environment, variable }: LuteSearch): LuteBinary {
 	const variables = variable === undefined ? [SHARED_VARIABLE] : [variable, SHARED_VARIABLE];
-	const values = [configured?.path, ...variables.map((name) => environment[name])];
-	const found = values.find((value) => value !== undefined && value !== "");
-	return { path: found ?? DEFAULT_BINARY, setting };
+	const found = variables
+		.map((name) => environment[name])
+		.find((value) => value !== undefined && value !== "");
+	return { path: found ?? DEFAULT_BINARY, setting: variable ?? SHARED_VARIABLE };
 }
 
 /**
